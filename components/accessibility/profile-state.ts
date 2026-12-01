@@ -1,4 +1,4 @@
-import type { FontSize } from '@/components/providers/accessibility-provider';
+import type { FontSize, ReadingFont } from '@/components/providers/accessibility-provider';
 
 export type DisabilityProfileId = 'standard' | 'vision' | 'hearing' | 'neuro' | 'motor';
 
@@ -27,14 +27,14 @@ export function detectProfile(state: ProfileState): DisabilityProfileId {
 /**
  * Returns the settings that switch one quick profile off again. The standard profile has nothing to switch off.
  */
-export function profileOffSettings(id: DisabilityProfileId): Partial<ProfileState> {
+export function profileOffSettings(id: DisabilityProfileId): Partial<ProfileState> & { readingFont?: ReadingFont } {
   switch (id) {
     case 'vision':
       return { highContrast: false, fontSize: 'md', largeCursor: false, audioGuide: false };
     case 'hearing':
       return { visualAlerts: false };
     case 'neuro':
-      return { dyslexicFont: false, readingRuler: false, fontSize: 'md', reducedMotion: false };
+      return { dyslexicFont: false, readingFont: 'default', readingRuler: false, fontSize: 'md', reducedMotion: false };
     case 'motor':
       return { reducedMotion: false, fontSize: 'md', largeCursor: false };
     default:

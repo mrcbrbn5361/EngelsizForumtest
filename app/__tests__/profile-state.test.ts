@@ -44,6 +44,11 @@ describe('quick profile detection and switching off', () => {
     expect(detectProfile(after)).toBe('hearing');
   });
 
+  it('puts the reading font back to the default when the neuro profile is switched off', () => {
+    // The neuro button also switches the reading font to Lexend.
+    expect(profileOffSettings('neuro').readingFont).toBe('default');
+  });
+
   it('has nothing to switch off for the standard profile', () => {
     expect(profileOffSettings('standard')).toEqual({});
   });
