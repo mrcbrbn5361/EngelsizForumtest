@@ -650,7 +650,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats }: Fo
                           </p>
                         )}
                         <div className="mt-2 flex items-center gap-2 text-xs text-fg-4">
-                          <span>@{topic.author?.full_name || topic.author?.username || 'Topluluk Üyesi'}</span>
+                          <span>{topic.author?.full_name || topic.author?.username ? `@${topic.author?.full_name || topic.author?.username}` : 'Silinmiş kullanıcı'}</span>
                         </div>
                       </div>
 
