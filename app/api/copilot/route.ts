@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateContentWithRetry } from "@/lib/gemini";
+import { checkLimits, createRateLimiter, getClientKey, tooManyRequests } from "@/lib/rate-limit";
+
+// Every question costs a Gemini call, and the assistant is open to guests.
+const perMinute = createRateLimiter({ limit: 8, windowMs: 60_000 });
+const perHour = createRateLimiter({ limit: 40, windowMs: 60 * 60_000 });
+const MAX_MESSAGE_CHARS = 2000;
+const MAX_HISTORY = 10;
 
 export async function POST(req: NextRequest) {
+  const refused = checkLimits(getClientKey(req), [perMinute, perHour]);
+  if (refused) return tooManyRequests(refused.retryAfterSeconds);
+
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -12,17 +22,24 @@ export async function POST(req: NextRequest) {
     }
 
     const { message, history } = await req.json();
-    if (!message) {
+    if (!message || typeof message !== 'string') {
       return NextResponse.json(
         { error: "Mesaj alanı boş olamaz." },
         { status: 400 }
       );
     }
 
-    // Format history according to @google/genai format
-    const formattedHistory = (history || []).map((h: any) => ({
+    if (message.length > MAX_MESSAGE_CHARS) {
+      return NextResponse.json(
+        { error: `Mesaj en fazla ${MAX_MESSAGE_CHARS} karakter olabilir.` },
+        { status: 400 }
+      );
+    }
+
+    // Format history according to @google/genai format (only the last few turns, each capped)
+    const formattedHistory = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY).map((h: any) => ({
       role: h.role === 'ai' || h.role === 'model' ? 'model' : 'user',
-      parts: [{ text: h.text || h.content || '' }]
+      parts: [{ text: String(h.text || h.content || '').slice(0, MAX_MESSAGE_CHARS) }]
     }));
 
     const contents = [

@@ -194,7 +194,9 @@ export function EngelsizAI() {
       const data = await response.json();
 
       if (data.error) {
-        throw new Error(data.error);
+        // Show the server's message (e.g. "Çok fazla istek gönderdiniz…") instead of a generic one.
+        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', text: data.error }]);
+        return;
       }
 
       const replyText = data.text || 'Üzgünüm, şu an yanıt veremiyorum.';
