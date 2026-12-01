@@ -11,6 +11,6 @@ SELECT t.id,
        (SELECT count(*) FROM public.comments c WHERE c.topic_id = t.id) AS cevap
 FROM public.topics t
 LEFT JOIN public.profiles p ON p.id = t.author_id
-WHERE t.title LIKE '% Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı'
-  AND coalesce(to_jsonb(t)->>'content', '') LIKE 'Değerli Engelsiz Forum üyeleri,%'
+WHERE t.title ILIKE '%Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı%'
+  AND coalesce(to_jsonb(t)->>'content', '') ILIKE '%Değerli Engelsiz Forum üyeleri%Bu başlık altında%'
 ORDER BY t.created_at;
