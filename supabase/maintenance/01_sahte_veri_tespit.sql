@@ -3,6 +3,8 @@
 -- Yol haritası: Faz 0 · Madde 0.1 + 0.2
 -- Supabase Dashboard → SQL Editor'de tamamını çalıştırın.
 -- Tek bir sonuç tablosu döner: kaynak | id | etiket | neden | tarih
+-- Her projede olmayabilen sütunlar (full_name, views_count, content, category_id) to_jsonb ile
+-- okunur; sütun yoksa sorgu hata vermez, o kontrol boş geçer.
 -- =====================================================================
 
 WITH demo_kelimeleri AS (
@@ -19,7 +21,7 @@ profil_bulgulari AS (
   SELECT 'profiles', p.id::text, p.username,
          'kullanıcı adı / isim demo kelimesi içeriyor', p.created_at
   FROM public.profiles p, demo_kelimeleri d
-  WHERE p.username ~* d.rx OR coalesce(p.full_name, '') ~* d.rx OR coalesce(to_jsonb(p)->>'display_name', '') ~* d.rx
+  WHERE p.username ~* d.rx OR coalesce(to_jsonb(p)->>'full_name', '') ~* d.rx OR coalesce(to_jsonb(p)->>'display_name', '') ~* d.rx
   UNION ALL
   SELECT 'profiles', p.id::text, p.username,
          'e-posta test/örnek alan adında: ' || u.email, p.created_at
@@ -43,7 +45,7 @@ konu_bulgulari AS (
   SELECT 'topics', t.id::text, left(t.title, 80),
          'başlık/içerik demo kelimesi içeriyor', t.created_at
   FROM public.topics t, demo_kelimeleri d
-  WHERE t.title ~* d.rx OR left(t.content, 500) ~* d.rx
+  WHERE t.title ~* d.rx OR left(coalesce(to_jsonb(t)->>'content', ''), 500) ~* d.rx
   UNION ALL
   SELECT 'topics', t.id::text, left(t.title, 80),
          'aynı saniyede toplu oluşturulmuş (' || count(*) OVER (PARTITION BY date_trunc('second', t.created_at)) || ' konu)', t.created_at
@@ -52,9 +54,9 @@ konu_bulgulari AS (
          WHERE date_trunc('second', t2.created_at) = date_trunc('second', t.created_at)) >= 3
   UNION ALL
   SELECT 'topics', t.id::text, left(t.title, 80),
-         'görüntülenme sayısı yorum sayısına göre şişkin (' || t.views_count || ' görüntülenme, 0 yorum)', t.created_at
+         'görüntülenme sayısı yorum sayısına göre şişkin (' || (to_jsonb(t)->>'views_count') || ' görüntülenme, 0 yorum)', t.created_at
   FROM public.topics t
-  WHERE t.views_count >= 500
+  WHERE coalesce((to_jsonb(t)->>'views_count')::int, 0) >= 500
     AND NOT EXISTS (SELECT 1 FROM public.comments c WHERE c.topic_id = t.id)
 ),
 
@@ -80,7 +82,8 @@ yorum_bulgulari AS (
 kategori_bulgulari AS (
   SELECT 'categories'::text AS kaynak, c.id::text AS id, c.name AS etiket,
          'otomatik seed UUID''si (1111…/2222… kalıbı) — konu sayısı: ' ||
-         (SELECT count(*) FROM public.topics t WHERE t.category_id = c.id) AS neden, c.created_at AS tarih
+         (SELECT count(*) FROM public.topics t WHERE (to_jsonb(t)->>'category_id') = c.id::text) AS neden,
+         (to_jsonb(c)->>'created_at')::timestamptz AS tarih
   FROM public.categories c
   WHERE c.id::text ~ '^([0-9])\1{7}-\1{4}-\1{4}-\1{4}-\1{12}$'
 ),
