@@ -1,12 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateContentWithRetry } from "@/lib/gemini";
+import { getServerUser } from "@/lib/supabase/server";
+import { checkLimits, createRateLimiter, tooManyRequests } from "@/lib/rate-limit";
+
+// Only signed-in members add images to topics; each image is one Gemini call.
+const perMinute = createRateLimiter({ limit: 10, windowMs: 60_000 });
+const perHour = createRateLimiter({ limit: 60, windowMs: 60 * 60_000 });
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_BASE64_CHARS = 7_000_000; // about 5 MB of image data
 
 export async function POST(req: NextRequest) {
+  const user = await getServerUser();
+  if (!user) {
+    return NextResponse.json({ error: "Görsel betimlemesi için giriş yapmalısınız." }, { status: 401 });
+  }
+  const refused = checkLimits(`user:${user.id}`, [perMinute, perHour]);
+  if (refused) return tooManyRequests(refused.retryAfterSeconds);
+
   try {
     const { imageBase64, mimeType } = await req.json();
 
-    if (!imageBase64) {
+    if (!imageBase64 || typeof imageBase64 !== 'string') {
       return NextResponse.json({ error: "Image data is required" }, { status: 400 });
+    }
+    if (imageBase64.length > MAX_BASE64_CHARS) {
+      return NextResponse.json({ error: "Görsel çok büyük (en fazla 5 MB)." }, { status: 413 });
+    }
+    if (mimeType && !ALLOWED_TYPES.includes(mimeType)) {
+      return NextResponse.json({ error: "Desteklenmeyen görsel türü." }, { status: 400 });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -19,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     const imagePart = {
       inlineData: {
-        mimeType: mimeType || "image/jpeg",
+        mimeType: ALLOWED_TYPES.includes(mimeType) ? mimeType : "image/jpeg",
         data: imageBase64,
       },
     };

@@ -84,6 +84,7 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
             body: JSON.stringify({ imageBase64: base64Data, mimeType: file.type }),
           });
           const data = await res.json();
+          if (res.status === 429 && data.error) toast.info(data.error);
           const altText = data.altText || 'Görsel betimlemesi';
 
           const markdownImage = `\n![${altText}](${imageUrl})\n`;

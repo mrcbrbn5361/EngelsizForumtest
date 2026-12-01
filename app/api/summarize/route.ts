@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateContentWithRetry } from "@/lib/gemini";
 import { summarizeWithYeterly } from "@/lib/yeterly";
+import { checkLimits, createRateLimiter, getClientKey, tooManyRequests } from "@/lib/rate-limit";
+
+// Each summary is a call to the Yeterly API; the button is open to guests.
+const perMinute = createRateLimiter({ limit: 10, windowMs: 60_000 });
+const perHour = createRateLimiter({ limit: 60, windowMs: 60 * 60_000 });
+const MAX_TEXT_CHARS = 20_000;
 
 function cleanText(text: string): string {
   if (!text) return "";
@@ -44,11 +50,14 @@ function fallbackSummary(text: string, title?: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const refused = checkLimits(getClientKey(req), [perMinute, perHour]);
+  if (refused) return tooManyRequests(refused.retryAfterSeconds);
+
   try {
     const body = await req.json().catch(() => ({}));
     const { title, content, text } = body;
     
-    const rawContent = content || text || '';
+    const rawContent = String(content || text || '').slice(0, MAX_TEXT_CHARS);
     const textToSummarize = title ? `Başlık: ${title}\nİçerik: ${rawContent}` : rawContent;
     const cleanedText = cleanText(textToSummarize);
 

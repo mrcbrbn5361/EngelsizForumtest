@@ -1,31 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateContentWithRetry } from "@/lib/gemini";
+import { randomBytes } from "node:crypto";
 import { getSupabaseServer } from "@/lib/supabase-server";
+import { getServerUser } from "@/lib/supabase/server";
+import { checkLimits, createRateLimiter, tooManyRequests } from "@/lib/rate-limit";
 
 const ENGELSIZ_AI_BOT_EMAIL = "engelsizai@engelsizforum.internal";
-let cachedBotId: string | null = "88888888-8888-8888-8888-888888888888";
+let resolvedBotId: string | null = null;
 
-async function ensureEngelsizAiProfile(supabase: any) {
+/**
+ * A long random password nobody knows. The bot never signs in; it only needs an auth row
+ * so its profile can own comments. (An older version created it with a password written
+ * in this public repository, so the password is replaced whenever the bot is looked up.)
+ */
+function unguessablePassword() {
+  return randomBytes(32).toString('base64url');
+}
+
+/**
+ * Finds or creates the EngelsizAI bot account once per server instance and returns its id.
+ */
+async function ensureEngelsizAiProfile(supabase: any): Promise<string | null> {
+  if (resolvedBotId) return resolvedBotId;
   try {
-    const { data: listData } = await supabase.auth.admin.listUsers();
+    const { data: listData } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
     const existing = listData?.users?.find((u: any) => u.email === ENGELSIZ_AI_BOT_EMAIL);
 
-    let botId = cachedBotId;
+    let botId: string | null = null;
     if (existing) {
       botId = existing.id;
-      cachedBotId = botId;
+      await supabase.auth.admin.updateUserById(existing.id, { password: unguessablePassword() });
     } else {
       const { data: created } = await supabase.auth.admin.createUser({
         email: ENGELSIZ_AI_BOT_EMAIL,
-        password: 'SecureBotPassword12345!',
+        password: unguessablePassword(),
         email_confirm: true,
         user_metadata: { username: 'EngelsizAI', full_name: 'Engelsiz AI Asistanı' }
       });
-      if (created?.user) {
-        botId = created.user.id;
-        cachedBotId = botId;
-      }
+      botId = created?.user?.id ?? null;
     }
+    if (!botId) return null;
 
     await supabase.from('profiles').upsert([{
       id: botId,
@@ -37,24 +51,57 @@ async function ensureEngelsizAiProfile(supabase: any) {
       avatar_url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop&q=80'
     }], { onConflict: 'id' });
 
+    resolvedBotId = botId;
     return botId;
   } catch (err) {
     console.error("Error ensuring EngelsizAI profile/user:", err);
-    return cachedBotId || "88888888-8888-8888-8888-888888888888";
+    return null;
   }
 }
 
+// Each mention writes a bot comment and costs a Gemini call.
+const perMinute = createRateLimiter({ limit: 3, windowMs: 60_000 });
+const perHour = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });
+const MAX_PROMPT_CHARS = 2000;
+
 export async function POST(req: NextRequest) {
+  // Only signed-in members can call the bot; it writes a comment with the service role.
+  const user = await getServerUser();
+  if (!user) {
+    return NextResponse.json({ error: "EngelsizAI'yi etiketlemek için giriş yapmalısınız." }, { status: 401 });
+  }
+  const refused = checkLimits(`user:${user.id}`, [perMinute, perHour]);
+  if (refused) return tooManyRequests(refused.retryAfterSeconds);
+
   try {
     const body = await req.json().catch(() => ({}));
-    const { topicId, topicTitle, topicContent, userPrompt, userId } = body;
+    const { topicId, userPrompt } = body;
 
-    if (!topicId || !userPrompt) {
+    if (!topicId || typeof topicId !== 'string' || !userPrompt || typeof userPrompt !== 'string') {
       return NextResponse.json({ error: "Eksik parametreler" }, { status: 400 });
+    }
+    if (userPrompt.length > MAX_PROMPT_CHARS) {
+      return NextResponse.json({ error: `Mesaj en fazla ${MAX_PROMPT_CHARS} karakter olabilir.` }, { status: 400 });
     }
 
     const supabase = getSupabaseServer();
+
+    // Title and content come from the database, not from the request.
+    const { data: topicRow } = await supabase
+      .from('topics')
+      .select('title, content')
+      .eq('id', topicId)
+      .maybeSingle();
+    if (!topicRow) {
+      return NextResponse.json({ error: "Konu bulunamadı." }, { status: 404 });
+    }
+    const topicTitle = topicRow.title;
+    const topicContent = String(topicRow.content || '').slice(0, 8000);
+
     const botId = await ensureEngelsizAiProfile(supabase);
+    if (!botId) {
+      return NextResponse.json({ error: "EngelsizAI şu anda kullanılamıyor." }, { status: 503 });
+    }
 
     const promptText = `
 Konu Başlığı: ${topicTitle || 'Belirtilmemiş'}
@@ -78,8 +125,9 @@ GÜVENLİK KURALLARI (PROMPT INJECTION KORUMASI):
       });
       aiResponseText = response?.text || "Merhaba! EngelsizAI olarak konuyu inceledim ancak yanıt oluşturulamadı.";
     } catch (aiErr: any) {
+      // No comment is written when the model fails; the error details stay in the server log.
       console.error("Gemini mention generation error:", aiErr);
-      aiResponseText = `Merhaba! EngelsizAI olarak konuyu analiz ettim ancak şu anda yoğunluk nedeniyle yanıt üretilemedi: ${aiErr.message || 'Bilinmeyen hata'}`;
+      return NextResponse.json({ error: "EngelsizAI şu anda yanıt veremiyor, lütfen biraz sonra tekrar deneyin." }, { status: 503 });
     }
 
     const aiCommentRow = {

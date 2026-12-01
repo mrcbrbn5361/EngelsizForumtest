@@ -166,7 +166,9 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
         })
       });
       const data = await response.json();
-      if (data.summary || data.text) {
+      if (!response.ok) {
+        toast.error(data.error || 'Özet oluşturulamadı.');
+      } else if (data.summary || data.text) {
         setTopicSummary(data.summary || data.text);
         toast.success('Özet başarıyla oluşturuldu.');
       } else {
@@ -470,14 +472,13 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 topicId: topic.id,
-                topicTitle: topic.title,
-                topicContent: topic.content,
-                userPrompt: currentReplyText,
-                userId: user.id
+                userPrompt: currentReplyText
               })
             });
             const aiData = await aiRes.json();
-            if (aiData.success && aiData.comment) {
+            if (!aiRes.ok) {
+              toast.error(aiData.error || 'EngelsizAI yanıt veremedi.');
+            } else if (aiData.success && aiData.comment) {
               setComments(prev => [...prev, aiData.comment as CommentData]);
               setTopic(prev => ({ ...prev, comments_count: (prev.comments_count || 0) + 1 }));
               toast.success("EngelsizAI konuyu yanıtladı!");
