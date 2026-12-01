@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 08 · ŞABLON KONULARI SİL  (VERİ SİLER — önce 07'nin listesini kontrol edin)
--- Yalnızca başlığı "… Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı" olan VE içeriği
--- "Değerli Engelsiz Forum üyeleri," ile başlayan konuları siler.
+-- Yalnızca başlığı "… Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı" olan VE içeriğinde
+-- "Değerli Engelsiz Forum üyeleri … Bu başlık altında" geçen konuları siler.
 -- Güvenlik:
 --   * Konulardan birine bile gerçek bir cevap yazılmışsa HİÇBİR ŞEY silinmez, hata verir.
 --   * Beklenmedik sayıda konu eşleşirse (40'tan fazla) HİÇBİR ŞEY silinmez.
@@ -18,8 +18,8 @@ DECLARE
 BEGIN
   SELECT array_agg(t.id) INTO hedef
   FROM public.topics t
-  WHERE t.title LIKE '% Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı'
-    AND coalesce(to_jsonb(t)->>'content', '') LIKE 'Değerli Engelsiz Forum üyeleri,%';
+  WHERE t.title ILIKE '%Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı%'
+    AND coalesce(to_jsonb(t)->>'content', '') ILIKE '%Değerli Engelsiz Forum üyeleri%Bu başlık altında%';
 
   IF hedef IS NULL THEN
     RAISE NOTICE 'Silinecek şablon konu bulunamadı (daha önce silinmiş olabilir).';
@@ -55,5 +55,5 @@ END $$;
 -- Kontrol: 0 çıkmalı
 SELECT count(*) AS kalan_sablon_konu
 FROM public.topics t
-WHERE t.title LIKE '% Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı'
-  AND coalesce(to_jsonb(t)->>'content', '') LIKE 'Değerli Engelsiz Forum üyeleri,%';
+WHERE t.title ILIKE '%Kapsamında 2026-2027 Bilgilendirme ve Deneyim Paylaşımı%'
+  AND coalesce(to_jsonb(t)->>'content', '') ILIKE '%Değerli Engelsiz Forum üyeleri%Bu başlık altında%';
