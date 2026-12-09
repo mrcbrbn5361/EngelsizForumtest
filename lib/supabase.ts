@@ -45,9 +45,11 @@ export const supabase: SupabaseClient = isSupabaseConfigured
   ? createBrowserClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
         getAll() {
+          if (typeof document === 'undefined') return [];
           return parseCookieHeader(document.cookie).map(({ name, value }) => ({ name, value: value ?? '' }));
         },
         setAll(cookiesToSet) {
+          if (typeof document === 'undefined') return;
           const remember = readRememberCookie(document.cookie);
           cookiesToSet.forEach(({ name, value, options }) => {
             document.cookie = serializeCookieHeader(name, value, withRememberPreference(options, remember) ?? {});

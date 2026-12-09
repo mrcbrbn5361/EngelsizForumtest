@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { createClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 /**
  * Public REST API: GET /api/discussions
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
 
   try {
     if (isSupabaseConfigured) {
+      const supabase = await createClient();
       let query = supabase
         .from('topics')
         .select(`

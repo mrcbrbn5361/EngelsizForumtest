@@ -31,13 +31,24 @@ export function readCookieConsent(): ConsentPreferences | null {
  * Tells Google tags what the visitor allowed.
  */
 export function applyCookieConsent(analytics: boolean, marketing: boolean): void {
-  const w = window as unknown as { gtag?: (...args: unknown[]) => void; dataLayer?: unknown[] };
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as {
+    gtag?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
+    clarity?: (...args: unknown[]) => void;
+  };
   if (typeof w.gtag === 'function') {
     w.gtag('consent', 'update', {
       analytics_storage: analytics ? 'granted' : 'denied',
       ad_storage: marketing ? 'granted' : 'denied',
       ad_user_data: marketing ? 'granted' : 'denied',
       ad_personalization: marketing ? 'granted' : 'denied',
+    });
+  }
+  if (typeof w.clarity === 'function') {
+    w.clarity('consentv2', {
+      ad_Storage: marketing ? 'granted' : 'denied',
+      analytics_Storage: analytics ? 'granted' : 'denied',
     });
   }
   if (Array.isArray(w.dataLayer)) {
