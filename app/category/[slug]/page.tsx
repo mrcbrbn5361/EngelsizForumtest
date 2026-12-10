@@ -5,9 +5,11 @@ import ClassicThreadRow from '@/components/forum/classic-thread-row';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  const t = await getTranslations('communityDetail.category');
   const { data: category } = await supabaseServer
     .from('categories')
     .select('name, description')
@@ -16,15 +18,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!category) {
     return {
-      title: 'Kategori Bulunamadı | Engelsiz Forum',
-      description: 'Aradığınız forum kategorisi bulunamadı veya taşınmış olabilir.',
+      title: t('metaNotFoundTitle'),
+      description: t('metaNotFoundDescription'),
     };
   }
 
-  const title = `${category.name} | Engelsiz Forum`;
+  const title = t('metaTitle', { name: category.name });
   const description = category.description 
-    ? `${category.description.substring(0, 150)} - Engelsiz Forum topluluk tartışmaları.`
-    : `${category.name} kategorisi altındaki tüm konular, engelli hakları ve mevzuat paylaşımları.`;
+    ? t('metaDescriptionWithDesc', { description: category.description.substring(0, 150) })
+    : t('metaDescriptionDefault', { name: category.name });
 
   return {
     title,
@@ -37,6 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const t = await getTranslations('communityDetail.category');
 
   // Fetch category details
   const { data: category, error: catError } = await supabaseServer
@@ -71,7 +74,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono">
         <Link href="/" className="hover:text-zinc-300">
-          Forum
+          {t('breadcrumbForum')}
         </Link>
         <span>/</span>
         <span className="text-zinc-300">{category.name}</span>
@@ -97,7 +100,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold self-start sm:self-auto transition-colors"
             >
               <Plus size={14} className="stroke-[2.5]" />
-              <span>Bu Bölümde Konu Aç</span>
+              <span>{t('newTopicHere')}</span>
             </Link>
           </div>
 
@@ -110,7 +113,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             </div>
           ) : (
             <div className="py-16 text-center text-zinc-500 text-xs">
-              Bu kategoride henüz konu açılmamış. İlk konuyu siz başlatabilirsiniz.
+              {t('empty')}
             </div>
           )}
         </div>

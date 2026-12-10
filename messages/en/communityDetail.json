@@ -1,0 +1,114 @@
+{
+  "detail": {
+    "breadcrumbLabel": "Breadcrumb",
+    "breadcrumbCommunities": "Communities",
+    "badge": "Community & Peer Support",
+    "defaultDescription": "In this community you can share your experiences, ask questions, and get expert peer support.",
+    "leaveAria": "Leave the {name} community",
+    "joinAria": "Join the {name} community",
+    "joined": "Joined",
+    "join": "Join Group",
+    "newTopic": "New Topic",
+    "searchPlaceholder": "Search {name} topics...",
+    "filterAll": "All",
+    "filterSolved": "Solved",
+    "filterPopular": "Popular",
+    "emptyTitle": "No Topics Yet",
+    "emptyDescription": "No topics have been started in this community yet, or no threads match your search criteria.",
+    "emptyCta": "Start the First Topic",
+    "sidebarLabel": "Community Information",
+    "rulesTitle": "Community Rules",
+    "statsTitle": "Community Statistics",
+    "statMembers": "Members",
+    "statTopics": "Topics",
+    "statVisibility": "Visibility",
+    "visibilityOpen": "Open Community",
+    "statModeration": "Moderation",
+    "moderationVerified": "Verified",
+    "supportTitle": "Support & Moderation",
+    "supportDescription": "If you experience a rights violation, misleading information, or an accessibility issue in this community, you can contact our moderation team.",
+    "supportCta": "Contact the Help Desk",
+    "loadError": "An error occurred while loading community data.",
+    "loginToJoin": "Please sign in to join communities.",
+    "leftToast": "You left the \"{name}\" group.",
+    "leaveError": "Error while leaving: {message}",
+    "joinedToast": "You joined the \"{name}\" group!",
+    "joinError": "Error while joining: {message}",
+    "loading": "Loading community data...",
+    "notFoundTitle": "Community Not Found",
+    "notFoundDescription": "The community you are looking for does not exist or may have been moved.",
+    "retry": "Try Again",
+    "backToCommunities": "Back to Communities",
+    "meta": {
+      "sgk": {
+        "tag1": "Retirement", "tag2": "Medical Board", "tag3": "Legislation",
+        "rule1": "When sharing official documents and reports, always mask your personal data (national ID number, address, etc.).",
+        "rule2": "Please share information based only on current legislation and official agency announcements.",
+        "rule3": "When asking a question, state your situation clearly (disability rate, insurance start date, etc.)."
+      },
+      "ekpss": {
+        "tag1": "Exam Preparation", "tag2": "Public Position Placements", "tag3": "Study Groups",
+        "rule1": "Never share copyrighted exam materials or pirated book links.",
+        "rule2": "Avoid discouraging, overly competitive, or hurtful discussions beyond exam stress and motivation.",
+        "rule3": "Group questions about specific positions such as teaching, engineering, or civil service under the relevant topic threads."
+      },
+      "otv": {
+        "tag1": "Vehicle Purchase", "tag2": "SCT Exemption (TRY 2,873,972)", "tag3": "Limit Tracking",
+        "rule1": "Advertising or promoting car dealerships or vehicle tracking companies is strictly prohibited.",
+        "rule2": "Only cite official tax office rulings, your own registration experiences, and the legal legislation.",
+        "rule3": "Do not make speculative, profit-driven comments about purchases, sales, or transfers."
+      },
+      "saglik": {
+        "tag1": "Disability Rating", "tag2": "Treatment Processes", "tag3": "Physician Advice",
+        "rule1": "Giving medical diagnoses or recommending prescription drugs is strictly prohibited.",
+        "rule2": "Do not advertise or promote unapproved alternative medicine methods.",
+        "rule3": "Be constructive when discussing medical board examinations and hospital experiences."
+      },
+      "egitim": {
+        "tag1": "Special Education", "tag2": "RAM Reports", "tag3": "Inclusive Schools",
+        "rule1": "Do not share images that clearly show photos or names of children with special needs.",
+        "rule2": "Use respectful, constructive language among teachers, rehabilitation centers, and parents.",
+        "rule3": "Share opportunities such as academic scholarships and special education rights with verified links."
+      },
+      "istihdam": {
+        "tag1": "Career", "tag2": "Job Listings", "tag3": "Interview Techniques",
+        "rule1": "Only share genuine listings that have disability quotas or offer suitable working conditions.",
+        "rule2": "Mask sensitive data such as phone numbers or full addresses when sharing personal résumés.",
+        "rule3": "Describe accessibility barriers and mobbing situations in the workplace in an objective tone."
+      },
+      "teknoloji": {
+        "tag1": "Screen Readers", "tag2": "Assistive Software", "tag3": "Accessibility",
+        "rule1": "Sharing pirated software or infected links in software help threads is prohibited.",
+        "rule2": "Choose trustworthy sources when sharing screen reader voice packs, NVDA add-ons, or JAWS scripts.",
+        "rule3": "Clearly disclose sponsored content in hardware reviews (braille displays, smart glasses)."
+      },
+      "yazilim": {
+        "tag1": "Accessible Code", "tag2": "A11y Standards", "tag3": "Web Development",
+        "rule1": "Use Markdown formatting when sharing code to make it more readable.",
+        "rule2": "Please try to share examples that comply with WCAG standards.",
+        "rule3": "Share your experiences with accessibility libraries and testing tools."
+      },
+      "gunluk-yasam": {
+        "tag1": "Chat", "tag2": "Hobbies & Arts", "tag3": "Accessible Travel",
+        "rule1": "Avoid polarizing and hurtful discussions.",
+        "rule2": "In accessible travel and venue experiences, mention details such as ramps, elevators, and audio guidance.",
+        "rule3": "Announce inclusive events in hobbies, book clubs, and artistic activities."
+      },
+      "default": {
+        "tag1": "Community", "tag2": "Mutual Help", "tag3": "General",
+        "rule1": "The community must share content within a framework of mutual respect.",
+        "rule2": "Using inclusive, accessible, and non-offensive language is mandatory."
+      }
+    }
+  },
+  "category": {
+    "metaNotFoundTitle": "Category Not Found | Engelsiz Forum",
+    "metaNotFoundDescription": "The forum category you are looking for could not be found or may have been moved.",
+    "metaTitle": "{name} | Engelsiz Forum",
+    "metaDescriptionWithDesc": "{description} - Engelsiz Forum community discussions.",
+    "metaDescriptionDefault": "All topics under the {name} category, plus disability rights and legislation resources.",
+    "breadcrumbForum": "Forum",
+    "newTopicHere": "Start a Topic in This Section",
+    "empty": "No topics have been started in this category yet. You can start the first one."
+  }
+}

@@ -7,7 +7,9 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
+import { useLocale, useTranslations } from 'next-intl';
 import { base64ToBlobUrl } from '@/lib/utils';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 
 interface Message {
   id: string;
@@ -17,14 +19,13 @@ interface Message {
 }
 
 export function EngelsizAI() {
+  const t = useTranslations('ai');
+  const locale = useLocale();
+  const intlLocale = useIntlLocale();
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome',
-      role: 'model',
-      text: 'Merhaba! Ben EngelsizAI, EngelsizForum\'un yapay zeka asistanıyım. Size engelli hakları, erişilebilirlik standartları, Balthazard hesaplama veya forum kullanımı hakkında nasıl yardımcı olabilirim?'
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const welcomeMessage: Message = { id: 'welcome', role: 'model', text: t('chat.welcome') };
+  const displayMessages = [welcomeMessage, ...messages];
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -50,18 +51,18 @@ export function EngelsizAI() {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = 'tr-TR';
+      recognition.lang = intlLocale;
 
       recognition.onresult = (event: any) => {
         const transcript = event.results[0][0].transcript;
         setInputValue(prev => (prev + ' ' + transcript).trim());
         setIsListening(false);
-        toast.success('Sesiniz başarıyla yazıldı.');
+        toast.success(t('voice.success'));
       };
 
       recognition.onerror = () => {
         setIsListening(false);
-        toast.error('Sesinizi alamadım, lütfen tekrar deneyin.');
+        toast.error(t('voice.error'));
       };
 
       recognition.onend = () => {
@@ -70,11 +71,11 @@ export function EngelsizAI() {
 
       speechRecognitionRef.current = recognition;
     }
-  }, []);
+  }, [intlLocale, t]);
 
   const toggleListening = () => {
     if (!speechRecognitionRef.current) {
-      toast.error('Ses tanıma tarayıcınızda desteklenmiyor.');
+      toast.error(t('voice.unsupported'));
       return;
     }
 
@@ -85,7 +86,7 @@ export function EngelsizAI() {
       try {
         speechRecognitionRef.current.start();
         setIsListening(true);
-        toast.info('Dinleniyor, konuşun...');
+        toast.info(t('voice.listening'));
       } catch (e) {
         console.error(e);
       }
@@ -140,13 +141,13 @@ export function EngelsizAI() {
       } else if (data.fallback === 'web_speech' || !data.success) {
         // Fallback to Web Speech API
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'tr-TR';
+        utterance.lang = intlLocale;
         utterance.onend = () => {
           setCurrentlyPlayingId(null);
         };
         utterance.onerror = () => {
           setCurrentlyPlayingId(null);
-          toast.error('Seslendirme başarısız oldu.');
+          toast.error(t('tts.failed'));
         };
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(utterance);
@@ -155,7 +156,7 @@ export function EngelsizAI() {
       console.error('TTS Error:', error);
       // Native Web Speech Fallback on Network Error
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'tr-TR';
+      utterance.lang = intlLocale;
       utterance.onend = () => {
         setCurrentlyPlayingId(null);
       };
@@ -187,28 +188,29 @@ export function EngelsizAI() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
-          history: chatHistory
+          history: chatHistory,
+          locale
         })
       });
 
       const data = await response.json();
 
       if (data.error) {
-        // Show the server's message (e.g. "Çok fazla istek gönderdiniz…") instead of a generic one.
+        // Show the server's message (e.g. rate-limit notice) instead of a generic one.
         setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', text: data.error }]);
         return;
       }
 
-      const replyText = data.text || 'Üzgünüm, şu an yanıt veremiyorum.';
+      const replyText = data.text || t('chat.noReply');
       const modelMsgId = (Date.now() + 1).toString();
       setMessages(prev => [...prev, { id: modelMsgId, role: 'model', text: replyText }]);
     } catch (error: any) {
       console.error('Chat AI Error:', error);
-      toast.error('Asistan bağlantı hatası.');
+      toast.error(t('chat.connectionError'));
       setMessages(prev => [...prev, { 
         id: Date.now().toString(), 
         role: 'model', 
-        text: 'Bir hata oluştu. Lütfen daha sonra tekrar deneyin.' 
+        text: t('chat.error') 
       }]);
     } finally {
       setLoading(false);
@@ -216,10 +218,10 @@ export function EngelsizAI() {
   };
 
   const suggestions = [
-    'Balthazard formülü nedir?',
-    'ÖTV muafiyet sınırı 2026',
-    'Ekran okuyucu uyumluluğu',
-    'Engelli hakları nelerdir?'
+    t('suggestions.suggestion1'),
+    t('suggestions.suggestion2'),
+    t('suggestions.suggestion3'),
+    t('suggestions.suggestion4')
   ];
 
   return (
@@ -232,7 +234,7 @@ export function EngelsizAI() {
             stopAudio();
           }}
           className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl shadow-xl pointer-events-auto flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 text-white transition-transform hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none relative group border-2 border-white/20"
-          aria-label="EngelsizAI Yapay Zeka Asistanı"
+          aria-label={t('widget.triggerLabel')}
           aria-expanded={isOpen}
         >
           {isOpen ? <X size={22} /> : <Sparkles size={22} className="animate-pulse" />}
@@ -253,7 +255,7 @@ export function EngelsizAI() {
             transition={{ duration: 0.2 }}
             className="fixed bottom-20 left-4 sm:bottom-24 sm:left-6 w-[calc(100vw-2rem)] sm:w-[390px] h-[520px] max-h-[calc(100dvh-7rem)] bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl z-[60] flex flex-col overflow-hidden text-slate-800 dark:text-fg-1"
             role="dialog"
-            aria-label="EngelsizAI Yapay Zeka Asistanı Sohbet Penceresi"
+            aria-label={t('widget.dialogLabel')}
           >
             {/* Header */}
             <div className="bg-surface-raised text-fg py-3.5 px-4 flex items-center justify-between border-b border-line">
@@ -264,9 +266,9 @@ export function EngelsizAI() {
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                     EngelsizAI
-                    <span className="text-[9px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded">AKTİF</span>
+                    <span className="text-[9px] bg-emerald-500 text-white font-bold                     px-1.5 py-0.5 rounded">{t('widget.active')}</span>
                   </h3>
-                  <p className="text-[10px] text-fg-2 dark:text-fg-4">Erişilebilirlik ve Forum Asistanı</p>
+                                      <p className="text-[10px] text-fg-2 dark:text-fg-4">{t('widget.subtitle')}</p>
                 </div>
               </div>
               <button 
@@ -275,7 +277,7 @@ export function EngelsizAI() {
                   stopAudio();
                 }}
                 className="text-fg/80 hover:text-fg p-1 rounded-lg hover:bg-white/10 transition-colors"
-                aria-label="Asistanı Kapat"
+                aria-label={t('widget.close')}
               >
                 <X size={18} />
               </button>
@@ -283,7 +285,7 @@ export function EngelsizAI() {
 
             {/* Chat History Messages Stream */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50 dark:bg-slate-950/50">
-              {messages.map((msg) => (
+              {displayMessages.map((msg) => (
                 <div 
                   key={msg.id}
                   className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -306,8 +308,8 @@ export function EngelsizAI() {
                             ? 'text-fg/80 hover:text-fg hover:bg-white/10'
                             : 'text-fg-5 dark:text-fg-4 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                         }`}
-                        title={currentlyPlayingId === msg.id ? 'Seslendirmeyi durdur' : 'Sesli oku (Yeterly AI)'}
-                        aria-label={currentlyPlayingId === msg.id ? 'Seslendirmeyi durdur' : 'Mesajı seslendir'}
+                        title={currentlyPlayingId === msg.id ? t('tts.stopTitle') : t('tts.playTitle')}
+                        aria-label={currentlyPlayingId === msg.id ? t('tts.stopLabel') : t('tts.playLabel')}
                       >
                         {currentlyPlayingId === msg.id ? (
                           <VolumeX size={13} className="animate-bounce" />
@@ -324,7 +326,7 @@ export function EngelsizAI() {
                 <div className="flex justify-start">
                   <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-fg-6 dark:text-fg-3 text-xs flex items-center gap-2 shadow-xs">
                     <Loader2 size={14} className="animate-spin text-indigo-600 dark:text-indigo-400" />
-                    <span>EngelsizAI düşünüyor...</span>
+                    <span>{t('widget.thinking')}</span>
                   </div>
                 </div>
               )}
@@ -332,10 +334,10 @@ export function EngelsizAI() {
             </div>
 
             {/* Prompt Quick Suggestions */}
-            {messages.length === 1 && !loading && (
+            {messages.length === 0 && !loading && (
               <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
                 <p className="text-[10px] font-bold text-fg-5 dark:text-fg-4 uppercase tracking-wider mb-2 flex items-center gap-1">
-                  <HelpCircle size={11} /> Önerilen Sorular
+                  <HelpCircle size={11} /> {t('suggestions.title')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {suggestions.map((s) => (
@@ -368,8 +370,8 @@ export function EngelsizAI() {
                       ? 'bg-rose-50 border-rose-300 light:border-rose-700 text-rose-600 animate-pulse shadow-xs' 
                       : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-fg-6 dark:text-fg-3 hover:text-indigo-600 hover:border-indigo-500'
                   }`}
-                  title={isListening ? 'Dinlemeyi Durdur' : 'Sesle Soru Sor'}
-                  aria-label={isListening ? 'Mikrofonu durdur' : 'Sesle yazmayı etkinleştir'}
+                  title={isListening ? t('input.micStopTitle') : t('input.micStartTitle')}
+                  aria-label={isListening ? t('input.micStopLabel') : t('input.micStartLabel')}
                 >
                   <Mic size={15} />
                 </button>
@@ -379,17 +381,17 @@ export function EngelsizAI() {
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
-                  placeholder={isListening ? 'Konuşmanız dinleniyor...' : 'Asistana sorun...'}
+                  placeholder={isListening ? t('input.listeningPlaceholder') : t('input.placeholder')}
                   disabled={loading}
                   className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-fg placeholder:text-fg-4"
-                  aria-label="Asistana gönderilecek mesaj"
+                  aria-label={t('input.label')}
                 />
 
                 <button
                   type="submit"
                   disabled={loading || !inputValue.trim()}
                   className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 transition-all shadow-sm shrink-0 cursor-pointer"
-                  aria-label="Gönder"
+                  aria-label={t('input.send')}
                 >
                   <Send size={15} />
                 </button>
@@ -397,7 +399,7 @@ export function EngelsizAI() {
               <div className="mt-1.5 flex items-center justify-between text-[9px] text-fg-5 dark:text-fg-4 font-medium px-1">
                 <span className="flex items-center gap-1">
                   <Shield size={10} className="text-emerald-500" />
-                  Erişilebilir Yapay Zeka Rehberi
+                  {t('widget.footer')}
                 </span>
                 <span>Powered by Gemini</span>
               </div>

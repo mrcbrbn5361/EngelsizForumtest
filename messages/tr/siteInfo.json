@@ -1,0 +1,177 @@
+{
+  "layouts": {
+    "privacy": {
+      "title": "Gizlilik Politikası | Veri Güvenliği",
+      "description": "EngelsizForum gizlilik politikası, KVKK uyumluluğu ve veri güvenliği ilkelerimiz hakkında detaylı bilgi edinin."
+    },
+    "terms": {
+      "title": "Kullanım Şartları ve Topluluk Kuralları",
+      "description": "Engelsiz Forum hizmet şartları, nefret söylemine sıfır tolerans ilkeleri ve üyelik sözleşmesi."
+    },
+    "security": {
+      "title": "Güvenlik Politikası & Veri Koruma",
+      "description": "Engelsiz Forum altyapı güvenliği, Row Level Security (RLS), SSL/TLS şifreleme ve güvenlik zafiyeti bildirim süreçleri."
+    },
+    "accessibility": {
+      "title": "Erişilebilirlik Standartları & WCAG 2.1 AAA Uyumluluğu",
+      "description": "Engelsiz Forum'un dijital erişilebilirlik politikası, ekran okuyucu optimizasyonu, biyonik okuma ve WCAG 2.1 Level AAA uyumluluk standartları."
+    },
+    "communities": {
+      "title": "Topluluklar ve İlgi Grupları",
+      "description": "Erişilebilirlik, teknoloji ve sosyal yaşam konularında özelleşmiş topluluklarımıza katılın. Deneyimsel uzmanlıklarla bariyersiz bir gelecek inşa ediyoruz."
+    },
+    "tercihler": {
+      "title": "Tercihler",
+      "description": "Bildirim, gizlilik ve çerez tercihlerinizi yönetin."
+    },
+    "brand": {
+      "title": "Marka Varlıkları & Logo Kullanım Rehberi",
+      "description": "Engelsiz Forum resmi logoları, renk paleti, tipografi ve \"EngelsizForum ile Giriş Yap\" buton tasarım kuralları."
+    }
+  },
+  "siteLayout": {
+    "quickCalculators": "Hızlı Hesaplayıcılar",
+    "simulation": "Resmi 2026-2027 mevzuat parametreleri ile anlık simülasyon:",
+    "balthazardTitle": "Formül: A + B * (100 - A) / 100",
+    "balthazard": "Balthazard Oranı",
+    "otvTitle": "2026 Üst Sınırı: 2.873.972 TL",
+    "otv": "ÖTV Muafiyeti",
+    "retirementTitle": "Kademeli prim günü ve sigortalılık süresi hesabı",
+    "retirement": "Erken Emeklilik",
+    "retirementBadge": "Yaş Şartsız",
+    "all": "Tümü"
+  },
+  "tools": {
+    "metaTitle": "Erişilebilirlik ve Hesaplama Araçları | EngelsizForum",
+    "metaDescription": "ÖTV muafiyeti, engelli emeklilik, WebMCP yapay zeka asistanları ve erişilebilirlik araçları portalı.",
+    "breadcrumbLabel": "Erişim yolu",
+    "breadcrumbHome": "Ana Sayfa",
+    "breadcrumbCurrent": "Araçlar ve Hesaplayıcılar",
+    "badge": "Engelsiz Yaşam Teknolojileri",
+    "title": "Erişilebilirlik ve Hesaplama Araçları",
+    "intro": "Engelli bireylerin günlük yaşamlarını, yasal haklarını, finansal hesaplamalarını ve dijital erişilebilirlik deneyimlerini kolaylaştırmak için geliştirilmiş tüm araçlar tek bir merkezde.",
+    "launch": "Aracı Başlat",
+    "items": {
+      "otv": {
+        "title": "ÖTV Muafiyetli Araç Hesaplama",
+        "description": "2026 yılı güncel mevzuat ve üst limitlerine uygun ÖTV indirimli araç bedeli hesaplayıcı.",
+        "badge": "Finansal Araç"
+      },
+      "pension": {
+        "title": "Engelli Emeklilik ve Prim Hesaplama",
+        "description": "Engel oranınız, ilk sigorta giriş tarihiniz ve prim gün sayınıza göre emeklilik şartı sorgulama.",
+        "badge": "Mevzuat & Haklar"
+      },
+      "webmcp": {
+        "title": "Chrome WebMCP AI Asistanı",
+        "description": "W3C WebMCP 1.1 protokolü ile forum içeriğini, özetleri ve erişilebilirlik önerilerini AI ile çalıştırma.",
+        "badge": "AI & MCP 1.1"
+      },
+      "settings": {
+        "title": "Erişilebilirlik Tercihleri ve Ayarlar",
+        "description": "Biyonik okuma, disleksi fontu, yüksek kontrast ve metin boyutu seçeneklerini özelleştirme.",
+        "badge": "WCAG 2.1 AAA"
+      },
+      "visitors": {
+        "title": "Canlı Ziyaretçi ve Stand Monitörü",
+        "description": "Raspberry Pi ve IoT cihazları ile entegre canlı istatistik ve Teknofest ekranı.",
+        "badge": "Canlı Monitör"
+      },
+      "standards": {
+        "title": "Erişilebilirlik Standartları & Bildirimi",
+        "description": "EngelsizForum WCAG 2.1 AA/AAA uyumluluk taahhüdü ve ekran okuyucu kullanım rehberi.",
+        "badge": "Kılavuz"
+      }
+    },
+    "disclaimer": {
+      "title": "Mevzuat ve Sorumluluk Reddi Beyanı",
+      "text": "Hesaplama araçları Türkiye Cumhuriyeti 2026 yılı güncel Gelir İdaresi Başkanlığı (GİB) ve Sosyal Güvenlik Kurumu (SGK) mevzuatlarına göre bilgilendirme amacıyla hazırlanmıştır. Nihai resmi işlemler için ilgili vergi daireleri veya SGK il müdürlüklerine başvurulması tavsiye edilir."
+    }
+  },
+  "brand": {
+    "metaTitle": "Marka & Görsel Varlıklar | EngelsizForum",
+    "metaDescription": "EngelsizForum kurumsal logo, favicon, sosyal medya banner ve görsel marka varlıkları.",
+    "badge": "Marka Varlıkları & İkonlar",
+    "title": "EngelsizForum Görsel Kimlik ve Varlık Rehberi",
+    "intro": "Tüm logolar, faviconlar ve sosyal medya kartları 32-bit Truecolor RGBA formatında ve kurumsal fütüristik elektrik mavisi paletinde üretilmiştir.",
+    "openInNewTab": "Yeni Sekmede Aç",
+    "download": "İndir",
+    "assets": {
+      "logo": {
+        "name": "Kurumsal Logo (512x512)",
+        "desc": "Yüksek çözünürlüklü mavi degrade logo amblemi."
+      },
+      "og": {
+        "name": "Sosyal Medya OG Banner (1200x630)",
+        "desc": "Twitter, WhatsApp, Facebook ve Telegram link önizleme bannerı."
+      },
+      "apple": {
+        "name": "Apple Touch Icon (180x180)",
+        "desc": "iOS ve iPadOS ana ekran ikonu."
+      },
+      "pwa": {
+        "name": "PWA Web App Icon (192x192)",
+        "desc": "Android ve PWA mobil uygulama ikonu."
+      },
+      "favicon": {
+        "name": "Favicon PNG (48x48)",
+        "desc": "Modern tarayıcı sekmeleri için optimize edilmiş kristal ikon."
+      }
+    }
+  },
+  "accessibility": {
+    "breadcrumbHome": "Ana Sayfa",
+    "breadcrumbCurrent": "Erişilebilirlik Beyannamesi",
+    "badge": "WCAG 2.1 Seviye AAA Standartları",
+    "title": "Erişilebilirlik Beyannamesi ve Dijital Eşitlik Standartlarımız",
+    "intro": "EngelsizForum, her bireyin bilgiye, mevzuata ve topluluk dayanışmasına bağımsız ve engelsiz biçimde ulaşmasını en temel hak kabul eder. Tüm arayüz W3C WAI ve WCAG 2.1 AAA standartlarına göre geliştirilmiştir.",
+    "standards": {
+      "vision": {
+        "title": "Görme ve Kontrast",
+        "desc": "En az 7:1 kontrast oranı, 4 kademeli dinamik font boyutu, SVG renk körlüğü simülasyonları ve yüksek kontrast AAA teması."
+      },
+      "keyboard": {
+        "title": "Klavye Erişilebilirliği",
+        "desc": "Tüm buton, form ve modal ögeleri klavye (Tab, Shift+Tab, Enter, Space, Escape) ile eksiksiz kontrol edilebilir. Görsel odak halkası aktiftir."
+      },
+      "screenReader": {
+        "title": "Ekran Okuyucu Desteği",
+        "desc": "NVDA, JAWS, VoiceOver ve TalkBack için semantik HTML5 başlık hiyerarşisi, ARIA rolleri ve durum anonsları."
+      }
+    },
+    "tech": {
+      "title": "Test Edilen Yardımcı Teknolojiler",
+      "desc": "EngelsizForum aşağıdaki işletim sistemleri ve ekran okuyucu araçlarıyla periyodik olarak doğrulanır.",
+      "colPlatform": "İşletim Sistemi / Platform",
+      "colTool": "Yardımcı Araç",
+      "colStatus": "Uyumluluk Durumu",
+      "rows": {
+        "windows": {
+          "plat": "Windows 10 / 11",
+          "tool": "NVDA & JAWS Son Sürümler",
+          "status": "Tam Uyumlu (Seviye AAA)"
+        },
+        "apple": {
+          "plat": "macOS & iOS",
+          "tool": "Apple VoiceOver & Safari",
+          "status": "Tam Uyumlu"
+        },
+        "android": {
+          "plat": "Android",
+          "tool": "Google TalkBack & Chrome",
+          "status": "Tam Uyumlu"
+        },
+        "browsers": {
+          "plat": "Tüm Modern Tarayıcılar",
+          "tool": "Tarayıcı Büyüteçleri (%200-%400 Yakınlaştırma)",
+          "status": "Optimize Edildi"
+        }
+      }
+    },
+    "feedback": {
+      "title": "Erişilebilirlik Geri Bildirimi",
+      "desc": "Platformumuzda herhangi bir erişilebilirlik engeliyle karşılaşırsanız veya bir öneriniz olursa lütfen bize iletin. Tüm bildirimler öncelikle değerlendirilir.",
+      "cta": "Tercihlerinizi Özelleştirin"
+    }
+  }
+}

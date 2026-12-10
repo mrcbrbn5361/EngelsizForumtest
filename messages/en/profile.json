@@ -1,0 +1,61 @@
+{
+  "validation": {
+    "usernameFormat": "Username must be at least 3 characters and may only contain lowercase letters, numbers or underscores.",
+    "usernameMax": "Username can be at most 30 characters.",
+    "fullNameMax": "Full name can't be longer than 70 characters.",
+    "bioMax": "Bio can't be longer than 300 characters."
+  },
+  "feedback": {
+    "updateError": "An error occurred while updating your profile.",
+    "toastUpdateFailed": "Couldn't update your profile.",
+    "success": "Your profile and preferences have been updated successfully.",
+    "toastSaved": "Your profile changes have been saved.",
+    "unexpected": "An unexpected error occurred.",
+    "toastFailed": "Action failed."
+  },
+  "loading": "Loading profile information...",
+  "signedOut": {
+    "title": "Profile and Preferences",
+    "description": "Please sign in to edit your profile information, accessibility settings and notification preferences.",
+    "login": "Sign In"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "home": "Home",
+    "current": "Profile & Settings"
+  },
+  "banner": {
+    "fallbackName": "User Profile",
+    "publicProfile": "Public Profile",
+    "messages": "Private Messages"
+  },
+  "form": {
+    "basicInfo": "Basic Profile Information",
+    "username": "Username",
+    "usernamePlaceholder": "example_user",
+    "fullName": "Full Name",
+    "fullNamePlaceholder": "Your full name",
+    "bio": "Bio • Tell Us About Yourself",
+    "bioPlaceholder": "Your experiences, legislation you're interested in, or your accessible-living experiences...",
+    "preferencesNote": "Your notification, privacy, cookie and accessibility settings are now on a separate page.",
+    "goToPreferences": "Go to preferences",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save Changes"
+  },
+  "avatar": {
+    "label": "Profile Picture",
+    "preparing": "Preparing photo...",
+    "uploading": "Uploading photo...",
+    "uploadFailedRetry": "Couldn't upload the photo. Please try again.",
+    "uploadFailed": "Couldn't upload the photo.",
+    "updated": "Your profile picture has been updated.",
+    "removing": "Removing profile picture...",
+    "removed": "Your profile picture has been removed.",
+    "removeFailed": "Couldn't remove the profile picture.",
+    "change": "Change photo",
+    "upload": "Upload photo",
+    "remove": "Remove",
+    "hint": "JPG, PNG or WebP, up to 10 MB. The photo is cropped to a square and hidden data such as location is removed. If you don't upload a picture, your initials are shown."
+  }
+}

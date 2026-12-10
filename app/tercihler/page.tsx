@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Bell, Shield, Cookie, Accessibility, Loader2, LogIn } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
@@ -10,7 +11,6 @@ import { getPreferencesAction, updatePreferencesAction } from '@/app/actions';
 import {
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_PRIVACY_PREFS,
-  NOTIFICATION_LABELS,
   NOTIFICATION_TYPES,
   type NotificationPrefs,
   type NotificationType,
@@ -21,10 +21,7 @@ import { COOKIE_CONSENT_CHANGED_EVENT, readCookieConsent, saveCookieConsent } fr
 
 type Status = { type: 'saving' | 'saved' | 'error'; text: string } | null;
 
-const VISIBILITY_OPTIONS: { id: ProfileVisibility; label: string; desc: string }[] = [
-  { id: 'everyone', label: 'Herkes', desc: 'Giriş yapmamış ziyaretçiler dahil herkes profilinizi görebilir.' },
-  { id: 'members', label: 'Yalnızca üyeler', desc: 'Ziyaretçiler yalnızca kullanıcı adınızı görür; biyografi, istatistikler ve konularınız gizlenir.' },
-];
+const VISIBILITY_OPTIONS: ProfileVisibility[] = ['everyone', 'members'];
 
 /**
  * Card wrapper with a heading for one group of preferences.
@@ -46,6 +43,7 @@ function Section({ id, icon, title, children }: { id: string; icon: React.ReactN
  * Every change is saved immediately and announced to screen readers.
  */
 export default function PreferencesPage() {
+  const t = useTranslations('preferences');
   const { user, loading: authLoading } = useAuth();
   const { showReadingPresence, updateSettings } = useAccessibility();
   const [notifications, setNotifications] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
@@ -76,13 +74,13 @@ export default function PreferencesPage() {
   }, [user]);
 
   const persist = async (input: { notifications?: NotificationPrefs; privacy?: PrivacyPrefs }, rollback: () => void) => {
-    setStatus({ type: 'saving', text: 'Kaydediliyor...' });
+    setStatus({ type: 'saving',     text: t('status.saving') });
     const res = await updatePreferencesAction(input);
     if (res.success) {
-      setStatus({ type: 'saved', text: 'Tercihiniz kaydedildi.' });
+          setStatus({ type: 'saved', text: t('status.saved') });
     } else {
       rollback();
-      setStatus({ type: 'error', text: res.error || 'Tercih kaydedilemedi.' });
+          setStatus({ type: 'error', text: res.error || t('status.saveFailed') });
     }
   };
 
@@ -105,7 +103,7 @@ export default function PreferencesPage() {
     const next = { ...cookies, [key]: value };
     setCookies(next);
     saveCookieConsent(next.analytics, next.marketing);
-    setStatus({ type: 'saved', text: 'Çerez tercihiniz kaydedildi.' });
+    setStatus({ type: 'saved', text: t('status.cookieSaved') });
   };
 
   const accountReady = Boolean(user) && loaded;
@@ -113,10 +111,10 @@ export default function PreferencesPage() {
   return (
     <div className="max-w-3xl mx-auto w-full py-6 sm:py-10 px-1 space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-fg font-heading">Tercihler</h1>
+        <h1 className="text-2xl font-bold text-fg font-heading">{t('header.title')}</h1>
         <p className="text-sm text-fg-3">
-          Bildirimlerinizi, gizliliğinizi ve çerezleri buradan yönetin. Değişiklikler hemen kaydedilir.
-          {user && <> Kullanıcı adı, biyografi ve fotoğraf için <Link href="/profile" className="font-semibold text-indigo-400 light:text-indigo-700 underline">Profil</Link> sayfasına gidin.</>}
+          {t('header.description')}
+          {user && <> {t.rich('header.profileHint', { link: (chunks) => <Link href="/profile" className="font-semibold text-indigo-400 light:text-indigo-700 underline">{chunks}</Link> })}</>}
         </p>
       </header>
 
@@ -129,25 +127,25 @@ export default function PreferencesPage() {
 
       {!authLoading && !user && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-md border border-line bg-surface-raised text-sm text-fg-3">
-          <span>Bildirim ve gizlilik tercihleri için giriş yapın. Çerez tercihlerinizi aşağıdan girişsiz değiştirebilirsiniz.</span>
+          <span>{t('loginPrompt.text')}</span>
           <Link href="/login?redirect=/tercihler" className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
-            <LogIn size={15} aria-hidden="true" /> Giriş yap
+            <LogIn size={15} aria-hidden="true" /> {t('loginPrompt.button')}
           </Link>
         </div>
       )}
 
       {user && (
-        <Section id="pref-notifications" icon={<Bell size={18} />} title="Bildirimler">
-          <p className="text-xs text-fg-4">Hangi durumlarda bildirim zilinize bildirim gelsin?</p>
+        <Section id="pref-notifications" icon={<Bell size={18} />}         title={t('notifications.title')}>
+                  <p className="text-xs text-fg-4">{t('notifications.intro')}</p>
           {!accountReady ? (
-            <Loader2 className="animate-spin text-fg-4" size={18} aria-label="Yükleniyor" />
+                    <Loader2 className="animate-spin text-fg-4" size={18} aria-label={t('notifications.loading')} />
           ) : (
             <div className="space-y-2">
               {NOTIFICATION_TYPES.map((type) => (
                 <SwitchRow
                   key={type}
-                  title={NOTIFICATION_LABELS[type].title}
-                  description={NOTIFICATION_LABELS[type].desc}
+                          title={t(`notifications.types.${type}.title`)}
+                          description={t(`notifications.types.${type}.desc`)}
                   checked={notifications.types[type]}
                   onChange={(v) => toggleNotification(type, v)}
                   disabled={status?.type === 'saving'}
@@ -159,58 +157,57 @@ export default function PreferencesPage() {
       )}
 
       {user && (
-        <Section id="pref-privacy" icon={<Shield size={18} />} title="Gizlilik">
+        <Section id="pref-privacy" icon={<Shield size={18} />}         title={t('privacy.title')}>
           <div className="space-y-2">
-            <span id="profile-visibility-label" className="block text-sm font-bold text-fg">Profilimi kimler görebilir?</span>
+                    <span id="profile-visibility-label" className="block text-sm font-bold text-fg">{t('privacy.visibilityLabel')}</span>
             <div role="radiogroup" aria-labelledby="profile-visibility-label" className="grid gap-2 sm:grid-cols-2">
-              {VISIBILITY_OPTIONS.map((opt) => (
+                      {VISIBILITY_OPTIONS.map((id) => (
                 <button
-                  key={opt.id}
+                          key={id}
                   type="button"
                   role="radio"
-                  aria-checked={privacy.profileVisibility === opt.id}
+                          aria-checked={privacy.profileVisibility === id}
                   disabled={!accountReady || status?.type === 'saving'}
-                  onClick={() => chooseVisibility(opt.id)}
+                          onClick={() => chooseVisibility(id)}
                   className={`text-left p-4 rounded-md border min-h-[44px] cursor-pointer disabled:cursor-not-allowed ${
-                    privacy.profileVisibility === opt.id ? 'border-indigo-500 bg-indigo-500/10' : 'border-line bg-surface hover:border-line-strong'
+                            privacy.profileVisibility === id ? 'border-indigo-500 bg-indigo-500/10' : 'border-line bg-surface hover:border-line-strong'
                   }`}
                 >
-                  <span className="block text-sm font-bold text-fg">{opt.label}</span>
-                  <span className="block text-xs text-fg-4 mt-0.5">{opt.desc}</span>
+                          <span className="block text-sm font-bold text-fg">{t(`privacy.visibility.${id}.label`)}</span>
+                          <span className="block text-xs text-fg-4 mt-0.5">{t(`privacy.visibility.${id}.desc`)}</span>
                 </button>
               ))}
             </div>
           </div>
           <SwitchRow
-            title="Okuduğum konularda adımı göster"
-            description="Kapalıysa konuların altındaki 'okuyanlar' listesinde adınız yerine 'gizli üye' yazar."
+                    title={t('privacy.readingPresence.title')}
+                    description={t('privacy.readingPresence.desc')}
             checked={showReadingPresence}
             onChange={(v) => {
               updateSettings({ showReadingPresence: v });
-              setStatus({ type: 'saved', text: 'Tercihiniz kaydedildi.' });
+                      setStatus({ type: 'saved', text: t('status.saved') });
             }}
           />
         </Section>
       )}
 
-      <Section id="pref-cookies" icon={<Cookie size={18} />} title="Çerezler">
+      <Section id="pref-cookies" icon={<Cookie size={18} />}       title={t('cookies.title')}>
         <p className="text-xs text-fg-4">
-          Çerez tercihiniz yalnızca bu tarayıcıda saklanır. Ayrıntılar için <Link href="/privacy" className="underline">Gizlilik Politikası</Link>.
+                {t.rich('cookies.intro', { link: (chunks) => <Link href="/privacy" className="underline">{chunks}</Link> })}
         </p>
         <div className="space-y-2">
-          <SwitchRow title="Zorunlu çerezler" description="Oturum açma ve güvenlik için gereklidir; kapatılamaz." checked onChange={() => {}} disabled />
-          <SwitchRow title="Analitik çerezler" description="Hangi sayfaların kullanıldığını anonim olarak ölçmemize yardım eder (Google Analytics)." checked={cookies.analytics} onChange={(v) => setCookie('analytics', v)} />
-          <SwitchRow title="Reklam çerezleri" description="Kişiselleştirilmiş reklamlar için kullanılır (Google)." checked={cookies.marketing} onChange={(v) => setCookie('marketing', v)} />
+                <SwitchRow title={t('cookies.necessary.title')} description={t('cookies.necessary.desc')} checked onChange={() => {}} disabled />
+                <SwitchRow title={t('cookies.analytics.title')} description={t('cookies.analytics.desc')} checked={cookies.analytics} onChange={(v) => setCookie('analytics', v)} />
+                <SwitchRow title={t('cookies.marketing.title')} description={t('cookies.marketing.desc')} checked={cookies.marketing} onChange={(v) => setCookie('marketing', v)} />
         </div>
       </Section>
 
-      <Section id="pref-accessibility" icon={<Accessibility size={18} />} title="Erişilebilirlik ve görünüm">
+            <Section id="pref-accessibility" icon={<Accessibility size={18} />} title={t('accessibility.title')}>
         <p className="text-sm text-fg-3">
-          Tema (gece, gündüz, göz yormama), yazı boyutu, okuma fontu ve kontrast ayarları üst menüdeki <strong>Erişilebilirlik</strong> düğmesinde.
-          Giriş yaptıysanız bu ayarlar da hesabınıza kaydedilir.
+                {t.rich('accessibility.description', { strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
         <Link href="/accessibility-settings" className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-surface-hover hover:bg-surface-active text-fg text-xs font-bold">
-          Tüm erişilebilirlik ayarları
+                {t('accessibility.allSettings')}
         </Link>
       </Section>
     </div>
