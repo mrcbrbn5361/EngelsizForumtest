@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { Search, CheckCircle2, RefreshCw, Loader2, ShieldCheck, Users } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Profile } from '@/types/database';
@@ -159,7 +160,13 @@ export function UserManagementView() {
                   <tr key={p.id} className="hover:bg-surface-hover/40 transition-colors group">
                     <td className="px-5 py-4">
                       <div className="font-bold text-fg flex items-center gap-2">
-                        <span>{p.username || p.full_name || 'isimsiz'}</span>
+                        <Link
+                          href={`/profile/${p.id}`}
+                          aria-label={`${p.username || p.full_name || 'İsimsiz üye'} profilini görüntüle`}
+                          className="hover:underline hover:text-indigo-400 light:hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 rounded-sm"
+                        >
+                          {p.username || p.full_name || 'isimsiz'}
+                        </Link>
                         {p.is_verified && <CheckCircle2 size={13} className="text-indigo-400 light:text-indigo-700 shrink-0" />}
                       </div>
                       <div className="text-[10px] text-fg-5 font-mono mt-0.5">{p.id}</div>
