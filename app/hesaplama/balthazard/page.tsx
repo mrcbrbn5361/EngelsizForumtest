@@ -8,16 +8,24 @@ import {
   Trash2, 
   RotateCcw
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 
 interface CalculationStep {
   step: number;
   addedRate: number;
-  formula: string;
+  kind: 'base' | 'add' | 'age';
+  previous: string;
   subtotal: number;
 }
 
 export default function BalthazardPage() {
+  const tBreadcrumb = useTranslations('calcBalthazard.breadcrumb');
+  const tHeader = useTranslations('calcBalthazard.header');
+  const tForm = useTranslations('calcBalthazard.form');
+  const tResult = useTranslations('calcBalthazard.result');
+  const tSteps = useTranslations('calcBalthazard.steps');
+  const tNotes = useTranslations('calcBalthazard.notes');
   const [rates, setRates] = useState<number[]>([40, 20]);
   const [isOver65, setIsOver65] = useState<boolean>(false);
 
@@ -64,7 +72,8 @@ export default function BalthazardPage() {
     steps.push({
       step: 1,
       addedRate: validRates[0],
-      formula: `En yüksek birinci oran doğrudan baz alınır: %${validRates[0]}`,
+      kind: 'base',
+      previous: '',
       subtotal: currentScore,
     });
 
@@ -76,7 +85,8 @@ export default function BalthazardPage() {
       steps.push({
         step: i + 1,
         addedRate: nextRate,
-        formula: `${(currentScore - addedValue).toFixed(2)} + [${nextRate} × (100 - ${(currentScore - addedValue).toFixed(2)}) / 100]`,
+        kind: 'add',
+        previous: (currentScore - addedValue).toFixed(2),
         subtotal: currentScore,
       });
     }
@@ -87,7 +97,8 @@ export default function BalthazardPage() {
       steps.push({
         step: steps.length + 1,
         addedRate: 10,
-        formula: `65 Yaş Ek Payı (+%10)`,
+        kind: 'age',
+        previous: '',
         subtotal: currentScore,
       });
     }
@@ -112,14 +123,14 @@ export default function BalthazardPage() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-fg-4 font-mono">
         <Link href="/" className="hover:text-fg transition-colors">
-          Forum
+          {tBreadcrumb('forum')}
         </Link>
         <span>/</span>
         <Link href="/hesaplama" className="hover:text-fg transition-colors">
-          Hesaplama
+          {tBreadcrumb('calculators')}
         </Link>
         <span>/</span>
-        <span className="text-fg font-semibold">Balthazard Robotu</span>
+        <span className="text-fg font-semibold">{tBreadcrumb('current')}</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -129,10 +140,10 @@ export default function BalthazardPage() {
           <div className="pb-4 border-b border-line">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-fg-0 flex items-center gap-2.5">
               <Percent size={24} className="text-indigo-400 light:text-indigo-700" />
-              <span>Balthazard Oran Birleştirme Robotu</span>
+              <span>{tHeader('title')}</span>
             </h1>
             <p className="text-sm text-fg-3 mt-1 font-medium">
-              20 Şubat 2019 tarih ve 30692 sayılı Resmî Gazete Erişkinler İçin Engellilik Değerlendirmesi Ek-2 Cetveli.
+              {tHeader('subtitle')}
             </p>
           </div>
 
@@ -140,14 +151,14 @@ export default function BalthazardPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold uppercase tracking-wider text-fg text-xs">
-                Branş Engellilik Oranları (%1 - %99)
+                {tForm('ratesLabel')}
               </span>
               <button
                 type="button"
                 onClick={resetForm}
                 className="text-xs text-fg-4 hover:text-fg font-semibold flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <RotateCcw size={13} /> Sıfırla
+                <RotateCcw size={13} /> {tForm('reset')}
               </button>
             </div>
 
@@ -155,7 +166,7 @@ export default function BalthazardPage() {
               {rates.map((rate, idx) => (
                 <div key={idx} className="flex items-center gap-3">
                   <span className="text-xs font-bold text-fg-4 w-20 shrink-0">
-                    Branş {idx + 1}:
+                    {tForm('branch', { number: idx + 1 })}
                   </span>
                   <div className="relative flex-1 max-w-xs">
                     <input
@@ -174,8 +185,8 @@ export default function BalthazardPage() {
                       type="button"
                       onClick={() => removeRate(idx)}
                       className="p-2 text-fg-4 hover:text-rose-400 light:hover:text-rose-700 transition-colors cursor-pointer"
-                      title="Bu oranı sil"
-                      aria-label="Oranı sil"
+                      title={tForm('deleteTitle')}
+                      aria-label={tForm('deleteAria')}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -192,7 +203,7 @@ export default function BalthazardPage() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-surface-hover border border-line hover:bg-line text-xs font-bold text-fg transition-colors disabled:opacity-40 cursor-pointer"
               >
                 <Plus size={15} />
-                <span>Yeni Branş Oranı Ekle</span>
+                <span>{tForm('addRate')}</span>
               </button>
 
               <label className="flex items-center gap-2 text-xs font-semibold text-fg-3 cursor-pointer select-none">
@@ -202,7 +213,7 @@ export default function BalthazardPage() {
                   onChange={(e) => setIsOver65(e.target.checked)}
                   className="rounded border-line bg-surface-raised text-indigo-500 focus:ring-0 w-4 h-4 cursor-pointer"
                 />
-                <span>65 Yaş ve Üzeri (+%10 Yaşlılık Payı Ekle)</span>
+                <span>{tForm('over65')}</span>
               </label>
             </div>
           </div>
@@ -212,24 +223,24 @@ export default function BalthazardPage() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-line">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-fg-4">
-                  Nihai Kurul Sağlık Raporu Oranı
+                  {tResult('finalLabel')}
                 </div>
                 <div className="text-5xl sm:text-6xl font-mono font-black text-fg tracking-tight mt-1">
                   %{calculation.finalScore}
                 </div>
                 <div className="text-xs text-fg-5 font-mono mt-1 font-semibold">
-                  Ham matematiksel değer: %{calculation.rawScore.toFixed(3)}
+                  {tResult('raw', { value: calculation.rawScore.toFixed(3) })}
                 </div>
               </div>
 
               <div className="text-left sm:text-right space-y-1">
                 <div className="text-sm font-bold text-indigo-300 light:text-indigo-700">
-                  {calculation.degree > 0 ? `${calculation.degree}. Derece Engelli` : 'Derece Dışı (%40 Altı)'}
+                  {calculation.degree > 0 ? tResult('degree', { degree: calculation.degree }) : tResult('noDegree')}
                 </div>
                 <div className="text-xs text-fg-3 font-medium">
-                  {calculation.finalScore >= 90 && 'ÖTV Muafiyeti Şartsız Geçerli (%90+)'}
-                  {calculation.finalScore >= 40 && calculation.finalScore < 90 && 'Engelli Kimlik Kartı & Vergi İndirimi Şartı Sağlandı'}
-                  {calculation.finalScore < 40 && 'Yasal haklar için asgari %40 oranı gereklidir'}
+                  {calculation.finalScore >= 90 && tResult('otvUnconditional')}
+                  {calculation.finalScore >= 40 && calculation.finalScore < 90 && tResult('cardAndTax')}
+                  {calculation.finalScore < 40 && tResult('minimumRequired')}
                 </div>
               </div>
             </div>
@@ -237,12 +248,22 @@ export default function BalthazardPage() {
             {/* Step-by-step breakdown */}
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-fg">
-                Adım Adım Balthazard Çözümü
+                {tSteps('title')}
               </div>
               <div className="space-y-1.5 font-mono text-xs text-fg-3 divide-y divide-line/60">
                 {calculation.steps.map((st) => (
                   <div key={st.step} className="pt-2 flex items-center justify-between">
-                    <span>Adım {st.step}: {st.formula}</span>
+                    <span>
+                      {tSteps('step', {
+                        number: st.step,
+                        formula:
+                          st.kind === 'base'
+                            ? tSteps('base', { rate: st.addedRate })
+                            : st.kind === 'add'
+                              ? tSteps('add', { previous: st.previous, rate: st.addedRate })
+                              : tSteps('age'),
+                      })}
+                    </span>
                     <span className="text-fg font-bold">%{st.subtotal.toFixed(2)}</span>
                   </div>
                 ))}
@@ -252,9 +273,9 @@ export default function BalthazardPage() {
 
           {/* Legal Notes */}
           <div className="text-xs text-fg-3 space-y-2 leading-relaxed bg-surface-raised p-4 rounded-md border border-line">
-            <div className="font-bold text-fg">Önemli Yasal Hatırlatma:</div>
+            <div className="font-bold text-fg">{tNotes('title')}</div>
             <p>
-              Balthazard formülünde oranlar büyükten küçüğe sıralanır. En büyük oran temel alınır, kalan vücut fonksiyon kaybı yüzdesi üzerinden diğer oranlar sırayla eklenir. Raporunuzdaki tüm oranları sisteme tek tek girerek resmi heyet sonucunuzu doğrulayabilirsiniz.
+              {tNotes('body')}
             </p>
           </div>
 

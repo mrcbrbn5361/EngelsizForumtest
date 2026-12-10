@@ -1,0 +1,169 @@
+{
+  "incomeTax": {
+    "meta": {
+      "title": "Disability Income Tax Discount Calculator (2026) | Engelsiz Forum",
+      "description": "Calculate your 2026 monthly and yearly cash tax savings on net pay for 1st, 2nd and 3rd degree disabled employees under Article 31 of Income Tax Law (GVK) No. 193.",
+      "shortDescription": "Calculate the tax discount reflected in the pay of 1st, 2nd and 3rd degree disabled employees under Article 31 of Income Tax Law (GVK) No. 193.",
+      "twitterTitle": "Disability Income Tax Discount Calculator (2026)"
+    },
+    "header": {
+      "title": "Disability Income Tax Discount Calculator (2026)",
+      "legal": "Income Tax Law (GVK) No. 193 Art. 31 and GİB (Revenue Administration) Communiqué Standards"
+    },
+    "degrees": {
+      "d1": { "name": "Degree 1 Disability (80% and Above)", "short": "Degree 1 Disability" },
+      "d2": { "name": "Degree 2 Disability (60% - 79%)", "short": "Degree 2 Disability" },
+      "d3": { "name": "Degree 3 Disability (40% - 59%)", "short": "Degree 3 Disability" }
+    },
+    "brackets": {
+      "first": "{rate}% (Bracket 1 - Start of Year)",
+      "second": "{rate}% (Bracket 2)",
+      "third": "{rate}% (Bracket 3)",
+      "fourth": "{rate}% (Bracket 4)",
+      "fifth": "{rate}% (Bracket 5 - High Income)"
+    },
+    "form": {
+      "grossLabel": "Monthly Gross Salary",
+      "grossHint": "Gross pay subject to SGK (social security)",
+      "currencyUnit": "TL",
+      "degreeLabel": "Disability Degree",
+      "degreeHint": "Official degree approved by GİB",
+      "bracketLabel": "Tax Bracket",
+      "bracketHint": "Cumulative tax base bracket",
+      "discountLine": "2026 Tax Base Deduction: <strong>{amount} / month</strong>",
+      "customLabel": "Custom Amount:"
+    },
+    "cards": {
+      "monthlyTitle": "Monthly Net Salary Increase",
+      "monthlyBadge": "Take-home",
+      "monthlyNote": "Your income tax is reduced by this amount and it is added directly to your net salary.",
+      "yearlyTitle": "Total Yearly Savings",
+      "yearlyBadge": "12 Months",
+      "yearlyNote": "The cumulative net tax relief you get over one calendar year."
+    },
+    "table": {
+      "title": "Comparative Payroll Simulation",
+      "bracketBadge": "{rate}% TAX BRACKET",
+      "colItem": "Payroll Item",
+      "colBasis": "Legal Basis",
+      "colStandard": "Standard Employee",
+      "colDisabled": "With Disability Discount",
+      "grossLabel": "1. Monthly Gross Salary",
+      "grossBasis": "Contract Amount",
+      "sgkLabel": "2. SGK + Unemployment Insurance Share (15%)",
+      "sgkBasis": "Mandatory Deduction",
+      "discountLabel": "3. Disability Discount (GVK 31)",
+      "discountBasis": "Deducted from Tax Base",
+      "baseLabel": "4. Income Tax Base",
+      "baseBasis": "Tax Base",
+      "taxLabel": "5. Income Tax ({rate}%)",
+      "taxBasis": "Tax Withheld",
+      "diffLabel": "DIFFERENCE REFLECTED IN NET PAY",
+      "diffBasis": "MONTHLY SAVINGS",
+      "baseline": "Baseline",
+      "perMonth": "+{amount} / month"
+    },
+    "guide": {
+      "title": "Tax Discount Application Process",
+      "step1Title": "1. Where to Apply",
+      "step1Body": "Apply to the Tax Office Directorate your workplace is affiliated with, or through the e-Devlet (e-Government) Interactive Tax Office.",
+      "step2Title": "2. Required Documents",
+      "step2Body": "You need an employment certificate from your workplace, a valid Adult Health Board Report (Erişkin Sağlık Kurulu Raporu), and a petition.",
+      "step3Title": "3. Effect on Retirement",
+      "step3Body": "For people insured under 4/A (SGK) before 01.10.2008, obtaining a tax discount certificate is <strong>a legal prerequisite for the early retirement right</strong>."
+    }
+  },
+  "otv": {
+    "meta": {
+      "title": "2026 ÖTV-Exempt Vehicle Calculator (2,873,972 TL Cap) | Engelsiz Forum",
+      "description": "Calculate the ÖTV-exempt (special consumption tax) price of a new vehicle for a disabled person under the 2026 exemption cap of 2,873,972 TL, plus your KDV (VAT) and ÖTV tax savings, using reverse tax math.",
+      "twitterTitle": "2026 ÖTV-Exempt Vehicle Calculator (2,873,972 TL Cap)",
+      "twitterDescription": "Calculate the ÖTV-exempt price of a new vehicle for a disabled person and your tax savings under the 2026 exemption cap of 2,873,972 TL."
+    },
+    "engineBadge": "{rate}% ÖTV",
+    "engines": {
+      "ice_1600": {
+        "name": "Petrol / Diesel up to 1600 cm³",
+        "desc": "Conventional internal combustion engines (the most common passenger cars)."
+      },
+      "hev_standard": {
+        "name": "Hybrid (HEV - Standard Self-Charging)",
+        "desc": "Conventional hybrid vehicles under 1.8L supported by an electric motor."
+      },
+      "phev_incentive": {
+        "name": "Plug-in Hybrid (PHEV - Externally Chargeable)",
+        "desc": "Eco-friendly PHEVs with an electric range above 70 km and emissions below 25 g."
+      },
+      "ev_10": {
+        "name": "Fully Electric (EV) - 10% Bracket",
+        "desc": "Electric vehicles with a motor power not exceeding 160 kW and a tax-free factory base within the limit."
+      },
+      "ev_40": {
+        "name": "Fully Electric (EV) - 40% Bracket",
+        "desc": "Electric vehicles with a motor power under 160 kW but a tax base that falls into the higher bracket."
+      },
+      "ev_50": {
+        "name": "Fully Electric (EV) - 50% Bracket (Powerful Motor)",
+        "desc": "High-performance electric cars with a motor power above 160 kW."
+      }
+    },
+    "exceeded": {
+      "title": "The 2026 Official ÖTV Exemption Cap Has Been Exceeded!",
+      "body": "The turnkey price you entered ({price}) exceeds the 2026 cap of <strong>{limit}</strong> by <strong>{over}</strong>. Under the law, the ÖTV exemption cannot be applied to vehicles that exceed this limit by even 1 TL."
+    },
+    "header": {
+      "title": "Disabled ÖTV-Discounted Vehicle Calculator (2026)",
+      "legal": "Law No. 4760 ÖTVK Art. 7 and GİB (Revenue Administration) Communiqué Standard",
+      "limitBadge": "2026 CAP: {limit} ₺"
+    },
+    "form": {
+      "priceLabel": "Vehicle Turnkey List Price",
+      "pricePlaceholder": "E.g. 1850000",
+      "currencyUnit": "TL",
+      "presets": "Presets:",
+      "capPreset": "2026 CAP",
+      "engineLabel": "Engine Type and Tax Bracket"
+    },
+    "results": {
+      "netPriceTitle": "Exempt Net Price",
+      "exemptBadge": "ÖTV EXEMPT (0%)",
+      "invalid": "INVALID",
+      "exceededNote": "The vehicle price exceeds the exemption cap.",
+      "includedNote": "Turnkey amount including the factory price + 20% KDV (VAT).",
+      "savingsTitle": "Total Tax Savings",
+      "savingsBadge": "-{percent}% SAVINGS",
+      "savingsNote": "The total amount of tax you do not pay thanks to the ÖTV exemption."
+    },
+    "table": {
+      "title": "Official Reverse-Math Breakdown",
+      "colItem": "Tax Item",
+      "colLogic": "Calculation Logic",
+      "colStandard": "Standard Dealer Sale",
+      "colDisabled": "For a Disabled Person",
+      "baseLabel": "1. Base Factory Price",
+      "baseLogic": "Price excl. KDV / (1 + ÖTV rate)",
+      "otvLabel": "2. Special Consumption Tax (ÖTV)",
+      "otvLogic": "Base price × {rate}%",
+      "otvExempt": "0 ₺ (EXEMPT)",
+      "vatLabel": "3. Value-Added Tax (20% KDV)",
+      "vatLogic": "KDV base × 0.20",
+      "totalLabel": "Turnkey Total",
+      "totalLogic": "Final Sale Price",
+      "capExceeded": "CAP EXCEEDED"
+    },
+    "notes": {
+      "severe": {
+        "title": "Disability Above 90%",
+        "body": "For people whose medical board report shows 90% or above, <strong>no special vehicle modification is required</strong>. The vehicle may be used by the disabled person, their spouse, and relatives listed on the registration document."
+      },
+      "orthopedic": {
+        "title": "Orthopedic Disability",
+        "body": "For orthopedic disabilities there is <strong>no disability-rate requirement</strong>. The report must state \"Uses a specially equipped vehicle\" and include the driver's license codes. The vehicle must be driven by the beneficiary personally."
+      },
+      "resale": {
+        "title": "5-Year Resale Restriction",
+        "body": "An exempt vehicle <strong>cannot be sold for 5 years</strong>. If it is sold before 5 years pass, the exempted ÖTV must be repaid. Once the period ends, you can sell it without ÖTV and become eligible for a new vehicle."
+      }
+    }
+  }
+}

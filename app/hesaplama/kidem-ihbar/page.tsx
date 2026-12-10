@@ -3,6 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Briefcase, 
   AlertTriangle, 
@@ -22,6 +24,8 @@ const KIDEM_TAVANI_2026 = 41828; // 2026 Resmi Kıdem Tazminatı Tavanı (TL / Y
 const DAMGA_VERGISI_ORANI = 0.00759; // Binde 7,59
 
 export default function KidemIhbarPage() {
+  const t = useTranslations('calcEmeklilik.severance');
+  const intlLocale = useIntlLocale();
   const [years, setYears] = useState<number>(4);
   const [months, setMonths] = useState<number>(6);
   const [days, setDays] = useState<number>(15);
@@ -31,7 +35,7 @@ export default function KidemIhbarPage() {
   const [isHealthResignation, setIsHealthResignation] = useState<boolean>(false);
 
   const formatCurrency = (val: number) => {
-    return Math.round(val).toLocaleString('tr-TR') + ' ₺';
+    return Math.round(val).toLocaleString(intlLocale) + ' ₺';
   };
 
   // =========================================================================
@@ -119,10 +123,10 @@ export default function KidemIhbarPage() {
           </div>
           <div className="space-y-1.5">
             <h2 className="font-bold text-lg text-indigo-400 light:text-indigo-700 tracking-tight">
-              Haklı Fesih Hakkı (4857 İş Kanunu m.24/I-a)
+              {t('alert.title')}
             </h2>
             <p className="text-sm text-fg-3 leading-relaxed">
-              Engelli çalışanlar, işin sağlıkları için tehlike oluşturduğunu <strong>sağlık kurulu raporuyla</strong> belgeledikleri takdirde, iş sözleşmesini feshederek <strong>kıdem tazminatını alıp istifa edebilirler</strong>.
+              {t.rich('alert.body', { strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
         </div>
@@ -137,26 +141,26 @@ export default function KidemIhbarPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                Kıdem ve İhbar Tazminatı Hesaplama (2026)
+                {t('header.title')}
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <Info size={12} className="text-fg-5" />
                 <span className="text-xs text-fg-4 font-medium">
-                  1475 SK m.14 ve 4857 Sayılı İş Kanunu Standardı
+                  {t('header.subtitle')}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            2026 TAVANI: {formatCurrency(KIDEM_TAVANI_2026)}
+            {t('header.ceilingBadge', { amount: formatCurrency(KIDEM_TAVANI_2026) })}
           </div>
         </div>
 
         {/* Hizmet Süresi */}
         <div className="space-y-3 mb-6">
           <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-            Toplam Hizmet Süresi
+            {t('form.serviceDuration.label')}
           </label>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1">
@@ -168,7 +172,7 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setYears(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">YIL</span>
+              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.years')}</span>
             </div>
             <div className="space-y-1">
               <input
@@ -179,7 +183,7 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setMonths(Math.min(11, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">AY</span>
+              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.months')}</span>
             </div>
             <div className="space-y-1">
               <input
@@ -190,7 +194,7 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setDays(Math.min(29, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">GÜN</span>
+              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.days')}</span>
             </div>
           </div>
         </div>
@@ -199,7 +203,7 @@ export default function KidemIhbarPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Aylık Çıplak Brüt Maaş
+              {t('form.grossSalary.label')}
             </label>
             <div className="relative">
               <input
@@ -213,12 +217,12 @@ export default function KidemIhbarPage() {
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">Sözleşmedeki asıl ücret</span>
+            <span className="text-[10px] text-fg-5 italic block">{t('form.grossSalary.hint')}</span>
           </div>
 
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Aylık Düzenli Yan Haklar
+              {t('form.perks.label')}
             </label>
             <div className="relative">
               <input
@@ -232,7 +236,7 @@ export default function KidemIhbarPage() {
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">Yol, yemek, ikramiye payı</span>
+            <span className="text-[10px] text-fg-5 italic block">{t('form.perks.hint')}</span>
           </div>
         </div>
 
@@ -249,10 +253,10 @@ export default function KidemIhbarPage() {
             </div>
             <div className="space-y-1">
               <span className="text-xs font-bold text-fg-0 block uppercase tracking-wide group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">
-                Sağlık Sebebiyle Haklı Fesih / İstifa (m.24/I-a)
+                {t('form.healthResignation.label')}
               </span>
               <span className="text-[11px] text-fg-5 leading-relaxed block">
-                İhbar ödenmez ancak kıdem tazminatının tamamı yasal olarak alınabilir.
+                {t('form.healthResignation.hint')}
               </span>
             </div>
           </label>
@@ -269,10 +273,10 @@ export default function KidemIhbarPage() {
               </div>
               <div className="space-y-1">
                 <span className="text-xs font-bold text-fg-0 block uppercase tracking-wide group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">
-                  Bildirimsiz İşten Çıkarılma (İhbar Dahil)
+                  {t('noticeOption.label')}
                 </span>
                 <span className="text-[11px] text-fg-5 leading-relaxed block">
-                  İhbar süresi kullandırılmadan işten çıkarılma durumunda ödenen tazminat.
+                  {t('noticeOption.hint')}
                 </span>
               </div>
             </label>
@@ -285,8 +289,12 @@ export default function KidemIhbarPage() {
         <div className="bg-amber-950/20 light:bg-amber-50/20 border border-amber-800/50 p-4 rounded-lg flex items-start gap-3 animate-in slide-in-from-top-1">
           <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="text-[11px] text-amber-200/80 light:text-amber-800/80 leading-relaxed">
-            <strong className="text-amber-400 light:text-amber-800 block mb-0.5">Kıdem Tazminatı Tavan Uyarısı:</strong> 
-            Giydirilmiş brüt ücretiniz ({formatCurrency(calculation.giydirilmisBrut)}), 2026 yılı tavan tutarı olan <strong className="text-fg">{formatCurrency(KIDEM_TAVANI_2026)}</strong> üzerinde olduğu için yasal tavan uygulandı.
+            <strong className="text-amber-400 light:text-amber-800 block mb-0.5">{t('ceilingWarning.title')}</strong> 
+            {t.rich('ceilingWarning.body', {
+              gross: formatCurrency(calculation.giydirilmisBrut),
+              ceiling: formatCurrency(KIDEM_TAVANI_2026),
+              amount: (chunks) => <strong className="text-fg">{chunks}</strong>,
+            })}
           </div>
         </div>
       )}
@@ -296,35 +304,35 @@ export default function KidemIhbarPage() {
         
         <div className="p-6 rounded-xl border border-indigo-900/50 light:border-indigo-200/50 bg-indigo-950/10 light:bg-indigo-50/10 shadow-xl animate-in zoom-in-95 duration-300">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs uppercase font-black text-fg-4 tracking-widest">Net Kıdem</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-hover text-indigo-300 light:text-indigo-700 border border-line">-%0,759 DV</span>
+            <span className="text-xs uppercase font-black text-fg-4             tracking-widest">{t('cards.netSeverance.label')}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-hover text-indigo-300 light:text-indigo-700 border border-line">{t('cards.netSeverance.badge')}</span>
           </div>
           <div className="text-3xl font-black text-fg mb-2">{formatCurrency(calculation.netKidem)}</div>
           <p className="text-[11px] text-fg-5 font-medium">
-            {calculation.isKidemHakEdildi ? `${calculation.toplamYil.toFixed(2)} yıllık hizmet karşılığı.` : '1 yıl dolmadığı için hak doğmaz.'}
+                        {calculation.isKidemHakEdildi ? t('cards.netSeverance.years', { years: calculation.toplamYil.toFixed(2) }) : t('cards.netSeverance.notEligible')}
           </p>
         </div>
 
         <div className="p-6 rounded-xl border border-line bg-surface-raised shadow-xl animate-in zoom-in-95 duration-300 delay-75">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs uppercase font-black text-fg-4 tracking-widest">Net İhbar</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface text-fg-4 border border-line">{calculation.ihbarHaftasi} Hafta</span>
+            <span className="text-xs uppercase font-black text-fg-4             tracking-widest">{t('cards.netNotice.label')}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface text-fg-4 border border-line">{t('cards.netNotice.weeks', { weeks: calculation.ihbarHaftasi })}</span>
           </div>
           <div className="text-3xl font-black text-fg mb-2">{formatCurrency(calculation.netIhbar)}</div>
           <p className="text-[11px] text-fg-5 font-medium italic">
-            {isHealthResignation ? 'İstifada ihbar ödenmez.' : includeIhbar ? 'Kesintiler düşülmüştür.' : 'Hesaplamaya katılmadı.'}
+                        {isHealthResignation ? t('cards.netNotice.resignation') : includeIhbar ? t('cards.netNotice.deducted') : t('cards.netNotice.excluded')}
           </p>
         </div>
 
         <div className="p-6 rounded-xl border border-emerald-900/50 light:border-emerald-200/50 bg-emerald-950/10 light:bg-emerald-50/10 shadow-xl animate-in zoom-in-95 duration-300 delay-150">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs uppercase font-black text-emerald-400 light:text-emerald-700 tracking-widest">Toplam Net</span>
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white shadow-sm uppercase">ELE GEÇEN</span>
+            <span className="text-xs uppercase font-black text-emerald-400 light:text-emerald-700             tracking-widest">{t('cards.total.label')}</span>
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white shadow-sm uppercase">{t('cards.total.badge')}</span>
           </div>
           <div className="text-3xl font-black text-emerald-400 light:text-emerald-700 mb-2">{formatCurrency(calculation.toplamNetEleGecen)}</div>
           <p className="text-[11px] text-fg-5 font-medium flex items-center gap-1.5">
             <CheckCircle2 size={12} className="text-emerald-500" />
-            Tüm kesintiler sonrası net nakit.
+            {t('cards.total.hint')}
           </p>
         </div>
 
@@ -335,10 +343,10 @@ export default function KidemIhbarPage() {
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
             <FileSpreadsheet className="w-4 h-4 text-indigo-400 light:text-indigo-700" />
-            <span>Tazminat ve Kesinti Detayları</span>
+            <span>{t('table.title')}</span>
           </div>
           <span className="text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700 bg-indigo-950/50 light:bg-indigo-50/50 border border-indigo-800/60 px-2 py-0.5 rounded">
-            SÜRE: {years}Y {months}A {days}G
+                        {t('table.duration', { years, months, days })}
           </span>
         </div>
 
@@ -346,25 +354,25 @@ export default function KidemIhbarPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">Kalem</th>
-                <th className="p-4">Baz Ücret</th>
-                <th className="p-4 text-right">Brüt Tutar</th>
-                <th className="p-4 text-right text-rose-400 light:text-rose-700">G. Vergisi</th>
-                <th className="p-4 text-right text-rose-400 light:text-rose-700">D. Vergisi</th>
-                <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">Net Tutar</th>
+                <th className="p-4">{t('table.columns.item')}</th>
+                <th className="p-4">{t('table.columns.baseSalary')}</th>
+                <th className="p-4 text-right">{t('table.columns.gross')}</th>
+                <th className="p-4 text-right text-rose-400 light:text-rose-700">{t('table.columns.incomeTax')}</th>
+                <th className="p-4 text-right text-rose-400 light:text-rose-700">{t('table.columns.stampTax')}</th>
+                <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">{t('table.columns.net')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-fg-3">
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">Kıdem Tazminatı</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.rows.severance')}</td>
                 <td className="p-4 text-fg-5 italic">{formatCurrency(calculation.kidemBazUcret)}</td>
                 <td className="p-4 text-right font-medium">{formatCurrency(calculation.brutKidem)}</td>
-                <td className="p-4 text-right text-fg-6">MUAF</td>
+                <td className="p-4 text-right text-fg-6">{t('table.rows.exempt')}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700">-{formatCurrency(calculation.kidemDamgaVergisi)}</td>
                 <td className="p-4 text-right font-black text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20">{formatCurrency(calculation.netKidem)}</td>
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">İhbar Tazminatı</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.rows.notice')}</td>
                 <td className="p-4 text-fg-5 italic">{formatCurrency(calculation.giydirilmisBrut)}</td>
                 <td className="p-4 text-right font-medium">{formatCurrency(calculation.brutIhbar)}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700">-{formatCurrency(calculation.ihbarGelirVergisi)}</td>
@@ -372,7 +380,7 @@ export default function KidemIhbarPage() {
                 <td className="p-4 text-right font-black text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20">{formatCurrency(calculation.netIhbar)}</td>
               </tr>
               <tr className="bg-surface-hover font-black text-fg-0 border-t border-indigo-500/30">
-                <td className="p-4 text-sm uppercase" colSpan={2}>GENEL TOPLAMLAR</td>
+                <td className="p-4 text-sm uppercase" colSpan={2}>{t('table.rows.totals')}</td>
                 <td className="p-4 text-right text-sm">{formatCurrency(calculation.toplamBrutTazminat)}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700">-{formatCurrency(calculation.ihbarGelirVergisi)}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700">-{formatCurrency(calculation.toplamKesinti - calculation.ihbarGelirVergisi)}</td>

@@ -1,0 +1,114 @@
+{
+  "disabilityPension": {
+    "result": {
+      "approvedTitle": "GELİR KRİTERİ UYGUN: Aylık Bağlanabilir",
+      "deniedTitle": "YASAL ŞARTLAR VEYA GELİR KRİTERİ AŞILDI",
+      "approvedBadge": "Muhtaçlık Onaylı",
+      "deniedBadge": "Ret Gerekçesi Var",
+      "approvedText": "Hane içi kişi başı net geliriniz <strong>{income}</strong> olup, kanuni muhtaçlık sınırı olan <strong>{limit}</strong> tutarının altındadır. İlçenizdeki <strong>SYDV</strong>'ye müracaat ederek aylık <strong>{amount}</strong> ödeme alabilirsiniz.",
+      "activeInsurance": "AKTİF SİGORTA: Birey sigortalı olduğu için 2022 aylığı bağlanamaz.",
+      "incomeExceeded": "GELİR AŞIMI: Kişi başı gelir ({income}), sınırı {excess} aşıyor.",
+      "rateTooLow": "RAPOR ORANI: Aylık için en az %40 sağlık kurulu raporu zorunludur."
+    },
+    "stats": {
+      "perCapitaIncome": "Kişi Başı Gelir",
+      "needsLimit": "Muhtaçlık Sınırı",
+      "reportStatus": "Rapor Durumu",
+      "rateValue": "%{rate} Oran",
+      "grantedPension": "Bağlanacak Maaş",
+      "perMonth": "/ AY"
+    },
+    "table": {
+      "heading": "2026 GÜNCEL 2022 AYLIĞI KADEMELERİ",
+      "indexed": "MEMUR KATSAYISI ENDEKSLİ",
+      "colType": "Yardım Türü",
+      "colScope": "Engel Kapsamı",
+      "colIncome": "Gelir Kriteri",
+      "colAmount": "2026 Aylık Tutarı",
+      "perCapitaBelow": "Kişi başı < {limit}",
+      "rate40Type": "%40 - %69 Engelli Aylığı",
+      "rate40Scope": "%40 ile %69 arası raporu olanlar",
+      "rate70Type": "%70 ve Üzeri Bakıma Muhtaç",
+      "rate70Scope": "%70 ve üzeri ağır engelli bireyler",
+      "under18Type": "18 Yaş Altı Engelli Yakını",
+      "under18Scope": "Özel gereksinimli çocuk ebeveyni"
+    },
+    "title": "2022 Engelli Aylığı Muhtaçlık Testi (2026)",
+    "subtitle": "2022 Sayılı Kanun ve SYDV Muhtaçlık Kriterleri Standardı",
+    "limitBadge": "2026 SINIRI: {amount}",
+    "category": {
+      "rate70": "%70 ve Üzeri Başkasının Yardımı Olmaksızın Yaşayamayacak Engelli",
+      "rate40": "%40 - %69 Arası Engelli Aylığı",
+      "below40": "%40 Altı (Aylık Bağlanmaz)"
+    },
+    "form": {
+      "householdSize": "Hanedeki Birey Sayısı",
+      "persons": "KİŞİ",
+      "householdIncome": "Hanenin Aylık Net Geliri",
+      "disabilityRate": "Engelli Rapor Oranı",
+      "sgkLabel": "Aktif SGK Kaydı veya Emekli Aylığı Var mı?",
+      "sgkHelp": "2022 aylığı yalnızca SGK kapsamında aktif sigortalı olmayan ve sosyal güvencesi bulunmayan muhtaç kişilere bağlanır.",
+      "homeCareLabel": "Hanede Evde Bakım Maaşı Alan Var mı? (+11.400 TL Gelire Eklenir)",
+      "homeCareHelp": "SYDV muhtaçlık testinde, haneye giren evde bakım yardımları da resmi gelir kabul edilerek kişi başına paylaştırılır."
+    },
+    "meta": {
+      "title": "2022 Engelli Aylığı Muhtaçlık Testi ve Maaş Hesabı (2026) | Engelsiz Forum",
+      "description": "2022 Sayılı Kanun kapsamında hane kişi başı 1/3 asgari ücret muhtaçlık sınırını denetleyin, %40-%69 ve %70 üzeri güncel 2026 engelli aylığı tutarlarını görün.",
+      "ogDescription": "2022 Sayılı Kanun kapsamında hane kişi başı 1/3 asgari ücret muhtaçlık sınırını denetleyin, 2026 engelli aylığı tutarlarını görün.",
+      "twitterTitle": "2022 Engelli Aylığı Muhtaçlık Testi ve Maaş Hesabı (2026)",
+      "twitterDescription": "2022 Sayılı Kanun kapsamında kişi başı gelir sınırını denetleyin, güncel maaş tutarını öğrenin."
+    }
+  },
+  "homeCare": {
+    "title": "Evde Bakım Maaşı Gelir Testi (2026)",
+    "subtitle": "2828 Sayılı Kanun Ek 7. Madde Standardı",
+    "limitBadge": "2026 SINIRI: {amount}",
+    "form": {
+      "householdSize": "Hanedeki Kişi Sayısı",
+      "persons": "KİŞİ",
+      "householdSizeHint": "İkameti aynı olan herkes",
+      "totalIncome": "Aylık Net Toplam Gelir",
+      "totalIncomeHint": "Maaş, kira, ticari gelir toplamı",
+      "fullyDependentLabel": "Raporunuzda \"Tam Bağımlı\" İbaresi Var mı?",
+      "fullyDependentHelp": "2019 öncesi raporlarda \"Ağır Engelli: EVET\" ibaresi olması şarttır.",
+      "eReportLabel": "Rapor e-Rapor Sisteminde Kayıtlı mı?",
+      "eReportHelp": "Sağlık Bakanlığı veri tabanında teyit edilebilir geçerli rapor durumu."
+    },
+    "result": {
+      "approvedTitle": "ŞARTLAR UYGUN: Bakım Maaşı Alabilirsiniz",
+      "deniedTitle": "GELİR VEYA RAPOR KRİTERİ EKSİK",
+      "approvedBadge": "Kriter Onaylı",
+      "deniedBadge": "Şartlar Sağlanamadı",
+      "approvedText": "Hane içi kişi başı aylık geliriniz <strong>{income}</strong> olup, yasal sınırın altındadır. İlçenizdeki <strong>Aile ve Sosyal Hizmetler Müdürlüğüne</strong> müracaat ederek aylık <strong>{amount}</strong> ödeme alabilirsiniz.",
+      "incomeExceeded": "GELİR KRİTERİ: Kişi başı gelir sınırı {excess} aşıldı.",
+      "reportRequired": "SAĞLIK RAPORU: Evde bakım için \"Tam Bağımlı\" ibaresi zorunludur."
+    },
+    "stats": {
+      "perCapitaIncome": "Kişi Başı Gelir",
+      "legalLimit": "Yasal Sınır",
+      "remainingLimit": "Kalan Limit",
+      "careAllowance": "Bakım Aylığı",
+      "perMonth": "/ AY"
+    },
+    "caregivers": {
+      "heading": "Kimler Bakıcı Olabilir?",
+      "item1": "Eş, anne, baba, çocuk, kardeş, torun, dede, nine.",
+      "item2": "Amca, hala, teyze, dayı ve çocukları.",
+      "item3": "Gelin, damat, kayınvalide, kayınpeder, görümce.",
+      "item4": "Bakıcının haftada en az 8 saat fiilen engelliyle ilgilenmesi zorunludur."
+    },
+    "procedure": {
+      "heading": "Başvuru Prosedürü",
+      "item1": "Başvuru Sosyal Hizmet Merkezi Müdürlüğüne veya e-Devlet üzerinden yapılır.",
+      "item2": "Değerlendirme heyeti haneyi yerinde ziyaret ederek rapor tanzim eder.",
+      "item3": "Maaş hiçbir şekilde haczedilemez ve vergiye tabi tutulamaz."
+    },
+    "meta": {
+      "title": "Evde Bakım Maaşı Gelir Kriteri Hesaplama (2026) | Engelsiz Forum",
+      "description": "Hane fert sayısı ve toplam gelirleri karşılaştırarak kişi başı 2/3 net asgari ücret gelir testini uygulayın, evde bakım maaşı bağlanma şartlarını öğrenin.",
+      "ogDescription": "2828 Sayılı Kanun kapsamında hane kişi başı gelir sınırını test edin, evde bakım maaşı şartlarını öğrenin.",
+      "twitterTitle": "Evde Bakım Maaşı Gelir Kriteri Hesaplama (2026)",
+      "twitterDescription": "Hane fert sayısı ve toplam gelirleri karşılaştırarak evde bakım maaşı gelir testi yapın."
+    }
+  }
+}

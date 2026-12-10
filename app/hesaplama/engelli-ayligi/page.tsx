@@ -3,6 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Users, 
   ShieldAlert, 
@@ -25,6 +27,8 @@ const MAAS_70_USTU = 5625; // %70 ve Üzeri Aylık
 const MAAS_18_YAS_ALTI = 3750; // 18 Yaş Altı Engelli Yakını Aylığı
 
 export default function EngelliAyligiPage() {
+  const t = useTranslations('calcAylik.disabilityPension');
+  const intlLocale = useIntlLocale();
   const [householdSize, setHouseholdSize] = useState<number>(3);
   const [totalIncome, setTotalIncome] = useState<number>(18000);
   const [disabilityRate, setDisabilityRate] = useState<number>(55);
@@ -32,7 +36,7 @@ export default function EngelliAyligiPage() {
   const [receivesEvdeBakim, setReceivesEvdeBakim] = useState<boolean>(false);
 
   const formatCurrency = (val: number) => {
-    return Math.round(val).toLocaleString('tr-TR') + ' ₺';
+    return Math.round(val).toLocaleString(intlLocale) + ' ₺';
   };
 
   // 2022 Sayılı Kanun Gereği: Kişi başı gelir Net Asgari Ücretin 1/3'ünü aşamaz
@@ -56,17 +60,17 @@ export default function EngelliAyligiPage() {
     const isApproved = isIncomeEligible && isSgkEligible && isRateEligible;
 
     let aylikTutar = 0;
-    let kategori = '';
+    let kategori: 'rate70' | 'rate40' | 'below40' = 'below40';
 
     if (disabilityRate >= 70) {
       aylikTutar = MAAS_70_USTU;
-      kategori = '%70 ve Üzeri Başkasının Yardımı Olmaksızın Yaşayamayacak Engelli';
+      kategori = 'rate70';
     } else if (disabilityRate >= 40) {
       aylikTutar = MAAS_40_69;
-      kategori = '%40 - %69 Arası Engelli Aylığı';
+      kategori = 'rate40';
     } else {
       aylikTutar = 0;
-      kategori = '%40 Altı (Aylık Bağlanmaz)';
+      kategori = 'below40';
     }
 
     const fark = kisiBasiSinir - kisiBasiGelir;
@@ -98,19 +102,19 @@ export default function EngelliAyligiPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                2022 Engelli Aylığı Muhtaçlık Testi (2026)
+                {t('title')}
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <Info size={12} className="text-fg-5" />
                 <span className="text-xs text-fg-4 font-medium">
-                  2022 Sayılı Kanun ve SYDV Muhtaçlık Kriterleri Standardı
+                  {t('subtitle')}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            2026 SINIRI: {formatCurrency(kisiBasiSinir)}
+            {t('limitBadge', { amount: formatCurrency(kisiBasiSinir) })}
           </div>
         </div>
 
@@ -119,7 +123,7 @@ export default function EngelliAyligiPage() {
           
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Hanedeki Birey Sayısı
+              {t('form.householdSize')}
             </label>
             <div className="relative">
               <input
@@ -130,13 +134,13 @@ export default function EngelliAyligiPage() {
                 onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">KİŞİ</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">{t('form.persons')}</span>
             </div>
           </div>
 
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Hanenin Aylık Net Geliri
+              {t('form.householdIncome')}
             </label>
             <div className="relative">
               <input
@@ -154,7 +158,7 @@ export default function EngelliAyligiPage() {
 
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Engelli Rapor Oranı
+              {t('form.disabilityRate')}
             </label>
             <div className="relative">
               <input
@@ -185,10 +189,10 @@ export default function EngelliAyligiPage() {
             </div>
             <div className="space-y-1">
               <span className="text-xs font-bold text-fg-0 block uppercase tracking-wide group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">
-                Aktif SGK Kaydı veya Emekli Aylığı Var mı?
+                {t('form.sgkLabel')}
               </span>
               <span className="text-[11px] text-fg-5 leading-relaxed block">
-                2022 aylığı yalnızca SGK kapsamında aktif sigortalı olmayan ve sosyal güvencesi bulunmayan muhtaç kişilere bağlanır.
+                {t('form.sgkHelp')}
               </span>
             </div>
           </label>
@@ -204,10 +208,10 @@ export default function EngelliAyligiPage() {
             </div>
             <div className="space-y-1">
               <span className="text-xs font-bold text-fg-0 block uppercase tracking-wide group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">
-                Hanede Evde Bakım Maaşı Alan Var mı? (+11.400 TL Gelire Eklenir)
+                {t('form.homeCareLabel')}
               </span>
               <span className="text-[11px] text-fg-5 leading-relaxed block">
-                SYDV muhtaçlık testinde, haneye giren evde bakım yardımları da resmi gelir kabul edilerek kişi başına paylaştırılır.
+                {t('form.homeCareHelp')}
               </span>
             </div>
           </label>
@@ -238,8 +242,8 @@ export default function EngelliAyligiPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-fg-0 tracking-tight uppercase">
                 {calculation.isApproved 
-                  ? 'GELİR KRİTERİ UYGUN: Aylık Bağlanabilir' 
-                  : 'YASAL ŞARTLAR VEYA GELİR KRİTERİ AŞILDI'}
+                  ? t('result.approvedTitle') 
+                  : t('result.deniedTitle')}
               </h2>
 
               <span className={`text-[10px] px-2.5 py-1 rounded-full font-black uppercase tracking-wider border ${
@@ -247,34 +251,38 @@ export default function EngelliAyligiPage() {
                   ? 'bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border-emerald-800' 
                   : 'bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-400 light:text-indigo-700 border-indigo-800'
               }`}>
-                {calculation.isApproved ? 'Muhtaçlık Onaylı' : 'Ret Gerekçesi Var'}
+                {calculation.isApproved ? t('result.approvedBadge') : t('result.deniedBadge')}
               </span>
             </div>
 
             <div className="text-sm text-fg-3 leading-relaxed max-w-4xl">
               {calculation.isApproved ? (
                 <>
-                  Hane içi kişi başı net geliriniz <strong>{formatCurrency(calculation.kisiBasiGelir)}</strong> olup, kanuni muhtaçlık sınırı olan <strong>{formatCurrency(calculation.kisiBasiSinir)}</strong> tutarının altındadır. 
-                  İlçenizdeki <strong>SYDV&apos;ye</strong> müracaat ederek aylık <strong>{formatCurrency(calculation.aylikTutar)}</strong> ödeme alabilirsiniz.
+                  {t.rich('result.approvedText', {
+                    income: formatCurrency(calculation.kisiBasiGelir),
+                    limit: formatCurrency(calculation.kisiBasiSinir),
+                    amount: formatCurrency(calculation.aylikTutar),
+                    strong: (chunks) => <strong>{chunks}</strong>,
+                  })}
                 </>
               ) : (
                 <div className="space-y-2">
                   {hasSgk && (
                     <div className="flex items-center gap-2 text-rose-400 light:text-rose-700 font-bold">
                       <TrendingDown size={14} />
-                      <span>AKTİF SİGORTA: Birey sigortalı olduğu için 2022 aylığı bağlanamaz.</span>
+                      <span>{t('result.activeInsurance')}</span>
                     </div>
                   )}
                   {!calculation.isIncomeEligible && (
                     <div className="flex items-center gap-2 text-rose-400 light:text-rose-700 font-bold">
                       <TrendingDown size={14} />
-                      <span>GELİR AŞIMI: Kişi başı gelir ({formatCurrency(calculation.kisiBasiGelir)}), sınırı {formatCurrency(-calculation.fark)} aşıyor.</span>
+                      <span>{t('result.incomeExceeded', { income: formatCurrency(calculation.kisiBasiGelir), excess: formatCurrency(-calculation.fark) })}</span>
                     </div>
                   )}
                   {disabilityRate < 40 && (
                     <div className="flex items-center gap-2 text-amber-400 light:text-amber-800 font-bold">
                       <AlertCircle size={14} />
-                      <span>RAPOR ORANI: Aylık için en az %40 sağlık kurulu raporu zorunludur.</span>
+                      <span>{t('result.rateTooLow')}</span>
                     </div>
                   )}
                 </div>
@@ -284,30 +292,30 @@ export default function EngelliAyligiPage() {
             {/* İstatistikler */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-line">
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Kişi Başı Gelir</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.perCapitaIncome')}</span>
                 <div className="text-xl font-black text-fg">
                   {formatCurrency(calculation.kisiBasiGelir)}
                 </div>
               </div>
 
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Muhtaçlık Sınırı</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.needsLimit')}</span>
                 <div className="text-xl font-black text-indigo-400 light:text-indigo-700">
                   {formatCurrency(calculation.kisiBasiSinir)}
                 </div>
               </div>
 
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Rapor Durumu</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase                 tracking-widest block mb-1">{t('stats.reportStatus')}</span>
                 <div className="text-xl font-black text-indigo-300 light:text-indigo-700">
-                  %{disabilityRate} Oran
+                                  {t('stats.rateValue', { rate: disabilityRate })}
                 </div>
               </div>
 
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Bağlanacak Maaş</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.grantedPension')}</span>
                 <div className="text-xl font-black text-emerald-400 light:text-emerald-700">
-                  {formatCurrency(calculation.aylikTutar)} <span className="text-[10px] text-fg-5">/ AY</span>
+                  {formatCurrency(calculation.aylikTutar)} <span className="text-[10px] text-fg-5">{t('stats.perMonth')}</span>
                 </div>
               </div>
             </div>
@@ -321,10 +329,10 @@ export default function EngelliAyligiPage() {
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
             <Wallet className="w-4 h-4 text-indigo-400 light:text-indigo-700" />
-            <span>2026 GÜNCEL 2022 AYLIĞI KADEMELERİ</span>
+            <span>{t('table.heading')}</span>
           </div>
           <span className="text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700 bg-indigo-950/50 light:bg-indigo-50/50 border border-indigo-800/60 px-2 py-0.5 rounded">
-            MEMUR KATSAYISI ENDEKSLİ
+            {t('table.indexed')}
           </span>
         </div>
 
@@ -332,33 +340,33 @@ export default function EngelliAyligiPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">Yardım Türü</th>
-                <th className="p-4">Engel Kapsamı</th>
-                <th className="p-4">Gelir Kriteri</th>
-                <th className="p-4 text-right">2026 Aylık Tutarı</th>
+                <th className="p-4">{t('table.colType')}</th>
+                <th className="p-4">{t('table.colScope')}</th>
+                <th className="p-4">{t('table.colIncome')}</th>
+                <th className="p-4 text-right">{t('table.colAmount')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-fg-3">
               <tr className={`hover:bg-white/5 transition-colors ${disabilityRate >= 40 && disabilityRate < 70 ? 'bg-indigo-950/20 light:bg-indigo-50/20' : ''}`}>
-                <td className="p-4 font-bold text-fg-0">%40 - %69 Engelli Aylığı</td>
-                <td className="p-4 text-fg-4 font-medium">%40 ile %69 arası raporu olanlar</td>
-                <td className="p-4 text-fg-5 font-mono text-[10px]">Kişi başı &lt; {formatCurrency(kisiBasiSinir)}</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.rate40Type')}</td>
+                <td className="p-4 text-fg-4 font-medium">{t('table.rate40Scope')}</td>
+                <td className="p-4 text-fg-5 font-mono text-[10px]">{t('table.perCapitaBelow', { limit: formatCurrency(kisiBasiSinir) })}</td>
                 <td className="p-4 text-right font-black text-indigo-400 light:text-indigo-700 text-sm">
                   {formatCurrency(MAAS_40_69)}
                 </td>
               </tr>
               <tr className={`hover:bg-white/5 transition-colors ${disabilityRate >= 70 ? 'bg-emerald-950/20 light:bg-emerald-50/20' : ''}`}>
-                <td className="p-4 font-bold text-fg-0">%70 ve Üzeri Bakıma Muhtaç</td>
-                <td className="p-4 text-fg-4 font-medium">%70 ve üzeri ağır engelli bireyler</td>
-                <td className="p-4 text-fg-5 font-mono text-[10px]">Kişi başı &lt; {formatCurrency(kisiBasiSinir)}</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.rate70Type')}</td>
+                <td className="p-4 text-fg-4 font-medium">{t('table.rate70Scope')}</td>
+                <td className="p-4 text-fg-5 font-mono text-[10px]">{t('table.perCapitaBelow', { limit: formatCurrency(kisiBasiSinir) })}</td>
                 <td className="p-4 text-right font-black text-emerald-400 light:text-emerald-700 text-sm">
                   {formatCurrency(MAAS_70_USTU)}
                 </td>
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">18 Yaş Altı Engelli Yakını</td>
-                <td className="p-4 text-fg-4 font-medium">Özel gereksinimli çocuk ebeveyni</td>
-                <td className="p-4 text-fg-5 font-mono text-[10px]">Kişi başı &lt; {formatCurrency(kisiBasiSinir)}</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.under18Type')}</td>
+                <td className="p-4 text-fg-4 font-medium">{t('table.under18Scope')}</td>
+                <td className="p-4 text-fg-5 font-mono text-[10px]">{t('table.perCapitaBelow', { limit: formatCurrency(kisiBasiSinir) })}</td>
                 <td className="p-4 text-right font-black text-indigo-400 light:text-indigo-700 text-sm">
                   {formatCurrency(MAAS_18_YAS_ALTI)}
                 </td>

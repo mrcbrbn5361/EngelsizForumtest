@@ -13,95 +13,36 @@ import {
   ArrowRight
 } from 'lucide-react';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
+import { useTranslations } from 'next-intl';
 
 interface ToolItem {
-  title: string;
+  id: string;
   href: string;
   icon: React.ComponentType<{ className?: string; size?: number }>;
-  tag: string;
-  legislation: string;
-  description: string;
-  keyPoints: string[];
 }
 
 const TOOLS: ToolItem[] = [
-  {
-    title: 'Balthazard Formülü Robotu',
-    href: '/hesaplama/balthazard',
-    icon: Percent,
-    tag: 'Sağlık Kurulu',
-    legislation: '20 Şubat 2019 / 30692 R.G. Ek-2',
-    description: 'Farklı branşlardan alınan birden çok engellilik oranını resmi sıralı Balthazard formülüyle birleştirerek nihai kurul oranınızı hesaplar.',
-    keyPoints: [
-      'Sınırsız dinamik oran girişi (1-99%)',
-      '65 yaş ve üzeri için +%10 yaşlılık payı opsiyonu',
-      'Tam Bağımlı / Kısmi Bağımlı yasal hak kontrolü',
-    ],
-  },
-  {
-    title: '2026 ÖTV Muafiyetli Araç Hesaplama',
-    href: '/hesaplama/otv',
-    icon: Car,
-    tag: '2.873.972 ₺ Tavan',
-    legislation: '4760 Sayılı ÖTVK m.7 & GİB Tebliği',
-    description: 'Sıfır kilometre araçların güncel bayi liste fiyatından KDV ve ÖTV ters matematik hesaplamasıyla muafiyetli engelli fiyatını ve toplam vergi kazancını çıkarır.',
-    keyPoints: [
-      '2.873.972 TL 2026 istisna tavanı otomatik denetimi',
-      'Benzin/Dizel, Hibrit ve Elektrikli (EV) motor vergi dilimleri',
-      '%90 üstü yakın kullanımı ve 5 yıl satış kısıtı rehberi',
-    ],
-  },
-  {
-    title: 'Engelli Erken Emeklilik Hesaplama',
-    href: '/hesaplama/erken-emeklilik',
-    icon: Calendar,
-    tag: '5510 & 506 K.',
-    legislation: '506 K. Geçici 18 & 5510 K. m.28',
-    description: 'İlk sigorta tescil tarihiniz ve engel derecenize göre doldurmanız gereken sigortalılık süresini, prim gününü ve emeklilik şartlarını hesaplar.',
-    keyPoints: [
-      '01.10.2008 öncesi Vergi İndirimi kademeli geçiş tablosu',
-      '01.10.2008 sonrası 5510 sayılı Kanun 28. Madde prim günleri',
-      '4A (SSK), 4B (Bağ-Kur) ve 4C (Emekli Sandığı) mevzuat ayrımı',
-    ],
-  },
-  {
-    title: 'Gelir Vergisi Sakatlık İndirimi',
-    href: '/hesaplama/vergi-indirimi',
-    icon: Receipt,
-    tag: 'GVK m.31',
-    legislation: 'Gelir Vergisi Genel Tebliği Seri No: 324',
-    description: '1., 2. ve 3. derece engelli çalışanlar ve serbest meslek erbabı için 2026 aylık bordro matrah indirimini ve net maaş artışını simüle eder.',
-    keyPoints: [
-      '1. Derece (%80+), 2. Derece (%60-79), 3. Derece (%40-59)',
-      'Aylık bordroda vergi matrahı muafiyeti',
-      'Net maaşa net yansıma formülü',
-    ],
-  },
-  {
-    title: '2022 Engelli Maaşı Gelir Kriteri',
-    href: '/hesaplama/engelli-ayligi',
-    icon: Home,
-    tag: 'SYDV / 2022 K.',
-    legislation: '2022 Sayılı Muhtaçlık Kanunu',
-    description: 'Hane içindeki kişi başı net aylık geliri asgari ücretin 1/3 muhtaçlık sınırı ile karşılaştırarak 2022 maaşı hak sahipliğini test eder.',
-    keyPoints: [
-      'Asgari ücretin 1/3 kişi başı muhtaçlık tavanı',
-      'Hane geliri hesaplama kriterleri ve istisnalar',
-      'Rapor derecesine göre aylık ödeme miktarları',
-    ],
-  },
+  { id: 'balthazard', href: '/hesaplama/balthazard', icon: Percent },
+  { id: 'otv', href: '/hesaplama/otv', icon: Car },
+  { id: 'erken-emeklilik', href: '/hesaplama/erken-emeklilik', icon: Calendar },
+  { id: 'vergi-indirimi', href: '/hesaplama/vergi-indirimi', icon: Receipt },
+  { id: 'engelli-ayligi', href: '/hesaplama/engelli-ayligi', icon: Home },
 ];
 
+const KEY_POINT_IDS = ['point1', 'point2', 'point3'] as const;
+
 export default function HesaplamaIndexPage() {
+  const t = useTranslations('calcHub.hub');
+
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-fg-4 font-mono">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 transition-colors">
-          Forum
+          {t('breadcrumbForum')}
         </Link>
         <span className="text-fg-6">/</span>
-        <span className="text-fg-2 font-semibold">Hesaplama Robotları</span>
+        <span className="text-fg-2 font-semibold">{t('breadcrumbCurrent')}</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -109,10 +50,10 @@ export default function HesaplamaIndexPage() {
         <div className="lg:col-span-8 space-y-6">
           <div className="pb-4 border-b border-line">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-fg font-heading">
-              Resmi Mevzuat Hesaplama Robotları (2026)
+              {t('title')}
             </h1>
             <p className="text-sm text-fg-3 mt-1 font-normal">
-              Resmî Gazete ve SGK yönergeleriyle uyumlu, matematiksel ters hesaplama algoritmaları.
+              {t('subtitle')}
             </p>
           </div>
 
@@ -132,14 +73,14 @@ export default function HesaplamaIndexPage() {
                           href={tool.href}
                           className="text-base sm:text-lg font-bold text-fg group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors font-heading"
                         >
-                          {tool.title}
+                          {t(`tools.${tool.id}.title`)}
                         </Link>
                         <span className="text-[11px] font-mono font-medium text-indigo-300 light:text-indigo-700 bg-indigo-950/50 light:bg-indigo-50/50 border border-indigo-800/60 px-2 py-0.5 rounded">
-                          {tool.tag}
+                          {t(`tools.${tool.id}.tag`)}
                         </span>
                       </div>
                       <div className="text-xs font-mono text-fg-4">
-                        {tool.legislation}
+                        {t(`tools.${tool.id}.legislation`)}
                       </div>
                     </div>
 
@@ -147,20 +88,20 @@ export default function HesaplamaIndexPage() {
                       href={tool.href}
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-surface-hover border border-line hover:bg-indigo-600 hover:border-indigo-500 hover:text-white text-xs font-medium text-fg-2 shrink-0 transition-colors"
                     >
-                      <span>Hesapla</span>
+                      <span>{t('calculate')}</span>
                       <ArrowRight size={13} />
                     </Link>
                   </div>
 
                   <p className="text-xs sm:text-sm text-fg-3 leading-relaxed max-w-2xl font-normal">
-                    {tool.description}
+                    {t(`tools.${tool.id}.description`)}
                   </p>
 
                   <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-fg-4">
-                    {tool.keyPoints.map((pt, i) => (
-                      <span key={i} className="flex items-center gap-1.5">
+                    {KEY_POINT_IDS.map((pointId) => (
+                      <span key={pointId} className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 light:bg-indigo-700" />
-                        <span className="text-fg-3">{pt}</span>
+                        <span className="text-fg-3">{t(`tools.${tool.id}.${pointId}`)}</span>
                       </span>
                     ))}
                   </div>

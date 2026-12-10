@@ -1,0 +1,170 @@
+{
+  "earlyRetirement": {
+    "info": {
+      "comparisonTitle": "Disability Pension (Malulen) vs Early Retirement",
+      "disabilityPension": {
+        "label": "Disability Pension (Malulen Emeklilik):",
+        "text": "Granted to people who later suffer a 60%+ loss of working capacity. A person retired this way cannot work as an insured employee again; if they do, their pension is cut."
+      },
+      "earlyPension": {
+        "label": "Early Retirement for Disabled People:",
+        "text": "They can keep working while receiving their pension by paying the Social Security Support Premium (SGDP)."
+      },
+      "stepsTitle": "Application Steps",
+      "steps": {
+        "step1": "If you are a 4A insured person who started before 01.10.2008, get your approval letter from the tax office.",
+        "step2": "Apply online through e-Devlet with the 'Income, Pension, Allowance Request Form' (Gelir, Aylık, Ödenek Talep Belgesi).",
+        "step3": "Ask your employer to issue the 'Termination Due to Retirement' (Code 08) exit code.",
+        "step4": "Your pension starts accruing from the beginning of the month following your application."
+      }
+    },
+    "result": {
+      "readyTitle": "CONGRATULATIONS: You Have Met All Retirement Requirements!",
+      "pendingTitle": "RETIREMENT REQUIREMENTS AND REMAINING TIME",
+      "badgeReady": "Eligible",
+      "badgePending": "In Progress",
+      "readyBody": "You have successfully completed both the <strong>{years}-year</strong> insured period and the required <strong>{days} premium days</strong>.{taxDiscount, select, true { If your tax discount certificate is approved, you} other { You}} can apply to the SGK (Social Security Institution) Pension Allocation Service at any time to start your retirement process.",
+      "pendingBody": "Based on your insurance start date ({startDate}) and your {degree, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}-degree disability status, you need <strong>{years} years of insured service</strong> and <strong>{days} premium days</strong> to retire.",
+      "stats": {
+        "insuranceDuration": { "label": "Insured Period", "value": "{years} Years" },
+        "requiredPremium": { "label": "Required Premium", "value": "{days} Days", "current": "Current: {days} days" },
+        "remaining": {
+          "label": "Remaining Need",
+          "done": "DONE",
+          "days": "{days} Days",
+          "monthsLeft": "~{months} months left",
+          "criteriaMet": "Requirement met"
+        },
+        "taxDiscount": {
+          "label": "Tax Discount",
+          "mandatory": "REQUIRED",
+          "notRequired": "NOT REQUIRED",
+          "mandatoryHint": "Tax office approval required",
+          "notRequiredHint": "SGK medical board referral"
+        }
+      }
+    },
+    "banner": {
+      "title": "Why Does 1 October 2008 Matter for Early Retirement?",
+      "body": "For <strong>SSK (4A) insured people who started before 01.10.2008</strong>, no age requirement applies, but you must obtain a <strong>Tax Discount Certificate approved by the Revenue Administration (Gelir İdaresi Başkanlığı)</strong>. <strong>For those who started after 01.10.2008</strong>, no tax discount is required; you apply directly to the SGK (Social Security Institution)."
+    },
+    "header": {
+      "title": "Early Retirement Requirements Calculator for Disabled People",
+      "subtitle": "Compliant with Law No. 506 Provisional Art. 18 and Law No. 5510 Art. 28",
+      "badge": "NO AGE REQUIREMENT"
+    },
+    "form": {
+      "startDate": { "label": "Insurance Start Date", "hint": "The day your first premium was paid" },
+      "insuranceType": {
+        "label": "Insurance Status",
+        "hint": "Weight of the last 2,520 days",
+        "options": {
+          "4a": "4A - SSK (Employee)",
+          "4b": "4B - Bağ-Kur (Self-employed)",
+          "4c": "4C - Pension Fund (Civil Servant)"
+        }
+      },
+      "degree": {
+        "label": "Disability Degree",
+        "hint": "Rate determined by the medical board",
+        "options": {
+          "1": "1st Degree (80%+)",
+          "2": "2nd Degree (60-79%)",
+          "3": "3rd Degree (40-59%)"
+        }
+      },
+      "paidDays": { "label": "Premium Days Paid", "hint": "Total from your service record" }
+    },
+    "notes": {
+      "pre2008Degree1": "For 1st-degree disabled people, 15 years and 3,600 premium days apply regardless of the start date.",
+      "pre2008Degree2": "Calculated according to the staged transition table for the 2nd-degree tax discount.",
+      "pre2008Degree3": "Calculated according to the staged table of Law No. 506 for the 3rd-degree tax discount.",
+      "post2008Degree1": "Under Law No. 5510, Art. 28: for those with a loss of working capacity of 60% or more.",
+      "post2008Degree2": "Under Law No. 5510, Art. 28: for those with a loss of working capacity between 50% and 59%.",
+      "post2008Degree3": "Under Law No. 5510, Art. 28: for those with a loss of working capacity between 40% and 49%."
+    },
+    "remainingTime": {
+      "later": "In {years, plural, one {# year} other {# years}} {months, plural, one {# month} other {# months}}",
+      "completed": "Service Period Requirement Met"
+    },
+    "meta": {
+      "title": "Early Retirement and Premium Days Calculator for Disabled People (2026) | Engelsiz Forum",
+      "description": "Calculate your staged early retirement requirements and insured period under 4A (SSK), 4B (Bağ-Kur) and 4C (civil servant) based on your first insurance start date and disability rate.",
+      "twitterTitle": "Early Retirement and Premium Days Calculator for Disabled People (2026)",
+      "twitterDescription": "Calculate the staged early retirement premium days and your remaining time based on your first insurance start date and disability rate."
+    }
+  },
+  "severance": {
+    "table": {
+      "title": "Compensation and Deduction Details",
+      "duration": "PERIOD: {years}Y {months}M {days}D",
+      "columns": {
+        "item": "Item",
+        "baseSalary": "Base Pay",
+        "gross": "Gross Amount",
+        "incomeTax": "Income Tax",
+        "stampTax": "Stamp Tax",
+        "net": "Net Amount"
+      },
+      "rows": {
+        "severance": "Severance Pay (Kıdem Tazminatı)",
+        "notice": "Notice Pay (İhbar Tazminatı)",
+        "exempt": "EXEMPT",
+        "totals": "GRAND TOTALS"
+      }
+    },
+    "noticeOption": {
+      "label": "Dismissal Without Notice (Including Notice Pay)",
+      "hint": "Compensation paid when you are dismissed without being given the notice period."
+    },
+    "ceilingWarning": {
+      "title": "Severance Pay Ceiling Notice:",
+      "body": "Your gross salary including benefits ({gross}) is above the 2026 ceiling of <amount>{ceiling}</amount>, so the legal ceiling was applied."
+    },
+    "cards": {
+      "netSeverance": {
+        "label": "Net Severance",
+        "badge": "-0.759% Stamp Tax",
+        "years": "For {years} years of service.",
+        "notEligible": "No entitlement arises before completing 1 year."
+      },
+      "netNotice": {
+        "label": "Net Notice Pay",
+        "weeks": "{weeks} Weeks",
+        "resignation": "No notice pay is due on resignation.",
+        "deducted": "Deductions have been applied.",
+        "excluded": "Not included in the calculation."
+      },
+      "total": {
+        "label": "Total Net",
+        "badge": "TAKE-HOME",
+        "hint": "Net cash after all deductions."
+      }
+    },
+    "alert": {
+      "title": "Right to Justified Termination (Labor Law No. 4857, Art. 24/I-a)",
+      "body": "If a disabled employee documents with a <strong>medical board report</strong> that the job endangers their health, they can terminate the employment contract and <strong>resign while receiving severance pay (kıdem tazminatı)</strong>."
+    },
+    "header": {
+      "title": "Severance and Notice Pay Calculator (2026)",
+      "subtitle": "Per Law No. 1475 Art. 14 and Labor Law No. 4857",
+      "ceilingBadge": "2026 CEILING: {amount}"
+    },
+    "form": {
+      "serviceDuration": { "label": "Total Length of Service", "years": "YEARS", "months": "MONTHS", "days": "DAYS" },
+      "grossSalary": { "label": "Monthly Base Gross Salary", "hint": "The base pay stated in your contract" },
+      "perks": { "label": "Regular Monthly Benefits", "hint": "Transport, meals, bonus share" },
+      "healthResignation": {
+        "label": "Justified Termination / Resignation for Health Reasons (Art. 24/I-a)",
+        "hint": "No notice pay is due, but the full severance pay can be legally received."
+      }
+    },
+    "meta": {
+      "title": "Severance & Notice Pay Calculator (2026 Ceiling) | Engelsiz Forum",
+      "description": "Calculate net severance pay (kıdem tazminatı) within the 2026 ceiling from your length of service, gross salary and benefits, plus a guide to justified termination for disabled employees under Labor Law No. 4857, Art. 24/I-a.",
+      "ogDescription": "Calculate gross and net severance pay within the 2026 ceiling. Learn the justified termination rights of disabled employees.",
+      "twitterTitle": "Severance & Notice Pay Calculator (2026 Ceiling)",
+      "twitterDescription": "Calculate gross and net severance pay within the 2026 ceiling."
+    }
+  }
+}

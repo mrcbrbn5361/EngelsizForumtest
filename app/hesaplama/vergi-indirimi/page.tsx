@@ -3,6 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Receipt, 
   Info, 
@@ -16,52 +18,33 @@ import {
 
 interface DegreeInfo {
   degree: number;
-  name: string;
-  minRate: number;
   officialDiscount2026: number; // TL / ay
-  desc: string;
 }
 
 const DEGREES: DegreeInfo[] = [
-  {
-    degree: 1,
-    name: '1. Derece Engelli (%80 ve Üzeri)',
-    minRate: 80,
-    officialDiscount2026: 9900,
-    desc: 'Çalışma gücünün en az %80\'ini kaybetmiş bulunan çalışanlar.',
-  },
-  {
-    degree: 2,
-    name: '2. Derece Engelli (%60 - %79 Arası)',
-    minRate: 60,
-    officialDiscount2026: 5600,
-    desc: 'Çalışma gücünün %60\'ı ile %79\'u arasında kayıp yaşamış çalışanlar.',
-  },
-  {
-    degree: 3,
-    name: '3. Derece Engelli (%40 - %59 Arası)',
-    minRate: 40,
-    officialDiscount2026: 2400,
-    desc: 'Çalışma gücünün %40\'ı ile %59\'u arasında kayıp yaşamış çalışanlar.',
-  },
+  { degree: 1, officialDiscount2026: 9900 },
+  { degree: 2, officialDiscount2026: 5600 },
+  { degree: 3, officialDiscount2026: 2400 },
 ];
 
 const TAX_BRACKETS = [
-  { rate: 15, label: '%15 (1. Dilim - Yıl Başı)' },
-  { rate: 20, label: '%20 (2. Dilim)' },
-  { rate: 27, label: '%27 (3. Dilim)' },
-  { rate: 35, label: '%35 (4. Dilim)' },
-  { rate: 40, label: '%40 (5. Dilim - Yüksek Gelir)' },
+  { rate: 15, key: 'first' },
+  { rate: 20, key: 'second' },
+  { rate: 27, key: 'third' },
+  { rate: 35, key: 'fourth' },
+  { rate: 40, key: 'fifth' },
 ];
 
 export default function VergiIndirimiPage() {
+  const t = useTranslations('calcVergi.incomeTax');
+  const locale = useIntlLocale();
   const [grossSalary, setGrossSalary] = useState<number>(45000);
   const [selectedDegree, setSelectedDegree] = useState<number>(2);
   const [taxRate, setTaxRate] = useState<number>(20);
   const [customDiscount, setCustomDiscount] = useState<string>('');
 
   const formatCurrency = (val: number) => {
-    return Math.round(val).toLocaleString('tr-TR') + ' ₺';
+    return Math.round(val).toLocaleString(locale) + ' ₺';
   };
 
   const degreeObj = useMemo(() => {
@@ -132,19 +115,19 @@ export default function VergiIndirimiPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                Engelli Gelir Vergisi İndirimi Hesaplama (2026)
+                {t('header.title')}
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <Info size={12} className="text-fg-5" />
                 <span className="text-xs text-fg-4 font-medium">
-                  193 Sayılı GVK 31. Madde ve GİB Tebliğ Standartları
+                  {t('header.legal')}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            {degreeObj.name.split(' (')[0]}
+            {t(`degrees.d${degreeObj.degree}.short`)}
           </div>
         </div>
 
@@ -153,7 +136,7 @@ export default function VergiIndirimiPage() {
           
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Aylık Brüt Maaş
+              {t('form.grossLabel')}
             </label>
             <div className="relative">
               <input
@@ -165,14 +148,14 @@ export default function VergiIndirimiPage() {
                 onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px]">TL</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold               text-[10px]">{t('form.currencyUnit')}</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">SGK&apos;ya tabi brüt ücret</span>
+                          <span className="text-[10px] text-fg-5 italic block">{t('form.grossHint')}</span>
           </div>
 
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Engellilik Derecesi
+              {t('form.degreeLabel')}
             </label>
             <div className="relative">
               <select
@@ -182,7 +165,7 @@ export default function VergiIndirimiPage() {
               >
                 {DEGREES.map((deg) => (
                   <option key={deg.degree} value={deg.degree}>
-                    {deg.name}
+                    {t(`degrees.d${deg.degree}.name`)}
                   </option>
                 ))}
               </select>
@@ -190,12 +173,12 @@ export default function VergiIndirimiPage() {
                 <ChevronRight size={14} className="rotate-90" />
               </div>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">GİB onaylı resmi derece</span>
+            <span className="text-[10px] text-fg-5 italic block">{t('form.degreeHint')}</span>
           </div>
 
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Vergi Dilimi
+              {t('form.bracketLabel')}
             </label>
             <div className="relative">
               <select
@@ -205,7 +188,7 @@ export default function VergiIndirimiPage() {
               >
                 {TAX_BRACKETS.map((tb) => (
                   <option key={tb.rate} value={tb.rate}>
-                    {tb.label}
+                    {t(`brackets.${tb.key}`, { rate: tb.rate })}
                   </option>
                 ))}
               </select>
@@ -213,7 +196,7 @@ export default function VergiIndirimiPage() {
                 <ChevronRight size={14} className="rotate-90" />
               </div>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">Kümülatif matrah dilimi</span>
+            <span className="text-[10px] text-fg-5 italic block">{t('form.bracketHint')}</span>
           </div>
 
         </div>
@@ -222,11 +205,16 @@ export default function VergiIndirimiPage() {
         <div className="mt-6 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-xs text-fg-3">
             <Calculator className="w-4 h-4 text-indigo-400 light:text-indigo-700" />
-            <span>2026 Matrah İndirimi: <strong className="text-fg">{formatCurrency(degreeObj.officialDiscount2026)} / ay</strong></span>
+            <span>
+              {t.rich('form.discountLine', {
+                amount: formatCurrency(degreeObj.officialDiscount2026),
+                strong: (chunks) => <strong className="text-fg">{chunks}</strong>,
+              })}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[11px] font-bold text-fg-5 uppercase tracking-wider">Özel Tutar:</span>
+            <span className="text-[11px] font-bold text-fg-5 uppercase tracking-wider">{t('form.customLabel')}</span>
             <input
               type="number"
               value={customDiscount}
@@ -248,11 +236,11 @@ export default function VergiIndirimiPage() {
                 <TrendingUp size={18} />
               </div>
               <span className="text-xs uppercase font-black text-fg-4 tracking-widest">
-                Aylık Net Maaş Artışı
+                {t('cards.monthlyTitle')}
               </span>
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white shadow-sm uppercase">
-              Cepte Kalan
+              {t('cards.monthlyBadge')}
             </span>
           </div>
 
@@ -261,7 +249,7 @@ export default function VergiIndirimiPage() {
           </div>
 
           <p className="text-xs text-fg-4 leading-relaxed font-medium">
-            Gelir verginiz bu tutar kadar azalır ve doğrudan net maaşınıza eklenir.
+            {t('cards.monthlyNote')}
           </p>
         </div>
 
@@ -272,11 +260,11 @@ export default function VergiIndirimiPage() {
                 <Receipt size={18} />
               </div>
               <span className="text-xs uppercase font-black text-fg-4 tracking-widest">
-                Yıllık Toplam Tasarruf
+                {t('cards.yearlyTitle')}
               </span>
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-hover text-indigo-300 light:text-indigo-700 border border-line uppercase">
-              12 Aylık
+              {t('cards.yearlyBadge')}
             </span>
           </div>
 
@@ -285,7 +273,7 @@ export default function VergiIndirimiPage() {
           </div>
 
           <p className="text-xs text-fg-4 leading-relaxed font-medium">
-            Bir takvim yılı boyunca sağlanan kümülatif net vergi muafiyeti toplamıdır.
+            {t('cards.yearlyNote')}
           </p>
         </div>
 
@@ -296,10 +284,10 @@ export default function VergiIndirimiPage() {
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
             <Scale className="w-4 h-4 text-indigo-400 light:text-indigo-700" />
-            <span>Karşılaştırmalı Bordro Simülasyonu</span>
+            <span>{t('table.title')}</span>
           </div>
           <span className="text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700 bg-indigo-950/50 light:bg-indigo-50/50 border border-indigo-800/60 px-2 py-0.5 rounded">
-            %{taxRate} VERGİ DİLİMİ
+            {t('table.bracketBadge', { rate: taxRate })}
           </span>
         </div>
 
@@ -307,59 +295,59 @@ export default function VergiIndirimiPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">Bordro Kalemi</th>
-                <th className="p-4">Yasal Dayanak</th>
-                <th className="p-4 text-right">Standart Çalışan</th>
+                <th className="p-4">{t('table.colItem')}</th>
+                <th className="p-4">{t('table.colBasis')}</th>
+                <th className="p-4 text-right">{t('table.colStandard')}</th>
                 <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">
-                  Engelli İndirimli
+                  {t('table.colDisabled')}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-fg-3">
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">1. Aylık Brüt Ücret</td>
-                <td className="p-4 text-fg-5 italic">Sözleşme Tutarı</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.grossLabel')}</td>
+                <td className="p-4 text-fg-5 italic">{t('table.grossBasis')}</td>
                 <td className="p-4 text-right font-medium">{formatCurrency(calculation.gross)}</td>
                 <td className="p-4 text-right font-black text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20">{formatCurrency(calculation.gross)}</td>
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">2. SGK + İşsizlik Payı (%15)</td>
-                <td className="p-4 text-fg-5 italic">Zorunlu Kesinti</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.sgkLabel')}</td>
+                <td className="p-4 text-fg-5 italic">{t('table.sgkBasis')}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700">-{formatCurrency(calculation.sgkKesintisi)}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700 bg-emerald-950/20 light:bg-emerald-50/20">-{formatCurrency(calculation.sgkKesintisi)}</td>
               </tr>
               <tr className="bg-surface-hover/50 transition-colors border-y border-indigo-500/20">
-                <td className="p-4 font-bold text-indigo-400 light:text-indigo-700">3. Engellilik İndirimi (GVK 31)</td>
-                <td className="p-4 text-indigo-500 italic font-mono text-[10px]">Matrahtan Düşülen</td>
+                <td className="p-4 font-bold text-indigo-400                 light:text-indigo-700">{t('table.discountLabel')}</td>
+                                <td className="p-4 text-indigo-500 italic font-mono text-[10px]">{t('table.discountBasis')}</td>
                 <td className="p-4 text-right text-fg-6">0 ₺</td>
                 <td className="p-4 text-right font-black text-indigo-300 light:text-indigo-700">
                   -{formatCurrency(calculation.uygulananIndirim)}
                 </td>
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">4. Gelir Vergisi Matrahı</td>
-                <td className="p-4 text-fg-5 italic">Vergi Matrahı</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.baseLabel')}</td>
+                <td className="p-4 text-fg-5 italic">{t('table.baseBasis')}</td>
                 <td className="p-4 text-right font-medium">{formatCurrency(calculation.standartMatrah)}</td>
                 <td className="p-4 text-right font-black text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20">
                   {formatCurrency(calculation.indirimliMatrah)}
                 </td>
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">5. Gelir Vergisi (%{taxRate})</td>
-                <td className="p-4 text-fg-5 italic">Kesilen Vergi</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.taxLabel', { rate: taxRate })}</td>
+                <td className="p-4 text-fg-5 italic">{t('table.taxBasis')}</td>
                 <td className="p-4 text-right text-rose-400 light:text-rose-700 font-medium">-{formatCurrency(calculation.standartGelirVergisi)}</td>
                 <td className="p-4 text-right font-black text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20">
                   -{formatCurrency(calculation.indirimliGelirVergisi)}
                 </td>
               </tr>
               <tr className="bg-surface-hover font-black text-fg-0 border-t border-indigo-500/30">
-                <td className="p-4 text-sm uppercase">NET MAAŞA YANSIYAN FARK</td>
+                <td className="p-4 text-sm                 uppercase">{t('table.diffLabel')}</td>
                 <td className="p-4 text-indigo-300 light:text-indigo-700 font-mono text-[10px] uppercase">
-                  AYLIK TASARRUF
+                                  {t('table.diffBasis')}
                 </td>
-                <td className="p-4 text-right text-fg-5 italic">Baz Alınan</td>
+                                <td className="p-4 text-right text-fg-5 italic">{t('table.baseline')}</td>
                 <td className="p-4 text-right text-sm text-emerald-400 light:text-emerald-700 bg-emerald-500/10 shadow-inner">
-                  +{formatCurrency(calculation.aylikNetKazanc)} / ay
+                                  {t('table.perMonth', { amount: formatCurrency(calculation.aylikNetKazanc) })}
                 </td>
               </tr>
             </tbody>
@@ -373,26 +361,26 @@ export default function VergiIndirimiPage() {
           <div className="p-1.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 light:text-indigo-700">
             <ShieldCheck size={16} />
           </div>
-          <span>Vergi İndirimi Başvuru Süreci</span>
+          <span>{t('guide.title')}</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="p-4 bg-surface rounded-lg border border-line space-y-2 group hover:border-indigo-500/30 transition-colors">
-            <span className="text-[10px] font-black text-indigo-400 light:text-indigo-700 uppercase tracking-widest block">1. Başvuru Makamı</span>
+            <span className="text-[10px] font-black text-indigo-400 light:text-indigo-700 uppercase tracking-widest             block">{t('guide.step1Title')}</span>
             <p className="text-xs text-fg-3 leading-relaxed font-medium">
-              İşyerinizin bağlı olduğu Vergi Dairesi Başkanlığına veya e-Devlet İnteraktif Vergi Dairesi üzerinden müracaat edilir.
+                          {t('guide.step1Body')}
             </p>
           </div>
           <div className="p-4 bg-surface rounded-lg border border-line space-y-2 group hover:border-indigo-500/30 transition-colors">
-            <span className="text-[10px] font-black text-indigo-400 light:text-indigo-700 uppercase tracking-widest block">2. Gerekli Evraklar</span>
+            <span className="text-[10px] font-black text-indigo-400 light:text-indigo-700 uppercase tracking-widest             block">{t('guide.step2Title')}</span>
             <p className="text-xs text-fg-3 leading-relaxed font-medium">
-              İşyerinden alınmış çalışma belgesi, geçerli Erişkin Sağlık Kurulu Raporu ve dilekçe gerekmektedir.
+                          {t('guide.step2Body')}
             </p>
           </div>
           <div className="p-4 bg-surface rounded-lg border border-line space-y-2 group hover:border-indigo-500/30 transition-colors">
-            <span className="text-[10px] font-black text-indigo-400 light:text-indigo-700 uppercase tracking-widest block">3. Emekliliğe Etkisi</span>
+            <span className="text-[10px] font-black text-indigo-400 light:text-indigo-700 uppercase tracking-widest             block">{t('guide.step3Title')}</span>
             <p className="text-xs text-fg-3 leading-relaxed font-medium">
-              01.10.2008 öncesi 4A&apos;lılar için vergi indirim belgesi almak, <strong>erken emeklilik hakkı için yasal bir ön şarttır</strong>.
+                          {t.rich('guide.step3Body', { strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
         </div>

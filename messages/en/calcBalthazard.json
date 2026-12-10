@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "title": "Balthazard % Calculator (2026 Medical Board Report) | Engelsiz Forum",
+    "description": "Combine multiple disability rates with the Balthazard formula (Official Gazette no. 30692, 20 February 2019, Annex-2) to calculate your final medical board report rate and disability degree.",
+    "ogDescription": "Combine multiple disability rates with the official Balthazard formula and find the final percentage on your medical board report.",
+    "twitterTitle": "Balthazard % Calculator (2026 Medical Board Report)"
+  },
+  "breadcrumb": {
+    "forum": "Forum",
+    "calculators": "Calculators",
+    "current": "Balthazard Calculator"
+  },
+  "header": {
+    "title": "Balthazard Rate Combination Calculator",
+    "subtitle": "Annex-2 table of the Disability Assessment for Adults regulation, Official Gazette no. 30692, dated 20 February 2019."
+  },
+  "form": {
+    "ratesLabel": "Disability Rates by Specialty (1% - 99%)",
+    "reset": "Reset",
+    "branch": "Specialty {number}:",
+    "deleteTitle": "Delete this rate",
+    "deleteAria": "Delete rate",
+    "addRate": "Add New Specialty Rate",
+    "over65": "Aged 65 or Over (Add +10% Age Supplement)"
+  },
+  "result": {
+    "finalLabel": "Final Medical Board Report Rate",
+    "raw": "Raw calculated value: %{value}",
+    "degree": "Degree {degree} disability",
+    "noDegree": "No Degree (Below 40%)",
+    "otvUnconditional": "ÖTV (special consumption tax) exemption applies unconditionally (90%+)",
+    "cardAndTax": "Eligible for the Disability ID Card and tax reductions",
+    "minimumRequired": "A minimum rate of 40% is required for legal rights"
+  },
+  "steps": {
+    "title": "Step-by-Step Balthazard Solution",
+    "step": "Step {number}: {formula}",
+    "base": "The highest rate is used directly as the base: %{rate}",
+    "add": "{previous} + [{rate} × (100 - {previous}) / 100]",
+    "age": "Age 65+ Supplement (+10%)"
+  },
+  "notes": {
+    "title": "Important Legal Reminder:",
+    "body": "In the Balthazard formula, rates are sorted from highest to lowest. The highest rate is taken as the base, and the other rates are added in turn on the remaining percentage of body function. You can verify your official board result by entering every rate from your report one by one."
+  }
+}
