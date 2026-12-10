@@ -1,0 +1,177 @@
+{
+  "layouts": {
+    "privacy": {
+      "title": "Privacy Policy | Data Security",
+      "description": "Learn about the EngelsizForum privacy policy, KVKK (Turkish Personal Data Protection Law) compliance and our data security principles."
+    },
+    "terms": {
+      "title": "Terms of Use and Community Rules",
+      "description": "Engelsiz Forum terms of service, our zero-tolerance principles on hate speech and the membership agreement."
+    },
+    "security": {
+      "title": "Security Policy & Data Protection",
+      "description": "Engelsiz Forum infrastructure security, Row Level Security (RLS), SSL/TLS encryption and vulnerability reporting processes."
+    },
+    "accessibility": {
+      "title": "Accessibility Standards & WCAG 2.1 AAA Compliance",
+      "description": "Engelsiz Forum's digital accessibility policy, screen reader optimization, bionic reading and WCAG 2.1 Level AAA compliance standards."
+    },
+    "communities": {
+      "title": "Communities and Interest Groups",
+      "description": "Join our communities specialized in accessibility, technology and social life. We are building a barrier-free future through lived experience."
+    },
+    "tercihler": {
+      "title": "Preferences",
+      "description": "Manage your notification, privacy and cookie preferences."
+    },
+    "brand": {
+      "title": "Brand Assets & Logo Usage Guide",
+      "description": "Official Engelsiz Forum logos, colour palette, typography and design rules for the \"Sign in with EngelsizForum\" button."
+    }
+  },
+  "siteLayout": {
+    "quickCalculators": "Quick Calculators",
+    "simulation": "Instant simulation with the official 2026-2027 legislation parameters:",
+    "balthazardTitle": "Formula: A + B * (100 - A) / 100",
+    "balthazard": "Balthazard Rate",
+    "otvTitle": "2026 ceiling: 2,873,972 TL",
+    "otv": "ÖTV Exemption",
+    "retirementTitle": "Phased premium-day and insurance-period calculation",
+    "retirement": "Early Retirement",
+    "retirementBadge": "No Age Limit",
+    "all": "All"
+  },
+  "tools": {
+    "metaTitle": "Accessibility and Calculation Tools | EngelsizForum",
+    "metaDescription": "A portal for ÖTV (special consumption tax) exemption, disability retirement, WebMCP AI assistants and accessibility tools.",
+    "breadcrumbLabel": "Breadcrumb",
+    "breadcrumbHome": "Home",
+    "breadcrumbCurrent": "Tools and Calculators",
+    "badge": "Barrier-Free Living Technologies",
+    "title": "Accessibility and Calculation Tools",
+    "intro": "All the tools built to make disabled people's daily lives, legal rights, financial calculations and digital accessibility experiences easier, in a single hub.",
+    "launch": "Launch Tool",
+    "items": {
+      "otv": {
+        "title": "ÖTV-Exempt Vehicle Calculator",
+        "description": "A calculator for the ÖTV (special consumption tax) discounted vehicle price, based on the current 2026 legislation and upper limits.",
+        "badge": "Financial Tool"
+      },
+      "pension": {
+        "title": "Disability Retirement and Premium Calculator",
+        "description": "Check retirement eligibility based on your disability rate, first insurance entry date and premium day count.",
+        "badge": "Legislation & Rights"
+      },
+      "webmcp": {
+        "title": "Chrome WebMCP AI Assistant",
+        "description": "Work with forum content, summaries and accessibility suggestions using AI through the W3C WebMCP 1.1 protocol.",
+        "badge": "AI & MCP 1.1"
+      },
+      "settings": {
+        "title": "Accessibility Preferences and Settings",
+        "description": "Customize bionic reading, dyslexia font, high contrast and text size options.",
+        "badge": "WCAG 2.1 AAA"
+      },
+      "visitors": {
+        "title": "Live Visitor and Booth Monitor",
+        "description": "Live statistics and Teknofest display integrated with Raspberry Pi and IoT devices.",
+        "badge": "Live Monitor"
+      },
+      "standards": {
+        "title": "Accessibility Standards & Statement",
+        "description": "EngelsizForum's WCAG 2.1 AA/AAA compliance commitment and screen reader usage guide.",
+        "badge": "Guide"
+      }
+    },
+    "disclaimer": {
+      "title": "Legislation and Disclaimer Statement",
+      "text": "The calculation tools are prepared for informational purposes according to the current 2026 regulations of the Republic of Türkiye's Revenue Administration (Gelir İdaresi Başkanlığı, GİB) and Social Security Institution (Sosyal Güvenlik Kurumu, SGK). For final official procedures, it is recommended to apply to the relevant tax offices or SGK provincial directorates."
+    }
+  },
+  "brand": {
+    "metaTitle": "Brand & Visual Assets | EngelsizForum",
+    "metaDescription": "EngelsizForum corporate logo, favicon, social media banner and visual brand assets.",
+    "badge": "Brand Assets & Icons",
+    "title": "EngelsizForum Visual Identity and Asset Guide",
+    "intro": "All logos, favicons and social media cards are produced in 32-bit Truecolor RGBA format with the corporate futuristic electric blue palette.",
+    "openInNewTab": "Open in New Tab",
+    "download": "Download",
+    "assets": {
+      "logo": {
+        "name": "Corporate Logo (512x512)",
+        "desc": "High-resolution blue gradient logo emblem."
+      },
+      "og": {
+        "name": "Social Media OG Banner (1200x630)",
+        "desc": "Link preview banner for Twitter, WhatsApp, Facebook and Telegram."
+      },
+      "apple": {
+        "name": "Apple Touch Icon (180x180)",
+        "desc": "iOS and iPadOS home screen icon."
+      },
+      "pwa": {
+        "name": "PWA Web App Icon (192x192)",
+        "desc": "Android and PWA mobile app icon."
+      },
+      "favicon": {
+        "name": "Favicon PNG (48x48)",
+        "desc": "Crystal icon optimized for modern browser tabs."
+      }
+    }
+  },
+  "accessibility": {
+    "breadcrumbHome": "Home",
+    "breadcrumbCurrent": "Accessibility Statement",
+    "badge": "WCAG 2.1 Level AAA Standards",
+    "title": "Our Accessibility Statement and Digital Equality Standards",
+    "intro": "EngelsizForum considers it a fundamental right for every individual to reach information, legislation and community solidarity independently and without barriers. The entire interface has been developed to W3C WAI and WCAG 2.1 AAA standards.",
+    "standards": {
+      "vision": {
+        "title": "Vision and Contrast",
+        "desc": "A contrast ratio of at least 7:1, 4-step dynamic font sizing, SVG color blindness simulations and a high-contrast AAA theme."
+      },
+      "keyboard": {
+        "title": "Keyboard Accessibility",
+        "desc": "All buttons, forms and modal elements can be fully controlled with the keyboard (Tab, Shift+Tab, Enter, Space, Escape). A visible focus ring is always active."
+      },
+      "screenReader": {
+        "title": "Screen Reader Support",
+        "desc": "Semantic HTML5 heading hierarchy, ARIA roles and status announcements for NVDA, JAWS, VoiceOver and TalkBack."
+      }
+    },
+    "tech": {
+      "title": "Tested Assistive Technologies",
+      "desc": "EngelsizForum is verified periodically with the following operating systems and screen reader tools.",
+      "colPlatform": "Operating System / Platform",
+      "colTool": "Assistive Tool",
+      "colStatus": "Compatibility Status",
+      "rows": {
+        "windows": {
+          "plat": "Windows 10 / 11",
+          "tool": "NVDA & JAWS Latest Versions",
+          "status": "Fully Compatible (Level AAA)"
+        },
+        "apple": {
+          "plat": "macOS & iOS",
+          "tool": "Apple VoiceOver & Safari",
+          "status": "Fully Compatible"
+        },
+        "android": {
+          "plat": "Android",
+          "tool": "Google TalkBack & Chrome",
+          "status": "Fully Compatible"
+        },
+        "browsers": {
+          "plat": "All Modern Browsers",
+          "tool": "Browser Magnifiers (200%-400% Zoom)",
+          "status": "Optimized"
+        }
+      }
+    },
+    "feedback": {
+      "title": "Accessibility Feedback",
+      "desc": "If you run into any accessibility barrier on our platform or have a suggestion, please let us know. All reports are reviewed as a priority.",
+      "cta": "Customize Your Preferences"
+    }
+  }
+}

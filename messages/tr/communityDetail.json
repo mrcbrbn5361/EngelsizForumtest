@@ -1,0 +1,114 @@
+{
+  "detail": {
+    "breadcrumbLabel": "Erişim yolu",
+    "breadcrumbCommunities": "Topluluklar",
+    "badge": "Topluluk & Akran Dayanışması",
+    "defaultDescription": "Bu toplulukta deneyimlerinizi paylaşabilir, soru sorabilir ve uzman akran desteği alabilirsiniz.",
+    "leaveAria": "{name} topluluğundan ayrıl",
+    "joinAria": "{name} topluluğuna katıl",
+    "joined": "Katıldınız",
+    "join": "Gruba Katıl",
+    "newTopic": "Konu Aç",
+    "searchPlaceholder": "{name} konularında ara...",
+    "filterAll": "Tümü",
+    "filterSolved": "Çözüldü",
+    "filterPopular": "Popüler",
+    "emptyTitle": "Henüz Konu Bulunmuyor",
+    "emptyDescription": "Bu toplulukta henüz konu açılmamış veya arama kriterinize uygun başlık yok.",
+    "emptyCta": "İlk Başlığı Siz Açın",
+    "sidebarLabel": "Topluluk Bilgileri",
+    "rulesTitle": "Topluluk Kuralları",
+    "statsTitle": "Topluluk İstatistikleri",
+    "statMembers": "Üyeler",
+    "statTopics": "Konular",
+    "statVisibility": "Görünürlük",
+    "visibilityOpen": "Açık Topluluk",
+    "statModeration": "Moderasyon",
+    "moderationVerified": "Doğrulanmış",
+    "supportTitle": "Destek & Moderasyon",
+    "supportDescription": "Bu topluluk ile ilgili hak ihlali, yanıltıcı bilgi veya erişilebilirlik sorunu yaşarsanız moderatör ekibimizle iletişime geçebilirsiniz.",
+    "supportCta": "Destek Masasına Ulaşın",
+    "loadError": "Topluluk verileri yüklenirken bir hata oluştu.",
+    "loginToJoin": "Topluluklara katılmak için lütfen giriş yapın.",
+    "leftToast": "\"{name}\" grubundan ayrıldınız.",
+    "leaveError": "Ayrılma sırasında hata: {message}",
+    "joinedToast": "\"{name}\" grubuna katıldınız!",
+    "joinError": "Katılma sırasında hata: {message}",
+    "loading": "Topluluk verileri yükleniyor...",
+    "notFoundTitle": "Topluluk Bulunamadı",
+    "notFoundDescription": "Aradığınız topluluk mevcut değil veya taşınmış olabilir.",
+    "retry": "Tekrar Dene",
+    "backToCommunities": "Topluluklara Geri Dön",
+    "meta": {
+      "sgk": {
+        "tag1": "Emeklilik", "tag2": "Sağlık Kurulu", "tag3": "Mevzuat",
+        "rule1": "Resmi evrak ve raporlarınızı paylaşırken kişisel verilerinizi (T.C. Kimlik No, adres vb.) mutlaka maskeleyin.",
+        "rule2": "Sadece güncel mevzuat ve resmi kurum duyuruları üzerinden bilgi paylaşımı yapmaya özen gösterin.",
+        "rule3": "Soru sorarken durumunuzu (engelli oranı, sigorta başlangıcı vb.) net ifade edin."
+      },
+      "ekpss": {
+        "tag1": "Sınav Hazırlığı", "tag2": "Kadro Atamaları", "tag3": "Çalışma Grupları",
+        "rule1": "Telif hakkı içeren sınav dokümanlarını veya korsan kitap linklerini kesinlikle paylaşmayın.",
+        "rule2": "Sınav stresi ve motivasyon dışı kırıcı, rekabetçi veya incitici tartışmalardan kaçının.",
+        "rule3": "Öğretmenlik, mühendislik, memurluk gibi kadro özelindeki soruları ilgili konu başlıklarında toplayın."
+      },
+      "otv": {
+        "tag1": "Araç Alımı", "tag2": "ÖTV Muafiyeti (2.873.972 TL)", "tag3": "Limit Takibi",
+        "rule1": "Otomobil galerisi veya aracı takip firması reklamı/pazarlaması yapmak kesinlikle yasaktır.",
+        "rule2": "Sadece resmi vergi dairesi özelgelerini, kendi tescil deneyimlerinizi ve yasal mevzuatı referans gösterin.",
+        "rule3": "Alım-satım veya devir işlemlerinde ticari kâr amacı güden spekülatif yorumlar yapmayın."
+      },
+      "saglik": {
+        "tag1": "Rapor Derecesi", "tag2": "Tedavi Süreçleri", "tag3": "Hekim Tavsiyeleri",
+        "rule1": "Tıbbi tanı koymak veya reçeteli ilaç tavsiyesinde bulunmak kesinlikle yasaktır.",
+        "rule2": "Onaylanmamış alternatif tıp yöntemlerinin reklamını veya özendirmesini yapmayın.",
+        "rule3": "Sağlık kurulu muayene süreçleri ve hastane deneyimlerinizde yapıcı olun."
+      },
+      "egitim": {
+        "tag1": "Özel Eğitim", "tag2": "RAM Raporları", "tag3": "Kapsayıcı Okullar",
+        "rule1": "Özel gereksinimli çocukların fotoğraflarını veya isimlerini açıkça içeren görseller paylaşmayın.",
+        "rule2": "Öğretmenler, rehabilitasyon merkezleri ve veliler arasında saygılı, yapıcı bir dil kullanın.",
+        "rule3": "Akademik burs, özel eğitim hakları gibi fırsatları doğrulanmış bağlantılarla paylaşın."
+      },
+      "istihdam": {
+        "tag1": "Kariyer", "tag2": "İş İlanları", "tag3": "Mülakat Teknikleri",
+        "rule1": "Sadece engelli kadrosu barındıran veya uygun çalışma koşulları sunan gerçek ilanları paylaşın.",
+        "rule2": "Kişisel özgeçmiş paylaşımlarında telefon veya açık adres gibi hassas verileri maskeleyin.",
+        "rule3": "Çalışma hayatındaki erişilebilirlik engellerini ve mobbing durumlarını nesnel bir dille aktarın."
+      },
+      "teknoloji": {
+        "tag1": "Ekran Okuyucular", "tag2": "Yardımcı Yazılımlar", "tag3": "Erişilebilirlik",
+        "rule1": "Yazılımsal yardımlaşmalarda korsan yazılım veya virüslü bağlantı paylaşımı yasaktır.",
+        "rule2": "Ekran okuyucu ses paketleri, NVDA eklentileri veya Jaws scriptleri paylaşırken güvenilir kaynakları seçin.",
+        "rule3": "Donanım incelemelerinde (braille ekranlar, akıllı gözlükler) sponsorlu içerikleri açıkça belirtin."
+      },
+      "yazilim": {
+        "tag1": "Erişilebilir Kod", "tag2": "A11y Standartları", "tag3": "Web Geliştirme",
+        "rule1": "Kod paylaşırken Markdown formatını kullanarak kodun okunabilirliğini artırın.",
+        "rule2": "WCAG standartlarına uygun örnekler paylaşmaya özen gösterin.",
+        "rule3": "Erişilebilirlik kütüphaneleri ve test araçları hakkında tecrübelerinizi aktarın."
+      },
+      "gunluk-yasam": {
+        "tag1": "Sohbet", "tag2": "Hobiler & Sanat", "tag3": "Engelsiz Seyahat",
+        "rule1": "Kutuplaştırıcı ve incitici tartışmalardan kaçının.",
+        "rule2": "Engelsiz seyahat ve mekan deneyimlerinizde rampa, asansör, sesli yönlendirme detaylarını belirtin.",
+        "rule3": "Hobiler, kitap kulüpleri ve sanatsal faaliyetlerde kapsayıcı etkinlikleri duyurun."
+      },
+      "default": {
+        "tag1": "Topluluk", "tag2": "Yardımlaşma", "tag3": "Genel",
+        "rule1": "Topluluk saygı çerçevesinde paylaşımlar yapmalıdır.",
+        "rule2": "Kapsayıcı, erişilebilir ve hakaret içermeyen bir dil kullanılması zorunludur."
+      }
+    }
+  },
+  "category": {
+    "metaNotFoundTitle": "Kategori Bulunamadı | Engelsiz Forum",
+    "metaNotFoundDescription": "Aradığınız forum kategorisi bulunamadı veya taşınmış olabilir.",
+    "metaTitle": "{name} | Engelsiz Forum",
+    "metaDescriptionWithDesc": "{description} - Engelsiz Forum topluluk tartışmaları.",
+    "metaDescriptionDefault": "{name} kategorisi altındaki tüm konular, engelli hakları ve mevzuat paylaşımları.",
+    "breadcrumbForum": "Forum",
+    "newTopicHere": "Bu Bölümde Konu Aç",
+    "empty": "Bu kategoride henüz konu açılmamış. İlk konuyu siz başlatabilirsiniz."
+  }
+}

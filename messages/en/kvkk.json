@@ -1,0 +1,102 @@
+{
+  "metadata": {
+    "title": "KVKK Privacy Notice (Turkish Data Protection Law)",
+    "description": "Learn which personal data EngelsizForum processes under Turkish Personal Data Protection Law no. 6698 (KVKK), for what purpose and on what legal basis, who receives it, and what your rights are."
+  },
+  "breadcrumbHome": "Home",
+  "breadcrumbCurrent": "KVKK Privacy Notice",
+  "badge": "Law no. 6698 (KVKK)",
+  "title": "KVKK Privacy Notice",
+  "intro": "This notice is provided under Article 10 of the Turkish Personal Data Protection Law no. 6698 (KVKK) to inform you about how your personal data is processed when you use EngelsizForum.",
+  "courtesyNotice": "This English text is a courtesy translation. If there is any discrepancy, the Turkish version prevails.",
+  "updated": "Last updated: 10 December 2026",
+  "sections": {
+    "controller": {
+      "title": "1. Data Controller",
+      "intro": "Your personal data is processed by the following person as the data controller:",
+      "items": [
+        "Data controller: Miraç Birben (EngelsizForum)",
+        "Website: https://engelsizforum.com",
+        "Contact: miracbirben@engelsizforum.com"
+      ]
+    },
+    "data": {
+      "title": "2. Personal Data We Process",
+      "intro": "To provide the service, we process data in the following categories:",
+      "items": [
+        "Account data: username, email address and password (the password is stored only in encrypted form in the authentication system).",
+        "Profile data: optional full name, profile photo, biography, accessibility and privacy preferences, level and reputation points.",
+        "Content data: the topics, comments and private messages you post and the image or audio files you upload.",
+        "Usage data: last seen time, notification preferences and an anonymous device identifier for the visitor counter.",
+        "Cookies and similar technologies: strictly necessary cookies and local storage; analytics and marketing cookies only if you give consent."
+      ],
+      "outro": "We do not ask you for medical reports, disability rates or similar health information. The values you enter into the calculators are processed in your browser and are not sent to our servers. Any information you choose to share in topics, comments or messages (including health information, if any) is published to the people you share it with or to everyone; we therefore recommend that you take care in what you share."
+    },
+    "purposes": {
+      "title": "3. Purposes of Processing",
+      "items": [
+        "Creating your membership and authenticating you",
+        "Providing forum, messaging and notification services",
+        "Remembering your accessibility preferences (theme, font, contrast) on later visits",
+        "Keeping the platform secure, preventing abuse and moderating content",
+        "Providing AI-assisted features (summaries, alt-text suggestions, the assistant)",
+        "Measuring site usage and showing ads, if you give consent",
+        "Fulfilling legal obligations"
+      ]
+    },
+    "legalBasis": {
+      "title": "4. Legal Bases for Processing",
+      "intro": "Your personal data is processed on the following legal bases under Article 5(2) of the KVKK:",
+      "items": [
+        "Processing is directly related to establishing or performing a contract (membership and forum service) – Art. 5/2-c",
+        "The data controller must fulfil a legal obligation – Art. 5/2-ç",
+        "The legitimate interests of the data controller (security, preventing abuse, continuity of the service) – Art. 5/2-f",
+        "Your explicit consent (analytics and marketing cookies; you can withdraw it at any time) – Art. 5/1"
+      ]
+    },
+    "recipients": {
+      "title": "5. Recipients and Transfers Abroad",
+      "intro": "We use the following service providers to run the service. Their servers may be located outside Turkey, in which case the transfer is subject to the conditions set out in Article 9 of the KVKK:",
+      "items": [
+        "Supabase: database, authentication and file storage",
+        "Vercel: hosting of the website",
+        "Resend: sending emails (verification and password reset)",
+        "Google (Gemini): processing the text you send when you use AI features",
+        "Yeterly AI: summary and read-aloud features",
+        "Google Analytics, Microsoft Clarity and Google AdSense: only for the categories you consented to in your cookie preferences"
+      ],
+      "outro": "Your personal data is not sold to third parties."
+    },
+    "method": {
+      "title": "6. How We Collect Data",
+      "intro": "Your data is collected entirely by electronic and automated means, through membership and profile forms, your posts on the forum, cookies and the technical infrastructure of the site."
+    },
+    "retention": {
+      "title": "7. Retention Period",
+      "intro": "Your data is kept for as long as your membership continues and for the reasonable period required by the purpose of processing; afterwards, subject to legal retention obligations, it is deleted, destroyed or anonymized."
+    },
+    "cookies": {
+      "title": "8. Cookies and Language Preference",
+      "intro": "Strictly necessary cookies and local storage are used for session security and to remember your accessibility preferences (theme, font, contrast). A cookie named “NEXT_LOCALE” remembers the site language you choose (Turkish or English), and your browser's local storage remembers your cookie preferences; these serve only those purposes and are not used for advertising or analytics. Analytics and marketing cookies run only if you give consent; you can change your preferences at any time from the cookie banner or the Preferences page."
+    },
+    "rights": {
+      "title": "9. Your Rights and How to Apply",
+      "intro": "Under Article 11 of the KVKK you can apply to the data controller to:",
+      "items": [
+        "Find out whether your personal data is being processed",
+        "Request information if it has been processed",
+        "Learn the purpose of processing and whether it is used accordingly",
+        "Know the third parties to whom your data is transferred in Turkey or abroad",
+        "Request correction of incomplete or incorrectly processed data",
+        "Request deletion or destruction of your data under Article 7 of the KVKK",
+        "Request that corrections, deletions and destruction be notified to the third parties to whom your data was transferred",
+        "Object to a result against you that arises from analysing your data exclusively through automated systems",
+        "Claim compensation if you suffer damage because of unlawful processing"
+      ],
+      "outro": "You can send your application, together with information that allows us to verify your identity, to miracbirben@engelsizforum.com. Depending on its nature, your request is answered within thirty days at the latest. You also have the right to lodge a complaint with the Personal Data Protection Authority (Kişisel Verileri Koruma Kurulu)."
+    }
+  },
+  "contactButton": "Send an email to apply",
+  "backHome": "Back to home",
+  "privacyLink": "Privacy Policy"
+}

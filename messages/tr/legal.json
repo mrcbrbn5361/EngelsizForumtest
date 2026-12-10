@@ -1,0 +1,154 @@
+{
+  "security": {
+    "header": {
+      "badge": "Altyapı ve Veri Güvenliği",
+      "title": "Bilgi Güvenliği Standartları",
+      "intro": "Kullanıcılarımızın kişisel bilgileri, sağlık kurulu raporu hesaplama verileri ve topluluk içi etkileşimleri en yüksek kurumsal standartlarda korunmaktadır."
+    },
+    "pillars": {
+      "heading": "Güvenlik İlkelerimiz",
+      "tagline": "Uçtan Uca Koruma",
+      "encryption": {
+        "title": "Kriptografik Şifreleme",
+        "text": "Kullanıcı kimlik bilgileri ve şifreler, endüstri standardı hash algoritmaları ve tuzlama (salting) yöntemleriyle veritabanında saklanır."
+      },
+      "rls": {
+        "title": "Satır Düzeyi Yetkilendirme (RLS)",
+        "text": "Veritabanı tablolarımız Row Level Security (RLS) kuralları ile korunarak her kullanıcının yalnızca kendi yetkisindeki verilere erişmesi garanti edilir."
+      },
+      "tls": {
+        "title": "TLS / HTTPS İletişimi",
+        "text": "Tarayıcınız ile sunucularımız arasındaki tüm veri alışverişi zorunlu HTTPS ve modern TLS protokolleri üzerinden aktarılır."
+      }
+    },
+    "governance": {
+      "heading": "Güvenlik Yönetişimi ve Sorumluluklar",
+      "session": {
+        "title": "1. Oturum Güvenliği ve Token Yönetimi",
+        "text": "Kullanıcı oturumları güvenli HTTP-Only çerezler ve JSON Web Token (JWT) standartlarıyla yönetilir, CSRF ve XSS saldırılarına karşı korunur."
+      },
+      "health": {
+        "title": "2. Sağlık ve Rapor Verisi Gizliliği",
+        "text": "Engelli oran hesaplamalarında girdiğiniz tıbbi tanı bilgileri sunucularda saklanmaz, yalnızca yerel tarayıcı oturumunuzda hesaplanır."
+      },
+      "scans": {
+        "title": "3. Düzenli Güvenlik Taramaları",
+        "text": "Bağımlılıklar, NPM paketleri ve framework altyapısı otomatik statik analiz ve zafiyet tarama araçlarıyla sürekli denetlenir."
+      },
+      "disclosure": {
+        "title": "4. Sorumlu Zafiyet Bildirimi (Bug Bounty)",
+        "text": "Platformumuzda bir açık veya geliştirme alanı tespit eden etik güvenlik araştırmacılarının bildirimleri öncelikli olarak ele alınır."
+      }
+    },
+    "contact": {
+      "heading": "Güvenlik Ekibiyle İletişim",
+      "text": "Herhangi bir şüpheli etkinlik, yetkisiz erişim denemesi veya zafiyet bildiriminiz için güvenlik ekibimize doğrudan yazabilirsiniz."
+    },
+    "related": {
+      "heading": "İlgili Yasal Dokümanlar",
+      "privacyTitle": "Gizlilik Politikası",
+      "privacyDesc": "Kişisel verilerin işlenmesi ve KVKK ilkeleri.",
+      "termsTitle": "Kullanım Şartları",
+      "termsDesc": "Topluluk kuralları ve kullanıcı hakları sözleşmesi."
+    },
+    "backHome": "Ana Sayfaya Dön"
+  },
+  "terms": {
+    "courtesyNotice": "",
+    "breadcrumb": {
+      "home": "Ana Sayfa",
+      "current": "Kullanım Kuralları & Topluluk İlkeleri"
+    },
+    "header": {
+      "badge": "Topluluk Sözleşmesi",
+      "title": "Eşit, Güvenli ve Saygılı Bir Topluluk İçin Kurallarımız",
+      "intro": "EngelsizForum platformunu ziyaret eden veya üye olan her birey aşağıdaki ortak ilkeleri ve kullanım şartlarını kabul etmiş sayılır. Amacımız engelli hakları ve dayanışma alanında güvenli bir bilgi havuzu oluşturmaktır."
+    },
+    "pillars": {
+      "respect": {
+        "title": "Saygı ve Kapsayıcılık",
+        "text": "Her türlü ayrımcılık, nefret söylemi, aşağılama ve ötekileştirme kesinlikle yasaktır ve anında engellenir."
+      },
+      "accuracy": {
+        "title": "Doğru ve Teyitli Bilgi",
+        "text": "Mevzuat, rapor süreçleri ve hak kazanımları paylaşımlarında teyitsiz veya yanıltıcı bilgilerden kaçınılmalıdır."
+      },
+      "accessible": {
+        "title": "Erişilebilir İçerik",
+        "text": "Görsel paylaşırken alternatif metin (alt text) eklenmesi ve açık bir dil kullanılması topluluk standardımızdır."
+      }
+    },
+    "articles": {
+      "heading": "Hizmet ve Kullanım Maddeleri",
+      "acceptance": {
+        "title": "1. Hizmet Şartlarının Kabulü",
+        "text": "EngelsizForum'a üye olarak veya platformu ziyaretçi olarak kullanarak bu şartlara uyacağınızı taahhüt edersiniz. Bu şartlar resmi mevzuat veya platform yeniliklerine göre periyodik olarak güncellenebilir."
+      },
+      "membership": {
+        "title": "2. Üyelik ve Hesap Güvenliği",
+        "text": "Kullanıcılar hesaplarının şifre güvenliğinden kendileri sorumludur. Başkası adına yanıltıcı hesap açmak veya yetkisiz erişim teşebbüsünde bulunmak yasaktır."
+      },
+      "content": {
+        "title": "3. İçerik Sorumluluğu & Tıbbi/Hukuki Sorumluluk Reddi",
+        "text": "Forum üyelerinin paylaştığı deneyim ve görüşler kişisel nitelikte olup doğrudan resmi hukuki veya tıbbi reçete yerine geçmez. Moderasyon ekibimiz yasalara aykırı içerikleri kaldırma hakkına sahiptir."
+      },
+      "contact": {
+        "title": "4. İletişim ve Kural İhlali Bildirimi",
+        "text": "Kullanım kuralları ile ilgili her türlü soru veya kural ihlali bildirimi için <email>miracbirben@engelsizforum.com</email> adresiyle iletişim kurabilirsiniz."
+      }
+    },
+    "backHome": "Ana Sayfaya Dön"
+  },
+  "privacy": {
+    "courtesyNotice": "",
+    "faq": {
+      "q1": "Verilerim üçüncü taraflarla paylaşılıyor mu?",
+      "a1": "Kişisel verileriniz reklam amacıyla veri simsarlarına veya üçüncü kişilere satılmaz. Hizmetin sunulması için kullandığımız hizmet sağlayıcılar ve yalnızca onay verirseniz çalışan analitik ve reklam çerezleri KVKK Aydınlatma Metni'nde açıklanmıştır.",
+      "q2": "Hesabımı nasıl silebilirim?",
+      "a2": "Hesabınızın ve verilerinizin silinmesini, KVKK kapsamındaki haklarınız çerçevesinde miracbirben@engelsizforum.com adresine başvurarak talep edebilirsiniz."
+    },
+    "breadcrumb": {
+      "home": "Ana Sayfa",
+      "current": "Gizlilik Politikası & KVKK"
+    },
+    "header": {
+      "badge": "KVKK & GDPR Uyumluluğu",
+      "title": "Verilerinizin Güvenliği ve Mahremiyeti",
+      "intro": "EngelsizForum olarak engelli bireylerin mahremiyetine en yüksek hassasiyeti gösteriyoruz. Bu sayfa, platformumuzda toplanan verilerin mahiyetini, kullanım sınırlarını ve haklarınızı şeffaf biçimde açıklar."
+    },
+    "principles": {
+      "noTracking": {
+        "title": "Verileriniz Satılmaz",
+        "text": "Kişisel verileriniz üçüncü şahıslara veya veri simsarlarına satılmaz. Analitik ve reklam çerezleri yalnızca sizin onayınızla çalışır."
+      },
+      "control": {
+        "title": "Tercihler Sizde",
+        "text": "Çerez ve gizlilik tercihlerinizi dilediğiniz zaman değiştirebilir, KVKK kapsamındaki haklarınızı (bilgi alma, düzeltme, silme) e-posta ile kullanabilirsiniz."
+      },
+      "transparency": {
+        "title": "Açık ve Sade Şeffaflık",
+        "text": "Karmaşık hukuk jargonu yerine her kullanıcımızın kolayca anlayabileceği sade ve açık bir dil kullanıyoruz."
+      }
+    },
+    "articles": {
+      "heading": "Detaylı Bilgilendirme Maddeleri",
+      "collected": {
+        "title": "1. Toplanan Kişisel Veriler",
+        "text": "Hesap oluştururken belirlediğiniz kullanıcı adı, e-posta adresi ve isteğe bağlı profil bilgileriniz güvenli bir şekilde saklanır. Sağlık raporu ve engel oranı hesaplamaları tamamen yerel tarayıcınızda (istemci tarafında) işlenir, sunucu veritabanına kaydedilmez."
+      },
+      "purpose": {
+        "title": "2. Verilerin İşlenme Amacı",
+        "text": "Toplanan veriler yalnızca topluluk etkileşimlerini sürdürmek, tartışma bildirimlerini iletmek ve tercih ettiğiniz erişilebilirlik profilini (yüksek kontrast, font büyüklüğü) sonraki oturumlarınızda hatırlamak için kullanılır."
+      },
+      "cookies": {
+        "title": "3. Çerez ve Yerel Depolama (localStorage) Kullanımı",
+        "text": "Platformumuz oturum güvenliği ve erişilebilirlik tercihleri (yüksek kontrast, biyonik okuma, disleksi fontu) için minimum düzeyde birinci taraf çerezleri ve yerel depolama mekanizmalarını kullanır. Seçtiğiniz site dilini hatırlamak için “NEXT_LOCALE” adlı bir çerez kullanılır; bu çerez reklam veya analiz için kullanılmaz. Ayrıntılar için <kvkk>KVKK Aydınlatma Metni</kvkk>'ne bakabilirsiniz."
+      },
+      "contact": {
+        "title": "4. İletişim ve Hak Arama",
+        "text": "Gizlilik politikamız ve kişisel verilerinizle ilgili her türlü soru veya talep için <email>miracbirben@engelsizforum.com</email> e-posta adresi üzerinden yönetim ekibimize ulaşabilirsiniz."
+      }
+    },
+    "backHome": "Ana Sayfaya Dön"
+  }
+}

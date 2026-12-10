@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Tercihler | Engelsiz Forum',
-  description: 'Bildirim, gizlilik ve çerez tercihlerinizi yönetin.',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('siteInfo.layouts.tercihler');
+  return {
+    title: t('title'),
+    description: t('description'),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * Layout for the preferences page (metadata only).

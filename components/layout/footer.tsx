@@ -87,6 +87,9 @@ export function Footer() {
           <Link href="/privacy" className="hover:text-fg transition-colors">
             {t('links.privacy')}
           </Link>
+          <Link href="/kvkk" className="hover:text-fg transition-colors">
+            {t('links.kvkk')}
+          </Link>
           <button
             type="button"
             onClick={() => {

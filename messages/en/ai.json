@@ -1,0 +1,47 @@
+{
+  "input": {
+    "placeholder": "Ask the assistant...",
+    "listeningPlaceholder": "Listening to you...",
+    "label": "Message to send to the assistant",
+    "send": "Send",
+    "micStartTitle": "Ask with your voice",
+    "micStopTitle": "Stop listening",
+    "micStartLabel": "Enable voice typing",
+    "micStopLabel": "Stop microphone"
+  },
+  "voice": {
+    "success": "Your speech was typed successfully.",
+    "error": "I couldn't catch that, please try again.",
+    "unsupported": "Speech recognition is not supported in your browser.",
+    "listening": "Listening, please speak..."
+  },
+  "tts": {
+    "stopTitle": "Stop reading aloud",
+    "stopLabel": "Stop reading aloud",
+    "playTitle": "Read aloud (Yeterly AI)",
+    "playLabel": "Read message aloud",
+    "failed": "Text-to-speech failed."
+  },
+  "chat": {
+    "welcome": "Hello! I'm EngelsizAI, EngelsizForum's AI assistant. How can I help you with disability rights, accessibility standards, Balthazard calculation, or using the forum?",
+    "noReply": "Sorry, I can't respond right now.",
+    "error": "Something went wrong. Please try again later.",
+    "connectionError": "Assistant connection error."
+  },
+  "suggestions": {
+    "title": "Suggested Questions",
+    "suggestion1": "What is the Balthazard formula?",
+    "suggestion2": "Special consumption tax (ÖTV) exemption limit 2026",
+    "suggestion3": "Screen reader compatibility",
+    "suggestion4": "What are disability rights?"
+  },
+  "widget": {
+    "triggerLabel": "EngelsizAI Artificial Intelligence Assistant",
+    "dialogLabel": "EngelsizAI Artificial Intelligence Assistant Chat Window",
+    "active": "ONLINE",
+    "subtitle": "Accessibility and Forum Assistant",
+    "close": "Close assistant",
+    "thinking": "EngelsizAI is thinking...",
+    "footer": "Accessible AI Guide"
+  }
+}

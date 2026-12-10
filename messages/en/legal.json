@@ -1,0 +1,154 @@
+{
+  "security": {
+    "header": {
+      "badge": "Infrastructure and Data Security",
+      "title": "Information Security Standards",
+      "intro": "Our users' personal information, medical board report calculation data, and community interactions are protected to the highest corporate standards."
+    },
+    "pillars": {
+      "heading": "Our Security Principles",
+      "tagline": "End-to-End Protection",
+      "encryption": {
+        "title": "Cryptographic Encryption",
+        "text": "User credentials and passwords are stored in the database using industry-standard hash algorithms and salting."
+      },
+      "rls": {
+        "title": "Row-Level Authorization (RLS)",
+        "text": "Our database tables are protected by Row Level Security (RLS) rules, guaranteeing that each user can access only the data they are authorized to see."
+      },
+      "tls": {
+        "title": "TLS / HTTPS Communication",
+        "text": "All data exchanged between your browser and our servers is transmitted over mandatory HTTPS and modern TLS protocols."
+      }
+    },
+    "governance": {
+      "heading": "Security Governance and Responsibilities",
+      "session": {
+        "title": "1. Session Security and Token Management",
+        "text": "User sessions are managed with secure HTTP-Only cookies and JSON Web Token (JWT) standards, and are protected against CSRF and XSS attacks."
+      },
+      "health": {
+        "title": "2. Health and Report Data Privacy",
+        "text": "The medical diagnosis information you enter in disability rate calculations is not stored on our servers; it is calculated only within your local browser session."
+      },
+      "scans": {
+        "title": "3. Regular Security Scans",
+        "text": "Dependencies, NPM packages, and the framework infrastructure are continuously audited with automated static analysis and vulnerability scanning tools."
+      },
+      "disclosure": {
+        "title": "4. Responsible Vulnerability Disclosure (Bug Bounty)",
+        "text": "Reports from ethical security researchers who identify a vulnerability or an area for improvement on our platform are handled as a priority."
+      }
+    },
+    "contact": {
+      "heading": "Contact the Security Team",
+      "text": "For any suspicious activity, unauthorized access attempt, or vulnerability report, you can write directly to our security team."
+    },
+    "related": {
+      "heading": "Related Legal Documents",
+      "privacyTitle": "Privacy Policy",
+      "privacyDesc": "Processing of personal data and KVKK (Turkish Personal Data Protection Law no. 6698) principles.",
+      "termsTitle": "Terms of Use",
+      "termsDesc": "Community rules and the user rights agreement."
+    },
+    "backHome": "Back to Home"
+  },
+  "terms": {
+    "courtesyNotice": "This English text is a courtesy translation. If there is any discrepancy, the Turkish version prevails.",
+    "breadcrumb": {
+      "home": "Home",
+      "current": "Terms of Use & Community Principles"
+    },
+    "header": {
+      "badge": "Community Agreement",
+      "title": "Our Rules for an Equal, Safe, and Respectful Community",
+      "intro": "Every individual who visits or becomes a member of the EngelsizForum platform is deemed to have accepted the shared principles and terms of use below. Our aim is to build a safe pool of information in the field of disability rights and solidarity."
+    },
+    "pillars": {
+      "respect": {
+        "title": "Respect and Inclusiveness",
+        "text": "Any form of discrimination, hate speech, belittlement, and marginalization is strictly prohibited and will be blocked immediately."
+      },
+      "accuracy": {
+        "title": "Accurate and Verified Information",
+        "text": "Unverified or misleading information must be avoided when sharing about legislation, medical report procedures, and entitlements."
+      },
+      "accessible": {
+        "title": "Accessible Content",
+        "text": "Adding alternative text (alt text) when sharing images and using clear language is our community standard."
+      }
+    },
+    "articles": {
+      "heading": "Terms of Service and Use",
+      "acceptance": {
+        "title": "1. Acceptance of the Terms of Service",
+        "text": "By becoming a member of EngelsizForum or by using the platform as a visitor, you agree to comply with these terms. These terms may be updated periodically in line with official legislation or platform developments."
+      },
+      "membership": {
+        "title": "2. Membership and Account Security",
+        "text": "Users are themselves responsible for the password security of their accounts. Opening a misleading account in someone else's name or attempting unauthorized access is prohibited."
+      },
+      "content": {
+        "title": "3. Content Responsibility & Medical/Legal Disclaimer",
+        "text": "The experiences and opinions shared by forum members are personal in nature and do not directly replace an official legal opinion or medical prescription. Our moderation team has the right to remove content that violates the law."
+      },
+      "contact": {
+        "title": "4. Contact and Reporting Rule Violations",
+        "text": "For any question about the terms of use or to report a rule violation, you can contact us at <email>miracbirben@engelsizforum.com</email>."
+      }
+    },
+    "backHome": "Back to Home"
+  },
+  "privacy": {
+    "courtesyNotice": "This English text is a courtesy translation. If there is any discrepancy, the Turkish version prevails.",
+    "faq": {
+      "q1": "Is my data shared with third parties?",
+      "a1": "Your personal data is not sold to data brokers or third parties for advertising. The service providers we use to run the service, and the analytics and advertising cookies that run only if you give consent, are described in the KVKK Privacy Notice.",
+      "q2": "How can I delete my account?",
+      "a2": "You can request deletion of your account and data under your KVKK rights by writing to miracbirben@engelsizforum.com."
+    },
+    "breadcrumb": {
+      "home": "Home",
+      "current": "Privacy Policy & KVKK"
+    },
+    "header": {
+      "badge": "KVKK & GDPR Compliance",
+      "title": "The Security and Privacy of Your Data",
+      "intro": "At EngelsizForum, we treat the privacy of people with disabilities with the utmost care. This page transparently explains the nature of the data collected on our platform, the limits on its use, and your rights."
+    },
+    "principles": {
+      "noTracking": {
+        "title": "Your Data Is Not Sold",
+        "text": "Your personal data is never sold to third parties or data brokers. Analytics and advertising cookies run only with your consent."
+      },
+      "control": {
+        "title": "Your Choices",
+        "text": "You can change your cookie and privacy preferences at any time, and exercise your KVKK rights (information, correction, deletion) by email."
+      },
+      "transparency": {
+        "title": "Clear and Plain Transparency",
+        "text": "Instead of complicated legal jargon, we use plain, clear language that every user can easily understand."
+      }
+    },
+    "articles": {
+      "heading": "Detailed Information Articles",
+      "collected": {
+        "title": "1. Personal Data Collected",
+        "text": "The username, email address, and optional profile information you provide when creating an account are stored securely. Medical report and disability rate calculations are processed entirely in your local browser (client side) and are not saved to the server database."
+      },
+      "purpose": {
+        "title": "2. Purpose of Processing",
+        "text": "Collected data is used only to maintain community interactions, deliver discussion notifications, and remember your preferred accessibility profile (high contrast, font size) in your later sessions."
+      },
+      "cookies": {
+        "title": "3. Use of Cookies and Local Storage (localStorage)",
+        "text": "Our platform uses a minimal amount of first-party cookies and local storage mechanisms for session security and accessibility preferences (high contrast, bionic reading, dyslexia font). A cookie named “NEXT_LOCALE” remembers the site language you choose; it is not used for advertising or analytics. See the <kvkk>KVKK Privacy Notice</kvkk> for details."
+      },
+      "contact": {
+        "title": "4. Contact and Exercising Your Rights",
+        "text": "For any question or request about our privacy policy and your personal data, you can reach our management team at <email>miracbirben@engelsizforum.com</email>."
+      }
+    },
+    "backHome": "Back to Home"
+  }
+}
