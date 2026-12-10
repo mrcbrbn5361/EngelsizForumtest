@@ -1,0 +1,254 @@
+{
+  "common": {
+    "anonymous": "Anonymous",
+    "loading": "Loading...",
+    "unknownError": "Unknown error"
+  },
+  "metadata": {
+    "list": {
+      "title": "Discussions",
+      "description": "Join community discussions on accessibility, technology, and disability rights."
+    },
+    "topic": {
+      "defaultTitle": "Topic | Engelsiz Forum",
+      "defaultDescription": "Engelsiz Forum community discussions.",
+      "notFoundTitle": "Topic Not Found | Engelsiz Forum",
+      "notFoundDescription": "The forum topic you are looking for could not be found or may have been moved.",
+      "descriptionFallback": "All posts and replies for the topic \"{title}\"."
+    }
+  },
+  "list": {
+    "breadcrumbForum": "Forum",
+    "breadcrumbDiscussions": "Discussions",
+    "title": "Community Discussions",
+    "subtitle": "Disability rights, SCT exemption, Balthazard, and shared experiences with legislation.",
+    "newTopic": "New Topic",
+    "tabs": {
+      "all": "All",
+      "solved": "Solved",
+      "pinned": "Pinned"
+    },
+    "categoryFilterAria": "Category filter",
+    "allCategories": "All Categories",
+    "searchPlaceholder": "Search titles...",
+    "loading": "Loading discussions...",
+    "loadMore": "Show More",
+    "empty": "No topics found matching these criteria."
+  },
+  "new": {
+    "loginRequired": {
+      "title": "Login Required",
+      "description": "Please log in to your account to start a new topic and interact with the community.",
+      "button": "Log In"
+    },
+    "breadcrumb": {
+      "home": "Home",
+      "discussions": "Discussions",
+      "current": "Start a New Topic"
+    },
+    "header": "START A NEW DISCUSSION",
+    "headerHint": "Please choose titles that follow the community guidelines.",
+    "category": {
+      "label": "Forum Category",
+      "placeholder": "Select a Category"
+    },
+    "prefix": {
+      "label": "Topic Prefix (Optional)"
+    },
+    "tags": {
+      "otv2026": "[Special Consumption Tax 2026]",
+      "precedent": "[Precedent Ruling]",
+      "healthReport": "[Health Report]",
+      "ekpss2026": "[EKPSS 2026]",
+      "homeCare": "[Home Care]",
+      "sgkAppeal": "[Social Security Appeal]",
+      "medical": "[Medical & Devices]"
+    },
+    "titleField": {
+      "label": "Topic Title",
+      "placeholder": "E.g.: My experience with the 2026 SCT limit and dealer invoicing"
+    },
+    "content": {
+      "label": "Message Content",
+      "placeholder": "Describe your question, experience, or the details of the legislation in full..."
+    },
+    "staff": {
+      "label": "Staff Options:",
+      "pin": "Pin",
+      "lock": "Lock Replies"
+    },
+    "cancel": "Cancel",
+    "publishing": "Publishing...",
+    "publish": "Publish Topic",
+    "toasts": {
+      "loginFirst": "Please log in first.",
+      "titleRequired": "Please enter a title.",
+      "categoryRequired": "Please select a category.",
+      "contentRequired": "Please write the discussion content.",
+      "published": "Your topic was published successfully!",
+      "publishError": "An error occurred while publishing the discussion: {message}"
+    }
+  },
+  "detail": {
+    "breadcrumb": {
+      "home": "Home",
+      "forums": "Forums"
+    },
+    "memberFallback": "member",
+    "audio": {
+      "loading": "Loading audio...",
+      "voiceMessage": "Voice Message"
+    },
+    "quoteBy": "{author} said:",
+    "roles": {
+      "admin": "ADMIN",
+      "moderator": "MODERATOR",
+      "uzman": "EXPERT",
+      "user": "MEMBER"
+    },
+    "pinned": "Pinned",
+    "solved": "SOLVED",
+    "startedBy": "Started by:",
+    "viewsCount": "Views: {count}",
+    "summary": {
+      "show": "Summarize Discussion with AI",
+      "hide": "Hide Summary",
+      "buttonTitle": "Summarize the discussion with Yeterly AI",
+      "heading": "Yeterly AI Summary",
+      "listen": "Listen to Summary",
+      "stop": "Stop Audio",
+      "listenTitle": "Listen to the summary",
+      "stopTitle": "Stop reading aloud"
+    },
+    "author": {
+      "level": "Level:",
+      "points": "Points:",
+      "xp": "{xp} XP",
+      "op": "OP",
+      "topicOwner": "Topic Owner"
+    },
+    "actions": {
+      "like": "Like",
+      "listen": "Listen",
+      "stopAudio": "Stop Audio",
+      "quote": "Quote",
+      "reply": "Reply",
+      "markSolution": "Mark as Solution",
+      "unmarkSolution": "Remove Solution",
+      "solutionApproved": "Marked as Solution"
+    },
+    "reply": {
+      "heading": "Write a Quick Reply",
+      "voiceLabel": "Write Reply by Voice",
+      "speechToText": "Voice Typing (STT)",
+      "record": "Record Voice Message",
+      "stopAndAdd": "{time} Stop and Add",
+      "placeholder": "Write a helpful or explanatory reply... (you can tag @EngelsizAI)",
+      "sending": "Sending...",
+      "send": "Send Message",
+      "loginRequired": "You need to log in to reply to this topic.",
+      "loginLink": "Log In / Sign Up"
+    },
+    "toasts": {
+      "summarizing": "Creating a summary with Yeterly AI...",
+      "summaryFailed": "Could not create the summary.",
+      "summaryCreated": "Summary created successfully.",
+      "connectionError": "Connection error.",
+      "loadingAudio": "Loading audio file...",
+      "ttsFailed": "Reading aloud failed.",
+      "recordingUnsupported": "Your browser does not support audio recording.",
+      "recordingAdded": "Audio recording was added to your message!",
+      "recordingStarted": "Recording started...",
+      "micDenied": "Microphone access was denied or no microphone was found.",
+      "aiTagged": "EngelsizAI was tagged! Analyzing the topic and preparing a reply...",
+      "aiFailed": "EngelsizAI could not reply.",
+      "aiReplied": "EngelsizAI replied to the topic!"
+    },
+    "alerts": {
+      "loginToLike": "Please log in to like.",
+      "loginToReply": "Please log in to write a reply.",
+      "replyFailed": "Your reply could not be sent. Please try again."
+    }
+  },
+  "editor": {
+    "dropTitle": "Drop the Image",
+    "dropHint": "An automatic AI description will be generated for screen reader users.",
+    "editModeAria": "Edit Mode",
+    "edit": "Edit",
+    "previewModeAria": "Preview Mode",
+    "preview": "Preview",
+    "uploadAria": "Upload Image (an AI description is generated automatically for accessibility)",
+    "hint": "Drag-and-drop images & Markdown are supported",
+    "voiceLabel": "Dictate the Topic or Record Audio",
+    "placeholder": "Write the topic details here... (you can drag and drop images straight into this box)",
+    "contentAria": "Discussion Content",
+    "previewEmpty": "You haven't written anything yet. The preview area is empty.",
+    "audioMessage": "Voice Message ({seconds}s)",
+    "altTextDefault": "Image description",
+    "altTextFallback": "Image",
+    "toasts": {
+      "audioAdded": "Audio recording was added to the topic!",
+      "invalidImage": "Please select a valid image file.",
+      "storageNotConfigured": "Supabase Storage is not configured. The image cannot be uploaded.",
+      "imageUploadedWithAlt": "Image uploaded successfully.\nAI Alt Text: \"{altText}...\"",
+      "imageUploaded": "Image uploaded.",
+      "uploadFailed": "The image could not be uploaded to Supabase Storage: {message}",
+      "unknownError": "Unknown error"
+    }
+  },
+  "report": {
+    "buttonLabel": "Report Content to a Moderator",
+    "dialogTitle": "Report Content",
+    "close": "Close",
+    "reasonLabel": "Reason for Report",
+    "reasons": {
+      "spam": "Spam or Advertising",
+      "harassment": "Insults, Hate Speech, or Harassment",
+      "misinformation": "Misleading / Incorrect Legislation Information",
+      "privacy": "Disclosure of Personal Data (KVKK)",
+      "copyright": "Copyright Infringement",
+      "other": "Other Rule Violation"
+    },
+    "detailsLabel": "Additional Details (Optional)",
+    "detailsPlaceholder": "If you would like to give more details, you can write them here...",
+    "cancel": "Cancel",
+    "submit": "Submit Report",
+    "toasts": {
+      "loginRequired": "Please log in first to submit a report.",
+      "success": "Your report has been sent to the moderation team. Thank you.",
+      "error": "An error occurred while submitting the report: {message}",
+      "unknownError": "Unknown error"
+    }
+  },
+  "search": {
+    "breadcrumb": {
+      "home": "Home",
+      "forums": "Forums",
+      "current": "Search"
+    },
+    "heading": "SEARCH THE FORUM",
+    "description": "Advanced forum search by legislation article, title, or keywords",
+    "placeholder": "Search topics or messages...",
+    "clearAria": "Clear search",
+    "categoryAria": "Filter by category",
+    "allForums": "All Forums",
+    "voiceTitle": "Voice Search",
+    "submit": "Search",
+    "synonyms": "Synonym Expansion:",
+    "officialMatch": "Official Match",
+    "openTarget": "Open Page / Tool",
+    "resultsHeading": "SEARCH RESULTS ({count})",
+    "scanning": "Scanning results...",
+    "author": "Author:",
+    "replies": "{count, plural, one {# reply} other {# replies}}",
+    "views": "{count, plural, one {# view} other {# views}}",
+    "noResults": "No results matching your search criteria were found for \"{query}\".",
+    "toasts": {
+      "searchError": "An error occurred during the search.",
+      "serviceUnreachable": "Could not reach the search service.",
+      "voiceUnsupported": "Your browser does not support speech recognition.",
+      "listening": "Listening, please speak...",
+      "searched": "Searched for: \"{transcript}\""
+    }
+  }
+}

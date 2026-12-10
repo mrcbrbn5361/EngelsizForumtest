@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { 
   X,
   Home,
@@ -32,6 +33,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
+import { LanguageSwitcher } from '@/components/layout/language-switcher';
 
 interface UniversalDrawerMenuProps {
   isOpen: boolean;
@@ -40,6 +42,7 @@ interface UniversalDrawerMenuProps {
 
 export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProps) {
   const pathname = usePathname();
+  const t = useTranslations('nav.drawer');
   const { user, profile } = useAuth();
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -86,7 +89,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
   const isLoggedIn = !!user;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Tüm Sayfalar ve Yetki Menüsü">
+    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label={t('dialogAria')}>
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" 
@@ -107,22 +110,25 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </div>
             <div>
               <h2 className="text-sm font-bold text-fg tracking-tight font-heading">
-                Navigasyon &amp; Yetki Menüsü
+                {t('title')}
               </h2>
               <div className="text-[11px] font-mono text-fg-4">
-                Rol: <span className="text-indigo-400 light:text-indigo-700 font-semibold uppercase">{isLoggedIn ? role : 'Ziyaretçi'}</span>
+                {t('roleLabel')}{' '}<span className="text-indigo-400 light:text-indigo-700 font-semibold uppercase">{isLoggedIn ? role : t('visitor')}</span>
               </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-md text-fg-4 hover:text-fg hover:bg-surface-hover transition-colors cursor-pointer"
-            aria-label="Menüyü Kapat"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher className="sm:hidden" />
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-md text-fg-4 hover:text-fg hover:bg-surface-hover transition-colors cursor-pointer"
+              aria-label={t('closeAria')}
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Navigation Body */}
@@ -135,13 +141,13 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors shadow-xs"
           >
             <Plus size={15} className="stroke-[2.5]" />
-            <span>Yeni Konu Başlat</span>
+            <span>{t('newTopic')}</span>
           </Link>
 
           {/* 1. Temel Sayfalar (Herkes) */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
-              Topluluk &amp; Forum
+              {t('sections.community')}
             </div>
             
             <Link
@@ -153,7 +159,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Home size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Forum Ana Sayfası</span>
+                <span>{t('items.home')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -167,7 +173,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <MessageSquare size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Tüm Tartışmalar</span>
+                <span>{t('items.discussions')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -181,7 +187,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Users size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Tanı &amp; Dayanışma Toplulukları</span>
+                <span>{t('items.communities')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -190,7 +196,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
           {/* 2. Resmi Mevzuat & Hesaplama Robotları (Herkes) */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
-              Hesaplama Robotları (2026)
+              {t('sections.calculators')}
             </div>
 
             <Link
@@ -202,7 +208,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Calculator size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Tüm Robotlar Dizini</span>
+                <span>{t('items.calculatorsIndex')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -216,9 +222,9 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Percent size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Balthazard Oran Robotu</span>
+                <span>{t('items.balthazard')}</span>
               </span>
-              <span className="text-[10px] font-mono text-fg-5">Resmî Ek-2</span>
+                              <span className="text-[10px] font-mono text-fg-5">{t('badges.officialAnnex')}</span>
             </Link>
 
             <Link
@@ -230,7 +236,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Car size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>2026 ÖTV Muafiyetli Araç</span>
+                <span>{t('items.otv')}</span>
               </span>
               <span className="text-[10px] font-mono text-emerald-400 light:text-emerald-700">2.87M ₺</span>
             </Link>
@@ -244,9 +250,9 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Calendar size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Engelli Erken Emeklilik</span>
+                <span>{t('items.earlyRetirement')}</span>
               </span>
-              <span className="text-[10px] font-mono text-fg-5">5510 m.28</span>
+                              <span className="text-[10px] font-mono text-fg-5">{t('badges.earlyRetirementLaw')}</span>
             </Link>
 
             <Link
@@ -258,9 +264,9 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Receipt size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>Gelir Vergisi İndirimi</span>
+                <span>{t('items.taxDeduction')}</span>
               </span>
-              <span className="text-[10px] font-mono text-fg-5">GVK 31</span>
+                              <span className="text-[10px] font-mono text-fg-5">{t('badges.taxLaw')}</span>
             </Link>
 
             <Link
@@ -272,7 +278,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>2022 Engelli Maaşı Kriteri</span>
+                <span>{t('items.disabilityAllowance')}</span>
               </span>
               <span className="text-[10px] font-mono text-fg-5">SYDV</span>
             </Link>
@@ -282,7 +288,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
           {isLoggedIn && (
             <div className="space-y-1.5 pt-2 border-t border-line">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
-                Kullanıcı Paneli (@{profile?.username})
+                {t('sections.userPanel', { username: profile?.username ?? '' })}
               </div>
 
               <Link
@@ -292,7 +298,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <User size={15} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Kullanıcı Profilim &amp; Konularım</span>
+                  <span>{t('items.profile')}</span>
                 </span>
                 <ChevronRight size={13} className="text-fg-6" />
               </Link>
@@ -304,7 +310,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <MessageSquare size={15} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Özel Mesajlarım (DM)</span>
+                  <span>{t('items.messages')}</span>
                 </span>
                 <ChevronRight size={13} className="text-fg-6" />
               </Link>
@@ -316,7 +322,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <SlidersHorizontal size={15} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Profil &amp; Erişilebilirlik Ayarları</span>
+                  <span>{t('items.settings')}</span>
                 </span>
                 <ChevronRight size={13} className="text-fg-6" />
               </Link>
@@ -330,10 +336,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <BookOpen size={15} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Geliştirici Portalı (OAuth &amp; API)</span>
+                  <span>{t('items.developerPortal')}</span>
                 </span>
                 <span className="text-[10px] font-mono uppercase bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 px-1.5 py-0.5 rounded">
-                  Dev Portal
+                                    {t('badges.devPortal')}
                 </span>
               </Link>
             </div>
@@ -344,7 +350,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             <div className="space-y-1.5 pt-2 border-t border-line">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400 light:text-amber-800 px-2 pb-1 flex items-center gap-1.5 font-heading">
                 <ShieldCheck size={14} />
-                <span>Yönetim Yetkileri ({role.toUpperCase()})</span>
+                <span>{t('sections.admin', { role: role.toUpperCase() })}</span>
               </div>
 
               <Link
@@ -354,10 +360,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <Shield size={15} className="text-amber-400 light:text-amber-800" />
-                  <span>Yönetim Kontrol Paneli (ACP)</span>
+                  <span>{t('items.adminPanel')}</span>
                 </span>
                 <span className="text-[10px] font-mono uppercase bg-amber-500 text-black px-1.5 py-0.5 rounded font-black">
-                  Yetkili
+                                    {t('badges.authorized')}
                 </span>
               </Link>
 
@@ -368,7 +374,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <Activity size={15} className="text-purple-400 light:text-purple-700" />
-                  <span>Canlı Ziyaretçi İstatistikleri</span>
+                  <span>{t('items.visitorStats')}</span>
                 </span>
                 <ChevronRight size={13} className="text-fg-6" />
               </Link>
@@ -380,7 +386,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <BookOpen size={15} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Geliştirici &amp; WebMCP Ajan API</span>
+                  <span>{t('items.developerApi')}</span>
                 </span>
                 <ChevronRight size={13} className="text-fg-6" />
               </Link>
@@ -392,10 +398,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               >
                 <span className="flex items-center gap-2.5">
                   <Sparkles size={15} className="text-indigo-400 light:text-indigo-700" />
-                  <span>0 TL Erişilebilirlik &amp; WebMCP Widget</span>
+                  <span>{t('items.widgets')}</span>
                 </span>
                 <span className="text-[10px] font-mono uppercase bg-indigo-500/20 text-indigo-300 light:text-indigo-700 border border-indigo-500/30 px-1.5 py-0.5 rounded font-bold">
-                  0 TL
+                                    {t('badges.free')}
                 </span>
               </Link>
             </div>
@@ -404,7 +410,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
           {/* 5. Kurumsal & Destek Sayfaları */}
           <div className="space-y-1.5 pt-2 border-t border-line">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
-              Kurumsal &amp; Bilgi
+              {t('sections.corporate')}
             </div>
 
             <Link
@@ -414,7 +420,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Info size={15} className="text-fg-4" />
-                <span>Hakkımızda</span>
+                <span>{t('items.about')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -426,7 +432,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <HelpCircle size={15} className="text-fg-4" />
-                <span>Yardım &amp; Sıkça Sorulan Sorular</span>
+                <span>{t('items.help')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -438,7 +444,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <BookOpen size={15} className="text-fg-4" />
-                <span>Kullanım Kuralları</span>
+                <span>{t('items.terms')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-6" />
             </Link>
@@ -450,7 +456,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             >
               <span className="flex items-center gap-2.5">
                 <Shield size={15} className="text-fg-4" />
-                <span>Gizlilik Politikası</span>
+                <span>{t('items.privacy')}</span>
               </span>
               <ChevronRight size={13} className="text-fg-5" />
             </Link>
@@ -461,9 +467,9 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             <div className="flex items-center justify-between text-[11px] font-bold text-fg">
               <span className="flex items-center gap-1.5">
                 <Sparkles size={13} className="text-amber-400 light:text-amber-800" />
-                <span>Proje Destekçileri</span>
+                <span>{t('sponsors')}</span>
               </span>
-              <span className="text-[10px] text-fg-4 font-mono">Topluluk</span>
+                              <span className="text-[10px] text-fg-4 font-mono">{t('badges.community')}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <a
@@ -503,7 +509,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 className="text-xs font-semibold text-rose-400 light:text-rose-700 hover:text-rose-300 light:hover:text-rose-700 flex items-center gap-1"
               >
                 <LogOut size={13} />
-                <span>Çıkış</span>
+                <span>{t('signOut')}</span>
               </Link>
             </div>
           ) : (
@@ -513,14 +519,14 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 onClick={onClose}
                 className="flex-1 py-1.5 text-center bg-surface-hover border border-line rounded text-xs font-medium text-fg hover:bg-line transition-colors"
               >
-                Giriş Yap
+                {t('login')}
               </Link>
               <Link
                 href="/register"
                 onClick={onClose}
                 className="flex-1 py-1.5 text-center bg-indigo-600 rounded text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
               >
-                Kayıt Ol
+                {t('register')}
               </Link>
             </div>
           )}

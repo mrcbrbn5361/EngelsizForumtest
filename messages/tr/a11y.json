@@ -1,0 +1,185 @@
+{
+  "skipNav": {
+    "skipToContent": "Ana içeriğe atla"
+  },
+  "provider": {
+    "visualAlertLabel": "Görsel Uyarı Bildirimi"
+  },
+  "quickBar": {
+    "regionLabel": "Erişilebilirlik ve Engel Türü Hızlı Seçici",
+    "label": "Erişilebilirlik:",
+    "profileTitle": "{title} - {description}",
+    "profiles": {
+      "standard": {
+        "title": "Standart",
+        "subtitle": "Varsayılan",
+        "description": "Yalın ve yüksek kontrastlı modern forum arayüzü."
+      },
+      "vision": {
+        "title": "Görme Desteği",
+        "subtitle": "Büyük Yazı & Kontrast",
+        "description": "Yüksek kontrast, büyük yazı, belirgin imleç ve sesli ekran rehberi."
+      },
+      "hearing": {
+        "title": "İşitme Desteği",
+        "subtitle": "Görsel Flaş",
+        "description": "Ses gereksinimi olmayan, görsel flaş bildirimleri."
+      },
+      "neuro": {
+        "title": "Disleksi & DEHB",
+        "subtitle": "Okuma Cetveli",
+        "description": "OpenDyslexic fontu, satır takip cetveli ve dikkati dağıtmayan sade akış."
+      },
+      "motor": {
+        "title": "Motor Destek",
+        "subtitle": "Geniş Dokunma",
+        "description": "Geniş tıklama hedefleri, animasyonsuzluk ve klavye kısayolları."
+      }
+    },
+    "decreaseFontTitle": "Yazı Boyutunu Küçült",
+    "decreaseFontAria": "Yazı boyutunu küçült",
+    "increaseFontTitle": "Yazı Boyutunu Büyüt",
+    "increaseFontAria": "Yazı boyutunu büyüt",
+    "resetTitle": "Ayarları Sıfırla",
+    "resetAria": "Tüm erişilebilirlik ayarlarını varsayılana sıfırla",
+    "resetLabel": "Sıfırla"
+  },
+  "menu": {
+    "dialogLabel": "Engelsiz Erişim ve Kişiselleştirme Menüsü",
+    "title": "Engelsiz Erişim Merkezi",
+    "subtitle": "WCAG 2.1 AAA Standart Ayarları",
+    "resetTitle": "Tüm Ayarları Sıfırla",
+    "resetAria": "Tüm erişilebilirlik ayarlarını varsayılana sıfırla",
+    "closeTitle": "Kapat",
+    "closeAria": "Erişilebilirlik menüsünü kapat",
+    "quickProfiles": {
+      "title": "Hızlı Erişilebilirlik Profilleri",
+      "seizureSafe": "Nöbet Güvenli",
+      "visionImpaired": "Görme Engelli"
+    },
+    "theme": {
+      "title": "Tema",
+      "options": {
+        "dark": { "label": "Gece", "hint": "Koyu tema" },
+        "light": { "label": "Gündüz", "hint": "Açık tema" },
+        "sepia": { "label": "Göz yormama", "hint": "Sıcak, düşük mavi ışıklı kâğıt tonu" },
+        "system": { "label": "Sistem", "hint": "Cihazın açık/koyu ayarını izler" }
+      }
+    },
+    "fontSize": {
+      "title": "Yazı Boyutu (Font Size)",
+      "sizes": {
+        "sm": "Küçük",
+        "md": "Normal",
+        "lg": "Büyük",
+        "xl": "Çok Büyük"
+      }
+    },
+    "vision": {
+      "title": "Görme & Algı Desteği",
+      "highContrast": {
+        "label": "Yüksek Kontrast",
+        "description": "Siyah-beyaz derin kontrast modu (AAA)"
+      },
+      "audioGuide": {
+        "label": "Sesli Ekran Rehberi",
+        "description": "Fare veya odak üzerindeki metinleri seslendirir"
+      },
+      "largeCursor": {
+        "label": "Büyük Belirgin İmleç",
+        "description": "Fareyi kaybetmeyenler için sarı vurgulu imleç"
+      }
+    },
+    "colorBlindness": {
+      "title": "Renk Körlüğü Filtresi",
+      "filters": {
+        "none": "Kapalı",
+        "protanopia": "Protanopi (Kırmızı)",
+        "deuteranopia": "Döteranopi (Yeşil)",
+        "tritanopia": "Tritanopi (Mavi)",
+        "achromatopsia": "Tam Renk Körlüğü"
+      }
+    },
+    "neuro": {
+      "title": "Disleksi, DEHB & Nöroçeşitlilik",
+      "readingFont": {
+        "title": "Okuma Fontu",
+        "sample": "{label}: Ağaç ışığı, şehir İzmir",
+        "options": {
+          "default": { "label": "Varsayılan", "hint": "Atkinson Hyperlegible: az gören okurlar için tasarlandı" },
+          "lexend": { "label": "Lexend", "hint": "Okuma akıcılığı için; disleksi ve DEHB" },
+          "opendyslexic": { "label": "OpenDyslexic", "hint": "Alt kısmı ağırlıklı harfler; harflerin dönmesini önler" }
+        }
+      },
+      "spacing": {
+        "label": "Geniş Harf ve Satır Aralığı",
+        "description": "Harflerin birbirine karışmasını azaltır"
+      },
+      "readingRuler": {
+        "label": "Okuma Cetveli (Satır Kılavuzu)",
+        "description": "Gözün satırı kaybetmesini önleyen takip bandı"
+      },
+      "bionicReading": {
+        "label": "Biyonik Okuma (Bionic)",
+        "description": "Kelimelerin ilk harflerini koyulaştırarak hızlı okuma"
+      }
+    },
+    "hearing": {
+      "title": "İşitme Engeli Desteği",
+      "visualAlerts": {
+        "label": "Görsel Flaş Bildirimleri",
+        "description": "Sesli uyarılar yerine ekran çevresinde yumuşak ışık"
+      }
+    },
+    "shortcuts": {
+      "title": "Klavye Kısayolları (Motor Engeli / Hızlı Erişim)",
+      "thisMenu": "Bu Menü",
+      "home": "Ana Sayfa",
+      "calculator": "Hesaplayıcı",
+      "newTopic": "Yeni Konu"
+    },
+    "footerLink": "EngelsizForum WCAG 2.1 AAA Erişilebilirlik Raporu"
+  },
+  "settings": {
+    "breadcrumbLabel": "Erişim yolu",
+    "home": "Ana Sayfa",
+    "breadcrumbCurrent": "Erişilebilirlik ve Görünüm Ayarları",
+    "badge": "Kişiselleştirilmiş Deneyim",
+    "heading": "Görünüm ve Erişilebilirlik Tercihleri",
+    "intro": "EngelsizForum'u görsel, bilişsel veya motor gereksinimlerinize göre yapılandırın. Seçtiğiniz tercihler tarayıcınızda kalıcı olarak saklanır ve anında uygulanır.",
+    "visualSection": "Görsel ve Bilişsel Tercihler",
+    "cards": {
+      "highContrast": {
+        "title": "Yüksek Kontrast",
+        "description": "Metinleri, kenar çizgilerini ve interaktif butonları belirginleştirerek kontrastı artırır."
+      },
+      "dyslexicFont": {
+        "title": "Disleksi Dostu Font (OpenDyslexic)",
+        "description": "Okumayı ve harfleri ayırt etmeyi kolaylaştıran özel ağırlıklı yazı tipini etkinleştirir."
+      },
+      "bionicReading": {
+        "title": "Biyonik Okuma (Bionic Reading)",
+        "description": "Gözün odaklanmasını ve okuma hızını artırmak için kelimelerin ilk harflerini vurgular."
+      },
+      "reducedMotion": {
+        "title": "Hareketi ve Animasyonları Azalt",
+        "description": "Göz yorgunluğu ve vestibular hassasiyetleri önlemek için tüm geçiş hareketlerini durdurur."
+      }
+    },
+    "textSection": "Metin ve Okuma Ölçeği",
+    "fontScale": {
+      "title": "Yazı Boyutu Ölçeklemesi",
+      "description": "Seçilen font boyutu tüm sayfalarda, başlıklarda ve tartışma yanıtlarında uygulanır.",
+      "sizes": {
+        "sm": "Küçük",
+        "md": "Standart",
+        "lg": "Büyük",
+        "xl": "Çok Büyük"
+      }
+    },
+    "compliance": {
+      "title": "Uluslararası Uyumluluk Kılavuzu",
+      "body": "Bu tercihler <strong>W3C WCAG 2.2 Seviye AAA</strong> ilkeleri göz önünde bulundurularak hazırlanmıştır. Ekran okuyucu kısayolları ve klavye gezintisi konusunda soru veya önerileriniz için <link>Erişilebilirlik Beyannamesi</link> sayfamızı inceleyebilirsiniz."
+    }
+  }
+}

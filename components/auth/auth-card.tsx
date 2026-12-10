@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Home, AlertCircle, CheckCircle2, type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 /**
  * Shared frame for the sign-in, sign-up and password pages: breadcrumb, a card with an icon
@@ -40,12 +41,13 @@ export function AuthCard({
   iconClassName?: string;
   children?: React.ReactNode;
 }) {
+  const t = useTranslations('auth.shared');
   return (
     <div className="flex flex-col gap-5 max-w-lg mx-auto w-full py-6 sm:py-10 px-4">
-      <nav aria-label="Konum" className="bg-surface-raised border border-line px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 rounded-md font-mono">
+      <nav aria-label={t('breadcrumbAria')} className="bg-surface-raised border border-line px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 rounded-md font-mono">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 font-sans font-medium transition-colors">
           <Home size={13} aria-hidden="true" />
-          <span>Ana Sayfa</span>
+          <span>{t('home')}</span>
         </Link>
         <span className="text-fg-6" aria-hidden="true">/</span>
         <span className="font-semibold text-fg-2 font-sans" aria-current="page">{crumb}</span>

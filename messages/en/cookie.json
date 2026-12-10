@@ -1,0 +1,132 @@
+{
+  "banner": {
+    "ariaLabel": "Cookie and privacy preferences",
+    "title": "Your Cookie and Privacy Preferences",
+    "badge": "KVKK & Google Consent Mode v2",
+    "description": "On EngelsizForum, we use first-party and third-party cookies to improve your experience, remember your accessibility preferences and analyze anonymous site traffic. You can customize your settings or accept all cookies.",
+    "privacyPolicy": "Privacy Policy",
+    "customize": "Customize",
+    "close": "Close",
+    "rejectAll": "Reject all",
+    "acceptAll": "Accept all",
+    "necessary": {
+      "title": "Strictly Necessary Cookies",
+      "badge": "Always active",
+      "description": "Required for session security, CSRF protection and core accessibility settings (such as high contrast) to work."
+    },
+    "analytics": {
+      "title": "Analytics and Performance",
+      "description": "Uses Google Analytics to measure page views, the most-read legislation topics and visit statistics anonymously."
+    },
+    "marketing": {
+      "title": "Marketing and Advertising",
+      "description": "Used to personalize Google AdSense ads and to show you relevant content tailored to you."
+    },
+    "save": "Save my choices"
+  },
+  "notifications": {
+    "bellLabel": "Notifications",
+    "bellLabelUnread": "Notifications, {count, plural, one {# unread notification} other {# unread notifications}}",
+    "panelLabel": "Notifications panel",
+    "title": "Notifications",
+    "unreadBadge": "{count} new",
+    "markAllRead": "Mark all as read",
+    "refreshTitle": "Refresh",
+    "refreshLabel": "Refresh notifications",
+    "close": "Close",
+    "listLabel": "Notification list",
+    "loading": "Loading notifications...",
+    "retry": "Try again",
+    "empty": "You have no new notifications yet.",
+    "view": "View →",
+    "delete": "Delete notification",
+    "footer": "EngelsizForum Secure Notification System",
+    "toast": {
+      "fallbackTitle": "You have a new notification!",
+      "markAllSuccess": "All notifications were marked as read.",
+      "markAllError": "Could not update notifications.",
+      "deleteError": "Could not delete the notification."
+    },
+    "errors": {
+      "load": "There was a problem loading notifications.",
+      "connection": "Connection error."
+    }
+  },
+  "messages": {
+    "list": {
+      "loadingLabel": "Loading conversations",
+      "searchPlaceholder": "Search conversations...",
+      "searchLabel": "Search conversations",
+      "newMessage": "Start a new message",
+      "emptyTitle": "You have no conversations yet",
+      "emptyDescription": "You can start a direct message from a member profile or with the button below.",
+      "startChat": "Start a new chat",
+      "noResults": "No conversations match your search.",
+      "listLabel": "Conversation list",
+      "deletedUser": "Deleted user",
+      "chatStarted": "Conversation started"
+    },
+    "chat": {
+      "backToList": "Back to the conversation list",
+      "defaultUser": "User",
+      "noUsername": "unnamed",
+      "viewProfile": "View profile",
+      "historyLabel": "Message history",
+      "loading": "Loading messages...",
+      "retry": "Try again",
+      "emptyTitle": "No messages yet",
+      "emptyDescription": "You can start the conversation by sending a text or voice message.",
+      "voiceLoadFailed": "The voice message could not be loaded.",
+      "voiceNotFound": "The voice message file was not found.",
+      "now": "now",
+      "recording": "Recording audio...",
+      "cancelRecordingTitle": "Cancel",
+      "cancelRecordingLabel": "Cancel audio recording",
+      "finishRecordingLabel": "Finish recording",
+      "finish": "STOP",
+      "deleteRecordingTitle": "Delete",
+      "deleteRecordingLabel": "Delete recording",
+      "sendVoiceLabel": "Send voice message",
+      "send": "SEND",
+      "inputPlaceholder": "Type your message here...",
+      "inputLabel": "Message text",
+      "recordVoice": "Record a voice message",
+      "sendLabel": "Send message",
+      "toast": {
+        "recordingUnsupported": "Your browser does not support audio recording.",
+        "micError": "Could not access the microphone. Please check your microphone permissions.",
+        "voiceSent": "Voice message sent successfully.",
+        "voiceSendFailed": "The voice message could not be sent.",
+        "voiceSendFailedWithReason": "The voice message could not be sent: {reason}",
+        "genericError": "An error occurred",
+        "sendFailed": "The message could not be sent."
+      }
+    },
+    "page": {
+      "loadingMessages": "Loading messages...",
+      "checkingSession": "Checking your session...",
+      "title": "Private Messages (DM)",
+      "subtitle": "Direct and secure messaging between members",
+      "loginPrompt": "Please log in to message members directly and see your incoming messages.",
+      "login": "Log in",
+      "newChatTitle": "Start a new chat",
+      "close": "Close",
+      "memberSearchPlaceholder": "Search by member name or username...",
+      "searching": "Searching...",
+      "noMembers": "No members found.",
+      "searchPrompt": "Search for the member you want to message.",
+      "noUsername": "unnamed",
+      "newMessage": "New message",
+      "conversations": "Conversations",
+      "newShort": "+ New",
+      "selectChat": "Select a conversation",
+      "selectChatDescription": "Select a conversation from the list on the left or start a new message to begin chatting.",
+      "startChat": "Start a new chat",
+      "toast": {
+        "startFailed": "Could not start the chat.",
+        "chatOpened": "Chat with {name} opened.",
+        "startError": "An error occurred while starting the chat."
+      }
+    }
+  }
+}

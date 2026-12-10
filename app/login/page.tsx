@@ -1,10 +1,12 @@
 'use client';
 
-import { formatAuthError, sanitizeRedirectPath } from '@/lib/auth-utils';
+import { sanitizeRedirectPath } from '@/lib/auth-utils';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
 import { rememberCookieString } from '@/lib/session-persistence';
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/providers/auth-provider';
 import Link from 'next/link';
@@ -12,11 +14,12 @@ import { toast } from 'sonner';
 import { Home, LogIn, Lock, Mail, Loader2, ShieldCheck, ArrowRight } from 'lucide-react';
 
 export default function LoginPage() {
+  const t = useTranslations('auth.login');
   return (
     <Suspense fallback={
       <div className="flex flex-col items-center justify-center min-h-[360px] gap-2">
         <Loader2 className="animate-spin text-indigo-400 light:text-indigo-700 size-6" />
-        <span className="text-xs text-fg-4 font-mono">Giriş ekranı hazırlanıyor...</span>
+        <span className="text-xs text-fg-4 font-mono">{t('preparing')}</span>
       </div>
     }>
       <LoginForm />
@@ -25,6 +28,9 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
+  const t = useTranslations('auth.login');
+  const tShared = useTranslations('auth.shared');
+  const formatAuthError = useFormatAuthError();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -56,14 +62,14 @@ function LoginForm() {
       
       if (signInError) throw signInError;
 
-      toast.success('Giriş başarılı! Yönlendiriliyorsunuz...');
+      toast.success(t('success'));
       router.push(destination);
     } catch (err: any) {
       if (err?.code === 'email_not_confirmed' || /email not confirmed/i.test(err?.message || '')) {
         setUnconfirmedEmail(email.trim());
         return;
       }
-      toast.error('Giriş yapılamadı: ' + formatAuthError(err, 'Geçersiz e-posta veya şifre'));
+      toast.error(t('failure', { reason: formatAuthError(err, t('failureDefault')) }));
     } finally {
       setLoading(false);
     }
@@ -80,7 +86,7 @@ function LoginForm() {
       });
       if (error) throw error;
     } catch (err: any) {
-      toast.error('Google ile giriş hatası: ' + formatAuthError(err, 'Lütfen tekrar deneyin.'));
+      toast.error(t('googleFailure', { reason: formatAuthError(err, t('googleFailureDefault')) }));
     }
   };
 
@@ -90,10 +96,10 @@ function LoginForm() {
       <div className="bg-surface-raised border border-line px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 rounded-md font-mono">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 font-sans font-medium transition-colors">
           <Home size={13} />
-          <span>Ana Sayfa</span>
+          <span>{tShared('home')}</span>
         </Link>
         <span className="text-fg-6">/</span>
-        <span className="font-semibold text-fg-2 font-sans">Giriş Yap</span>
+        <span className="font-semibold text-fg-2 font-sans">{t('breadcrumb')}</span>
       </div>
 
       {/* Main Login Card */}
@@ -106,10 +112,10 @@ function LoginForm() {
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-bold tracking-tight text-fg font-heading">
-                Üye Girişi
+                {t('heading')}
               </h1>
               <p className="text-xs text-fg-4 font-normal">
-                EngelsizForum bağımsız topluluk hesabınıza erişin
+                {t('subtitle')}
               </p>
             </div>
           </div>
@@ -131,7 +137,7 @@ function LoginForm() {
                 htmlFor="login-email" 
                 className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
               >
-                E-posta Adresi <span className="text-rose-400 light:text-rose-700">*</span>
+                {tShared('emailLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
               </label>
               <div className="relative">
                 <input 
@@ -140,7 +146,7 @@ function LoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-3.5 h-11 text-xs sm:text-sm font-medium bg-surface-hover border border-line rounded-md text-fg placeholder-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
-                  placeholder="ornek@engelsizforum.com"
+                  placeholder={tShared('emailPlaceholder')}
                   autoComplete="email"
                   required
                 />
@@ -154,13 +160,13 @@ function LoginForm() {
                   htmlFor="login-password" 
                   className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
                 >
-                  Şifre <span className="text-rose-400 light:text-rose-700">*</span>
+                  {tShared('passwordLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
                 </label>
                 <Link 
                   href="/auth/forgot-password" 
                   className="text-xs font-medium text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 transition-colors"
                 >
-                  Şifremi Unuttum?
+                  {t('forgotPassword')}
                 </Link>
               </div>
               <div className="relative">
@@ -188,11 +194,11 @@ function LoginForm() {
                 className="w-4 h-4 rounded border-line bg-surface-hover text-indigo-600 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer" 
               />
               <label htmlFor="remember" className="text-xs font-normal text-fg-3 cursor-pointer select-none">
-                Oturumumu bu cihazda açık tut
+                {t('remember')}
               </label>
             </div>
             <p id="remember-hint" className="text-[11px] text-fg-4 -mt-1 pl-6">
-              Ortak bir bilgisayardaysanız işareti kaldırın; tarayıcı kapanınca oturumunuz kapanır.
+              {t('rememberHint')}
             </p>
 
             <div className="pt-2">
@@ -204,12 +210,12 @@ function LoginForm() {
                 {loading ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>Giriş Yapılıyor...</span>
+                    <span>{t('submitting')}</span>
                   </>
                 ) : (
                   <>
                     <LogIn size={16} />
-                    <span>Giriş Yap</span>
+                    <span>{t('submit')}</span>
                   </>
                 )}
               </button>
@@ -220,7 +226,7 @@ function LoginForm() {
                 href="/register" 
                 className="text-xs font-medium text-fg-4 hover:text-fg transition-colors"
               >
-                Hesabınız yok mu? <span className="text-indigo-400 light:text-indigo-700 font-semibold underline underline-offset-4">Hemen Kayıt Olun</span>
+                {t('noAccount')} <span className="text-indigo-400 light:text-indigo-700 font-semibold underline underline-offset-4">{t('signUpNow')}</span>
               </Link>
             </div>
           </form>
@@ -228,7 +234,7 @@ function LoginForm() {
           {/* Social Sign-in Divider */}
           <div className="pt-5 border-t border-line space-y-3">
             <p className="text-[11px] text-fg-5 font-mono font-semibold uppercase text-center tracking-wider">
-              Veya Alternatif Giriş
+              {t('alternative')}
             </p>
             <button 
               type="button"
@@ -241,7 +247,7 @@ function LoginForm() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
               </svg>
-              <span>Google Hesabı ile Giriş Yap</span>
+              <span>{t('google')}</span>
             </button>
           </div>
         </div>

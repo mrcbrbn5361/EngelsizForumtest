@@ -1,0 +1,165 @@
+{
+  "sections": {
+    "mevzuat": {
+      "name": "Rights, Legislation and Social Security",
+      "description": "Disability rights, SCT exemption, SSI early retirement and legal procedures."
+    },
+    "saglik": {
+      "name": "Medical Reports and the Balthazard Calculator",
+      "description": "Disability medical board reports, the Balthazard formula and appeal procedures."
+    },
+    "teknoloji": {
+      "name": "Accessibility and Assistive Technologies",
+      "description": "Screen readers, digital accessibility and assistive tools."
+    },
+    "sosyal": {
+      "name": "Social Life, Solidarity and Diagnosis Groups",
+      "description": "User experiences and communities for orthopedic, visual, hearing and neurodiversity needs."
+    },
+    "other": {
+      "name": "Other Forum Categories",
+      "description": "Other discussion areas on the platform and current topics."
+    }
+  },
+  "subforums": {
+    "otv": {
+      "name": "SCT & MTV Exempt Vehicle Purchase",
+      "desc": "The 2026 upper limit of TRY 2,873,972, fitting codes and the tax exemption."
+    },
+    "emeklilik": {
+      "name": "SSI Early Retirement for Disabled People",
+      "desc": "Retirement with no age requirement based on tax reduction degree, premium-day tables."
+    },
+    "ayliklar": {
+      "name": "Home Care & 2022 Disability Allowance",
+      "desc": "Per-capita household income criteria, SED benefits and SYDV applications."
+    },
+    "istihdam": {
+      "name": "E-KPSS and Public Sector Employment",
+      "desc": "The public personnel selection exam for disabled candidates, lottery placements, labor law quotas."
+    },
+    "balthazard": {
+      "name": "Balthazard Calculation & Board Reports",
+      "desc": "Combining multiple disability rates with the formula and board decisions."
+    },
+    "cozger": {
+      "name": "ÇÖZGER (Special Needs Reports for Children)",
+      "desc": "Special needs reports for under-18s, and ÖKGV and BÖGV category rights."
+    },
+    "medikal": {
+      "name": "Medical Devices & SSI Reimbursements",
+      "desc": "Wheelchairs, hearing aids, prosthetics-orthotics and SUT reimbursement lists."
+    },
+    "ekranOkuyucu": {
+      "name": "Screen Readers (NVDA, JAWS, VoiceOver)",
+      "desc": "Advanced add-ons, OCR modules and tips for an accessible web experience."
+    },
+    "webA11y": {
+      "name": "Web Accessibility (WCAG) & Coding",
+      "desc": "Semantic HTML, ARIA patterns and WCAG 2.2 AAA standards for developers."
+    },
+    "ortopedik": {
+      "name": "Orthopedic & Physical Disability Solidarity",
+      "desc": "Architectural accessibility, ramp standards and life as a wheelchair user."
+    },
+    "gormeIsitme": {
+      "name": "Blind & Deaf Community Club",
+      "desc": "White cane use, sign language training and audio description services."
+    },
+    "norocesitlilik": {
+      "name": "Neurodiversity & the Autism Spectrum",
+      "desc": "Family solidarity and education rights around autism, ADHD and dyslexia."
+    }
+  },
+  "forum": {
+    "fallbackDescription": "General category discussions.",
+    "noTopicsYet": "No topics yet",
+    "defaultAuthor": "Community",
+    "newDate": "New",
+    "noTopicsShort": "No topics yet",
+    "topicsAbbr": "t",
+    "repliesAbbr": "p"
+  },
+  "feed": {
+    "title": "Latest Discussions",
+    "tabs": {
+      "all": "All",
+      "pinned": "Pinned",
+      "solved": "Solved",
+      "popular": "Popular"
+    },
+    "pinnedBadge": "[Pinned]",
+    "solvedBadge": "[Solved]",
+    "generalCategory": "General",
+    "deletedUser": "Deleted user",
+    "replyUnit": "{count, plural, one {reply} other {replies}}",
+    "empty": "There are no discussions in this filter yet."
+  },
+  "sidebar": {
+    "ariaLabel": "Sidebar",
+    "newTopic": "Start a New Topic"
+  },
+  "calculator": {
+    "ariaLabel": "Balthazard Calculation",
+    "title": "Balthazard Calculator",
+    "rate1": "Rate 1 %",
+    "rate2": "Rate 2 %",
+    "rate1Placeholder": "e.g. 40",
+    "rate2Placeholder": "e.g. 30",
+    "over65": "Age 65 or over (+10%)",
+    "submit": "Combine Rates",
+    "finalRate": "Final Rate:",
+    "resultHigh": "Standard for unconditional SCT exemption.",
+    "resultMid": "Tax reduction and disability ID card entitlement.",
+    "resultLow": "General medical report rate."
+  },
+  "profile": {
+    "ariaLabel": "Profile Information",
+    "title": "Profile",
+    "levelXp": "Level {level} · {xp} XP",
+    "manage": "Manage My Profile →",
+    "loginPrompt": "Log in to ask questions and join discussions.",
+    "loginLink": "Log In or Sign Up →"
+  },
+  "online": {
+    "ariaLabel": "Online Members",
+    "title": "Online",
+    "active": "{count} Active",
+    "none": "No members are online right now"
+  },
+  "assistant": {
+    "ariaLabel": "Legal Assistant",
+    "title": "Legislation Assistant",
+    "intro": "You can ask questions about the SCT exemption or appeals against reports.",
+    "welcome": "You can ask questions about disability rights, the 2026 SCT upper limit or Balthazard legislation.",
+    "you": "You:",
+    "assistant": "Assistant:",
+    "placeholder": "e.g. Left leg SCT requirement...",
+    "noResponse": "No response could be received right now.",
+    "connectionError": "A connection error occurred."
+  },
+  "notice": {
+    "badge": "[2026 Legislation]",
+    "text": "The 2026 upper limit for SCT-exempt vehicles is in force at <strong>TRY 2,873,972</strong>.",
+    "calculatorLink": "Balthazard and Limit Calculator"
+  },
+  "hero": {
+    "welcomeUser": "Welcome, {name}",
+    "title": "Accessible Community and Knowledge Platform",
+    "description": "Turkey's accessible, independent forum for disability rights, the 2026 SCT exemption, medical board reports, early retirement and everyday solidarity.",
+    "searchPlaceholder": "Search titles, legislation and topics...",
+    "searchLabel": "Search the whole forum",
+    "newTopic": "Start a New Topic"
+  },
+  "stats": {
+    "topics": "Topics",
+    "messages": "Posts",
+    "members": "Members",
+    "online": "{count} Online"
+  },
+  "shortcuts": {
+    "balthazard": "Balthazard Calculator",
+    "otvLimit": "2026 SCT Limit",
+    "diagnosisGroups": "Diagnosis Groups"
+  }
+}

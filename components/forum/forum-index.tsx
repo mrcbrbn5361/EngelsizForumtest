@@ -4,9 +4,11 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ForumIndexClient } from './forum-index-client';
 import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Topic, Category } from '@/types/database';
 
 export function ForumIndex() {
+  const t = useTranslations('home.forumIndex');
   const [topics, setTopics] = useState<Topic[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [stats, setStats] = useState<any>(null);
@@ -167,11 +169,11 @@ export function ForumIndex() {
 
     } catch (err: any) {
       console.warn('Error fetching Supabase stats:', err);
-      setError(err?.message || 'Veriler yüklenirken bir sorun oluştu.');
+      setError(err?.message || t('loadErrorFallback'));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchData();
@@ -182,7 +184,7 @@ export function ForumIndex() {
       <div className="max-w-7xl mx-auto px-4 py-28 flex flex-col items-center justify-center space-y-4" role="status">
         <Loader2 className="w-8 h-8 text-indigo-400 light:text-indigo-700 animate-spin" aria-hidden="true" />
         <p className="text-fg-4 text-xs font-semibold uppercase tracking-wider">
-          EngelsizForum verileri yükleniyor...
+          {t('loading')}
         </p>
       </div>
     );
@@ -192,7 +194,7 @@ export function ForumIndex() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-24 flex flex-col items-center justify-center space-y-4 text-center" role="alert">
         <AlertCircle className="w-10 h-10 text-rose-400 light:text-rose-700" aria-hidden="true" />
-        <h2 className="text-lg font-bold text-fg-1">Veriler Yüklenemedi</h2>
+        <h2 className="text-lg font-bold text-fg-1">{t('errorTitle')}</h2>
         <p className="text-xs text-fg-4 max-w-sm leading-relaxed">
           {error}
         </p>
@@ -200,7 +202,7 @@ export function ForumIndex() {
           onClick={() => fetchData()}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors cursor-pointer"
         >
-          <RefreshCw size={14} /> Tekrar Dene
+          <RefreshCw size={14} /> {t('retry')}
         </button>
       </div>
     );

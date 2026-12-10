@@ -1,0 +1,19 @@
+{
+  "metadata": {
+    "title": "Engelsiz Forum | Disability Rights, Balthazard, ÖTV & Community Platform",
+    "description": "Turkey's first fully accessible (WCAG AAA) disability forum and knowledge platform. 2026 ÖTV (special consumption tax) exemption, the Balthazard formula, SGK (social security) early retirement for disabled people, and community discussions."
+  },
+  "forumIndex": {
+    "loading": "Loading EngelsizForum data...",
+    "errorTitle": "Couldn't Load Data",
+    "loadErrorFallback": "Something went wrong while loading the data.",
+    "retry": "Try Again"
+  },
+  "sponsors": {
+    "ariaLabel": "Our sponsors and supporters",
+    "title": "Project Supporters & Partners",
+    "badge": "Community",
+    "contact": "Contact & Support",
+    "description": "EngelsizForum (\"Barrier-Free Forum\") is an open community platform built so that people with disabilities can access legislation, their rights and Balthazard calculations (Turkey's disability-rate assessment formula) independently and on an equal footing."
+  }
+}

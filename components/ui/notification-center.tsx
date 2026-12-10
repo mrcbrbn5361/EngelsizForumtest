@@ -10,13 +10,15 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { ClientDate } from '@/components/ui/client-date';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 
 export function NotificationCenter() {
+  const t = useTranslations('cookie.notifications');
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'load' | 'connection' | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -49,14 +51,14 @@ export function NotificationCenter() {
           setNotifications([]);
         } else {
           console.warn('Notifications fetch notice:', fetchErr.message);
-          setError('Bildirimler yüklenirken bir sorun oluştu.');
+          setError('load');
         }
       } else {
         setNotifications(data || []);
       }
     } catch (err: any) {
       console.error('Error fetching notifications:', err);
-      setError('Bağlantı hatası.');
+      setError('connection');
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,7 @@ export function NotificationCenter() {
           const newNotif = payload.new as any;
           if (newNotif && (newNotif.recipient_id === user.id || newNotif.user_id === user.id)) {
             setNotifications(prev => [newNotif as Notification, ...prev]);
-            toast.info(newNotif.title || 'Yeni bir bildiriminiz var!');
+            toast.info(newNotif.title || t('toast.fallbackTitle'));
           }
         })
         .subscribe();
@@ -89,7 +91,7 @@ export function NotificationCenter() {
       setNotifications([]);
       setUnreadCount(0);
     }
-  }, [user?.id, fetchNotifications]);
+  }, [user?.id, fetchNotifications, t]);
 
   useEffect(() => {
     setUnreadCount(notifications.filter(n => !n.is_read && !n.read_at).length);
@@ -145,11 +147,11 @@ export function NotificationCenter() {
           .update({ is_read: true, read_at: new Date().toISOString() })
           .eq('recipient_id', user.id);
       }
-      toast.success('Tüm bildirimler okundu olarak işaretlendi.');
+      toast.success(t('toast.markAllSuccess'));
     } catch (err) {
       console.error('Error marking all as read:', err);
       setNotifications(previous);
-      toast.error('Bildirimler güncellenemedi.');
+      toast.error(t('toast.markAllError'));
     }
   };
 
@@ -167,7 +169,7 @@ export function NotificationCenter() {
     } catch (err) {
       console.error('Error deleting notification:', err);
       setNotifications(previous);
-      toast.error('Bildirim silinemedi.');
+      toast.error(t('toast.deleteError'));
     }
   };
 
@@ -188,7 +190,7 @@ export function NotificationCenter() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-xl hover:bg-surface-raised text-fg-3 hover:text-sky-400 light:hover:text-sky-700 transition-colors h-8.5 w-8.5 sm:h-9 sm:w-9 flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-        aria-label={`Bildirimler${unreadCount > 0 ? `, ${unreadCount} okunmamış bildirim` : ''}`}
+        aria-label={unreadCount > 0 ? t('bellLabelUnread', { count: unreadCount }) : t('bellLabel')}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
@@ -217,15 +219,15 @@ export function NotificationCenter() {
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ duration: 0.15 }}
               role="dialog"
-              aria-label="Bildirimler Paneli"
+              aria-label={t('panelLabel')}
               className="fixed left-4 right-4 sm:absolute sm:left-auto sm:right-0 mt-2 sm:mt-2 w-auto sm:w-88 bg-surface-raised border border-white/[0.08] rounded-2xl shadow-2xl z-50 overflow-hidden max-w-[calc(100vw-2rem)] sm:max-w-none text-fg-1 backdrop-blur-md"
             >
               <div className="p-3.5 border-b border-white/[0.08] flex items-center justify-between bg-surface/80">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-xs uppercase tracking-wider text-fg-2">Bildirimler</h3>
+                  <h3 className="font-bold text-xs uppercase tracking-wider text-fg-2">{t('title')}</h3>
                   {unreadCount > 0 && (
                     <span className="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-400 light:text-sky-700 border border-sky-500/20 text-[10px] font-bold">
-                      {unreadCount} yeni
+                      {t('unreadBadge', { count: unreadCount })}
                     </span>
                   )}
                 </div>
@@ -234,8 +236,8 @@ export function NotificationCenter() {
                     <button 
                       onClick={markAllAsRead}
                       className="p-1.5 hover:bg-surface-raised rounded-lg transition-colors text-fg-4 hover:text-sky-400 light:hover:text-sky-700 cursor-pointer"
-                      title="Tümünü Okundu İşaretle"
-                      aria-label="Tümünü Okundu İşaretle"
+                      title={t('markAllRead')}
+                      aria-label={t('markAllRead')}
                     >
                       <Check size={16} aria-hidden="true" />
                     </button>
@@ -243,43 +245,43 @@ export function NotificationCenter() {
                   <button 
                     onClick={fetchNotifications}
                     className="p-1.5 hover:bg-surface-raised rounded-lg transition-colors text-fg-4 hover:text-sky-400 light:hover:text-sky-700 cursor-pointer"
-                    title="Yenile"
-                    aria-label="Bildirimleri Yenile"
+                    title={t('refreshTitle')}
+                    aria-label={t('refreshLabel')}
                   >
                     <RefreshCw size={14} aria-hidden="true" className={cn(loading && "animate-spin")} />
                   </button>
                   <button 
                     onClick={() => setIsOpen(false)}
                     className="p-1.5 hover:bg-surface-raised rounded-lg transition-colors text-fg-4 hover:text-fg-2 cursor-pointer"
-                    title="Kapat"
-                    aria-label="Kapat"
+                    title={t('close')}
+                    aria-label={t('close')}
                   >
                     <BellOff size={15} aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              <div className="max-h-[360px] overflow-y-auto" tabIndex={0} aria-label="Bildirim Listesi">
+              <div className="max-h-[360px] overflow-y-auto" tabIndex={0} aria-label={t('listLabel')}>
                 {loading && notifications.length === 0 ? (
                   <div className="p-8 flex flex-col items-center justify-center gap-3">
                     <Loader2 className="animate-spin text-sky-400 light:text-sky-700" size={24} aria-hidden="true" />
-                    <p className="text-xs text-fg-4 font-medium">Bildirimler yükleniyor...</p>
+                    <p className="text-xs text-fg-4 font-medium">{t('loading')}</p>
                   </div>
                 ) : error ? (
                   <div className="p-6 text-center">
                     <AlertCircle size={28} className="mx-auto text-destructive mb-2" aria-hidden="true" />
-                    <p className="text-xs font-semibold text-fg-3">{error}</p>
+                    <p className="text-xs font-semibold text-fg-3">{t(`errors.${error}`)}</p>
                     <button
                       onClick={fetchNotifications}
                       className="mt-3 px-3 py-1.5 rounded-lg bg-surface-raised hover:bg-[#1c2740] text-xs text-sky-400 light:text-sky-700 font-bold border border-white/[0.08] cursor-pointer"
                     >
-                      Tekrar Dene
+                      {t('retry')}
                     </button>
                   </div>
                 ) : notifications.length === 0 ? (
                   <div className="p-8 text-center">
                     <BellOff size={32} className="mx-auto text-fg-6 mb-2" aria-hidden="true" />
-                    <p className="text-xs font-semibold text-fg-4">Henüz yeni bildiriminiz yok.</p>
+                    <p className="text-xs font-semibold text-fg-4">{t('empty')}</p>
                   </div>
                 ) : (
                   <div className="divide-y divide-white/[0.06]">
@@ -319,15 +321,15 @@ export function NotificationCenter() {
                                 }}
                                 className="inline-block mt-1.5 text-[11px] font-semibold text-sky-400 light:text-sky-700 hover:text-sky-300 light:hover:text-sky-700 hover:underline"
                               >
-                                Görüntüle →
+                                {t('view')}
                               </Link>
                             ) : null}
                           </div>
                           <button 
                             onClick={() => deleteNotification(n.id)}
                             className="absolute top-3 right-3 p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-500/20 text-rose-400 light:text-rose-700 rounded-md cursor-pointer"
-                            aria-label="Bildirimi Sil"
-                            title="Bildirimi Sil"
+                            aria-label={t('delete')}
+                            title={t('delete')}
                           >
                             <Trash2 size={13} aria-hidden="true" />
                           </button>
@@ -343,7 +345,7 @@ export function NotificationCenter() {
 
               {notifications.length > 0 && (
                 <div className="p-2.5 bg-surface/80 border-t border-white/[0.08] text-center">
-                  <p className="text-[10px] font-medium text-fg-5">EngelsizForum Güvenli Bildirim Sistemi</p>
+                  <p className="text-[10px] font-medium text-fg-5">{t('footer')}</p>
                 </div>
               )}
             </motion.div>

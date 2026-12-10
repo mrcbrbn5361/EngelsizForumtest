@@ -1,0 +1,185 @@
+{
+  "skipNav": {
+    "skipToContent": "Skip to main content"
+  },
+  "provider": {
+    "visualAlertLabel": "Visual alert notification"
+  },
+  "quickBar": {
+    "regionLabel": "Quick accessibility and disability profile selector",
+    "label": "Accessibility:",
+    "profileTitle": "{title} - {description}",
+    "profiles": {
+      "standard": {
+        "title": "Standard",
+        "subtitle": "Default",
+        "description": "A clean, high-contrast modern forum interface."
+      },
+      "vision": {
+        "title": "Vision Support",
+        "subtitle": "Large Text & Contrast",
+        "description": "High contrast, large text, a prominent cursor and a screen reader audio guide."
+      },
+      "hearing": {
+        "title": "Hearing Support",
+        "subtitle": "Visual Flash",
+        "description": "Visual flash notifications that don't rely on sound."
+      },
+      "neuro": {
+        "title": "Dyslexia & ADHD",
+        "subtitle": "Reading Ruler",
+        "description": "OpenDyslexic font, a line-tracking reading ruler and a calm, distraction-free layout."
+      },
+      "motor": {
+        "title": "Motor Support",
+        "subtitle": "Large Touch Targets",
+        "description": "Large click targets, no animations and keyboard shortcuts."
+      }
+    },
+    "decreaseFontTitle": "Decrease Text Size",
+    "decreaseFontAria": "Decrease text size",
+    "increaseFontTitle": "Increase Text Size",
+    "increaseFontAria": "Increase text size",
+    "resetTitle": "Reset Settings",
+    "resetAria": "Reset all accessibility settings to their defaults",
+    "resetLabel": "Reset"
+  },
+  "menu": {
+    "dialogLabel": "Barrier-Free Access and Personalisation Menu",
+    "title": "Accessibility Centre",
+    "subtitle": "WCAG 2.1 AAA Standard Settings",
+    "resetTitle": "Reset All Settings",
+    "resetAria": "Reset all accessibility settings to their defaults",
+    "closeTitle": "Close",
+    "closeAria": "Close the accessibility menu",
+    "quickProfiles": {
+      "title": "Quick Accessibility Profiles",
+      "seizureSafe": "Seizure Safe",
+      "visionImpaired": "Visually Impaired"
+    },
+    "theme": {
+      "title": "Theme",
+      "options": {
+        "dark": { "label": "Night", "hint": "Dark theme" },
+        "light": { "label": "Day", "hint": "Light theme" },
+        "sepia": { "label": "Eye comfort", "hint": "Warm, low blue-light paper tone" },
+        "system": { "label": "System", "hint": "Follows your device's light/dark setting" }
+      }
+    },
+    "fontSize": {
+      "title": "Text Size (Font Size)",
+      "sizes": {
+        "sm": "Small",
+        "md": "Normal",
+        "lg": "Large",
+        "xl": "Extra Large"
+      }
+    },
+    "vision": {
+      "title": "Vision & Perception Support",
+      "highContrast": {
+        "label": "High Contrast",
+        "description": "Deep black-and-white high contrast mode (AAA)"
+      },
+      "audioGuide": {
+        "label": "Screen Reader Audio Guide",
+        "description": "Reads aloud the text under your pointer or focus"
+      },
+      "largeCursor": {
+        "label": "Large, Prominent Cursor",
+        "description": "A yellow-highlighted cursor that's easy to keep track of"
+      }
+    },
+    "colorBlindness": {
+      "title": "Colour-Blindness Filter",
+      "filters": {
+        "none": "Off",
+        "protanopia": "Protanopia (Red)",
+        "deuteranopia": "Deuteranopia (Green)",
+        "tritanopia": "Tritanopia (Blue)",
+        "achromatopsia": "Achromatopsia (Total Colour Blindness)"
+      }
+    },
+    "neuro": {
+      "title": "Dyslexia, ADHD & Neurodiversity",
+      "readingFont": {
+        "title": "Reading Font",
+        "sample": "{label}: The quick brown fox jumps over the lazy dog",
+        "options": {
+          "default": { "label": "Default", "hint": "Atkinson Hyperlegible: designed for readers with low vision" },
+          "lexend": { "label": "Lexend", "hint": "For reading fluency; dyslexia and ADHD" },
+          "opendyslexic": { "label": "OpenDyslexic", "hint": "Letters with weighted bottoms; helps prevent letters from appearing to rotate" }
+        }
+      },
+      "spacing": {
+        "label": "Wide Letter and Line Spacing",
+        "description": "Reduces letters blurring together"
+      },
+      "readingRuler": {
+        "label": "Reading Ruler (Line Guide)",
+        "description": "A tracking band that stops your eyes from losing the line"
+      },
+      "bionicReading": {
+        "label": "Bionic Reading",
+        "description": "Bolds the first letters of words for faster reading"
+      }
+    },
+    "hearing": {
+      "title": "Hearing Support",
+      "visualAlerts": {
+        "label": "Visual Flash Notifications",
+        "description": "A soft glow around the screen instead of audible alerts"
+      }
+    },
+    "shortcuts": {
+      "title": "Keyboard Shortcuts (Motor Disabilities / Quick Access)",
+      "thisMenu": "This Menu",
+      "home": "Home",
+      "calculator": "Calculator",
+      "newTopic": "New Topic"
+    },
+    "footerLink": "EngelsizForum WCAG 2.1 AAA Accessibility Report"
+  },
+  "settings": {
+    "breadcrumbLabel": "Breadcrumb",
+    "home": "Home",
+    "breadcrumbCurrent": "Accessibility and Appearance Settings",
+    "badge": "Personalised Experience",
+    "heading": "Appearance and Accessibility Preferences",
+    "intro": "Configure EngelsizForum to suit your visual, cognitive or motor needs. Your choices are saved permanently in your browser and applied instantly.",
+    "visualSection": "Visual and Cognitive Preferences",
+    "cards": {
+      "highContrast": {
+        "title": "High Contrast",
+        "description": "Increases contrast by making text, borders and interactive buttons stand out."
+      },
+      "dyslexicFont": {
+        "title": "Dyslexia-Friendly Font (OpenDyslexic)",
+        "description": "Enables a specially weighted typeface that makes it easier to read and tell letters apart."
+      },
+      "bionicReading": {
+        "title": "Bionic Reading",
+        "description": "Emphasises the first letters of words to help your eyes focus and increase reading speed."
+      },
+      "reducedMotion": {
+        "title": "Reduce Motion and Animations",
+        "description": "Stops all transition effects to prevent eye strain and vestibular sensitivities."
+      }
+    },
+    "textSection": "Text and Reading Scale",
+    "fontScale": {
+      "title": "Text Size Scaling",
+      "description": "The selected text size is applied across all pages, headings and discussion replies.",
+      "sizes": {
+        "sm": "Small",
+        "md": "Standard",
+        "lg": "Large",
+        "xl": "Extra Large"
+      }
+    },
+    "compliance": {
+      "title": "International Compliance Guidelines",
+      "body": "These preferences are designed with the <strong>W3C WCAG 2.2 Level AAA</strong> principles in mind. For questions or suggestions about screen reader shortcuts and keyboard navigation, see our <link>Accessibility Statement</link> page."
+    }
+  }
+}

@@ -18,13 +18,15 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { UserRoleBadge } from '@/components/ui/user-badge';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import { formatDistanceToNow } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { useDateLocale, useIntlLocale } from '@/hooks/use-locale-format';
 import { VoiceInput } from '@/components/accessibility/voice-input';
 import { base64ToBlobUrl } from '@/lib/utils';
 import { createNotificationAction } from '@/app/actions';
 
 function DiscussionAudioPlayer({ base64 }: { base64: string }) {
+  const t = useTranslations('discussions.detail.audio');
   const [blobUrl, setBlobUrl] = useState<string>('');
 
   useEffect(() => {
@@ -41,7 +43,7 @@ function DiscussionAudioPlayer({ base64 }: { base64: string }) {
   }, [base64]);
 
   if (!blobUrl) {
-    return <span className="text-xs text-fg-5 italic block my-2">Ses yükleniyor...</span>;
+    return <span className="text-xs text-fg-5 italic block my-2">{t('loading')}</span>;
   }
 
   return (
@@ -98,11 +100,15 @@ interface DiscussionDetailClientProps {
 }
 
 export default function DiscussionDetailClient({ initialTopic, initialComments }: DiscussionDetailClientProps) {
+  const t = useTranslations('discussions.detail');
+  const tCommon = useTranslations('discussions.common');
+  const dateLocale = useDateLocale();
+  const intlLocale = useIntlLocale();
   const { user, profile } = useAuth();
   const { showReadingPresence } = useAccessibility();
   const readers = useTopicReaders(
     initialTopic?.id,
-    user ? { userId: user.id, username: profile?.username || 'üye' } : null,
+    user ? { userId: user.id, username: profile?.username || t('memberFallback') } : null,
     !showReadingPresence
   );
   const [topic, setTopic] = useState<TopicData>(initialTopic);
@@ -155,7 +161,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
     }
     
     setLoadingSummary(true);
-    toast.info('Yeterly AI ile özet oluşturuluyor...');
+    toast.info(t('toasts.summarizing'));
     try {
       const response = await fetch('/api/summarize', {
         method: 'POST',
@@ -167,16 +173,16 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       });
       const data = await response.json();
       if (!response.ok) {
-        toast.error(data.error || 'Özet oluşturulamadı.');
+        toast.error(data.error || t('toasts.summaryFailed'));
       } else if (data.summary || data.text) {
         setTopicSummary(data.summary || data.text);
-        toast.success('Özet başarıyla oluşturuldu.');
+        toast.success(t('toasts.summaryCreated'));
       } else {
-        toast.error('Özet oluşturulamadı.');
+        toast.error(t('toasts.summaryFailed'));
       }
     } catch (e) {
       console.error(e);
-      toast.error('Bağlantı hatası.');
+      toast.error(t('toasts.connectionError'));
     } finally {
       setLoadingSummary(false);
     }
@@ -191,7 +197,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
     stopAudio();
     setCurrentlyPlayingId(id);
-    toast.info('Ses dosyası yükleniyor...');
+    toast.info(t('toasts.loadingAudio'));
 
     try {
       const response = await fetch('/api/yeterly/tts', {
@@ -212,11 +218,11 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       } else {
         // Fallback to browser Speech Synthesis
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'tr-TR';
+        utterance.lang = intlLocale;
         utterance.onend = () => setCurrentlyPlayingId(null);
         utterance.onerror = () => {
           setCurrentlyPlayingId(null);
-          toast.error('Seslendirme başarısız.');
+          toast.error(t('toasts.ttsFailed'));
         };
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(utterance);
@@ -224,7 +230,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
     } catch (e) {
       console.error(e);
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'tr-TR';
+      utterance.lang = intlLocale;
       utterance.onend = () => setCurrentlyPlayingId(null);
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
@@ -235,7 +241,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   const startRecording = async () => {
     try {
       if (typeof window === 'undefined' || !navigator?.mediaDevices?.getUserMedia) {
-        toast.error('Tarayıcınız ses kaydını desteklemiyor.');
+        toast.error(t('toasts.recordingUnsupported'));
         return;
       }
 
@@ -266,7 +272,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           const base64DataUrl = reader.result as string;
           const audioTag = `[AUDIO]${base64DataUrl}[/AUDIO]\n`;
           setReplyContent(prev => prev + audioTag);
-          toast.success('Ses kaydı mesaja başarıyla eklendi!');
+          toast.success(t('toasts.recordingAdded'));
         };
         
         // Stop all tracks to release microphone
@@ -277,14 +283,14 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       mediaRecorder.start();
       setIsRecording(true);
       setRecordingTime(0);
-      toast.info('Ses kaydı başladı...');
+      toast.info(t('toasts.recordingStarted'));
 
       recordingTimerRef.current = setInterval(() => {
         setRecordingTime(prev => prev + 1);
       }, 1000);
     } catch (e) {
       console.error(e);
-      toast.error('Mikrofon erişimi engellendi veya bulunamadı.');
+      toast.error(t('toasts.micDenied'));
     }
   };
 
@@ -341,7 +347,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   // Handle Like Topic
   const handleLikeTopic = async () => {
     if (!user) {
-      alert('Beğenmek için lütfen giriş yapın.');
+      alert(t('alerts.loginToLike'));
       return;
     }
 
@@ -399,7 +405,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      alert('Cevap yazmak için lütfen giriş yapın.');
+      alert(t('alerts.loginToReply'));
       return;
     }
     const currentReplyText = replyContent.trim();
@@ -465,7 +471,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
         // Check if @EngelsizAI is mentioned
         if (/@engelsizai/i.test(currentReplyText)) {
-          toast.success("EngelsizAI etiketlendi! Konu analiz ediliyor ve yanıt hazırlanıyor...");
+          toast.success(t('toasts.aiTagged'));
           try {
             const aiRes = await fetch('/api/ai/mention', {
               method: 'POST',
@@ -477,11 +483,11 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
             });
             const aiData = await aiRes.json();
             if (!aiRes.ok) {
-              toast.error(aiData.error || 'EngelsizAI yanıt veremedi.');
+              toast.error(aiData.error || t('toasts.aiFailed'));
             } else if (aiData.success && aiData.comment) {
               setComments(prev => [...prev, aiData.comment as CommentData]);
               setTopic(prev => ({ ...prev, comments_count: (prev.comments_count || 0) + 1 }));
-              toast.success("EngelsizAI konuyu yanıtladı!");
+              toast.success(t('toasts.aiReplied'));
             }
           } catch (aiCallErr) {
             console.error("Failed to fetch EngelsizAI mention response:", aiCallErr);
@@ -490,7 +496,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       }
     } catch (err) {
       console.error('Failed to submit reply:', err);
-      alert('Cevabınız iletilemedi. Lütfen tekrar deneyin.');
+      alert(t('alerts.replyFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -541,18 +547,20 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   };
 
   // Render Role with color mapping
-  const mapRole = (role: string): 'YÖNETİCİ' | 'MODERATÖR' | 'UZMAN' | 'ÜYE' => {
-    if (role === 'admin') return 'YÖNETİCİ';
-    if (role === 'moderator') return 'MODERATÖR';
-    if (role === 'uzman') return 'UZMAN';
-    return 'ÜYE';
+  const mapRole = (role: string): 'admin' | 'moderator' | 'uzman' | 'user' => {
+    if (role === 'admin') return 'admin';
+    if (role === 'moderator') return 'moderator';
+    if (role === 'uzman') return 'uzman';
+    return 'user';
   };
 
+  const roleLabel = (role: string) => t(`roles.${mapRole(role)}`);
+
   const roleColors = {
-    'YÖNETİCİ': 'bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/60 font-semibold',
-    'MODERATÖR': 'bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-300 light:text-emerald-700 border border-emerald-800/60 font-semibold',
-    'UZMAN': 'bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 font-semibold',
-    'ÜYE': 'bg-surface-hover text-fg-3 border border-line font-medium'
+    admin: 'bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/60 font-semibold',
+    moderator: 'bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-300 light:text-emerald-700 border border-emerald-800/60 font-semibold',
+    uzman: 'bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 font-semibold',
+    user: 'bg-surface-hover text-fg-3 border border-line font-medium'
   };
 
   // Unified markdown, BBCode [QUOTE], and math equation parser
@@ -578,7 +586,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   <Volume2 size={16} className="text-indigo-400 light:text-indigo-700" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-semibold text-fg-4 uppercase tracking-wider mb-1">Sesli Mesaj</p>
+                  <p className="text-[10px] font-semibold text-fg-4 uppercase tracking-wider mb-1">{t('audio.voiceMessage')}</p>
                   <DiscussionAudioPlayer base64={audioUrl} />
                 </div>
               </div>
@@ -669,7 +677,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       parts.push(
         <div key={`quote-${match.index}`} className="bg-surface-hover border border-line p-3.5 my-3 rounded-md text-xs text-fg-3 select-text">
           <div className="font-semibold text-indigo-400 light:text-indigo-700 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide text-[10px]">
-            <Quote size={11} className="text-indigo-400 light:text-indigo-700" /> {author} dedi ki:
+            <Quote size={11} className="text-indigo-400 light:text-indigo-700" /> {t('quoteBy', { author })}
           </div>
           <div className="text-fg-3 leading-relaxed pl-1">
             {renderPostContent(quoteBody)}
@@ -697,10 +705,10 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       <div className="bg-surface-raised px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 border border-line rounded-md mb-2">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1 font-medium transition-colors">
           <Home size={12} />
-          Ana Sayfa
+                {t('breadcrumb.home')}
         </Link>
         <span className="opacity-40">/</span>
-        <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">Forumlar</Link>
+              <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{t('breadcrumb.forums')}</Link>
         {topic.category && (
           <>
             <span className="opacity-40">/</span>
@@ -717,22 +725,22 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           <h1 className="text-xl sm:text-2xl font-bold text-fg mb-1 leading-snug break-words flex items-center flex-wrap gap-2 font-heading">
             {topic.is_pinned && (
               <span className="bg-amber-950/40 light:bg-amber-50/40 text-amber-300 light:text-amber-800 border border-amber-700/50 text-[10px] px-2 py-0.5 rounded uppercase font-semibold tracking-wider flex items-center gap-1">
-                <Pin size={10} className="fill-current" /> Sabit
+                <Pin size={10} className="fill-current" /> {t('pinned')}
               </span>
             )}
             {topic.is_solved && (
               <span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-300 light:text-emerald-700 border border-emerald-700/50 text-[10px] px-2 py-0.5 rounded uppercase font-semibold tracking-wider flex items-center gap-1">
-                <CheckCircle2 size={10} /> ÇÖZÜLDÜ
+                <CheckCircle2 size={10} /> {t('solved')}
               </span>
             )}
             <span>{topic.title}</span>
           </h1>
           <div className="flex items-center gap-2 text-[11px] sm:text-xs text-fg-4 flex-wrap">
-            <span>Konuyu başlatan: <span className="text-indigo-400 light:text-indigo-700 hover:underline font-semibold">@{topic.author?.username || 'Anonim'}</span></span>
+            <span>{t('startedBy')} <span className="text-indigo-400 light:text-indigo-700 hover:underline font-semibold">@{topic.author?.username || tCommon('anonymous')}</span></span>
             <span>&middot;</span>
-            <span suppressHydrationWarning>{formatDistanceToNow(new Date(topic.created_at), { addSuffix: true, locale: tr })}</span>
+            <span suppressHydrationWarning>{formatDistanceToNow(new Date(topic.created_at), { addSuffix: true, locale: dateLocale })}</span>
             <span>&middot;</span>
-            <span className="font-mono text-fg-4">Okunma: {topic.views_count || 1}</span>
+            <span className="font-mono text-fg-4">{t('viewsCount', { count: topic.views_count || 1 })}</span>
           </div>
         </div>
 
@@ -742,14 +750,14 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
             onClick={handleSummarizeTopic}
             disabled={loadingSummary}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-raised hover:bg-surface-hover border border-line text-indigo-400 light:text-indigo-700 text-xs font-semibold transition-colors cursor-pointer"
-            title="Tartışmayı Yeterly AI ile özetle"
+            title={t('summary.buttonTitle')}
           >
             {loadingSummary ? (
               <Loader2 size={12} className="animate-spin text-indigo-400 light:text-indigo-700" />
             ) : (
               <Sparkles size={12} className="text-amber-400 light:text-amber-800" />
             )}
-            {topicSummary ? 'Özeti Gizle' : 'Tartışmayı AI ile Özetle'}
+            {topicSummary ? t('summary.hide') : t('summary.show')}
           </button>
         </div>
       </div>
@@ -760,17 +768,17 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           <div className="flex items-center justify-between mb-2">
             <span className="font-bold text-indigo-400 light:text-indigo-700 uppercase tracking-wider text-xs flex items-center gap-1.5 font-heading">
               <Sparkles size={13} className="text-amber-400 light:text-amber-800" />
-              Yeterly AI Özet
+              {t('summary.heading')}
             </span>
             <button
               onClick={() => handleTTS('summary', topicSummary)}
               className={`p-1 rounded hover:bg-surface-hover transition-colors flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider ${
                 currentlyPlayingId === 'summary' ? 'text-rose-400 light:text-rose-700' : 'text-indigo-400 light:text-indigo-700'
               }`}
-              title={currentlyPlayingId === 'summary' ? 'Seslendirmeyi durdur' : 'Özeti sesli dinle'}
+              title={currentlyPlayingId === 'summary' ? t('summary.stopTitle') : t('summary.listenTitle')}
             >
               {currentlyPlayingId === 'summary' ? <VolumeX size={13} /> : <Volume2 size={13} />}
-              {currentlyPlayingId === 'summary' ? 'Sesi Durdur' : 'Özeti Dinle'}
+              {currentlyPlayingId === 'summary' ? t('summary.stop') : t('summary.listen')}
             </button>
           </div>
           <div className="leading-relaxed font-normal text-fg-3">{topicSummary}</div>
@@ -794,10 +802,10 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 />
                 <div className="flex flex-col">
                   <Link href={`/profile/${topic.author?.username || topic.author_id}`} className="font-semibold text-indigo-400 light:text-indigo-700 hover:underline text-xs">
-                    {topic.author?.full_name || topic.author?.username || 'Anonim'}
+                    {topic.author?.full_name || topic.author?.username || tCommon('anonymous')}
                   </Link>
                   <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold w-fit ${roleColors[mapRole(topic.author?.role || 'user')]}`}>
-                    {mapRole(topic.author?.role || 'user')}
+                                      {roleLabel(topic.author?.role || 'user')}
                   </span>
                 </div>
               </div>
@@ -807,7 +815,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
             {/* Desktop Author Column */}
             <div className="hidden md:flex flex-col items-center bg-surface shrink-0 w-44 p-4 border-r border-line">
               <Link href={`/profile/${topic.author?.username || topic.author_id}`} className="font-semibold text-indigo-400 light:text-indigo-700 hover:underline text-xs mb-2 truncate max-w-full">
-                @{topic.author?.username || 'Anonim'}
+                @{topic.author?.username || tCommon('anonymous')}
               </Link>
               <UserAvatar 
                 src={topic.author?.avatar_url}
@@ -817,16 +825,16 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 className="mb-3"
               />
               <div className={`text-[10px] px-2 py-0.5 rounded font-semibold uppercase tracking-wider w-full text-center mb-3 ${roleColors[mapRole(topic.author?.role || 'user')]}`}>
-                {mapRole(topic.author?.role || 'user')}
+                              {roleLabel(topic.author?.role || 'user')}
               </div>
               <div className="w-full flex flex-col gap-1.5 text-xs text-fg-4">
                 <div className="flex justify-between border-b border-line pb-1">
-                  <span>Seviye:</span>
+                  <span>{t('author.level')}</span>
                   <span className="font-semibold text-indigo-400 light:text-indigo-700">{topic.author?.level || 1}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Puan:</span>
-                  <span className="font-mono font-medium text-fg-3">{topic.author?.xp || 10} XP</span>
+                  <span>{t('author.points')}</span>
+                  <span className="font-mono font-medium text-fg-3">{t('author.xp', { xp: topic.author?.xp || 10 })}</span>
                 </div>
               </div>
             </div>
@@ -834,7 +842,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
             {/* Content Column */}
             <div className="flex-1 p-4 sm:p-5 flex flex-col bg-surface-raised">
               <div className="flex items-center justify-between pb-2 mb-4 border-b border-line text-[11px] text-fg-4 font-medium">
-                <time suppressHydrationWarning>{formatDistanceToNow(new Date(topic.created_at), { addSuffix: true, locale: tr })}</time>
+                <time suppressHydrationWarning>{formatDistanceToNow(new Date(topic.created_at), { addSuffix: true, locale: dateLocale })}</time>
                 <span className="font-mono text-fg-4">#1</span>
               </div>
 
@@ -852,7 +860,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   }`}
                 >
                   <Heart size={14} className={likedTopic ? 'fill-current scale-110' : ''} />
-                  Beğen {topic.likes_count > 0 && `(${topic.likes_count})`}
+                  {t('actions.like')} {topic.likes_count > 0 && `(${topic.likes_count})`}
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -865,15 +873,15 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                     }`}
                   >
                     {currentlyPlayingId === topic.id ? <VolumeX size={13} className="animate-pulse" /> : <Volume2 size={13} />}
-                    {currentlyPlayingId === topic.id ? 'Sesi Durdur' : 'Sesli Dinle'}
+                    {currentlyPlayingId === topic.id ? t('actions.stopAudio') : t('actions.listen')}
                   </button>
 
                   <button 
-                    onClick={() => handleQuote(topic.author?.username || 'Anonim', topic.content)}
+                    onClick={() => handleQuote(topic.author?.username || tCommon('anonymous'), topic.content)}
                     className="flex items-center gap-1.5 text-xs font-medium text-fg-3 hover:text-fg hover:bg-surface-hover px-2.5 py-1.5 rounded transition-colors"
                   >
                     <Quote size={13} />
-                    Alıntı Yap
+                    {t('actions.quote')}
                   </button>
                 </div>
               </div>
@@ -908,14 +916,14 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                       <div className="flex flex-col">
                         <div className="flex items-center gap-1.5">
                           <Link href={`/profile/${comment.author?.username || comment.author_id}`} className="font-semibold text-indigo-400 light:text-indigo-700 hover:underline text-xs">
-                            {comment.author?.full_name || comment.author?.username || 'Anonim'}
+                            {comment.author?.full_name || comment.author?.username || tCommon('anonymous')}
                           </Link>
                           {isCommentAuthorOp && (
-                            <span className="text-[8px] bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 px-1 rounded uppercase font-semibold">OP</span>
+                            <span className="text-[8px] bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 px-1 rounded uppercase font-semibold">{t('author.op')}</span>
                           )}
                         </div>
                         <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold w-fit ${roleColors[mapRole(comment.author?.role || 'user')]}`}>
-                          {mapRole(comment.author?.role || 'user')}
+                                                  {roleLabel(comment.author?.role || 'user')}
                         </span>
                       </div>
                     </div>
@@ -926,10 +934,10 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   <div className="hidden md:flex flex-col items-center bg-surface shrink-0 w-44 p-4 border-r border-line">
                     <div className="flex flex-col items-center max-w-full">
                       <Link href={`/profile/${comment.author?.username || comment.author_id}`} className="font-semibold text-indigo-400 light:text-indigo-700 hover:underline text-xs mb-1 truncate max-w-full">
-                        @{comment.author?.username || 'Anonim'}
+                        @{comment.author?.username || tCommon('anonymous')}
                       </Link>
                       {isCommentAuthorOp && (
-                        <span className="text-[9px] bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 px-1.5 rounded uppercase font-semibold mb-2">Konu Sahibi</span>
+                        <span className="text-[9px] bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 px-1.5 rounded uppercase font-semibold mb-2">{t('author.topicOwner')}</span>
                       )}
                     </div>
                     
@@ -942,17 +950,17 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                     />
                     
                     <div className={`text-[10px] px-2 py-0.5 rounded font-semibold uppercase tracking-wider w-full text-center mb-3 ${roleColors[mapRole(comment.author?.role || 'user')]}`}>
-                      {mapRole(comment.author?.role || 'user')}
+                                          {roleLabel(comment.author?.role || 'user')}
                     </div>
                     
                     <div className="w-full flex flex-col gap-1.5 text-xs text-fg-4">
                       <div className="flex justify-between border-b border-line pb-1">
-                        <span>Seviye:</span>
+                        <span>{t('author.level')}</span>
                         <span className="font-semibold text-indigo-400 light:text-indigo-700">{comment.author?.level || 1}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Puan:</span>
-                        <span className="font-mono font-medium text-fg-3">{comment.author?.xp || 10} XP</span>
+                        <span>{t('author.points')}</span>
+                        <span className="font-mono font-medium text-fg-3">{t('author.xp', { xp: comment.author?.xp || 10 })}</span>
                       </div>
                     </div>
                   </div>
@@ -961,10 +969,10 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   <div className="flex-1 p-4 sm:p-5 flex flex-col bg-surface-raised">
                     <div className="flex items-center justify-between pb-2 mb-4 border-b border-line text-[11px] text-fg-4 font-medium">
                       <div className="flex items-center gap-2">
-                        <time suppressHydrationWarning>{formatDistanceToNow(new Date(comment.created_at), { addSuffix: true, locale: tr })}</time>
+                        <time suppressHydrationWarning>{formatDistanceToNow(new Date(comment.created_at), { addSuffix: true, locale: dateLocale })}</time>
                         {comment.is_solution && (
                           <span className="inline-flex items-center gap-1.5 text-emerald-300 light:text-emerald-700 font-semibold uppercase text-[10px] tracking-wider bg-emerald-950/40 light:bg-emerald-50/40 border border-emerald-800/60 px-2 py-0.5 rounded">
-                            <CheckCircle2 size={11} /> Çözüm Olarak Onaylandı
+                            <CheckCircle2 size={11} /> {t('actions.solutionApproved')}
                           </span>
                         )}
                       </div>
@@ -987,7 +995,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                             }`}
                           >
                             <CheckSquare size={13} />
-                            {comment.is_solution ? 'Çözümü İptal Et' : 'Çözüm Olarak İşaretle'}
+                            {comment.is_solution ? t('actions.unmarkSolution') : t('actions.markSolution')}
                           </button>
                         )}
                       </div>
@@ -1002,15 +1010,15 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                           }`}
                         >
                           {currentlyPlayingId === comment.id ? <VolumeX size={13} className="animate-pulse" /> : <Volume2 size={13} />}
-                          {currentlyPlayingId === comment.id ? 'Sesi Durdur' : 'Sesli Dinle'}
+                          {currentlyPlayingId === comment.id ? t('actions.stopAudio') : t('actions.listen')}
                         </button>
 
                         <button 
-                          onClick={() => handleQuote(comment.author?.username || 'Anonim', comment.content)}
+                          onClick={() => handleQuote(comment.author?.username || tCommon('anonymous'), comment.content)}
                           className="flex items-center gap-1.5 text-xs font-medium text-fg-3 hover:text-fg hover:bg-surface-hover px-2.5 py-1.5 rounded transition-colors"
                         >
                           <Quote size={13} />
-                          Cevapla
+                          {t('actions.reply')}
                         </button>
                       </div>
                     </div>
@@ -1023,7 +1031,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           {/* Quick Reply Form */}
           <div className="border border-line bg-surface-raised rounded-md shadow-sm mt-6 overflow-hidden">
             <h2 className="bg-surface-hover border-b border-line text-indigo-400 light:text-indigo-700 font-semibold uppercase text-xs tracking-wider py-2.5 px-4 m-0 font-heading">
-              Hızlı Cevap Yaz
+              {t('reply.heading')}
             </h2>
             <div className="p-4 bg-surface-raised">
               {user ? (
@@ -1031,8 +1039,8 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   {/* ACCESSIBLE VOICE TOOLS ACTION BAR (WCAG AAA Support) */}
                   <div className="flex flex-wrap items-center gap-3 mb-3 pb-3 border-b border-line">
                     <div className="flex items-center gap-1">
-                      <VoiceInput onTranscript={(text) => setReplyContent(prev => (prev + ' ' + text).trim())} label="Sesle Cevap Yaz" />
-                      <span className="text-[10px] text-fg-4 font-semibold uppercase tracking-wide">Sesle Yaz (STT)</span>
+                      <VoiceInput onTranscript={(text) => setReplyContent(prev => (prev + ' ' + text).trim())} label={t('reply.voiceLabel')} />
+                                            <span className="text-[10px] text-fg-4 font-semibold uppercase tracking-wide">{t('reply.speechToText')}</span>
                     </div>
                     <div className="h-4 w-[1px] bg-line" />
                     <div className="flex items-center gap-2">
@@ -1046,7 +1054,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                         }`}
                       >
                         <Radio size={13} className={isRecording ? 'animate-pulse text-rose-400 light:text-rose-700' : 'text-indigo-400 light:text-indigo-700'} />
-                        {isRecording ? `${Math.floor(recordingTime / 60).toString().padStart(2, '0')}:${(recordingTime % 60).toString().padStart(2, '0')} Durdur ve Ekle` : 'Sesli Mesaj Kaydet'}
+                        {isRecording ? t('reply.stopAndAdd', { time: `${Math.floor(recordingTime / 60).toString().padStart(2, '0')}:${(recordingTime % 60).toString().padStart(2, '0')}` }) : t('reply.record')}
                       </button>
                     </div>
                   </div>
@@ -1055,7 +1063,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                     value={replyContent}
                     onChange={(e) => setReplyContent(e.target.value)}
                     className="w-full bg-surface-hover border border-line rounded-md p-3 min-h-[140px] text-xs sm:text-sm focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 text-fg-1 placeholder:text-fg-4 mb-3 leading-relaxed"
-                    placeholder="Yardımcı veya açıklayıcı bir cevap yazın... (@EngelsizAI etiketleyebilirsiniz)"
+                    placeholder={t('reply.placeholder')}
                     disabled={submitting}
                   />
                   <div className="flex justify-end">
@@ -1067,12 +1075,12 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                       {submitting ? (
                         <>
                           <Loader2 size={13} className="animate-spin" />
-                          Gönderiliyor...
+                          {t('reply.sending')}
                         </>
                       ) : (
                         <>
                           <Send size={13} />
-                          Mesajı Gönder
+                          {t('reply.send')}
                         </>
                       )}
                     </button>
@@ -1080,9 +1088,9 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 </form>
               ) : (
                 <div className="text-center py-6">
-                  <p className="text-fg-4 text-xs sm:text-sm mb-3">Bu konuya cevap yazabilmek için üye girişi yapmanız gerekmektedir.</p>
+                  <p className="text-fg-4 text-xs sm:text-sm mb-3">{t('reply.loginRequired')}</p>
                   <Link href="/login" className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-md text-xs font-semibold transition-colors inline-block">
-                    Giriş Yap / Kayıt Ol
+                    {t('reply.loginLink')}
                   </Link>
                 </div>
               )}
@@ -1093,10 +1101,10 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           <div className="bg-surface-raised px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 border border-line rounded-md mt-4">
             <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1 font-medium transition-colors">
               <Home size={12} />
-              Ana Sayfa
+                        {t('breadcrumb.home')}
             </Link>
             <span className="opacity-40">/</span>
-            <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">Forumlar</Link>
+                      <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{t('breadcrumb.forums')}</Link>
             {topic.category && (
               <>
                 <span className="opacity-40">/</span>

@@ -11,10 +11,13 @@ import { generateUUID, generateUniqueSlug } from '@/lib/utils';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 
-const PRESET_TAGS = ['[ÖTV 2026]', '[Emsal Karar]', '[Sağlık Raporu]', '[EKPSS 2026]', '[Evde Bakım]', '[SGK İtiraz]', '[Medikal & Cihaz]'];
+const PRESET_TAG_IDS = ['otv2026', 'precedent', 'healthReport', 'ekpss2026', 'homeCare', 'sgkAppeal', 'medical'] as const;
 
 function NewTopicForm() {
+  const t = useTranslations('discussions.new');
+  const tCommon = useTranslations('discussions.common');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, profile } = useAuth();
@@ -22,7 +25,7 @@ function NewTopicForm() {
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState(searchParams?.get('category_id') || searchParams?.get('kategori') || '');
   const [content, setContent] = useState('');
-  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [selectedTagId, setSelectedTagId] = useState<string>('');
   const [isPinned, setIsPinned] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
@@ -53,28 +56,29 @@ function NewTopicForm() {
     e.preventDefault();
     
     if (!user) {
-      toast.error('Lütfen önce giriş yapın.');
+      toast.error(t('toasts.loginFirst'));
       return;
     }
 
     if (!title.trim()) {
-      toast.error('Lütfen bir başlık girin.');
+      toast.error(t('toasts.titleRequired'));
       return;
     }
 
     if (!categoryId) {
-      toast.error('Lütfen bir kategori seçin.');
+      toast.error(t('toasts.categoryRequired'));
       return;
     }
 
     if (!content.trim()) {
-      toast.error('Lütfen tartışma içeriğini yazın.');
+      toast.error(t('toasts.contentRequired'));
       return;
     }
 
     setLoading(true);
     try {
       const topicId = generateUUID();
+      const selectedTag = selectedTagId ? t(`tags.${selectedTagId}`) : '';
       const finalTitle = selectedTag ? `${selectedTag} ${title.trim()}` : title.trim();
       let slug = generateUniqueSlug(finalTitle);
       
@@ -102,11 +106,11 @@ function NewTopicForm() {
         throw error;
       }
       
-      toast.success('Konunuz başarıyla yayınlandı!');
+      toast.success(t('toasts.published'));
       router.push(`/discussions/${data?.id || topicId}`);
     } catch (err: any) {
       console.error('Topic creation error:', err);
-      toast.error('Tartışma yayınlanırken hata oluştu: ' + (err.message || 'Bilinmeyen hata'));
+      toast.error(t('toasts.publishError', { message: err.message || tCommon('unknownError') }));
     } finally {
       setLoading(false);
     }
@@ -115,15 +119,15 @@ function NewTopicForm() {
   if (!user) {
     return (
       <div className="bg-surface-raised border border-line rounded-lg p-10 text-center max-w-lg mx-auto my-8 space-y-3">
-        <h1 className="text-base font-bold text-fg uppercase tracking-wide font-heading">Giriş Yapılması Gerekiyor</h1>
+        <h1 className="text-base font-bold text-fg uppercase tracking-wide font-heading">{t('loginRequired.title')}</h1>
         <p className="text-xs text-fg-4 leading-relaxed font-normal">
-          Yeni bir konu açmak ve toplulukla etkileşime geçmek için lütfen hesabınıza giriş yapın.
+                  {t('loginRequired.description')}
         </p>
         <Link 
           href="/login" 
           className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors"
         >
-          Giriş Yap
+          {t('loginRequired.button')}
         </Link>
       </div>
     );
@@ -135,12 +139,12 @@ function NewTopicForm() {
       <div className="bg-surface-raised px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 border border-line rounded-lg font-mono">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1 font-medium transition-colors">
           <Home size={13} />
-          <span className="font-sans">Ana Sayfa</span>
+          <span className="font-sans">{t('breadcrumb.home')}</span>
         </Link>
         <span className="text-fg-6">/</span>
-        <Link href="/discussions" className="hover:text-indigo-400 light:hover:text-indigo-700 font-sans transition-colors">Tartışmalar</Link>
+                  <Link href="/discussions" className="hover:text-indigo-400 light:hover:text-indigo-700 font-sans transition-colors">{t('breadcrumb.discussions')}</Link>
         <span className="text-fg-6">/</span>
-        <span className="font-semibold text-fg-2 font-sans">Yeni Konu Başlat</span>
+                  <span className="font-semibold text-fg-2 font-sans">{t('breadcrumb.current')}</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -151,16 +155,16 @@ function NewTopicForm() {
             <div className="bg-surface-hover text-fg py-3.5 px-6 flex items-center justify-between border-b border-line">
               <h1 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-heading">
                 <MessageSquare size={15} className="text-indigo-400 light:text-indigo-700" />
-                <span>YENİ TARTIŞMA BAŞLAT</span>
+                <span>{t('header')}</span>
               </h1>
-              <span className="text-[11px] text-fg-4 font-normal">Topluluk kurallarına uygun başlıklar seçiniz.</span>
+                              <span className="text-[11px] text-fg-4 font-normal">{t('headerHint')}</span>
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-5">
               {/* Category Select */}
               <div className="space-y-1.5">
                 <label htmlFor="category" className="block text-xs font-semibold text-fg-3 uppercase tracking-wider">
-                  Forum Kategorisi <span className="text-rose-400 light:text-rose-700">*</span>
+                  {t('category.label')} <span className="text-rose-400 light:text-rose-700">*</span>
                 </label>
                 <select
                   id="category"
@@ -169,7 +173,7 @@ function NewTopicForm() {
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="w-full h-10 bg-surface-hover border border-line rounded-md px-3.5 text-xs font-medium text-fg-2 outline-none focus:border-indigo-400 light:focus:border-indigo-700 cursor-pointer"
                 >
-                  <option value="" disabled>Bir Kategori Seçin</option>
+                  <option value="" disabled>{t('category.placeholder')}</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>{cat.name}</option>
                   ))}
@@ -179,21 +183,21 @@ function NewTopicForm() {
               {/* Preset Tags */}
               <div className="space-y-1.5">
                 <label className="block text-[11px] font-semibold text-fg-4 uppercase tracking-wider flex items-center gap-1">
-                  <Tag size={12} className="text-indigo-400 light:text-indigo-700" /> Konu Ön Eki (Opsiyonel)
+                  <Tag size={12} className="text-indigo-400 light:text-indigo-700" /> {t('prefix.label')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {PRESET_TAGS.map((tag) => (
+                                   {PRESET_TAG_IDS.map((tagId) => (
                     <button
-                      key={tag}
+                                       key={tagId}
                       type="button"
-                      onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
+                                       onClick={() => setSelectedTagId(selectedTagId === tagId ? '' : tagId)}
                       className={`px-2.5 py-1 rounded text-[11px] font-mono font-medium transition-all border cursor-pointer ${
-                        selectedTag === tag 
+                                         selectedTagId === tagId 
                           ? 'bg-indigo-600 text-white border-indigo-500' 
                           : 'bg-surface-hover text-fg-3 border-line hover:bg-line hover:text-fg'
                       }`}
                     >
-                      {tag}
+                                       {t(`tags.${tagId}`)}
                     </button>
                   ))}
                 </div>
@@ -202,14 +206,14 @@ function NewTopicForm() {
               {/* Title */}
               <div className="space-y-1.5">
                 <label htmlFor="title" className="block text-xs font-semibold text-fg-3 uppercase tracking-wider">
-                  Konu Başlığı <span className="text-rose-400 light:text-rose-700">*</span>
+                  {t('titleField.label')} <span className="text-rose-400 light:text-rose-700">*</span>
                 </label>
                 <input 
                   id="title"
                   type="text" 
                   required 
                   disabled={loading}
-                  placeholder="Örn: 2026 ÖTV üst sınırı ve bayi fatura süreçleri deneyimlerim" 
+                  placeholder={t('titleField.placeholder')} 
                   value={title} 
                   onChange={e => setTitle(e.target.value)}
                   className="w-full h-10 px-3.5 rounded-md border border-line bg-surface-hover text-fg text-xs sm:text-sm font-medium focus:border-indigo-400 light:focus:border-indigo-700 outline-none placeholder-fg-5"
@@ -219,19 +223,19 @@ function NewTopicForm() {
               {/* Topic Content / Editor */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-fg-3 uppercase tracking-wider">
-                  Mesaj İçeriği <span className="text-rose-400 light:text-rose-700">*</span>
+                  {t('content.label')} <span className="text-rose-400 light:text-rose-700">*</span>
                 </label>
                 <TopicEditor 
                   value={content}
                   onChange={setContent}
-                  placeholder="Sorunuzu, tecrübenizi veya mevzuat detaylarını detaylıca açıklayınız..."
+                  placeholder={t('content.placeholder')}
                 />
               </div>
 
               {/* Staff Moderation Options */}
               {isStaff && (
                 <div className="p-3.5 bg-surface-hover/60 border border-line rounded-md flex flex-wrap items-center gap-6 text-xs text-fg-3 font-medium">
-                  <span className="text-[11px] font-mono font-semibold uppercase text-amber-400 light:text-amber-800 tracking-wider">Yönetici Seçenekleri:</span>
+                  <span className="text-[11px] font-mono font-semibold uppercase text-amber-400 light:text-amber-800 tracking-wider">{t('staff.label')}</span>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input 
                       type="checkbox" 
@@ -240,7 +244,7 @@ function NewTopicForm() {
                       className="rounded border-line text-indigo-600 focus:ring-indigo-500 bg-surface-raised"
                     />
                     <Pin size={13} className="text-emerald-400 light:text-emerald-700" />
-                    <span>Sabitle</span>
+                    <span>{t('staff.pin')}</span>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input 
@@ -250,7 +254,7 @@ function NewTopicForm() {
                       className="rounded border-line text-indigo-600 focus:ring-indigo-500 bg-surface-raised"
                     />
                     <Lock size={13} className="text-amber-400 light:text-amber-800" />
-                    <span>Yoruma Kilitle</span>
+                    <span>{t('staff.lock')}</span>
                   </label>
                 </div>
               )}
@@ -262,7 +266,7 @@ function NewTopicForm() {
                   onClick={() => router.back()}
                   className="px-4 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-3 text-xs font-medium border border-line transition-colors cursor-pointer"
                 >
-                  İptal
+                  {t('cancel')}
                 </button>
 
                 <button 
@@ -273,12 +277,12 @@ function NewTopicForm() {
                   {loading ? (
                     <>
                       <Loader2 size={14} className="animate-spin" />
-                      <span>Yayınlanıyor...</span>
+                      <span>{t('publishing')}</span>
                     </>
                   ) : (
                     <>
                       <Save size={14} />
-                      <span>Konuyu Yayınla</span>
+                      <span>{t('publish')}</span>
                     </>
                   )}
                 </button>
@@ -296,14 +300,19 @@ function NewTopicForm() {
   );
 }
 
+function NewTopicFallback() {
+  const t = useTranslations('discussions.common');
+  return (
+    <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
+      <Loader2 size={24} className="animate-spin text-indigo-400 light:text-indigo-700" />
+      <span className="text-xs text-fg-4 font-mono">{t('loading')}</span>
+    </div>
+  );
+}
+
 export default function NewTopicPage() {
   return (
-    <Suspense fallback={
-      <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
-        <Loader2 size={24} className="animate-spin text-indigo-400 light:text-indigo-700" />
-        <span className="text-xs text-fg-4 font-mono">Yükleniyor...</span>
-      </div>
-    }>
+    <Suspense fallback={<NewTopicFallback />}>
       <NewTopicForm />
     </Suspense>
   );

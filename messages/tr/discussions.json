@@ -1,0 +1,254 @@
+{
+  "common": {
+    "anonymous": "Anonim",
+    "loading": "Yükleniyor...",
+    "unknownError": "Bilinmeyen hata"
+  },
+  "metadata": {
+    "list": {
+      "title": "Tartışmalar",
+      "description": "Erişilebilirlik, teknoloji ve engelli hakları konularında topluluk tartışmalarına katılın."
+    },
+    "topic": {
+      "defaultTitle": "Konu | Engelsiz Forum",
+      "defaultDescription": "Engelsiz Forum topluluk tartışmaları.",
+      "notFoundTitle": "Konu Bulunamadı | Engelsiz Forum",
+      "notFoundDescription": "Aradığınız forum konusu bulunamadı veya taşınmış olabilir.",
+      "descriptionFallback": "{title} konusuna ait tüm paylaşımlar ve yanıtlar."
+    }
+  },
+  "list": {
+    "breadcrumbForum": "Forum",
+    "breadcrumbDiscussions": "Tartışmalar",
+    "title": "Topluluk Tartışmaları",
+    "subtitle": "Engelli hakları, ÖTV muafiyeti, Balthazard ve mevzuat deneyim paylaşımları.",
+    "newTopic": "Yeni Konu",
+    "tabs": {
+      "all": "Tümü",
+      "solved": "Çözülenler",
+      "pinned": "Sabitler"
+    },
+    "categoryFilterAria": "Kategori filtresi",
+    "allCategories": "Tüm Kategoriler",
+    "searchPlaceholder": "Başlıklarda ara...",
+    "loading": "Tartışmalar yükleniyor...",
+    "loadMore": "Daha Fazla Göster",
+    "empty": "Bu kriterlerde konu bulunamadı."
+  },
+  "new": {
+    "loginRequired": {
+      "title": "Giriş Yapılması Gerekiyor",
+      "description": "Yeni bir konu açmak ve toplulukla etkileşime geçmek için lütfen hesabınıza giriş yapın.",
+      "button": "Giriş Yap"
+    },
+    "breadcrumb": {
+      "home": "Ana Sayfa",
+      "discussions": "Tartışmalar",
+      "current": "Yeni Konu Başlat"
+    },
+    "header": "YENİ TARTIŞMA BAŞLAT",
+    "headerHint": "Topluluk kurallarına uygun başlıklar seçiniz.",
+    "category": {
+      "label": "Forum Kategorisi",
+      "placeholder": "Bir Kategori Seçin"
+    },
+    "prefix": {
+      "label": "Konu Ön Eki (Opsiyonel)"
+    },
+    "tags": {
+      "otv2026": "[ÖTV 2026]",
+      "precedent": "[Emsal Karar]",
+      "healthReport": "[Sağlık Raporu]",
+      "ekpss2026": "[EKPSS 2026]",
+      "homeCare": "[Evde Bakım]",
+      "sgkAppeal": "[SGK İtiraz]",
+      "medical": "[Medikal & Cihaz]"
+    },
+    "titleField": {
+      "label": "Konu Başlığı",
+      "placeholder": "Örn: 2026 ÖTV üst sınırı ve bayi fatura süreçleri deneyimlerim"
+    },
+    "content": {
+      "label": "Mesaj İçeriği",
+      "placeholder": "Sorunuzu, tecrübenizi veya mevzuat detaylarını detaylıca açıklayınız..."
+    },
+    "staff": {
+      "label": "Yönetici Seçenekleri:",
+      "pin": "Sabitle",
+      "lock": "Yoruma Kilitle"
+    },
+    "cancel": "İptal",
+    "publishing": "Yayınlanıyor...",
+    "publish": "Konuyu Yayınla",
+    "toasts": {
+      "loginFirst": "Lütfen önce giriş yapın.",
+      "titleRequired": "Lütfen bir başlık girin.",
+      "categoryRequired": "Lütfen bir kategori seçin.",
+      "contentRequired": "Lütfen tartışma içeriğini yazın.",
+      "published": "Konunuz başarıyla yayınlandı!",
+      "publishError": "Tartışma yayınlanırken hata oluştu: {message}"
+    }
+  },
+  "detail": {
+    "breadcrumb": {
+      "home": "Ana Sayfa",
+      "forums": "Forumlar"
+    },
+    "memberFallback": "üye",
+    "audio": {
+      "loading": "Ses yükleniyor...",
+      "voiceMessage": "Sesli Mesaj"
+    },
+    "quoteBy": "{author} dedi ki:",
+    "roles": {
+      "admin": "YÖNETİCİ",
+      "moderator": "MODERATÖR",
+      "uzman": "UZMAN",
+      "user": "ÜYE"
+    },
+    "pinned": "Sabit",
+    "solved": "ÇÖZÜLDÜ",
+    "startedBy": "Konuyu başlatan:",
+    "viewsCount": "Okunma: {count}",
+    "summary": {
+      "show": "Tartışmayı AI ile Özetle",
+      "hide": "Özeti Gizle",
+      "buttonTitle": "Tartışmayı Yeterly AI ile özetle",
+      "heading": "Yeterly AI Özet",
+      "listen": "Özeti Dinle",
+      "stop": "Sesi Durdur",
+      "listenTitle": "Özeti sesli dinle",
+      "stopTitle": "Seslendirmeyi durdur"
+    },
+    "author": {
+      "level": "Seviye:",
+      "points": "Puan:",
+      "xp": "{xp} XP",
+      "op": "OP",
+      "topicOwner": "Konu Sahibi"
+    },
+    "actions": {
+      "like": "Beğen",
+      "listen": "Sesli Dinle",
+      "stopAudio": "Sesi Durdur",
+      "quote": "Alıntı Yap",
+      "reply": "Cevapla",
+      "markSolution": "Çözüm Olarak İşaretle",
+      "unmarkSolution": "Çözümü İptal Et",
+      "solutionApproved": "Çözüm Olarak Onaylandı"
+    },
+    "reply": {
+      "heading": "Hızlı Cevap Yaz",
+      "voiceLabel": "Sesle Cevap Yaz",
+      "speechToText": "Sesle Yaz (STT)",
+      "record": "Sesli Mesaj Kaydet",
+      "stopAndAdd": "{time} Durdur ve Ekle",
+      "placeholder": "Yardımcı veya açıklayıcı bir cevap yazın... (@EngelsizAI etiketleyebilirsiniz)",
+      "sending": "Gönderiliyor...",
+      "send": "Mesajı Gönder",
+      "loginRequired": "Bu konuya cevap yazabilmek için üye girişi yapmanız gerekmektedir.",
+      "loginLink": "Giriş Yap / Kayıt Ol"
+    },
+    "toasts": {
+      "summarizing": "Yeterly AI ile özet oluşturuluyor...",
+      "summaryFailed": "Özet oluşturulamadı.",
+      "summaryCreated": "Özet başarıyla oluşturuldu.",
+      "connectionError": "Bağlantı hatası.",
+      "loadingAudio": "Ses dosyası yükleniyor...",
+      "ttsFailed": "Seslendirme başarısız.",
+      "recordingUnsupported": "Tarayıcınız ses kaydını desteklemiyor.",
+      "recordingAdded": "Ses kaydı mesaja başarıyla eklendi!",
+      "recordingStarted": "Ses kaydı başladı...",
+      "micDenied": "Mikrofon erişimi engellendi veya bulunamadı.",
+      "aiTagged": "EngelsizAI etiketlendi! Konu analiz ediliyor ve yanıt hazırlanıyor...",
+      "aiFailed": "EngelsizAI yanıt veremedi.",
+      "aiReplied": "EngelsizAI konuyu yanıtladı!"
+    },
+    "alerts": {
+      "loginToLike": "Beğenmek için lütfen giriş yapın.",
+      "loginToReply": "Cevap yazmak için lütfen giriş yapın.",
+      "replyFailed": "Cevabınız iletilemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "editor": {
+    "dropTitle": "Görseli Bırakın",
+    "dropHint": "Ekran okuyucu kullanıcıları için otomatik AI betimlemesi oluşturulacaktır.",
+    "editModeAria": "Düzenleme Modu",
+    "edit": "Düzenle",
+    "previewModeAria": "Önizleme Modu",
+    "preview": "Önizle",
+    "uploadAria": "Görsel Yükle (Erişilebilirlik için otomatik AI açıklama üretilir)",
+    "hint": "Sürükle-bırak görsel & Markdown desteklenir",
+    "voiceLabel": "Konuyu Sesle Yaz veya Ses Kaydet",
+    "placeholder": "Konu detaylarını buraya yazın... (Görselleri doğrudan buraya sürükleyip bırakabilirsiniz)",
+    "contentAria": "Tartışma İçeriği",
+    "previewEmpty": "Henüz bir şey yazmadınız. Önizleme alanı boş.",
+    "audioMessage": "Sesli Mesaj ({seconds}s)",
+    "altTextDefault": "Görsel betimlemesi",
+    "altTextFallback": "Görsel",
+    "toasts": {
+      "audioAdded": "Ses kaydı konuya eklendi!",
+      "invalidImage": "Lütfen geçerli bir görsel dosyası seçin.",
+      "storageNotConfigured": "Supabase Storage yapılandırılmamış. Görsel yüklenemez.",
+      "imageUploadedWithAlt": "Görsel başarıyla yüklendi.\nAI Alt-Metni: \"{altText}...\"",
+      "imageUploaded": "Görsel yüklendi.",
+      "uploadFailed": "Görsel Supabase Storage'a yüklenemedi: {message}",
+      "unknownError": "Bilinmeyen hata"
+    }
+  },
+  "report": {
+    "buttonLabel": "İçeriği Moderatöre Bildir",
+    "dialogTitle": "İçeriği Raporla",
+    "close": "Kapat",
+    "reasonLabel": "Bildirim Nedeni",
+    "reasons": {
+      "spam": "Spam veya Reklam",
+      "harassment": "Hakaret, Nefret Söylemi veya Taciz",
+      "misinformation": "Yanıltıcı / Yanlış Mevzuat Bilgisi",
+      "privacy": "Kişisel Verilerin İfşası (KVKK)",
+      "copyright": "Telif Hakkı İhlali",
+      "other": "Diğer Kural İhlali"
+    },
+    "detailsLabel": "Ek Açıklama (İsteğe Bağlı)",
+    "detailsPlaceholder": "Detaylı bilgi vermek isterseniz buraya yazabilirsiniz...",
+    "cancel": "İptal",
+    "submit": "Raporu Gönder",
+    "toasts": {
+      "loginRequired": "Bildirimde bulunmak için lütfen önce giriş yapın.",
+      "success": "Bildiriminiz moderasyon ekibine iletildi. Teşekkür ederiz.",
+      "error": "Bildirim gönderilirken hata oluştu: {message}",
+      "unknownError": "Bilinmeyen hata"
+    }
+  },
+  "search": {
+    "breadcrumb": {
+      "home": "Ana Sayfa",
+      "forums": "Forumlar",
+      "current": "Arama"
+    },
+    "heading": "FORUMDA ARA",
+    "description": "Mevzuat maddesi, başlık veya anahtar kelimelere göre gelişmiş forum araması",
+    "placeholder": "Konularda veya mesajlarda ara...",
+    "clearAria": "Aramayı temizle",
+    "categoryAria": "Kategoriye göre filtrele",
+    "allForums": "Tüm Forumlar",
+    "voiceTitle": "Sesli Ara",
+    "submit": "Ara",
+    "synonyms": "Eş Anlamlı Genişletme:",
+    "officialMatch": "Resmi Eşleşme",
+    "openTarget": "Sayfayı / Robotu Aç",
+    "resultsHeading": "ARAMA SONUÇLARI ({count})",
+    "scanning": "Sonuçlar taranıyor...",
+    "author": "Yazar:",
+    "replies": "{count} Cevap",
+    "views": "{count} Görüntülenme",
+    "noResults": "\"{query}\" için arama kriterlerinize uygun hiçbir sonuç bulunamadı.",
+    "toasts": {
+      "searchError": "Arama sırasında bir hata oluştu.",
+      "serviceUnreachable": "Arama servisine ulaşılamadı.",
+      "voiceUnsupported": "Tarayıcınız ses tanımayı desteklemiyor.",
+      "listening": "Ses dinleniyor, lütfen konuşun...",
+      "searched": "Aranan: \"{transcript}\""
+    }
+  }
+}

@@ -1,23 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabase';
 import { AuthCard } from '@/components/auth/auth-card';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { formatAuthError, sanitizeRedirectPath as sanitizeRedirectUrl } from '@/lib/auth-utils';
-
-const CROSS_DEVICE_RECOVERY_ERROR =
-  'Şifre sıfırlama bağlantısı doğrulanamadı. Bağlantıyı, sıfırlamayı istediğiniz tarayıcıda açın ya da yeni bir bağlantı isteyin.';
+import { sanitizeRedirectPath as sanitizeRedirectUrl } from '@/lib/auth-utils';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const [message, setMessage] = useState('Giriş doğrulanıyor, lütfen bekleyin...');
+  const t = useTranslations('auth.callback');
+  const formatAuthError = useFormatAuthError();
+  const [message, setMessage] = useState(() => t('verifying'));
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+
+  // The auth flow runs once; it reads the latest translators through refs instead of re-running.
+  const tRef = useRef(t);
+  const formatAuthErrorRef = useRef(formatAuthError);
+  tRef.current = t;
+  formatAuthErrorRef.current = formatAuthError;
 
   useEffect(() => {
     let mounted = true;
     let finished = false;
+    const CROSS_DEVICE_RECOVERY_ERROR = tRef.current('crossDeviceRecoveryError');
 
     const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash || '';
@@ -34,7 +42,7 @@ export default function AuthCallbackPage() {
       router.replace(path);
     };
     const succeed = () =>
-      finish(successPath, isRecovery ? 'Şifre sıfırlama sayfasına yönlendiriliyorsunuz...' : 'Giriş başarılı! Yönlendiriliyorsunuz...');
+      finish(successPath, isRecovery ? tRef.current('redirectingToReset') : tRef.current('signedIn'));
 
     const processAuthCallback = async () => {
       try {
@@ -50,9 +58,9 @@ export default function AuthCallbackPage() {
           }
           if (mounted) {
             setStatus('error');
-            setMessage(formatAuthError(cleanErr, 'Giriş işlemi tamamlanamadı. Lütfen e-posta veya şifrenizi kontrol edin.'));
+            setMessage(formatAuthErrorRef.current(cleanErr, tRef.current('loginFailedDefault')));
           }
-          setTimeout(() => finish(`/login?error=${encodeURIComponent('Giriş işlemi tamamlanamadı.')}`, 'Giriş sayfasına yönlendiriliyorsunuz...', 'error'), 2500);
+          setTimeout(() => finish(`/login?error=${encodeURIComponent(tRef.current('loginFailedShort'))}`, tRef.current('redirectingToLogin'), 'error'), 2500);
           return;
         }
 
@@ -84,7 +92,7 @@ export default function AuthCallbackPage() {
     // The client reports a session found in the URL through these events.
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
-        finish('/auth/reset-password', 'Şifre sıfırlama sayfasına yönlendiriliyorsunuz...');
+        finish('/auth/reset-password', tRef.current('redirectingToReset'));
       } else if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
         succeed();
       }
@@ -103,9 +111,9 @@ export default function AuthCallbackPage() {
       } else {
         if (mounted) {
           setStatus('error');
-          setMessage('Oturum doğrulanamadı. Giriş sayfasına yönlendiriliyorsunuz...');
+          setMessage(tRef.current('sessionNotVerified'));
         }
-        setTimeout(() => finish('/login?error=' + encodeURIComponent('Oturum doğrulanamadı. Lütfen tekrar giriş yapın.'), 'Oturum doğrulanamadı.', 'error'), 1500);
+        setTimeout(() => finish('/login?error=' + encodeURIComponent(tRef.current('sessionNotVerifiedRetry')), tRef.current('sessionNotVerifiedShort'), 'error'), 1500);
       }
     }, 3500);
 
@@ -119,12 +127,12 @@ export default function AuthCallbackPage() {
   return (
     <div role="status" aria-live="polite">
       <AuthCard
-        crumb="Doğrulama"
+        crumb={t('crumb')}
         icon={status === 'error' ? AlertCircle : status === 'success' ? CheckCircle2 : Loader2}
         iconClassName={status === 'loading' ? 'animate-spin' : undefined}
         tone={status === 'error' ? 'error' : status === 'success' ? 'success' : 'default'}
         title={message}
-        subtitle="EngelsizForum güvenli kimlik doğrulama"
+        subtitle={t('subtitle')}
       />
     </div>
   );

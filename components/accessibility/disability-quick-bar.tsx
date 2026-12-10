@@ -12,57 +12,26 @@ import {
   Type
 } from 'lucide-react';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
+import { useTranslations } from 'next-intl';
 import { detectProfile, profileOffSettings, type DisabilityProfileId } from './profile-state';
 
 export type { DisabilityProfileId };
 
 interface DisabilityProfileOption {
   id: DisabilityProfileId;
-  title: string;
-  subtitle: string;
   icon: React.ComponentType<{ className?: string; size?: number }>;
-  description: string;
 }
 
 const PROFILES: DisabilityProfileOption[] = [
-  {
-    id: 'standard',
-    title: 'Standart',
-    subtitle: 'Varsayılan',
-    icon: Sparkles,
-    description: 'Yalın ve yüksek kontrastlı modern forum arayüzü.',
-  },
-  {
-    id: 'vision',
-    title: 'Görme Desteği',
-    subtitle: 'Büyük Yazı & Kontrast',
-    icon: Eye,
-    description: 'Yüksek kontrast, büyük yazı, belirgin imleç ve sesli ekran rehberi.',
-  },
-  {
-    id: 'hearing',
-    title: 'İşitme Desteği',
-    subtitle: 'Görsel Flaş',
-    icon: Ear,
-    description: 'Ses gereksinimi olmayan, görsel flaş bildirimleri.',
-  },
-  {
-    id: 'neuro',
-    title: 'Disleksi & DEHB',
-    subtitle: 'Okuma Cetveli',
-    icon: Brain,
-    description: 'OpenDyslexic fontu, satır takip cetveli ve dikkati dağıtmayan sade akış.',
-  },
-  {
-    id: 'motor',
-    title: 'Motor Destek',
-    subtitle: 'Geniş Dokunma',
-    icon: Activity,
-    description: 'Geniş tıklama hedefleri, animasyonsuzluk ve klavye kısayolları.',
-  }
+  { id: 'standard', icon: Sparkles },
+  { id: 'vision', icon: Eye },
+  { id: 'hearing', icon: Ear },
+  { id: 'neuro', icon: Brain },
+  { id: 'motor', icon: Activity },
 ];
 
 export function DisabilityQuickBar() {
+  const t = useTranslations('a11y.quickBar');
   const { 
     highContrast, 
     fontSize, 
@@ -148,14 +117,14 @@ export function DisabilityQuickBar() {
     <div 
       className="w-full bg-surface-raised border-b border-line px-3 sm:px-6 py-1.5 overflow-x-hidden"
       role="region" 
-      aria-label="Erişilebilirlik ve Engel Türü Hızlı Seçici"
+      aria-label={t('regionLabel')}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
         
         {/* Left Label */}
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-[11px] font-bold text-fg-2 tracking-wide">
-            Erişilebilirlik:
+            {t('label')}
           </span>
         </div>
 
@@ -174,11 +143,11 @@ export function DisabilityQuickBar() {
                     ? 'bg-indigo-600 text-white border-indigo-500 font-bold shadow-xs' 
                     : 'bg-surface-hover text-fg-2 border-line-strong hover:bg-surface-active hover:text-fg'
                 }`}
-                title={`${p.title} - ${p.description}`}
+                title={t('profileTitle', { title: t(`profiles.${p.id}.title`), description: t(`profiles.${p.id}.description`) })}
                 aria-pressed={isSelected}
               >
                 <Icon size={13} className={isSelected ? 'text-fg' : 'text-indigo-400 light:text-indigo-700'} />
-                <span>{p.title}</span>
+                <span>{t(`profiles.${p.id}.title`)}</span>
                 {isSelected && <Check size={11} className="stroke-[3]" />}
               </button>
             );
@@ -190,8 +159,8 @@ export function DisabilityQuickBar() {
               type="button"
               onClick={decreaseFont}
               className="px-1.5 py-0.5 bg-surface-hover hover:bg-surface-active text-fg-2 hover:text-fg border border-line-strong rounded-md text-[11px] font-bold transition-colors cursor-pointer"
-              title="Yazı Boyutunu Küçült"
-              aria-label="Yazı boyutunu küçült"
+              title={t('decreaseFontTitle')}
+              aria-label={t('decreaseFontAria')}
             >
               A-
             </button>
@@ -199,8 +168,8 @@ export function DisabilityQuickBar() {
               type="button"
               onClick={increaseFont}
               className="px-1.5 py-0.5 bg-surface-hover hover:bg-surface-active text-fg-2 hover:text-fg border border-line-strong rounded-md text-[11px] font-bold transition-colors cursor-pointer"
-              title="Yazı Boyutunu Büyüt"
-              aria-label="Yazı boyutunu büyüt"
+              title={t('increaseFontTitle')}
+              aria-label={t('increaseFontAria')}
             >
               A+
             </button>
@@ -210,11 +179,11 @@ export function DisabilityQuickBar() {
             type="button"
             onClick={resetSettings}
             className="flex items-center gap-1 px-2 py-0.5 text-[11px] text-fg-4 hover:text-fg-2 transition-colors ml-1 font-medium shrink-0 cursor-pointer"
-            title="Ayarları Sıfırla"
-            aria-label="Tüm erişilebilirlik ayarlarını varsayılana sıfırla"
+            title={t('resetTitle')}
+            aria-label={t('resetAria')}
           >
             <RotateCcw size={11} />
-            <span>Sıfırla</span>
+            <span>{t('resetLabel')}</span>
           </button>
         </div>
 

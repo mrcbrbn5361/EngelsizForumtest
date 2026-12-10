@@ -1,9 +1,11 @@
 'use client';
 
-import { formatAuthError, PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
+import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/providers/auth-provider';
 import Link from 'next/link';
@@ -11,6 +13,10 @@ import { toast } from 'sonner';
 import { Home, UserPlus, Mail, Lock, User, Loader2, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 export default function RegisterPage() {
+  const t = useTranslations('auth.register');
+  const tShared = useTranslations('auth.shared');
+  const tErrors = useTranslations('auth.errors');
+  const formatAuthError = useFormatAuthError();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   
@@ -32,7 +38,7 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!termsAccepted) {
-      toast.error('Lütfen kullanım şartlarını ve gizlilik politikasını kabul edin.');
+      toast.error(t('termsRequired'));
       return;
     }
 
@@ -40,11 +46,14 @@ export default function RegisterPage() {
     try {
       const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
       if (cleanUsername.length < 3) {
-        throw new Error('Kullanıcı adı en az 3 karakter olmalıdır.');
+        throw new Error(t('usernameTooShort'));
       }
       const passwordCheck = validatePasswordStrength(password);
       if (!passwordCheck.isValid) {
-        throw new Error(passwordCheck.errors.join(' '));
+        const passwordErrors: string[] = [];
+        if (!passwordCheck.hasLength) passwordErrors.push(tErrors('passwordTooShort', { min: PASSWORD_MIN_LENGTH }));
+        if (!passwordCheck.hasNumberOrSpecial) passwordErrors.push(tErrors('passwordNeedsNumberOrSpecial'));
+        throw new Error(passwordErrors.join(' '));
       }
 
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({ 
@@ -62,13 +71,13 @@ export default function RegisterPage() {
       if (signUpError) throw signUpError;
 
       if (signUpData.session) {
-        toast.success('Kayıt başarılı! Topluluğa hoş geldin.');
+        toast.success(t('success'));
         router.push('/discussions');
       } else {
         setPendingEmail(email.trim());
       }
     } catch (err: any) {
-      toast.error('Kayıt yapılamadı: ' + formatAuthError(err, 'Lütfen bilgilerinizi kontrol edin.'));
+      toast.error(t('failure', { reason: formatAuthError(err, t('failureDefault')) }));
     } finally {
       setLoading(false);
     }
@@ -80,10 +89,10 @@ export default function RegisterPage() {
       <div className="bg-surface-raised border border-line px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 rounded-md font-mono">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 font-sans font-medium transition-colors">
           <Home size={13} />
-          <span>Ana Sayfa</span>
+          <span>{tShared('home')}</span>
         </Link>
         <span className="text-fg-6">/</span>
-        <span className="font-semibold text-fg-2 font-sans">Kayıt Ol</span>
+        <span className="font-semibold text-fg-2 font-sans">{t('breadcrumb')}</span>
       </div>
 
       {/* Main Register Card */}
@@ -96,15 +105,15 @@ export default function RegisterPage() {
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-bold tracking-tight text-fg font-heading">
-                Topluluğa Katıl
+                {t('heading')}
               </h1>
               <p className="text-xs text-fg-4 font-normal">
-                Ücretsiz ve bağımsız EngelsizForum hesabı oluşturun
+                {t('subtitle')}
               </p>
             </div>
           </div>
           <span className="hidden sm:inline-flex text-[11px] font-mono font-medium text-indigo-300 light:text-indigo-700 bg-indigo-950/60 light:bg-indigo-50/60 border border-indigo-800/60 px-2 py-0.5 rounded">
-            Sıfır Ücret
+            {t('badge')}
           </span>
         </div>
         
@@ -119,7 +128,7 @@ export default function RegisterPage() {
                 htmlFor="reg-username" 
                 className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
               >
-                Kullanıcı Adı <span className="text-rose-400 light:text-rose-700">*</span>
+                {t('usernameLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
               </label>
               <div className="relative">
                 <input 
@@ -128,14 +137,14 @@ export default function RegisterPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full pl-10 pr-3.5 h-11 text-xs sm:text-sm font-medium bg-surface-hover border border-line rounded-md text-fg placeholder-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
-                  placeholder="kullanici_adiniz"
+                  placeholder={t('usernamePlaceholder')}
                   autoComplete="username"
                   required
                 />
                 <User size={16} className="absolute left-3.5 top-3.5 text-fg-4 pointer-events-none" />
               </div>
               <p className="text-[11px] text-fg-5 font-normal">
-                Sitedeki paylaşımlarınızda ve tartışmalarda bu ad görünecektir.
+                {t('usernameHint')}
               </p>
             </div>
 
@@ -144,7 +153,7 @@ export default function RegisterPage() {
                 htmlFor="reg-email" 
                 className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
               >
-                E-posta Adresi <span className="text-rose-400 light:text-rose-700">*</span>
+                {tShared('emailLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
               </label>
               <div className="relative">
                 <input 
@@ -153,7 +162,7 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-3.5 h-11 text-xs sm:text-sm font-medium bg-surface-hover border border-line rounded-md text-fg placeholder-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
-                  placeholder="adiniz@ornek.com"
+                  placeholder={t('emailPlaceholder')}
                   autoComplete="email"
                   required
                 />
@@ -166,7 +175,7 @@ export default function RegisterPage() {
                 htmlFor="reg-password" 
                 className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
               >
-                Şifre (en az {PASSWORD_MIN_LENGTH} karakter, bir rakam veya özel karakter) <span className="text-rose-400 light:text-rose-700">*</span>
+                {t('passwordLabel', { min: PASSWORD_MIN_LENGTH })} <span className="text-rose-400 light:text-rose-700">*</span>
               </label>
               <div className="relative">
                 <input 
@@ -194,7 +203,10 @@ export default function RegisterPage() {
                 required 
               />
               <label htmlFor="terms" className="text-xs text-fg-3 leading-snug cursor-pointer select-none">
-                <Link href="/terms" className="text-indigo-400 light:text-indigo-700 hover:underline">Kullanım şartlarını</Link> ve <Link href="/privacy" className="text-indigo-400 light:text-indigo-700 hover:underline">gizlilik politikasını</Link> okudum, kabul ediyorum.
+                {t.rich('terms', {
+                  terms: (chunks) => <Link href="/terms" className="text-indigo-400 light:text-indigo-700 hover:underline">{chunks}</Link>,
+                  privacy: (chunks) => <Link href="/privacy" className="text-indigo-400 light:text-indigo-700 hover:underline">{chunks}</Link>,
+                })}
               </label>
             </div>
 
@@ -207,12 +219,12 @@ export default function RegisterPage() {
                 {loading ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>Hesap Oluşturuluyor...</span>
+                    <span>{t('submitting')}</span>
                   </>
                 ) : (
                   <>
                     <UserPlus size={16} />
-                    <span>Kaydı Tamamla</span>
+                    <span>{t('submit')}</span>
                   </>
                 )}
               </button>
@@ -223,7 +235,7 @@ export default function RegisterPage() {
                 href="/login" 
                 className="text-xs font-medium text-fg-4 hover:text-fg transition-colors"
               >
-                Zaten hesabınız var mı? <span className="text-indigo-400 light:text-indigo-700 font-semibold underline underline-offset-4">Giriş Yapın</span>
+                {t('hasAccount')} <span className="text-indigo-400 light:text-indigo-700 font-semibold underline underline-offset-4">{t('signIn')}</span>
               </Link>
             </div>
           </form>

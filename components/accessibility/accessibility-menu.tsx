@@ -25,19 +25,22 @@ import {
 } from 'lucide-react';
 import { useAccessibility, type ThemePreference, type ReadingFont } from '@/components/providers/accessibility-provider';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslations } from 'next-intl';
 
-const THEME_OPTIONS: { id: ThemePreference; label: string; hint: string; Icon: typeof Moon }[] = [
-  { id: 'dark', label: 'Gece', hint: 'Koyu tema', Icon: Moon },
-  { id: 'light', label: 'Gündüz', hint: 'Açık tema', Icon: Sun },
-  { id: 'sepia', label: 'Göz yormama', hint: 'Sıcak, düşük mavi ışıklı kâğıt tonu', Icon: Glasses },
-  { id: 'system', label: 'Sistem', hint: 'Cihazın açık/koyu ayarını izler', Icon: Monitor },
+const THEME_OPTIONS: { id: ThemePreference; Icon: typeof Moon }[] = [
+  { id: 'dark', Icon: Moon },
+  { id: 'light', Icon: Sun },
+  { id: 'sepia', Icon: Glasses },
+  { id: 'system', Icon: Monitor },
 ];
 
-const READING_FONT_OPTIONS: { id: ReadingFont; label: string; hint: string; fontFamily: string }[] = [
-  { id: 'default', label: 'Varsayılan', hint: 'Atkinson Hyperlegible: az gören okurlar için tasarlandı', fontFamily: 'var(--font-atkinson)' },
-  { id: 'lexend', label: 'Lexend', hint: 'Okuma akıcılığı için; disleksi ve DEHB', fontFamily: 'var(--font-lexend)' },
-  { id: 'opendyslexic', label: 'OpenDyslexic', hint: 'Alt kısmı ağırlıklı harfler; harflerin dönmesini önler', fontFamily: '"OpenDyslexic"' },
+const READING_FONT_OPTIONS: { id: ReadingFont; fontFamily: string }[] = [
+  { id: 'default', fontFamily: 'var(--font-atkinson)' },
+  { id: 'lexend', fontFamily: 'var(--font-lexend)' },
+  { id: 'opendyslexic', fontFamily: '"OpenDyslexic"' },
 ];
+
+const COLOR_BLINDNESS_FILTERS = ['none', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const;
 
 interface AccessibilityMenuProps {
   isOpen: boolean;
@@ -55,6 +58,7 @@ interface AccessibilityMenuProps {
  * - Motor Disabilities: Keyboard shortcut helper & high touch-targets.
  */
 export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
+  const t = useTranslations('a11y.menu');
   const { 
     theme,
     readingFont,
@@ -116,7 +120,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
             id="accessibility-menu-panel"
             role="dialog"
             aria-modal="true"
-            aria-label="Engelsiz Erişim ve Kişiselleştirme Menüsü"
+            aria-label={t('dialogLabel')}
             className="fixed inset-x-2 top-16 max-h-[calc(100dvh-5rem)] sm:inset-x-auto sm:right-4 sm:top-16 sm:w-[400px] sm:max-h-[min(680px,calc(100dvh-5rem))] z-50 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-800 dark:text-slate-100"
           >
             {/* Header */}
@@ -127,10 +131,10 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 </div>
                 <div>
                   <h2 className="text-xs font-black uppercase tracking-wider text-slate-950 dark:text-white">
-                    Engelsiz Erişim Merkezi
+                    {t('title')}
                   </h2>
                   <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
-                    WCAG 2.1 AAA Standart Ayarları
+                    {t('subtitle')}
                   </p>
                 </div>
               </div>
@@ -140,8 +144,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   type="button"
                   onClick={resetSettings}
                   className="min-h-[36px] min-w-[36px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
-                  title="Tüm Ayarları Sıfırla"
-                  aria-label="Tüm erişilebilirlik ayarlarını varsayılana sıfırla"
+                  title={t('resetTitle')}
+                  aria-label={t('resetAria')}
                 >
                   <RotateCcw size={16} />
                 </button>
@@ -149,8 +153,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   type="button"
                   onClick={onClose}
                   className="min-h-[36px] min-w-[36px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
-                  title="Kapat"
-                  aria-label="Erişilebilirlik menüsünü kapat"
+                  title={t('closeTitle')}
+                  aria-label={t('closeAria')}
                 >
                   <X size={18} />
                 </button>
@@ -162,31 +166,31 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
               
               {/* Profiller */}
               <section className="space-y-2">
-                <label className="text-xs font-bold text-slate-900 dark:text-slate-100">Hızlı Erişilebilirlik Profilleri</label>
+                <label className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('quickProfiles.title')}</label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <button onClick={() => { updateSettings({ reducedMotion: true, visualAlerts: false }); }} className="text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border">Nöbet Güvenli</button>
-                  <button onClick={() => { updateSettings({ fontSize: 'xl', highContrast: true }); }} className="text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border">Görme Engelli</button>
+                  <button onClick={() => { updateSettings({ reducedMotion: true, visualAlerts: false }); }} className="text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border">{t('quickProfiles.seizureSafe')}</button>
+                  <button onClick={() => { updateSettings({ fontSize: 'xl', highContrast: true }); }} className="text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border">{t('quickProfiles.visionImpaired')}</button>
                 </div>
               </section>
 
               <section className="space-y-2 pt-3.5">
                 <span id="theme-picker-label" className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                   <Palette size={15} className="text-sky-700 dark:text-sky-400" />
-                  Tema
+                  {t('theme.title')}
                 </span>
                 <div
                   role="radiogroup"
                   aria-labelledby="theme-picker-label"
                   className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700"
                 >
-                  {THEME_OPTIONS.map(({ id, label, hint, Icon }) => (
+                  {THEME_OPTIONS.map(({ id, Icon }) => (
                     <button
                       key={id}
                       type="button"
                       role="radio"
                       aria-checked={theme === id}
                       onClick={() => updateSettings({ theme: id })}
-                      title={hint}
+                      title={t(`theme.options.${id}.hint`)}
                       className={`min-h-[44px] px-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         theme === id
                           ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
@@ -194,7 +198,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                       }`}
                     >
                       <Icon size={14} aria-hidden="true" />
-                      {label}
+                      {t(`theme.options.${id}.label`)}
                     </button>
                   ))}
                 </div>
@@ -205,7 +209,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Type size={15} className="text-sky-700 dark:text-sky-400" />
-                    Yazı Boyutu (Font Size)
+                    {t('fontSize.title')}
                   </span>
                   <span className="text-[10px] uppercase font-black text-sky-800 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-2 py-0.5 rounded-md border border-sky-300 dark:border-sky-800">
                     {fontSize.toUpperCase()}
@@ -223,10 +227,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                           : 'text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700'
                       }`}
                     >
-                      {size === 'sm' && 'Küçük'}
-                      {size === 'md' && 'Normal'}
-                      {size === 'lg' && 'Büyük'}
-                      {size === 'xl' && 'Çok Büyük'}
+                      {t(`fontSize.sizes.${size}`)}
                     </button>
                   ))}
                 </div>
@@ -235,7 +236,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
               {/* Görme Engelli & Az Görenler: Kontrast, Sesli Rehber, Büyük İmleç */}
               <section className="pt-3.5 space-y-2.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                  Görme &amp; Algı Desteği
+                  {t('vision.title')}
                 </span>
 
                 {/* Yüksek Kontrast */}
@@ -243,8 +244,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <div className="flex items-center gap-2.5">
                     <Eye size={17} className="text-amber-600 dark:text-amber-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Yüksek Kontrast</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Siyah-beyaz derin kontrast modu (AAA)</div>
+                      <div className="text-xs font-bold text-slate-900                       dark:text-white">{t('vision.highContrast.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('vision.highContrast.description')}</div>
                     </div>
                   </div>
                   <button
@@ -269,8 +270,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <div className="flex items-center gap-2.5">
                     <Volume2 size={17} className="text-sky-600 dark:text-sky-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Sesli Ekran Rehberi</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Fare veya odak üzerindeki metinleri seslendirir</div>
+                      <div className="text-xs font-bold text-slate-900                       dark:text-white">{t('vision.audioGuide.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('vision.audioGuide.description')}</div>
                     </div>
                   </div>
                   <button
@@ -295,8 +296,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <div className="flex items-center gap-2.5">
                     <MousePointer2 size={17} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Büyük Belirgin İmleç</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Fareyi kaybetmeyenler için sarı vurgulu imleç</div>
+                      <div className="text-xs font-bold text-slate-900                       dark:text-white">{t('vision.largeCursor.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('vision.largeCursor.description')}</div>
                     </div>
                   </div>
                   <button
@@ -322,28 +323,22 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Palette size={15} className="text-rose-600 dark:text-rose-400" />
-                    Renk Körlüğü Filtresi
+                    {t('colorBlindness.title')}
                   </span>
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'none', label: 'Kapalı' },
-                    { id: 'protanopia', label: 'Protanopi (Kırmızı)' },
-                    { id: 'deuteranopia', label: 'Döteranopi (Yeşil)' },
-                    { id: 'tritanopia', label: 'Tritanopi (Mavi)' },
-                    { id: 'achromatopsia', label: 'Tam Renk Körlüğü' },
-                  ].map((filter) => (
+                  {COLOR_BLINDNESS_FILTERS.map((filter) => (
                     <button
-                      key={filter.id}
+                      key={filter}
                       type="button"
-                      onClick={() => updateSettings({ colorBlindness: filter.id as any })}
+                      onClick={() => updateSettings({ colorBlindness: filter })}
                       className={`min-h-[38px] px-2.5 py-1.5 text-xs font-bold rounded-lg border text-left transition-all cursor-pointer ${
-                        colorBlindness === filter.id
+                        colorBlindness === filter
                           ? 'bg-rose-700 text-white border-rose-800 shadow-xs'
                           : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
                       }`}
                     >
-                      {filter.label}
+                      {t(`colorBlindness.filters.${filter}`)}
                     </button>
                   ))}
                 </div>
@@ -352,16 +347,16 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
               {/* Disleksi & DEHB & Odaklanma Araçları */}
               <section className="pt-3.5 space-y-2.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                  Disleksi, DEHB &amp; Nöroçeşitlilik
+                  {t('neuro.title')}
                 </span>
 
                 <div className="space-y-1.5">
                   <span id="reading-font-label" className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <BookOpen size={15} className="text-teal-600 dark:text-teal-400" />
-                    Okuma Fontu
+                    {t('neuro.readingFont.title')}
                   </span>
                   <div role="radiogroup" aria-labelledby="reading-font-label" className="space-y-1.5">
-                    {READING_FONT_OPTIONS.map(({ id, label, hint, fontFamily }) => (
+                    {READING_FONT_OPTIONS.map(({ id, fontFamily }) => (
                       <button
                         key={id}
                         type="button"
@@ -375,9 +370,9 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                         }`}
                       >
                         <span className="block text-sm font-bold text-slate-900 dark:text-white" style={{ fontFamily }}>
-                          {label}: Ağaç ışığı, şehir İzmir
+                          {t('neuro.readingFont.sample', { label: t(`neuro.readingFont.options.${id}.label`) })}
                         </span>
-                        <span className="block text-[10px] text-slate-600 dark:text-slate-400">{hint}</span>
+                        <span className="block text-[10px] text-slate-600 dark:text-slate-400">{t(`neuro.readingFont.options.${id}.hint`)}</span>
                       </button>
                     ))}
                   </div>
@@ -387,8 +382,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <div className="flex items-center gap-2.5">
                     <Type size={17} className="text-teal-600 dark:text-teal-400 shrink-0" />
                     <div>
-                      <div id="reading-spacing-label" className="text-xs font-bold text-slate-900 dark:text-white">Geniş Harf ve Satır Aralığı</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Harflerin birbirine karışmasını azaltır</div>
+                      <div id="reading-spacing-label" className="text-xs font-bold                       text-slate-900 dark:text-white">{t('neuro.spacing.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('neuro.spacing.description')}</div>
                     </div>
                   </div>
                   <button
@@ -414,8 +409,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <div className="flex items-center gap-2.5">
                     <Zap size={17} className="text-yellow-600 dark:text-yellow-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Okuma Cetveli (Satır Kılavuzu)</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Gözün satırı kaybetmesini önleyen takip bandı</div>
+                      <div className="text-xs font-bold text-slate-900                       dark:text-white">{t('neuro.readingRuler.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('neuro.readingRuler.description')}</div>
                     </div>
                   </div>
                   <button
@@ -440,8 +435,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <div className="flex items-center gap-2.5">
                     <Type size={17} className="text-blue-600 dark:text-blue-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Biyonik Okuma (Bionic)</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Kelimelerin ilk harflerini koyulaştırarak hızlı okuma</div>
+                      <div className="text-xs font-bold text-slate-900                       dark:text-white">{t('neuro.bionicReading.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('neuro.bionicReading.description')}</div>
                     </div>
                   </div>
                   <button
@@ -465,14 +460,14 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
               {/* İşitme Engelli Bireyler: Görsel Flaş Bildirimler */}
               <section className="pt-3.5 space-y-2.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                  İşitme Engeli Desteği
+                  {t('hearing.title')}
                 </span>
                 <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
                   <div className="flex items-center gap-2.5">
                     <BellRing size={17} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Görsel Flaş Bildirimleri</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Sesli uyarılar yerine ekran çevresinde yumuşak ışık</div>
+                      <div className="text-xs font-bold text-slate-900                       dark:text-white">{t('hearing.visualAlerts.label')}</div>
+                                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('hearing.visualAlerts.description')}</div>
                     </div>
                   </div>
                   <button
@@ -500,13 +495,13 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
               <section className="pt-3.5 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
                   <Keyboard size={15} className="text-slate-600 dark:text-slate-400" />
-                  <span>Klavye Kısayolları (Motor Engeli / Hızlı Erişim)</span>
+                  <span>{t('shortcuts.title')}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + A</kbd> : Bu Menü</div>
-                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + H</kbd> : Ana Sayfa</div>
-                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + C</kbd> : Hesaplayıcı</div>
-                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + N</kbd> : Yeni Konu</div>
+                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + A</kbd> : {t('shortcuts.thisMenu')}</div>
+                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + H</kbd> : {t('shortcuts.home')}</div>
+                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + C</kbd> : {t('shortcuts.calculator')}</div>
+                  <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-mono text-[10px] border shadow-xs">Alt + N</kbd> : {t('shortcuts.newTopic')}</div>
                 </div>
               </section>
             </div>
@@ -518,7 +513,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 onClick={onClose}
                 className="text-xs font-bold text-sky-700 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
               >
-                <span>EngelsizForum WCAG 2.1 AAA Erişilebilirlik Raporu</span>
+                <span>{t('footerLink')}</span>
                 <ExternalLink size={12} />
               </Link>
             </div>

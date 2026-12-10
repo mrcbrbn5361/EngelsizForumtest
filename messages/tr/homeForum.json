@@ -1,0 +1,165 @@
+{
+  "sections": {
+    "mevzuat": {
+      "name": "Haklar, Mevzuat ve Sosyal Güvenlik",
+      "description": "Engelli hakları, ÖTV muafiyeti, SGK erken emeklilik ve yasal süreçler."
+    },
+    "saglik": {
+      "name": "Sağlık Raporları ve Balthazard Robotu",
+      "description": "Engelli sağlık kurulu heyet raporları, Balthazard formülü ve itiraz süreçleri."
+    },
+    "teknoloji": {
+      "name": "Erişilebilirlik ve Yardımcı Teknolojiler",
+      "description": "Ekran okuyucular, dijital erişilebilirlik ve yardımcı araçlar."
+    },
+    "sosyal": {
+      "name": "Sosyal Yaşam, Dayanışma ve Tanı Grupları",
+      "description": "Kullanıcı deneyimleri, ortopedik, görme, işitme ve nöroçeşitlilik toplulukları."
+    },
+    "other": {
+      "name": "Diğer Forum Kategorileri",
+      "description": "Platformdaki diğer tartışma alanları ve güncel konular."
+    }
+  },
+  "subforums": {
+    "otv": {
+      "name": "ÖTV & MTV Muafiyetli Araç Alımı",
+      "desc": "2026 yılı 2.873.972 TL üst limit düzenlemesi, tertibat kodları ve vergi istisnası."
+    },
+    "emeklilik": {
+      "name": "SGK Engelli Erken Emeklilik",
+      "desc": "Vergi indirimi derecesine göre yaş şartsız emeklilik, prim gün tabloları."
+    },
+    "ayliklar": {
+      "name": "Evde Bakım & 2022 Engelli Aylığı",
+      "desc": "Hane içi kişi başı gelir kriterleri, SED yardımları ve SYDV başvuruları."
+    },
+    "istihdam": {
+      "name": "E-KPSS ve Kamuda İstihdam",
+      "desc": "Engelli kamu personeli seçme sınavı, kura atamaları, iş kanunu kotaları."
+    },
+    "balthazard": {
+      "name": "Balthazard Hesaplama & Heyet Raporları",
+      "desc": "Birden fazla branş oranının formülle birleştirilmesi ve heyet kararları."
+    },
+    "cozger": {
+      "name": "ÇÖZGER (Çocuklar İçin Özel Gereksinim)",
+      "desc": "18 yaş altı özel gereksinim raporları, ÖKGV ve BÖGV kategori hakları."
+    },
+    "medikal": {
+      "name": "Medikal Cihazlar & SGK Geri Ödemeleri",
+      "desc": "Tekerlekli sandalye, işitme cihazı, protez-ortez ve SUT geri ödeme listeleri."
+    },
+    "ekranOkuyucu": {
+      "name": "Ekran Okuyucular (NVDA, JAWS, VoiceOver)",
+      "desc": "Gelişmiş eklentiler, OCR modülleri ve erişilebilir web deneyimi ipuçları."
+    },
+    "webA11y": {
+      "name": "Web Erişilebilirliği (WCAG) & Kodlama",
+      "desc": "Geliştiriciler için semantik HTML, ARIA desenleri ve WCAG 2.2 AAA standartları."
+    },
+    "ortopedik": {
+      "name": "Ortopedik & Bedensel Engelliler Dayanışması",
+      "desc": "Mimari erişilebilirlik, rampa standartları ve tekerlekli sandalye yaşamı."
+    },
+    "gormeIsitme": {
+      "name": "Görme & İşitme Engelliler Kulübü",
+      "desc": "Beyaz baston kullanımı, işaret dili eğitimi ve betimleme servisleri."
+    },
+    "norocesitlilik": {
+      "name": "Nöroçeşitlilik & Otizm Spektrumu",
+      "desc": "Otizm, DEHB ve disleksi alanında aile dayanışması ve eğitim hakları."
+    }
+  },
+  "forum": {
+    "fallbackDescription": "Genel kategori tartışmaları.",
+    "noTopicsYet": "Henüz konu bulunmuyor",
+    "defaultAuthor": "Topluluk",
+    "newDate": "Yeni",
+    "noTopicsShort": "Henüz konu yok",
+    "topicsAbbr": "k",
+    "repliesAbbr": "m"
+  },
+  "feed": {
+    "title": "Son Tartışmalar",
+    "tabs": {
+      "all": "Tümü",
+      "pinned": "Sabitler",
+      "solved": "Çözülenler",
+      "popular": "Popüler"
+    },
+    "pinnedBadge": "[Sabit]",
+    "solvedBadge": "[Çözüldü]",
+    "generalCategory": "Genel",
+    "deletedUser": "Silinmiş kullanıcı",
+    "replyUnit": "{count, plural, other {yanıt}}",
+    "empty": "Bu filtrede henüz tartışma bulunmuyor."
+  },
+  "sidebar": {
+    "ariaLabel": "Yan Panel",
+    "newTopic": "Yeni Konu Başlat"
+  },
+  "calculator": {
+    "ariaLabel": "Balthazard Hesaplama",
+    "title": "Balthazard Robotu",
+    "rate1": "1. Oran %",
+    "rate2": "2. Oran %",
+    "rate1Placeholder": "Örn: 40",
+    "rate2Placeholder": "Örn: 30",
+    "over65": "65 yaş veya üzeri (+%10)",
+    "submit": "Oranı Birleştir",
+    "finalRate": "Nihai Oran:",
+    "resultHigh": "Şartsız ÖTV muafiyeti standardı.",
+    "resultMid": "Vergi indirimi ve engelli kimlik hakkı.",
+    "resultLow": "Genel sağlık raporu oranı."
+  },
+  "profile": {
+    "ariaLabel": "Profil Bilgisi",
+    "title": "Profil",
+    "levelXp": "Seviye {level} · {xp} XP",
+    "manage": "Profilimi Yönet →",
+    "loginPrompt": "Sorularınızı sormak ve tartışmalara katılmak için giriş yapın.",
+    "loginLink": "Giriş Yap veya Kayıt Ol →"
+  },
+  "online": {
+    "ariaLabel": "Çevrimiçi Üyeler",
+    "title": "Çevrimiçi",
+    "active": "{count} Aktif",
+    "none": "Şu anda çevrimiçi üye bulunmuyor"
+  },
+  "assistant": {
+    "ariaLabel": "Hukuk Asistanı",
+    "title": "Mevzuat Asistanı",
+    "intro": "ÖTV istisnası veya rapor itirazları hakkında soru sorabilirsiniz.",
+    "welcome": "Engelli hakları, 2026 ÖTV üst limiti veya Balthazard mevzuatı hakkında soru sorabilirsiniz.",
+    "you": "Siz:",
+    "assistant": "Asistan:",
+    "placeholder": "Örn: Sol bacak ÖTV şartı...",
+    "noResponse": "Şu anda yanıt alınamadı.",
+    "connectionError": "Bağlantı hatası oluştu."
+  },
+  "notice": {
+    "badge": "[2026 Mevzuat]",
+    "text": "2026 ÖTV Muafiyetli Araç Üst Limiti <strong>2.873.972 TL</strong> olarak yürürlüktedir.",
+    "calculatorLink": "Balthazard ve Limit Robotu"
+  },
+  "hero": {
+    "welcomeUser": "Hoş Geldiniz, {name}",
+    "title": "Engelsiz Topluluk ve Bilgi Platformu",
+    "description": "Engelli hakları, 2026 ÖTV istisnası, sağlık kurulu heyet raporları, erken emeklilik ve günlük dayanışma için Türkiye'nin erişilebilir bağımsız forumu.",
+    "searchPlaceholder": "Başlıklar, mevzuat ve konularda ara...",
+    "searchLabel": "Forum genelinde ara",
+    "newTopic": "Yeni Konu Aç"
+  },
+  "stats": {
+    "topics": "Konu",
+    "messages": "Mesaj",
+    "members": "Üye",
+    "online": "{count} Çevrimiçi"
+  },
+  "shortcuts": {
+    "balthazard": "Balthazard Robotu",
+    "otvLimit": "2026 ÖTV Limiti",
+    "diagnosisGroups": "Tanı Grupları"
+  }
+}

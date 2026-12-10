@@ -1,0 +1,111 @@
+{
+  "footer": {
+    "sponsors": {
+      "label": "Official Supporters & Sponsors:",
+      "becomeSponsor": "Become a sponsor →"
+    },
+    "links": {
+      "calculators": "Calculator Bots",
+      "discussions": "Discussions",
+      "communities": "Communities",
+      "about": "About us",
+      "terms": "Terms of Use",
+      "privacy": "Privacy Policy",
+      "cookies": "Cookie Preferences",
+      "help": "Help & FAQ"
+    },
+    "backToTopAria": "Back to the top of the page",
+    "backToTop": "Back to top",
+    "tagline": "Turkey's fully accessible disability community: a solidarity platform for the 2026 ÖTV (special consumption tax) exemption, Balthazard and early retirement.",
+    "copyright": "© {year} EngelsizForum · All rights reserved."
+  },
+  "drawer": {
+    "dialogAria": "All pages and permissions menu",
+    "title": "Navigation & Permissions Menu",
+    "roleLabel": "Role:",
+    "visitor": "Visitor",
+    "closeAria": "Close menu",
+    "newTopic": "Start a New Topic",
+    "sections": {
+      "community": "Community & Forum",
+      "calculators": "Calculator Bots (2026)",
+      "userPanel": "User Panel (@{username})",
+      "admin": "Admin Permissions ({role})",
+      "corporate": "About & Info"
+    },
+    "items": {
+      "home": "Forum Home",
+      "discussions": "All Discussions",
+      "communities": "Diagnosis & Solidarity Communities",
+      "calculatorsIndex": "All Bots Directory",
+      "balthazard": "Balthazard Rate Bot",
+      "otv": "2026 ÖTV-Exempt Vehicle (special consumption tax)",
+      "earlyRetirement": "Early Retirement for Disabled People",
+      "taxDeduction": "Income Tax Deduction",
+      "disabilityAllowance": "2022 Disability Allowance Criteria",
+      "profile": "My Profile & Topics",
+      "messages": "My Private Messages (DM)",
+      "settings": "Profile & Accessibility Settings",
+      "developerPortal": "Developer Portal (OAuth & API)",
+      "adminPanel": "Admin Control Panel (ACP)",
+      "visitorStats": "Live Visitor Statistics",
+      "developerApi": "Developer & WebMCP Agent API",
+      "widgets": "Free (0 TL) Accessibility & WebMCP Widget",
+      "about": "About us",
+      "help": "Help & Frequently Asked Questions",
+      "terms": "Terms of Use",
+      "privacy": "Privacy Policy"
+    },
+    "badges": {
+      "officialAnnex": "Official Annex-2",
+      "earlyRetirementLaw": "Law 5510 Art. 28",
+      "taxLaw": "ITL Art. 31",
+      "devPortal": "Dev Portal",
+      "authorized": "Staff",
+      "free": "Free",
+      "community": "Community"
+    },
+    "sponsors": "Project Supporters",
+    "signOut": "Sign out",
+    "login": "Sign in",
+    "register": "Sign up"
+  },
+  "navbar": {
+    "hotkeys": {
+      "toggleMenu": "Open/close the navigation menu",
+      "toggleAccessibility": "Open/close the accessibility menu",
+      "goHome": "Go to the home page",
+      "goCalculators": "Go to the calculators",
+      "newTopic": "Start a new topic"
+    },
+    "menu": "Menu",
+    "menuAria": "All pages and permissions menu",
+    "menuTitle": "Show all pages (Alt + M)",
+    "links": {
+      "forum": "Forum",
+      "discussions": "Discussions",
+      "calculators": "Calculators",
+      "about": "About us",
+      "guide": "Guide",
+      "admin": "Admin"
+    },
+    "searchPlaceholder": "Search the forum...",
+    "searchAria": "Search the forum and legislation",
+    "searchLink": "Search the forum",
+    "newTopic": "New topic",
+    "accessibilityAria": "Detailed accessibility menu",
+    "accessibility": "Accessibility",
+    "account": {
+      "fallbackName": "Account",
+      "fallbackRole": "Member",
+      "profile": "My profile",
+      "messages": "Private messages",
+      "preferences": "Preferences",
+      "developerPortal": "Developer portal",
+      "adminPanel": "Admin panel (ACP)",
+      "signOut": "Sign out"
+    },
+    "login": "Sign in",
+    "register": "Sign up"
+  }
+}

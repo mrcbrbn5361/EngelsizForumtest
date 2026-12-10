@@ -1,0 +1,111 @@
+{
+  "footer": {
+    "sponsors": {
+      "label": "Resmi Destekçiler & Sponsorlar:",
+      "becomeSponsor": "Sponsor Olun →"
+    },
+    "links": {
+      "calculators": "Hesaplama Robotları",
+      "discussions": "Tartışmalar",
+      "communities": "Topluluklar",
+      "about": "Hakkımızda",
+      "terms": "Kullanım Kuralları",
+      "privacy": "Gizlilik Politikası",
+      "cookies": "Çerez Tercihleri",
+      "help": "Yardım & SSS"
+    },
+    "backToTopAria": "Sayfanın Başına Dön",
+    "backToTop": "Başa Dön",
+    "tagline": "Türkiye'nin tam erişilebilir engelli topluluğu; 2026 ÖTV muafiyeti, Balthazard ve erken emeklilik dayanışma platformu.",
+    "copyright": "© {year} EngelsizForum · Tüm hakları saklıdır."
+  },
+  "drawer": {
+    "dialogAria": "Tüm Sayfalar ve Yetki Menüsü",
+    "title": "Navigasyon & Yetki Menüsü",
+    "roleLabel": "Rol:",
+    "visitor": "Ziyaretçi",
+    "closeAria": "Menüyü Kapat",
+    "newTopic": "Yeni Konu Başlat",
+    "sections": {
+      "community": "Topluluk & Forum",
+      "calculators": "Hesaplama Robotları (2026)",
+      "userPanel": "Kullanıcı Paneli (@{username})",
+      "admin": "Yönetim Yetkileri ({role})",
+      "corporate": "Kurumsal & Bilgi"
+    },
+    "items": {
+      "home": "Forum Ana Sayfası",
+      "discussions": "Tüm Tartışmalar",
+      "communities": "Tanı & Dayanışma Toplulukları",
+      "calculatorsIndex": "Tüm Robotlar Dizini",
+      "balthazard": "Balthazard Oran Robotu",
+      "otv": "2026 ÖTV Muafiyetli Araç",
+      "earlyRetirement": "Engelli Erken Emeklilik",
+      "taxDeduction": "Gelir Vergisi İndirimi",
+      "disabilityAllowance": "2022 Engelli Maaşı Kriteri",
+      "profile": "Kullanıcı Profilim & Konularım",
+      "messages": "Özel Mesajlarım (DM)",
+      "settings": "Profil & Erişilebilirlik Ayarları",
+      "developerPortal": "Geliştirici Portalı (OAuth & API)",
+      "adminPanel": "Yönetim Kontrol Paneli (ACP)",
+      "visitorStats": "Canlı Ziyaretçi İstatistikleri",
+      "developerApi": "Geliştirici & WebMCP Ajan API",
+      "widgets": "0 TL Erişilebilirlik & WebMCP Widget",
+      "about": "Hakkımızda",
+      "help": "Yardım & Sıkça Sorulan Sorular",
+      "terms": "Kullanım Kuralları",
+      "privacy": "Gizlilik Politikası"
+    },
+    "badges": {
+      "officialAnnex": "Resmî Ek-2",
+      "earlyRetirementLaw": "5510 m.28",
+      "taxLaw": "GVK 31",
+      "devPortal": "Dev Portal",
+      "authorized": "Yetkili",
+      "free": "0 TL",
+      "community": "Topluluk"
+    },
+    "sponsors": "Proje Destekçileri",
+    "signOut": "Çıkış",
+    "login": "Giriş Yap",
+    "register": "Kayıt Ol"
+  },
+  "navbar": {
+    "hotkeys": {
+      "toggleMenu": "Navigasyon Menüsünü Aç/Kapat",
+      "toggleAccessibility": "Erişilebilirlik Menüsünü Aç/Kapat",
+      "goHome": "Ana Sayfaya Git",
+      "goCalculators": "Hesaplama Araçlarına Git",
+      "newTopic": "Yeni Konu Aç"
+    },
+    "menu": "Menü",
+    "menuAria": "Tüm Sayfalar ve Yetki Menüsü",
+    "menuTitle": "Tüm Sayfaları Göster (Alt + M)",
+    "links": {
+      "forum": "Forum",
+      "discussions": "Tartışmalar",
+      "calculators": "Hesaplama",
+      "about": "Hakkımızda",
+      "guide": "Rehber",
+      "admin": "Yönetim"
+    },
+    "searchPlaceholder": "Forumda ara...",
+    "searchAria": "Forum ve Mevzuatta Arama Yap",
+    "searchLink": "Forumda ara",
+    "newTopic": "Yeni Konu",
+    "accessibilityAria": "Detaylı Erişilebilirlik Menüsü",
+    "accessibility": "Erişilebilirlik",
+    "account": {
+      "fallbackName": "Hesap",
+      "fallbackRole": "Üye",
+      "profile": "Profilim",
+      "messages": "Özel Mesajlar",
+      "preferences": "Tercihler",
+      "developerPortal": "Geliştirici Portalı",
+      "adminPanel": "Yönetim Paneli (ACP)",
+      "signOut": "Çıkış Yap"
+    },
+    "login": "Giriş",
+    "register": "Kayıt Ol"
+  }
+}

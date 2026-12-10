@@ -1,0 +1,159 @@
+{
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "q1": {
+      "question": "What is the Balthazard formula and how are multiple rates combined?",
+      "answer": "Instead of adding up the disability percentages of people with more than one illness directly, the Balthazard formula adds them step by step over the remaining healthy-body percentage: A + [B × (100 - A) / 100]. For people aged 65 and over, 10% is added to the resulting final figure."
+    },
+    "q2": {
+      "question": "What is the 2026 price cap for vehicles with the ÖTV (Special Consumption Tax) exemption?",
+      "answer": "The ÖTV (Special Consumption Tax) exemption cap set for 2026 is 2,873,972 TL. This cap covers the maximum turnkey sale price including taxes (ÖTV and VAT)."
+    },
+    "q3": {
+      "question": "How do orthopedically disabled people below 90% benefit from the ÖTV (Special Consumption Tax) exemption?",
+      "answer": "The person must have a permanent physical limitation in the locomotor system, the report must state that the person \"must use a specially equipped vehicle\", and the driver's license must show equipment codes. For people with a left-leg disability, an automatic transmission counts directly as special equipment."
+    },
+    "q4": {
+      "question": "Is there an age requirement for early retirement for disabled people?",
+      "answer": "No, there is no age requirement for graduated early retirement on grounds of disability. It is enough to complete the insurance period (15-20 years) and the required number of premium days (3600-4400 days)."
+    },
+    "q5": {
+      "question": "What are the income criteria for the home-care allowance and the Law No. 2022 allowance?",
+      "answer": "For home-care aid, the per-person household income must be less than 2/3 of the net minimum wage and the report must state \"Fully Dependent\". For the Law No. 2022 disability allowance, the per-person household income must be less than 1/3 of the net minimum wage and the person must have no SGK (Social Security Institution) coverage."
+    }
+  },
+  "glossary": {
+    "ariaLabel": "Glossary of Terms",
+    "title": "Terms and Abbreviations",
+    "eskr": {
+      "term": "ESKR:",
+      "description": "Disability Health Board Report for Adults (Erişkinler İçin Engellilik Sağlık Kurulu Raporu)"
+    },
+    "cozger": {
+      "term": "ÇÖZGER:",
+      "description": "Special Needs Report for Children (Çocuklar İçin Özel Gereksinim Raporu)"
+    },
+    "balthazard": {
+      "term": "Balthazard:",
+      "description": "Formula for combining multiple disability rates"
+    },
+    "otv": {
+      "term": "ÖTV Exemption:",
+      "description": "Special Consumption Tax (ÖTV) exemption on buying a new car"
+    },
+    "gvk31": {
+      "term": "GVK 31:",
+      "description": "Income tax deduction for disability (Article 31 of the Income Tax Law)"
+    },
+    "ekpss": {
+      "term": "E-KPSS:",
+      "description": "Public personnel selection exam for disabled candidates"
+    },
+    "sydv": {
+      "term": "SYDV:",
+      "description": "Social Assistance and Solidarity Foundation, which assesses need and aid"
+    },
+    "sut": {
+      "term": "SUT:",
+      "description": "Health Implementation Communiqué (list of covered devices and equipment)"
+    }
+  },
+  "retirement": {
+    "title": "SGK Early Retirement for Disabled People",
+    "badge": "No Age Limit",
+    "intro": "Disabled employees can retire without being subject to an age limit, simply by meeting the insurance period and premium day requirements.",
+    "columns": {
+      "degree": "Degree",
+      "duration": "Duration",
+      "premiumDays": "Premium Days"
+    },
+    "rows": {
+      "first": {
+        "degree": "1st Degree (80%+)",
+        "duration": "15 Years"
+      },
+      "second": {
+        "degree": "2nd Degree (60%-79%)",
+        "duration": "16 - 18 Years"
+      },
+      "third": {
+        "degree": "3rd Degree (40%-59%)",
+        "duration": "18 - 20 Years"
+      }
+    },
+    "note": "A Tax Reduction Certificate is mandatory for 4A (SSK) employees who started work before 01.10.2008."
+  },
+  "care": {
+    "title": "Home-Care Aid and Law No. 2022 Allowance Criteria",
+    "badge": "Income Test",
+    "intro": "Household income criteria apply to the support paid by the Ministry of Family and Social Services:",
+    "homeCare": {
+      "label": "Home-Care Aid (Law No. 2828):",
+      "text": "The report must state \"Fully Dependent\". The monthly net income per person in the household must be less than 2/3 of the net minimum wage."
+    },
+    "allowance2022": {
+      "label": "Disability Allowance under Law No. 2022:",
+      "text": "Paid to citizens who have no SGK (Social Security Institution) coverage and hold a report of at least 40%. The per-person household income must be less than 1/3 of the net minimum wage."
+    }
+  },
+  "balthazard": {
+    "title": "Balthazard Formula (ESKR & ÇÖZGER)",
+    "badge": "Annex-2",
+    "intro": "Under the Regulation on Disability Assessment for Adults, the disability rates of people with more than one diagnosis cannot simply be added together arithmetically. Instead, the Balthazard Formula, based on international medical standards, is applied.",
+    "formula": "Formula: A + [ B × (100 - A) / 100 ]",
+    "example": "Example: two rates of 50% and 40% = 70% final Balthazard rate.",
+    "ageRule": "<strong>Age 65 rule:</strong> For those who have turned 65, an additional 10% old-age allowance is added to the final rate.",
+    "cozgerRule": "<strong>ÇÖZGER period:</strong> For children under 18, special-needs levels are used instead of percentages.",
+    "appealRule": "<strong>Appeal process:</strong> Objections to a health report are filed with the Provincial Health Directorate; the case is referred to an Arbitration Hospital.",
+    "link": "Open the Live Balthazard Bot"
+  },
+  "otv": {
+    "title": "2026 ÖTV & MTV Exemption (Special Consumption Tax & Motor Vehicle Tax)",
+    "badge": "2,873,972 TL",
+    "intro": "Under Article 7 of the Special Consumption Tax Law No. 4760 (4760 sayılı ÖTV Kanunu), disabled citizens benefit from the ÖTV (Special Consumption Tax) exemption when buying a brand-new car. The ÖTV exemption cap set for 2026 is 2,873,972 TL.",
+    "over90": "<strong>90% and above:</strong> A vehicle can be purchased without any special equipment requirement; a guardian or a chauffeur registration compliant with the regulations applies for its use.",
+    "under90": "<strong>Orthopedic, below 90%:</strong> Only people with a limitation in the locomotor system and an equipment code on their driver's license can benefit, provided they drive the vehicle themselves.",
+    "fiveYearRule": "<strong>5-year annotation:</strong> The vehicle cannot be sold or transferred before 5 years have passed.",
+    "mtvRule": "<strong>MTV exemption:</strong> Vehicles bought with the ÖTV exemption are exempt from the Motor Vehicle Tax (MTV).",
+    "link": "ÖTV Exemption and Calculation Details"
+  },
+  "header": {
+    "badge": "Legislation & Application Guide",
+    "title": "2026 Disability Rights, Balthazard and Official Procedures",
+    "intro": "EngelsizForum is an independent, open knowledge center built so that people with disabilities in Turkey, their sick or dependent relatives, and families of children with special needs (ÇÖZGER, the Special Needs Report for Children) can learn about their social security rights, tax exemptions and legal protections without losing any entitlement."
+  },
+  "schema": {
+    "q1": {
+      "name": "What is the Balthazard formula and how are multiple disability rates calculated?",
+      "text": "The Balthazard formula is the official method under which the disability rates of people with more than one illness or impairment are not simply added together but are calculated step by step over the remaining healthy-body percentage. It is applied as: A + [B * (100 - A) / 100]. The highest disability rate is taken as the base and the other rates are added in order. If the person is 65 or older, an extra 10 percent is added to the final Balthazard rate."
+    },
+    "q2": {
+      "name": "What is the 2026 price cap for buying a brand-new car with the ÖTV (Special Consumption Tax) exemption?",
+      "text": "The ÖTV (Special Consumption Tax) exemption cap set for 2026 is applied as 2,873,972 TL (2 million 290 thousand 200 Turkish Lira) in line with the Revaluation Rate (YDO) published in the Official Gazette each year. This cap covers the maximum turnkey sale price including taxes (ÖTV and VAT)."
+    },
+    "q3": {
+      "name": "How can people with a disability rate below 90 percent benefit from the ÖTV (Special Consumption Tax) exemption?",
+      "text": "To buy a car without ÖTV (Special Consumption Tax) with a disability rate below 90 percent, the person must have an orthopedic disability (limitation in the locomotor system), the disability health board report must state that the person 'must use a specially equipped vehicle' or 'can only use a vehicle with special equipment for the locomotor system', and the new-type disabled driver's license must show the relevant equipment codes (10.02, 20.01, 35.03, etc.)."
+    },
+    "q4": {
+      "name": "Is there an age requirement for early retirement for disabled people?",
+      "text": "No. Under Article 28 of Law No. 5510 and the repealed provisions of Law No. 506, insured workers who benefit from early retirement because of disability are not subject to an age requirement. It is enough to meet the criteria for the insurance start date, the disability rate (40%-59%, 60%-79%, 80%+) and the number of premium days paid."
+    },
+    "q5": {
+      "name": "What is the household income requirement for home-care aid?",
+      "text": "Under the Social Services Law No. 2828, two basic conditions apply for home-care aid: first, the health board report must state 'Fully Dependent' (for children, 'Very Advanced Level' or 'Significant Special Need' in ÇÖZGER); second, when the total monthly net income of all household members is divided per person, it must be less than 2/3 of the net minimum wage."
+    },
+    "q6": {
+      "name": "Who receives the disability allowance under Law No. 2022?",
+      "text": "It is paid to Turkish citizens aged 18 or over who have no social security (SGK, Bağ-Kur, Emekli Sandığı) or receive no income or pension from SGK, who hold a disability health board report of at least 40%, and whose per-person household income in the Social Assistance and Solidarity Foundation (SYDV) needs assessment is less than 1/3 of the net minimum wage."
+    },
+    "q7": {
+      "name": "How does the income tax deduction for disabled employees show up in their salary?",
+      "text": "Under Article 31 of the Income Tax Law No. 193 (GVK 31), the deduction amount for the relevant degree is subtracted from the gross salary tax base of 1st, 2nd and 3rd degree disabled employees who hold a tax reduction certificate approved by the competent tax office. As a result, less income tax is withheld from the employee, and the difference is reflected directly in the net salary as extra cash."
+    },
+    "q8": {
+      "name": "What are the administrative leave rights of disabled public employees and workers?",
+      "text": "Under Prime Ministry and Presidency circulars, civil administrators may grant administrative leave to pregnant and disabled public employees in bad weather conditions. In addition, all disabled public employees are considered on administrative leave on 3 December, International Day of Persons with Disabilities, and on the first day of Disability Week (10-16 May)."
+    }
+  }
+}

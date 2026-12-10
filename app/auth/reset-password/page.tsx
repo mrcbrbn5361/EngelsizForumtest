@@ -5,9 +5,14 @@ import { supabase } from '@/lib/supabase';
 import { Lock, Eye, EyeOff, AlertCircle, CheckCircle2, Circle, Loader2, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { AuthCard, AuthAlert, authInputClass, authLabelClass, authPrimaryButtonClass, authSecondaryLinkClass } from '@/components/auth/auth-card';
 import Link from 'next/link';
-import { formatAuthError, validatePasswordStrength } from '@/lib/auth-utils';
+import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
+import { useTranslations } from 'next-intl';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
 
 export default function ResetPasswordPage() {
+  const t = useTranslations('auth.resetPassword');
+  const tShared = useTranslations('auth.shared');
+  const formatAuthError = useFormatAuthError();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -53,17 +58,17 @@ export default function ResetPasswordPage() {
     setMessage(null);
 
     if (!hasLength) {
-      setMessage({ type: 'error', text: 'Yeni şifreniz en az 8 karakter uzunluğunda olmalıdır.' });
+      setMessage({ type: 'error', text: t('tooShort', { min: PASSWORD_MIN_LENGTH }) });
       return;
     }
 
     if (!hasNumberOrSpecial) {
-      setMessage({ type: 'error', text: 'Şifreniz en az bir rakam veya özel karakter içermelidir.' });
+      setMessage({ type: 'error', text: t('needsNumberOrSpecial') });
       return;
     }
 
     if (password !== confirmPassword) {
-      setMessage({ type: 'error', text: 'Şifreler birbiriyle eşleşmiyor. Lütfen kontrol edin.' });
+      setMessage({ type: 'error', text: t('mismatch') });
       return;
     }
 
@@ -81,17 +86,17 @@ export default function ResetPasswordPage() {
 
       setMessage({ 
         type: 'success', 
-        text: 'Şifreniz başarıyla güncellendi! Giriş sayfasına aktarılıyorsunuz...' 
+        text: t('success')
       });
       
       setTimeout(() => {
-        window.location.href = '/login?success=' + encodeURIComponent('Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz.');
+        window.location.href = '/login?success=' + encodeURIComponent(t('successNotice'));
       }, 1800);
     } catch (err: any) {
       console.error('Reset password error:', err);
       setMessage({ 
         type: 'error', 
-        text: formatAuthError(err, 'Şifre güncellenirken bir hata oluştu. Bağlantı süresi dolmuş olabilir.') 
+        text: formatAuthError(err, t('failureDefault'))
       });
     } finally {
       setLoading(false);
@@ -100,28 +105,28 @@ export default function ResetPasswordPage() {
 
   if (verifying) {
     return (
-      <AuthCard crumb="Yeni Şifre" icon={Loader2} iconClassName="animate-spin" title="Bağlantı doğrulanıyor..." subtitle="Lütfen bekleyin" />
+      <AuthCard crumb={t('crumb')} icon={Loader2} iconClassName="animate-spin" title={t('verifying')} subtitle={t('pleaseWait')} />
     );
   }
 
   if (!isRecovery) {
     return (
       <AuthCard
-        crumb="Yeni Şifre"
+        crumb={t('crumb')}
         icon={AlertCircle}
         tone="error"
-        title="Geçersiz Bağlantı"
-        subtitle="Bağlantının süresi dolmuş ya da daha önce kullanılmış olabilir"
+        title={t('invalidTitle')}
+        subtitle={t('invalidSubtitle')}
       >
         <p className="text-xs text-fg-3 leading-relaxed">
-          Şifre sıfırlama bağlantıları tek kullanımlıktır ve bir süre sonra geçersiz olur. Yeni bir bağlantı isteyip e-postadaki en son bağlantıyı açın.
+          {t('invalidBody')}
         </p>
         <Link href="/auth/forgot-password" className={authPrimaryButtonClass}>
-          Yeni Bağlantı İste
+          {t('requestNewLink')}
         </Link>
         <div className="pt-4 border-t border-line text-center">
           <Link href="/login" className={authSecondaryLinkClass}>
-            <ArrowLeft size={14} aria-hidden="true" /> Giriş sayfasına dön
+            <ArrowLeft size={14} aria-hidden="true" /> {tShared('backToLogin')}
           </Link>
         </div>
       </AuthCard>
@@ -129,21 +134,21 @@ export default function ResetPasswordPage() {
   }
 
   const rules = [
-    { ok: hasLength, text: 'En az 8 karakter' },
-    { ok: hasNumberOrSpecial, text: 'En az 1 rakam veya özel karakter' },
-    { ok: isMatching, text: 'Şifreler birbiriyle eşleşiyor' },
+    { ok: hasLength, text: t('ruleMinLength', { min: PASSWORD_MIN_LENGTH }) },
+    { ok: hasNumberOrSpecial, text: t('ruleNumberOrSpecial') },
+    { ok: isMatching, text: t('ruleMatch') },
   ];
 
   return (
     <AuthCard
-      crumb="Yeni Şifre"
+      crumb={t('crumb')}
       icon={ShieldCheck}
-      title="Yeni Şifre Belirleyin"
-      subtitle="Hesabınız için güçlü ve tahmin edilmesi zor bir şifre seçin"
+      title={t('title')}
+      subtitle={t('subtitle')}
     >
       <form onSubmit={handleReset} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <label htmlFor={passwordId} className={authLabelClass}>Yeni Şifre</label>
+          <label htmlFor={passwordId} className={authLabelClass}>{t('newPasswordLabel')}</label>
           <div className="relative">
             <input
               id={passwordId}
@@ -153,7 +158,7 @@ export default function ResetPasswordPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={`${authInputClass} pr-11`}
-              placeholder="Yeni şifreniz"
+              placeholder={t('newPasswordPlaceholder')}
               disabled={loading}
               aria-describedby={rulesId}
               aria-invalid={password.length > 0 && (!hasLength || !hasNumberOrSpecial)}
@@ -163,7 +168,7 @@ export default function ResetPasswordPage() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-4 hover:text-fg cursor-pointer p-1.5 rounded"
-              aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showPassword}
             >
               {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
@@ -172,7 +177,7 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor={confirmPasswordId} className={authLabelClass}>Şifre Tekrarı</label>
+          <label htmlFor={confirmPasswordId} className={authLabelClass}>{t('confirmLabel')}</label>
           <div className="relative">
             <input
               id={confirmPasswordId}
@@ -182,7 +187,7 @@ export default function ResetPasswordPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className={authInputClass}
-              placeholder="Şifrenizi tekrar girin"
+              placeholder={t('confirmPlaceholder')}
               disabled={loading}
               aria-invalid={confirmPassword.length > 0 && !isMatching}
             />
@@ -190,12 +195,12 @@ export default function ResetPasswordPage() {
           </div>
         </div>
 
-        <ul id={rulesId} className="p-3.5 rounded-md bg-surface-hover border border-line space-y-1.5 text-[11px]" aria-label="Şifre kuralları">
+        <ul id={rulesId} className="p-3.5 rounded-md bg-surface-hover border border-line space-y-1.5 text-[11px]" aria-label={t('rulesAria')}>
           {rules.map((r) => (
             <li key={r.text} className={`flex items-center gap-2 ${r.ok ? 'text-emerald-400 light:text-emerald-700' : 'text-fg-4'}`}>
               {r.ok ? <CheckCircle2 size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
               <span>{r.text}</span>
-              <span className="sr-only">{r.ok ? '(karşılandı)' : '(henüz karşılanmadı)'}</span>
+              <span className="sr-only">{r.ok ? t('ruleMet') : t('ruleUnmet')}</span>
             </li>
           ))}
         </ul>
@@ -210,12 +215,12 @@ export default function ResetPasswordPage() {
           {loading ? (
             <>
               <Loader2 className="animate-spin" size={16} aria-hidden="true" />
-              <span>Kaydediliyor...</span>
+              <span>{t('saving')}</span>
             </>
           ) : (
             <>
               <ShieldCheck size={16} aria-hidden="true" />
-              <span>Şifreyi Kaydet</span>
+              <span>{t('save')}</span>
             </>
           )}
         </button>
