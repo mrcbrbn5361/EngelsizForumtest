@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { MessageSquare, Search, Pin, Lock, Unlock, Trash2, RefreshCw, Loader2 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { toast } from 'sonner';
@@ -55,47 +56,40 @@ export function ContentModerationView() {
     fetchThreads();
   }, [fetchThreads]);
 
+  /**
+   * Updates a topic flag and fails loudly when RLS silently blocks the write
+   * (Supabase returns no error but zero rows in that case). Older databases that
+   * still use a `threads` table are tried as a fallback.
+   */
+  const updateTopicFlag = async (threadId: string, patch: { is_pinned?: boolean; is_locked?: boolean }) => {
+    if (!isSupabaseConfigured) return;
+    const primary = await supabase.from('topics').update(patch).eq('id', threadId).select('id');
+    if (!primary.error) {
+      if (!primary.data || primary.data.length === 0) throw new Error('Yetkiniz yok veya konu bulunamadı.');
+      return;
+    }
+    const fallback = await supabase.from('threads').update(patch).eq('id', threadId).select('id');
+    if (fallback.error) throw fallback.error;
+    if (!fallback.data || fallback.data.length === 0) throw new Error('Yetkiniz yok veya konu bulunamadı.');
+  };
+
   const handleTogglePin = async (threadId: string, currentPinned: boolean) => {
     try {
-      if (isSupabaseConfigured) {
-        const { error } = await supabase
-          .from('topics')
-          .update({ is_pinned: !currentPinned })
-          .eq('id', threadId);
-
-        if (error) {
-          await supabase
-            .from('threads')
-            .update({ is_pinned: !currentPinned })
-            .eq('id', threadId);
-        }
-      }
+      await updateTopicFlag(threadId, { is_pinned: !currentPinned });
       setThreads(prev => prev.map(t => t.id === threadId ? { ...t, is_pinned: !currentPinned } : t));
       toast.success(currentPinned ? 'Sabitleme kaldırıldı' : 'Konu en üste sabitlendi');
-    } catch (err) {
-      toast.error('İşlem başarısız');
+    } catch (err: any) {
+      toast.error('İşlem başarısız: ' + (err?.message || 'Hata'));
     }
   };
 
   const handleToggleLock = async (threadId: string, currentLocked: boolean) => {
     try {
-      if (isSupabaseConfigured) {
-        const { error } = await supabase
-          .from('topics')
-          .update({ is_locked: !currentLocked })
-          .eq('id', threadId);
-
-        if (error) {
-          await supabase
-            .from('threads')
-            .update({ is_locked: !currentLocked })
-            .eq('id', threadId);
-        }
-      }
+      await updateTopicFlag(threadId, { is_locked: !currentLocked });
       setThreads(prev => prev.map(t => t.id === threadId ? { ...t, is_locked: !currentLocked } : t));
       toast.success(currentLocked ? 'Konu kilidi açıldı' : 'Konu kilitlendi (Yorumlara kapatıldı)');
-    } catch (err) {
-      toast.error('İşlem başarısız');
+    } catch (err: any) {
+      toast.error('İşlem başarısız: ' + (err?.message || 'Hata'));
     }
   };
 
@@ -194,7 +188,12 @@ export function ContentModerationView() {
                       <div className="font-bold text-fg flex items-center gap-2 truncate">
                         {t.is_pinned && <Pin size={12} className="text-amber-400 light:text-amber-800 shrink-0" />}
                         {t.is_locked && <Lock size={12} className="text-rose-400 light:text-rose-700 shrink-0" />}
-                        <span className="truncate group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">{t.title}</span>
+                        <Link
+                          href={`/discussions/${t.id}`}
+                          className="truncate hover:underline group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 rounded-sm"
+                        >
+                          {t.title}
+                        </Link>
                       </div>
                       <div className="text-[10px] text-fg-5 mt-1 font-medium">
                         {t.category?.name || 'Genel'} &bull; {t.comments_count || 0} yanıt &bull; {t.views_count || 0} izlenme
@@ -218,31 +217,39 @@ export function ContentModerationView() {
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
+                          type="button"
                           onClick={() => handleTogglePin(t.id, !!t.is_pinned)}
+                          aria-pressed={!!t.is_pinned}
+                          aria-label={`${t.title} konusunu ${t.is_pinned ? 'sabitlemeyi kaldır' : 'sabitle'}`}
                           className={cn(
-                            "p-2 rounded-md border transition-all cursor-pointer",
+                            "p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
                             t.is_pinned ? "bg-amber-950/40 light:bg-amber-50/40 text-amber-400 light:text-amber-800 border-amber-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
                           )}
                           title="Sabitle"
                         >
-                          <Pin size={14} />
+                          <Pin size={14} aria-hidden="true" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleToggleLock(t.id, !!t.is_locked)}
+                          aria-pressed={!!t.is_locked}
+                          aria-label={`${t.title} konusunun kilidini ${t.is_locked ? 'aç' : 'kilitle'}`}
                           className={cn(
-                            "p-2 rounded-md border transition-all cursor-pointer",
+                            "p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
                             t.is_locked ? "bg-rose-950/40 light:bg-rose-50/40 text-rose-400 light:text-rose-700 border-rose-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
                           )}
                           title="Kilitle"
                         >
-                          {t.is_locked ? <Unlock size={14} /> : <Lock size={14} />}
+                          {t.is_locked ? <Unlock size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteThread(t.id)}
-                          className="p-2 rounded-md bg-surface-hover border border-line text-fg-4 hover:bg-rose-950/40 light:hover:bg-rose-50/40 hover:text-rose-400 light:hover:text-rose-700 hover:border-rose-800/40 transition-all cursor-pointer"
+                          aria-label={`${t.title} konusunu sil`}
+                          className="p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md bg-surface-hover border border-line text-fg-4 hover:bg-rose-950/40 light:hover:bg-rose-50/40 hover:text-rose-400 light:hover:text-rose-700 hover:border-rose-800/40 transition-all cursor-pointer"
                           title="Konuyu Sil"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>
                     </td>
