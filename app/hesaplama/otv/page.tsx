@@ -3,6 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Car, 
   AlertTriangle, 
@@ -21,64 +23,29 @@ const OTV_LIMIT_2026 = 2873972; // 2026 Resmi ÖTV Üst Sınırı
 
 interface EngineOption {
   id: string;
-  name: string;
   rate: number;
-  badge: string;
-  desc: string;
 }
 
 const ENGINE_OPTIONS: EngineOption[] = [
-  {
-    id: 'ice_1600',
-    name: '1600 cm³\'e Kadar Benzin / Dizel',
-    rate: 80,
-    badge: '%80 ÖTV',
-    desc: 'Geleneksel içten yanmalı motorlar (En yaygın binek otomobiller).',
-  },
-  {
-    id: 'hev_standard',
-    name: 'Hibrit (HEV - Standart Kendi Şarj Eden)',
-    rate: 80,
-    badge: '%80 ÖTV',
-    desc: '1.8L altı ve elektrik motoruyla desteklenen geleneksel hibrit araçlar.',
-  },
-  {
-    id: 'phev_incentive',
-    name: 'Plug-in Hibrit (PHEV - Kablolu Şarj Edilebilir)',
-    rate: 30,
-    badge: '%30 ÖTV',
-    desc: '70 km üzeri elektrikli menzile sahip, emisyon değeri 25g altındaki çevre dostu PHEV araçlar.',
-  },
-  {
-    id: 'ev_10',
-    name: 'Tam Elektrikli (EV) - %10 Dilimi',
-    rate: 10,
-    badge: '%10 ÖTV',
-    desc: 'Motor gücü 160 kW\'ı aşmayan ve vergisiz fabrika matrahı limit dahilindeki elektrikli araçlar.',
-  },
-  {
-    id: 'ev_40',
-    name: 'Tam Elektrikli (EV) - %40 Dilimi',
-    rate: 40,
-    badge: '%40 ÖTV',
-    desc: 'Motor gücü 160 kW altı ancak matrahı üst dilime giren elektrikli araçlar.',
-  },
-  {
-    id: 'ev_50',
-    name: 'Tam Elektrikli (EV) - %50 Dilimi (Güçlü Motor)',
-    rate: 50,
-    badge: '%50 ÖTV',
-    desc: 'Motor gücü 160 kW üzeri olan yüksek performanslı elektrikli otomobiller.',
-  },
+  { id: 'ice_1600', rate: 80 },
+  { id: 'hev_standard', rate: 80 },
+  { id: 'phev_incentive', rate: 30 },
+  { id: 'ev_10', rate: 10 },
+  { id: 'ev_40', rate: 40 },
+  { id: 'ev_50', rate: 50 },
 ];
 
 export default function OtvHesaplamaPage() {
+  const t = useTranslations('calcVergi.otv');
+  const locale = useIntlLocale();
   const [listPrice, setListPrice] = useState<number>(1850000);
   const [selectedEngine, setSelectedEngine] = useState<string>('ice_1600');
 
   const formatCurrency = (val: number) => {
-    return Math.round(val).toLocaleString('tr-TR') + ' ₺';
+    return Math.round(val).toLocaleString(locale) + ' ₺';
   };
+
+  const engineBadge = (opt: EngineOption) => t('engineBadge', { rate: opt.rate });
 
   const currentEngine = useMemo(() => {
     return ENGINE_OPTIONS.find(e => e.id === selectedEngine) || ENGINE_OPTIONS[0];
@@ -154,11 +121,15 @@ export default function OtvHesaplamaPage() {
             </div>
             <div className="space-y-1.5">
               <h2 className="font-bold text-lg text-rose-400 light:text-rose-700 tracking-tight">
-                2026 Yılı Resmi ÖTV İstisna Tavanı Aşılmıştır!
+                {t('exceeded.title')}
               </h2>
               <p className="text-sm text-rose-200/80 light:text-rose-800/80 leading-relaxed">
-                Girdiğiniz anahtar teslim fiyat ({formatCurrency(listPrice)}), 2026 yılı için belirlenen <strong className="text-rose-300 light:text-rose-700">2.873.972 TL</strong> üst sınırını <strong className="text-rose-300 light:text-rose-700">{formatCurrency(listPrice - OTV_LIMIT_2026)}</strong> aşmaktadır.
-                Kanun gereğince bu limiti 1 TL dahi aşan araçlar için ÖTV muafiyeti uygulanamaz.
+                {t.rich('exceeded.body', {
+                  price: formatCurrency(listPrice),
+                  limit: `${OTV_LIMIT_2026.toLocaleString(locale)} TL`,
+                  over: formatCurrency(listPrice - OTV_LIMIT_2026),
+                  strong: (chunks) => <strong className="text-rose-300 light:text-rose-700">{chunks}</strong>,
+                })}
               </p>
             </div>
           </div>
@@ -174,19 +145,19 @@ export default function OtvHesaplamaPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                Engelli ÖTV İndirimli Araç Hesaplama (2026)
+                {t('header.title')}
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <Info size={12} className="text-fg-5" />
                 <span className="text-xs text-fg-4 font-medium">
-                  4760 Sayılı ÖTVK m.7 ve GİB Tebliği Standardı
+                  {t('header.legal')}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="text-xs font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-line shadow-sm">
-            2026 ÜST LİMİT: {OTV_LIMIT_2026.toLocaleString('tr-TR')} ₺
+            {t('header.limitBadge', { limit: OTV_LIMIT_2026.toLocaleString(locale) })}
           </div>
         </div>
 
@@ -196,7 +167,7 @@ export default function OtvHesaplamaPage() {
           {/* Fiyat Girdisi */}
           <div className="space-y-3">
             <label className="block text-xs font-black text-fg-4 uppercase tracking-widest">
-              Araç Anahtar Teslim Liste Fiyatı
+              {t('form.priceLabel')}
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-fg-5 group-focus-within:text-indigo-400 light:group-focus-within:text-indigo-700 transition-colors">
@@ -209,7 +180,7 @@ export default function OtvHesaplamaPage() {
                 step="5000"
                 value={listPrice || ''}
                 onChange={(e) => setListPrice(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                placeholder="Örn: 1850000"
+                placeholder={t('form.pricePlaceholder')}
                 className={`w-full pl-11 pr-12 py-3 rounded-lg border text-lg font-bold transition-all outline-hidden focus:ring-2 focus:ring-indigo-500/30 ${
                   calculation.isExceeded 
                     ? 'border-rose-800 bg-rose-950/20 light:bg-rose-50/20 text-rose-200 light:text-rose-800' 
@@ -217,13 +188,13 @@ export default function OtvHesaplamaPage() {
                 }`}
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-sm">
-                TL
+                {t('form.currencyUnit')}
               </span>
             </div>
 
             {/* Hızlı Seçim Butonları */}
             <div className="flex flex-wrap gap-2 pt-1">
-              <span className="text-[10px] font-bold text-fg-5 uppercase self-center tracking-wider mr-1">Presets:</span>
+              <span className="text-[10px] font-bold text-fg-5 uppercase self-center tracking-wider mr-1">{t('form.presets')}</span>
               {[1400000, 1850000, 2100000, OTV_LIMIT_2026].map((p) => (
                 <button
                   key={p}
@@ -235,7 +206,7 @@ export default function OtvHesaplamaPage() {
                       : 'bg-surface-hover text-fg-4 border-line hover:text-fg hover:bg-line'
                   }`}
                 >
-                  {p === OTV_LIMIT_2026 ? '2026 TAVAN' : formatCurrency(p)}
+                  {p === OTV_LIMIT_2026 ? t('form.capPreset') : formatCurrency(p)}
                 </button>
               ))}
             </div>
@@ -244,7 +215,7 @@ export default function OtvHesaplamaPage() {
           {/* Motor Tipi Seçimi */}
           <div className="space-y-3">
             <label htmlFor="otv-engine-type" className="block text-xs font-black text-fg-4 uppercase tracking-widest">
-              Motor Tipi ve Vergi Dilimi
+              {t('form.engineLabel')}
             </label>
             <div className="relative">
               <select
@@ -255,7 +226,7 @@ export default function OtvHesaplamaPage() {
               >
                 {ENGINE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id} className="bg-surface-raised">
-                    {opt.name} ({opt.badge})
+                    {t(`engines.${opt.id}.name`)} ({engineBadge(opt)})
                   </option>
                 ))}
               </select>
@@ -266,7 +237,7 @@ export default function OtvHesaplamaPage() {
             <div className="flex items-start gap-2 p-3 bg-surface-hover/50 rounded-lg border border-line/50">
               <Info size={14} className="text-indigo-400 light:text-indigo-700 mt-0.5 shrink-0" />
               <p className="text-[11px] text-fg-4 leading-relaxed italic">
-                {currentEngine.desc}
+                {t(`engines.${currentEngine.id}.desc`)}
               </p>
             </div>
           </div>
@@ -289,28 +260,28 @@ export default function OtvHesaplamaPage() {
                 <FileCheck2 size={18} />
               </div>
               <span className="text-xs uppercase font-black text-fg-4 tracking-widest">
-                Muafiyetli Net Fiyat
+                {t('results.netPriceTitle')}
               </span>
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800">
-              ÖTV MUAF (%0)
+              {t('results.exemptBadge')}
             </span>
           </div>
 
           <div className={`text-4xl font-black mb-3 tracking-tighter ${calculation.isExceeded ? 'text-rose-500' : 'text-emerald-400 light:text-emerald-700'}`}>
-            {calculation.isExceeded ? 'GEÇERSİZ' : formatCurrency(calculation.engelliOdenecekTutar)}
+            {calculation.isExceeded ? t('results.invalid') : formatCurrency(calculation.engelliOdenecekTutar)}
           </div>
 
           <div className="text-xs text-fg-4 leading-relaxed font-medium">
             {calculation.isExceeded ? (
               <span className="text-rose-400 light:text-rose-700 flex items-center gap-1.5">
                 <AlertTriangle size={12} />
-                Araç fiyatı istisna üst sınırını aşıyor.
+                {t('results.exceededNote')}
               </span>
             ) : (
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 size={12} className="text-emerald-500" />
-                Fabrika çıkış bedeli + %20 KDV dahil anahtar teslim tutardır.
+                {t('results.includedNote')}
               </span>
             )}
           </div>
@@ -324,12 +295,12 @@ export default function OtvHesaplamaPage() {
                 <TrendingDown size={18} />
               </div>
               <span className="text-xs uppercase font-black text-fg-4 tracking-widest">
-                Toplam Vergi Kazancı
+                {t('results.savingsTitle')}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white shadow-sm">
-                -%{calculation.indirimYuzdesi} TASARRUF
+                {t('results.savingsBadge', { percent: calculation.indirimYuzdesi })}
               </span>
             </div>
           </div>
@@ -340,7 +311,7 @@ export default function OtvHesaplamaPage() {
 
           <div className="text-xs text-fg-4 leading-relaxed font-medium flex items-center gap-1.5">
             <Sparkles size={12} className="text-amber-400 light:text-amber-800" />
-            ÖTV muafiyeti sayesinde ödemediğiniz toplam vergi tutarıdır.
+            {t('results.savingsNote')}
           </div>
         </div>
 
@@ -351,10 +322,10 @@ export default function OtvHesaplamaPage() {
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
             <Scale className="w-4 h-4 text-indigo-400 light:text-indigo-700" />
-            <span>Resmi Ters Matematik Dağılımı</span>
+            <span>{t('table.title')}</span>
           </div>
           <span className="text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700 bg-indigo-950/50 light:bg-indigo-50/50 border border-indigo-800/60 px-2 py-0.5 rounded">
-            {currentEngine.badge}
+            {engineBadge(currentEngine)}
           </span>
         </div>
 
@@ -362,19 +333,19 @@ export default function OtvHesaplamaPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">Mali Kalem</th>
-                <th className="p-4">Hesaplama Mantığı</th>
-                <th className="p-4 text-right">Standart Bayi Satışı</th>
+                <th className="p-4">{t('table.colItem')}</th>
+                <th className="p-4">{t('table.colLogic')}</th>
+                <th className="p-4 text-right">{t('table.colStandard')}</th>
                 <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">
-                  Engelli Birey İçin
+                  {t('table.colDisabled')}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-fg-3">
               <tr className="hover:bg-white/5 transition-colors">
-                <td className="p-4 font-bold text-fg-0">1. Ham Fabrika Bedeli</td>
+                <td className="p-4 font-bold text-fg-0">{t('table.baseLabel')}</td>
                 <td className="p-4 text-fg-5 font-mono text-[10px]">
-                  KDV Hariç / (1 + ÖTV Oranı)
+                  {t('table.baseLogic')}
                 </td>
                 <td className="p-4 text-right font-medium">
                   {formatCurrency(calculation.hamFabrikaFiyati)}
@@ -385,24 +356,24 @@ export default function OtvHesaplamaPage() {
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
                 <td className="p-4 font-bold text-fg-0">
-                  2. Özel Tüketim Vergisi (ÖTV)
+                  {t('table.otvLabel')}
                 </td>
                 <td className="p-4 text-fg-5 font-mono text-[10px]">
-                  Ham Bedel × %{currentEngine.rate}
+                  {t('table.otvLogic', { rate: currentEngine.rate })}
                 </td>
                 <td className="p-4 text-right font-medium text-rose-400 light:text-rose-700">
                   +{formatCurrency(calculation.normalOtvTutari)}
                 </td>
                 <td className="p-4 text-right font-black text-emerald-500 light:text-emerald-800 bg-emerald-950/20 light:bg-emerald-50/20">
-                  0 ₺ (İSTİSNA)
+                  {t('table.otvExempt')}
                 </td>
               </tr>
               <tr className="hover:bg-white/5 transition-colors">
                 <td className="p-4 font-bold text-fg-0">
-                  3. Katma Değer Vergisi (%20 KDV)
+                  {t('table.vatLabel')}
                 </td>
                 <td className="p-4 text-fg-5 font-mono text-[10px]">
-                  KDV Matrahı × 0.20
+                  {t('table.vatLogic')}
                 </td>
                 <td className="p-4 text-right font-medium">
                   +{formatCurrency(calculation.normalKdvTutari)}
@@ -412,15 +383,15 @@ export default function OtvHesaplamaPage() {
                 </td>
               </tr>
               <tr className="bg-surface-hover font-black text-fg-0 border-t border-indigo-500/30">
-                <td className="p-4 text-sm uppercase">Anahtar Teslim Toplam</td>
+                <td className="p-4 text-sm                 uppercase">{t('table.totalLabel')}</td>
                 <td className="p-4 text-indigo-300 light:text-indigo-700 font-mono text-[10px] uppercase">
-                  Nihai Satış Fiyatı
+                                  {t('table.totalLogic')}
                 </td>
                 <td className="p-4 text-right text-sm">
                   {formatCurrency(listPrice)}
                 </td>
                 <td className="p-4 text-right text-sm text-emerald-400 light:text-emerald-800 bg-emerald-500/10 shadow-inner">
-                  {calculation.isExceeded ? 'TAVAN AŞILDI' : formatCurrency(calculation.engelliOdenecekTutar)}
+                  {calculation.isExceeded ? t('table.capExceeded') : formatCurrency(calculation.engelliOdenecekTutar)}
                 </td>
               </tr>
             </tbody>
@@ -436,10 +407,10 @@ export default function OtvHesaplamaPage() {
             <div className="p-1.5 rounded bg-indigo-500/10 border border-indigo-500/20">
               <FileCheck2 size={14} />
             </div>
-            <span>%90 Üzeri Engellilik</span>
+            <span>{t('notes.severe.title')}</span>
           </div>
           <p className="text-xs text-fg-4 leading-relaxed font-medium">
-            Sağlık kurulu raporu %90 ve üzeri olan bireylerde <strong>özel tertibat aranmaz</strong>. Aracı engelli bireyin kendisi, eşi ve tescil belgesinde kayıtlı yakınları kullanabilir.
+            {t.rich('notes.severe.body', { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
 
@@ -448,10 +419,10 @@ export default function OtvHesaplamaPage() {
             <div className="p-1.5 rounded bg-indigo-500/10 border border-indigo-500/20">
               <ShieldCheck size={14} />
             </div>
-            <span>Ortopedik Engel</span>
+            <span>{t('notes.orthopedic.title')}</span>
           </div>
           <p className="text-xs text-fg-4 leading-relaxed font-medium">
-            Ortopedik engellilerde <strong>oran şartı yoktur</strong>. Raporda &quot;Özel tertibatlı araç kullanır&quot; ibaresi ve ehliyet kodları şarttır. Aracı bizzat hak sahibi kullanmalıdır.
+            {t.rich('notes.orthopedic.body', { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
 
@@ -460,10 +431,10 @@ export default function OtvHesaplamaPage() {
             <div className="p-1.5 rounded bg-amber-500/10 border border-amber-500/20">
               <AlertTriangle size={14} />
             </div>
-            <span>5 Yıl Satış Kısıtı</span>
+            <span>{t('notes.resale.title')}</span>
           </div>
           <p className="text-xs text-fg-4 leading-relaxed font-medium">
-            Muafiyetli araç <strong>5 yıl boyunca</strong> satılamaz. 5 yıl dolmadan satılırsa istisna edilen ÖTV geri ödenir. Süre dolunca ÖTV&apos;siz satış ve yeni araç hakkı doğar.
+            {t.rich('notes.resale.body', { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
 

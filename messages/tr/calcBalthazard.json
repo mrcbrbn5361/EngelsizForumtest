@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "title": "% Balthazard Hesaplama Robotu (2026 Sağlık Kurulu Raporu) | Engelsiz Forum",
+    "description": "Birden fazla engel oranını 20 Şubat 2019 / 30692 R.G. Ek-2 Balthazard formülü ile birleştirerek nihai heyet raporu oranınızı ve engel derecenizi hesaplayın.",
+    "ogDescription": "Resmi Balthazard formülü ile birden fazla engellilik oranını birleştirin, heyet raporu nihai yüzdesini öğrenin.",
+    "twitterTitle": "% Balthazard Hesaplama Robotu (2026 Sağlık Kurulu Raporu)"
+  },
+  "breadcrumb": {
+    "forum": "Forum",
+    "calculators": "Hesaplama",
+    "current": "Balthazard Robotu"
+  },
+  "header": {
+    "title": "Balthazard Oran Birleştirme Robotu",
+    "subtitle": "20 Şubat 2019 tarih ve 30692 sayılı Resmî Gazete Erişkinler İçin Engellilik Değerlendirmesi Ek-2 Cetveli."
+  },
+  "form": {
+    "ratesLabel": "Branş Engellilik Oranları (%1 - %99)",
+    "reset": "Sıfırla",
+    "branch": "Branş {number}:",
+    "deleteTitle": "Bu oranı sil",
+    "deleteAria": "Oranı sil",
+    "addRate": "Yeni Branş Oranı Ekle",
+    "over65": "65 Yaş ve Üzeri (+%10 Yaşlılık Payı Ekle)"
+  },
+  "result": {
+    "finalLabel": "Nihai Kurul Sağlık Raporu Oranı",
+    "raw": "Ham matematiksel değer: %{value}",
+    "degree": "{degree}. Derece Engelli",
+    "noDegree": "Derece Dışı (%40 Altı)",
+    "otvUnconditional": "ÖTV Muafiyeti Şartsız Geçerli (%90+)",
+    "cardAndTax": "Engelli Kimlik Kartı & Vergi İndirimi Şartı Sağlandı",
+    "minimumRequired": "Yasal haklar için asgari %40 oranı gereklidir"
+  },
+  "steps": {
+    "title": "Adım Adım Balthazard Çözümü",
+    "step": "Adım {number}: {formula}",
+    "base": "En yüksek birinci oran doğrudan baz alınır: %{rate}",
+    "add": "{previous} + [{rate} × (100 - {previous}) / 100]",
+    "age": "65 Yaş Ek Payı (+%10)"
+  },
+  "notes": {
+    "title": "Önemli Yasal Hatırlatma:",
+    "body": "Balthazard formülünde oranlar büyükten küçüğe sıralanır. En büyük oran temel alınır, kalan vücut fonksiyon kaybı yüzdesi üzerinden diğer oranlar sırayla eklenir. Raporunuzdaki tüm oranları sisteme tek tek girerek resmi heyet sonucunuzu doğrulayabilirsiniz."
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "earlyRetirement": {
+    "info": {
+      "comparisonTitle": "Malulen vs Erken Emeklilik",
+      "disabilityPension": {
+        "label": "Malulen Emeklilik:",
+        "text": "Sonradan %60+ kayıp yaşayanlara tanınır. Emekli olan kişi tekrar sigortalı çalışamaz, çalışırsa aylığı kesilir."
+      },
+      "earlyPension": {
+        "label": "Engelli Erken Emekliliği:",
+        "text": "Hem emekli maaşını alıp hem de Sosyal Güvenlik Destek Primi (SGDP) ödeyerek çalışmaya devam edebilirler."
+      },
+      "stepsTitle": "Başvuru Adımları",
+      "steps": {
+        "step1": "01.10.2008 öncesi 4A'lı iseniz vergi dairesinden onaylı yazınızı alın.",
+        "step2": "e-Devlet üzerinden 'Gelir, Aylık, Ödenek Talep Belgesi' ile online müracaat edin.",
+        "step3": "İşyerinizden 'Emeklilik Nedeniyle İşten Ayrılış' (Kod 08) düzenlemesini isteyin.",
+        "step4": "Başvuruyu takip eden ay başından itibaren emekli maaşınız birikmeye başlar."
+      }
+    },
+    "result": {
+      "readyTitle": "TEBRİKLER: Emeklilik Şartlarını Eksiksiz Tamamladınız!",
+      "pendingTitle": "EMEKLİLİK İÇİN GEREKLİ ŞARTLAR VE KALAN SÜRE",
+      "badgeReady": "Hak Kazanıldı",
+      "badgePending": "Süreç Devam Ediyor",
+      "readyBody": "Hem <strong>{years} yıllık</strong> sigortalılık süresini hem de aranan <strong>{days} prim gününü</strong> başarıyla doldurdunuz.{taxDiscount, select, true { Vergi indirim belgeniz onaylıysa} other {}} dilediğiniz zaman SGK Tahsis Servisi'ne müracaat ederek emeklilik sürecinizi başlatabilirsiniz.",
+      "pendingBody": "Sigorta giriş tarihinize ({startDate}) ve {degree}. derece engel durumunuza göre emekli olabilmeniz için <strong>{years} yıl sigortalılık süresi</strong> ve <strong>{days} prim günü</strong> şartı aranmaktadır.",
+      "stats": {
+        "insuranceDuration": { "label": "Sigorta Süresi", "value": "{years} Yıl" },
+        "requiredPremium": { "label": "Gereken Prim", "value": "{days} Gün", "current": "Mevcut: {days} gün" },
+        "remaining": {
+          "label": "Kalan İhtiyaç",
+          "done": "TAMAM",
+          "days": "{days} Gün",
+          "monthsLeft": "~{months} ay kaldı",
+          "criteriaMet": "Kriter sağlandı"
+        },
+        "taxDiscount": {
+          "label": "Vergi İndirimi",
+          "mandatory": "ZORUNLU",
+          "notRequired": "GEREKMEZ",
+          "mandatoryHint": "Maliye onayı şart",
+          "notRequiredHint": "SGK Kurul sevki"
+        }
+      }
+    },
+    "banner": {
+      "title": "Erken Emeklilikte 01.10.2008 Tarihi Neden Önemlidir?",
+      "body": "<strong>01.10.2008 öncesi SSK (4A) sigortalılar</strong> için emeklilikte yaş aranmaz ancak <strong>Gelir İdaresi Başkanlığı onaylı Vergi İndirim Belgesi</strong> almak zorunludur. <strong>01.10.2008 sonrasında</strong> ise vergi indirimi aranmaz; müracaat doğrudan SGK'ya yapılır."
+    },
+    "header": {
+      "title": "Engelli Erken Emeklilik Şartları Hesaplama",
+      "subtitle": "506 SK Geçici 18. Madde ve 5510 SK 28. Madde Uyumluluğu",
+      "badge": "YAŞ ŞARTI ARANMAZ"
+    },
+    "form": {
+      "startDate": { "label": "İşe Giriş Tarihi", "hint": "İlk primin yattığı gün" },
+      "insuranceType": {
+        "label": "Sigorta Statüsü",
+        "hint": "Son 2520 gün ağırlığı",
+        "options": {
+          "4a": "4A - SSK (Hizmet Akdi)",
+          "4b": "4B - Bağ-Kur (Esnaf)",
+          "4c": "4C - Emekli Sandığı (Memur)"
+        }
+      },
+      "degree": {
+        "label": "Engel Derecesi",
+        "hint": "Kurulca saptanan oran",
+        "options": {
+          "1": "1. Derece (%80+)",
+          "2": "2. Derece (%60-79)",
+          "3": "3. Derece (%40-59)"
+        }
+      },
+      "paidDays": { "label": "Ödenmiş Prim Günü", "hint": "Hizmet dökümü toplamı" }
+    },
+    "notes": {
+      "pre2008Degree1": "1. Derece engellilerde giriş tarihine bakılmaksızın 15 yıl ve 3600 prim günü sabittir.",
+      "pre2008Degree2": "2. Derece vergi indirimi ile kademeli geçiş tablosuna göre hesaplanmıştır.",
+      "pre2008Degree3": "3. Derece vergi indirimi ile 506 sayılı Kanun kademeli tablosuna göre hesaplanmıştır.",
+      "post2008Degree1": "5510 sayılı Kanun m.28 uyarınca çalışma gücü kaybı %60 ve üzeri olanlar.",
+      "post2008Degree2": "5510 sayılı Kanun m.28 uyarınca çalışma gücü kaybı %50 - %59 arasında olanlar.",
+      "post2008Degree3": "5510 sayılı Kanun m.28 uyarınca çalışma gücü kaybı %40 - %49 arasında olanlar."
+    },
+    "remainingTime": {
+      "later": "{years} yıl {months} ay sonra",
+      "completed": "Süre Şartı Tamamlandı"
+    },
+    "meta": {
+      "title": "Engelli Erken Emeklilik ve Prim Günü Hesaplama (2026) | Engelsiz Forum",
+      "description": "İlk sigorta başlangıç tarihi ve engel oranına göre 4A SSK, 4B Bağ-Kur, 4C Memur kademeli erken emeklilik şartlarını, sigortalılık süresini hesaplayın.",
+      "twitterTitle": "Engelli Erken Emeklilik ve Prim Günü Hesaplama (2026)",
+      "twitterDescription": "İlk sigorta başlangıç tarihi ve engel oranına göre kademeli erken emeklilik prim günlerini ve kalan sürenizi hesaplayın."
+    }
+  },
+  "severance": {
+    "table": {
+      "title": "Tazminat ve Kesinti Detayları",
+      "duration": "SÜRE: {years}Y {months}A {days}G",
+      "columns": {
+        "item": "Kalem",
+        "baseSalary": "Baz Ücret",
+        "gross": "Brüt Tutar",
+        "incomeTax": "G. Vergisi",
+        "stampTax": "D. Vergisi",
+        "net": "Net Tutar"
+      },
+      "rows": {
+        "severance": "Kıdem Tazminatı",
+        "notice": "İhbar Tazminatı",
+        "exempt": "MUAF",
+        "totals": "GENEL TOPLAMLAR"
+      }
+    },
+    "noticeOption": {
+      "label": "Bildirimsiz İşten Çıkarılma (İhbar Dahil)",
+      "hint": "İhbar süresi kullandırılmadan işten çıkarılma durumunda ödenen tazminat."
+    },
+    "ceilingWarning": {
+      "title": "Kıdem Tazminatı Tavan Uyarısı:",
+      "body": "Giydirilmiş brüt ücretiniz ({gross}), 2026 yılı tavan tutarı olan <amount>{ceiling}</amount> üzerinde olduğu için yasal tavan uygulandı."
+    },
+    "cards": {
+      "netSeverance": {
+        "label": "Net Kıdem",
+        "badge": "-%0,759 DV",
+        "years": "{years} yıllık hizmet karşılığı.",
+        "notEligible": "1 yıl dolmadığı için hak doğmaz."
+      },
+      "netNotice": {
+        "label": "Net İhbar",
+        "weeks": "{weeks} Hafta",
+        "resignation": "İstifada ihbar ödenmez.",
+        "deducted": "Kesintiler düşülmüştür.",
+        "excluded": "Hesaplamaya katılmadı."
+      },
+      "total": {
+        "label": "Toplam Net",
+        "badge": "ELE GEÇEN",
+        "hint": "Tüm kesintiler sonrası net nakit."
+      }
+    },
+    "alert": {
+      "title": "Haklı Fesih Hakkı (4857 İş Kanunu m.24/I-a)",
+      "body": "Engelli çalışanlar, işin sağlıkları için tehlike oluşturduğunu <strong>sağlık kurulu raporuyla</strong> belgeledikleri takdirde, iş sözleşmesini feshederek <strong>kıdem tazminatını alıp istifa edebilirler</strong>."
+    },
+    "header": {
+      "title": "Kıdem ve İhbar Tazminatı Hesaplama (2026)",
+      "subtitle": "1475 SK m.14 ve 4857 Sayılı İş Kanunu Standardı",
+      "ceilingBadge": "2026 TAVANI: {amount}"
+    },
+    "form": {
+      "serviceDuration": { "label": "Toplam Hizmet Süresi", "years": "YIL", "months": "AY", "days": "GÜN" },
+      "grossSalary": { "label": "Aylık Çıplak Brüt Maaş", "hint": "Sözleşmedeki asıl ücret" },
+      "perks": { "label": "Aylık Düzenli Yan Haklar", "hint": "Yol, yemek, ikramiye payı" },
+      "healthResignation": {
+        "label": "Sağlık Sebebiyle Haklı Fesih / İstifa (m.24/I-a)",
+        "hint": "İhbar ödenmez ancak kıdem tazminatının tamamı yasal olarak alınabilir."
+      }
+    },
+    "meta": {
+      "title": "Kıdem & İhbar Tazminatı Robotu (2026 Tavan) | Engelsiz Forum",
+      "description": "Hizmet süresi, brüt maaş ve yan haklar üzerinden 2026 kıdem tavanına uygun net tazminat hesabı ve 4857 K. 24/I-a engelli haklı fesih rehberi.",
+      "ogDescription": "2026 kıdem tavanına uygun brüt ve net tazminat hesaplayın. Engelli çalışanların haklı fesih haklarını öğrenin.",
+      "twitterTitle": "Kıdem & İhbar Tazminatı Robotu (2026 Tavan)",
+      "twitterDescription": "2026 kıdem tavanına uygun brüt ve net tazminat hesaplayın."
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "hub": {
+    "breadcrumbForum": "Forum",
+    "breadcrumbCurrent": "Calculators",
+    "title": "Official Legislation Calculators (2026)",
+    "subtitle": "Reverse-calculation algorithms that follow the Official Gazette and Social Security Institution (SGK) guidelines.",
+    "calculate": "Calculate",
+    "tools": {
+      "balthazard": {
+        "title": "Balthazard Formula Calculator",
+        "tag": "Medical Board",
+        "legislation": "20 February 2019 / Official Gazette 30692, Annex-2",
+        "description": "Combines several disability rates from different medical branches with the official sequential Balthazard formula to give your final board rate.",
+        "point1": "Unlimited dynamic rate entries (1-99%)",
+        "point2": "Optional +10% age allowance for people aged 65 and over",
+        "point3": "Legal entitlement check for fully / partially dependent status"
+      },
+      "otv": {
+        "title": "2026 ÖTV-Exempt Vehicle Calculator",
+        "tag": "2,873,972 ₺ ceiling",
+        "legislation": "Special Consumption Tax Law no. 4760, Art. 7 & Revenue Administration (GİB) communiqué",
+        "description": "Works out the exempt price for disabled buyers and your total tax saving from the dealer list price of a new vehicle, by reverse-calculating VAT and ÖTV (special consumption tax).",
+        "point1": "Automatic check against the 2,873,972 TL exemption ceiling for 2026",
+        "point2": "Tax brackets for petrol/diesel, hybrid and electric (EV) engines",
+        "point3": "Guide to personal use above 90% disability and the 5-year resale restriction"
+      },
+      "erken-emeklilik": {
+        "title": "Disabled Early Retirement Calculator",
+        "tag": "Laws 5510 & 506",
+        "legislation": "Law 506 Provisional Art. 18 & Law 5510 Art. 28",
+        "description": "Calculates the insurance period, premium days and retirement conditions you must complete, based on your first insurance registration date and disability degree.",
+        "point1": "Phased transition table for the tax discount before 01.10.2008",
+        "point2": "Premium days under Law 5510, Article 28, after 01.10.2008",
+        "point3": "Legislation split for 4A (SSK), 4B (Bağ-Kur) and 4C (Civil Servants' Pension Fund)"
+      },
+      "vergi-indirimi": {
+        "title": "Income Tax Disability Deduction",
+        "tag": "Income Tax Law Art. 31",
+        "legislation": "Income Tax General Communiqué, Series No: 324",
+        "description": "Simulates the 2026 monthly payroll tax-base deduction and the net salary increase for 1st, 2nd and 3rd degree disabled employees and freelancers.",
+        "point1": "1st degree (80%+), 2nd degree (60-79%), 3rd degree (40-59%)",
+        "point2": "Tax-base exemption on the monthly payroll",
+        "point3": "Formula for the effect on net salary"
+      },
+      "engelli-ayligi": {
+        "title": "Law 2022 Disability Allowance Income Test",
+        "tag": "SYDV / Law 2022",
+        "legislation": "Law no. 2022 on Aid for the Needy",
+        "description": "Tests your eligibility for the Law 2022 allowance by comparing the household's monthly net income per person with the needs threshold of one third of the minimum wage.",
+        "point1": "Per-person needs ceiling of one third of the minimum wage",
+        "point2": "Household income calculation criteria and exceptions",
+        "point3": "Monthly payment amounts by report degree"
+      }
+    }
+  },
+  "nav": {
+    "breadcrumbLabel": "Breadcrumb",
+    "home": "Home",
+    "hub": "Calculators",
+    "badge": "2026 Legislation",
+    "sources": "Official Gazette & Ministry of Health",
+    "sidebarTitle": "CALCULATION TOOLS",
+    "toolCount": "{count, plural, one {# Tool} other {# Tools}}",
+    "allTools": "All Tools Hub",
+    "hubTag": "Hub",
+    "safeTitle": "Official and Secure",
+    "safeText": "Your personal health and financial data is processed only in your browser and is never saved to the server.",
+    "tools": {
+      "balthazard": { "name": "% Balthazard Formula", "badge": "Annex 2" },
+      "otv": { "name": "2026 ÖTV Vehicle Discount", "badge": "2026 Cap" },
+      "vergi-indirimi": { "name": "Income Tax Reduction", "badge": "GVK 31" },
+      "evde-bakim": { "name": "Home Care Allowance", "badge": "Fully Dependent" },
+      "engelli-ayligi": { "name": "2022 Disability Pension", "badge": "SYDV" },
+      "kidem-ihbar": { "name": "Severance & Notice Pay", "badge": "Labor Law 24" },
+      "erken-emeklilik": { "name": "Early Retirement for Disabled Workers", "badge": "5510 & 506" }
+    }
+  },
+  "metadata": {
+    "title": "2026 Disability Calculators & Rights Tools | Engelsiz Forum",
+    "description": "Calculators built on official Turkish legislation: Balthazard disability rate table, 2026 ÖTV (special consumption tax) vehicle exemption, early retirement for disabled workers and home care allowance."
+  }
+}

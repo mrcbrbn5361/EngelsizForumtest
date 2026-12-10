@@ -1,0 +1,114 @@
+{
+  "disabilityPension": {
+    "result": {
+      "approvedTitle": "INCOME CRITERION MET: Pension Can Be Granted",
+      "deniedTitle": "LEGAL CONDITIONS OR INCOME CRITERION NOT MET",
+      "approvedBadge": "Need Confirmed",
+      "deniedBadge": "Grounds for Rejection",
+      "approvedText": "Your net household income per person is <strong>{income}</strong>, which is below the statutory needs limit of <strong>{limit}</strong>. You can apply to your district's <strong>SYDV</strong> (Social Assistance and Solidarity Foundation) to receive a monthly payment of <strong>{amount}</strong>.",
+      "activeInsurance": "ACTIVE INSURANCE: A Law no. 2022 pension cannot be granted because the person is insured.",
+      "incomeExceeded": "INCOME EXCEEDED: Income per person ({income}) exceeds the limit by {excess}.",
+      "rateTooLow": "REPORT RATE: A health board report of at least 40% is required for the pension."
+    },
+    "stats": {
+      "perCapitaIncome": "Income Per Person",
+      "needsLimit": "Needs Limit",
+      "reportStatus": "Report Status",
+      "rateValue": "{rate}% Rate",
+      "grantedPension": "Pension Granted",
+      "perMonth": "/ MONTH"
+    },
+    "table": {
+      "heading": "2026 CURRENT LAW NO. 2022 PENSION TIERS",
+      "indexed": "INDEXED TO CIVIL SERVANT COEFFICIENT",
+      "colType": "Benefit Type",
+      "colScope": "Disability Scope",
+      "colIncome": "Income Criterion",
+      "colAmount": "2026 Monthly Amount",
+      "perCapitaBelow": "Per person < {limit}",
+      "rate40Type": "40% - 69% Disability Pension",
+      "rate40Scope": "People with a report between 40% and 69%",
+      "rate70Type": "70% or Higher, Requiring Care",
+      "rate70Scope": "Severely disabled people with 70% or higher",
+      "under18Type": "Relative of a Disabled Person Under 18",
+      "under18Scope": "Parent of a child with special needs"
+    },
+    "title": "Disability Pension (Law no. 2022) Needs Test (2026)",
+    "subtitle": "Law no. 2022 and SYDV (Social Assistance and Solidarity Foundation) Needs-Test Criteria",
+    "limitBadge": "2026 LIMIT: {amount}",
+    "category": {
+      "rate70": "70% or Higher: Disabled Person Unable to Live Without Another's Help",
+      "rate40": "Disability Pension for 40% - 69% Disability Rate",
+      "below40": "Below 40% (No Pension Is Granted)"
+    },
+    "form": {
+      "householdSize": "Number of People in the Household",
+      "persons": "PEOPLE",
+      "householdIncome": "Monthly Net Household Income",
+      "disabilityRate": "Disability Report Rate",
+      "sgkLabel": "Do You Have Active SGK Insurance or a Retirement Pension?",
+      "sgkHelp": "The Law no. 2022 pension is granted only to people in need who are not actively insured under SGK (Social Security Institution) and have no social security coverage.",
+      "homeCareLabel": "Does Anyone in the Household Receive a Home Care Allowance? (+11,400 TL Is Added to Income)",
+      "homeCareHelp": "In the SYDV needs test, home care benefits entering the household are also counted as official income and divided per person."
+    },
+    "meta": {
+      "title": "Disability Pension (Law no. 2022) Needs Test and Payment Calculator (2026) | Engelsiz Forum",
+      "description": "Check the household per-capita income limit of one third of the minimum wage under Law no. 2022 and see the current 2026 disability pension amounts for 40%-69% and 70%+ disability rates.",
+      "ogDescription": "Check the household per-capita income limit of one third of the minimum wage under Law no. 2022 and see the 2026 disability pension amounts.",
+      "twitterTitle": "Disability Pension (Law no. 2022) Needs Test and Payment Calculator (2026)",
+      "twitterDescription": "Check the per-capita income limit under Law no. 2022 and find out the current pension amount."
+    }
+  },
+  "homeCare": {
+    "title": "Home Care Allowance Income Test (2026)",
+    "subtitle": "Law no. 2828, Additional Article 7 Standard",
+    "limitBadge": "2026 LIMIT: {amount}",
+    "form": {
+      "householdSize": "Number of People in the Household",
+      "persons": "PEOPLE",
+      "householdSizeHint": "Everyone who lives at the same address",
+      "totalIncome": "Total Monthly Net Income",
+      "totalIncomeHint": "Sum of salaries, rent, and business income",
+      "fullyDependentLabel": "Does Your Report State \"Fully Dependent\"?",
+      "fullyDependentHelp": "For reports issued before 2019, the statement \"Severely Disabled: YES\" is required.",
+      "eReportLabel": "Is the Report Registered in the e-Report System?",
+      "eReportHelp": "A valid report status that can be verified in the Ministry of Health database."
+    },
+    "result": {
+      "approvedTitle": "CONDITIONS MET: You Can Receive the Care Allowance",
+      "deniedTitle": "INCOME OR REPORT CRITERION NOT MET",
+      "approvedBadge": "Criteria Confirmed",
+      "deniedBadge": "Conditions Not Met",
+      "approvedText": "Your monthly income per person in the household is <strong>{income}</strong>, which is below the legal limit. You can apply to your district's <strong>Directorate of Family and Social Services</strong> to receive a monthly payment of <strong>{amount}</strong>.",
+      "incomeExceeded": "INCOME CRITERION: The per-person income limit was exceeded by {excess}.",
+      "reportRequired": "HEALTH REPORT: A \"Fully Dependent\" statement is mandatory for home care."
+    },
+    "stats": {
+      "perCapitaIncome": "Income Per Person",
+      "legalLimit": "Legal Limit",
+      "remainingLimit": "Remaining Margin",
+      "careAllowance": "Care Allowance",
+      "perMonth": "/ MONTH"
+    },
+    "caregivers": {
+      "heading": "Who Can Be a Caregiver?",
+      "item1": "Spouse, mother, father, child, sibling, grandchild, grandfather, grandmother.",
+      "item2": "Paternal uncle, paternal aunt, maternal aunt, maternal uncle, and their children.",
+      "item3": "Daughter-in-law, son-in-law, mother-in-law, father-in-law, sister-in-law.",
+      "item4": "The caregiver must actually look after the disabled person for at least 8 hours per week."
+    },
+    "procedure": {
+      "heading": "Application Procedure",
+      "item1": "Applications are made to the Social Service Center Directorate or through e-Devlet (the Turkish e-Government portal).",
+      "item2": "The evaluation committee visits the household in person and prepares a report.",
+      "item3": "The allowance cannot be seized under any circumstances and is not subject to tax."
+    },
+    "meta": {
+      "title": "Home Care Allowance Income Criterion Calculator (2026) | Engelsiz Forum",
+      "description": "Compare household size and total income to apply the per-capita income test of two thirds of the net minimum wage and learn the eligibility conditions for the home care allowance.",
+      "ogDescription": "Test the household per-capita income limit under Law no. 2828 and learn the conditions for the home care allowance.",
+      "twitterTitle": "Home Care Allowance Income Criterion Calculator (2026)",
+      "twitterDescription": "Compare household size and total income to run the home care allowance income test."
+    }
+  }
+}

@@ -3,6 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Home, 
   Users, 
@@ -20,13 +22,15 @@ const NET_ASGARI_UCRET_2026 = 22104; // 2026 Tahmini / Gösterge Net Asgari Ücr
 const EVDE_BAKIM_MAASI_2026 = 11400; // 2026 Memur Katsayılı Evde Bakım Aylığı
 
 export default function EvdeBakimPage() {
+  const t = useTranslations('calcAylik.homeCare');
+  const intlLocale = useIntlLocale();
   const [householdSize, setHouseholdSize] = useState<number>(4);
   const [totalIncome, setTotalIncome] = useState<number>(45000);
   const [isTamBagimli, setIsTamBagimli] = useState<boolean>(true);
   const [hasReport, setHasReport] = useState<boolean>(true);
 
   const formatCurrency = (val: number) => {
-    return Math.round(val).toLocaleString('tr-TR') + ' ₺';
+    return Math.round(val).toLocaleString(intlLocale) + ' ₺';
   };
 
   // 2828 Sayılı Kanun Ek 7. Madde: Net Asgari Ücretin 2/3'ü
@@ -71,19 +75,19 @@ export default function EvdeBakimPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                Evde Bakım Maaşı Gelir Testi (2026)
+                {t('title')}
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <Info size={12} className="text-fg-5" />
                 <span className="text-xs text-fg-4 font-medium">
-                  2828 Sayılı Kanun Ek 7. Madde Standardı
+                  {t('subtitle')}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            2026 SINIRI: {formatCurrency(kisiBasiGelirSiniri)}
+            {t('limitBadge', { amount: formatCurrency(kisiBasiGelirSiniri) })}
           </div>
         </div>
 
@@ -92,7 +96,7 @@ export default function EvdeBakimPage() {
           
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Hanedeki Kişi Sayısı
+              {t('form.householdSize')}
             </label>
             <div className="relative">
               <input
@@ -103,14 +107,14 @@ export default function EvdeBakimPage() {
                 onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase tracking-tighter">KİŞİ</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase               tracking-tighter">{t('form.persons')}</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">İkameti aynı olan herkes</span>
+                          <span className="text-[10px] text-fg-5 italic block">{t('form.householdSizeHint')}</span>
           </div>
 
           <div className="space-y-2">
             <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
-              Aylık Net Toplam Gelir
+              {t('form.totalIncome')}
             </label>
             <div className="relative">
               <input
@@ -124,7 +128,7 @@ export default function EvdeBakimPage() {
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">Maaş, kira, ticari gelir toplamı</span>
+            <span className="text-[10px] text-fg-5 italic block">{t('form.totalIncomeHint')}</span>
           </div>
 
         </div>
@@ -142,10 +146,10 @@ export default function EvdeBakimPage() {
             </div>
             <div className="space-y-1">
               <span className="text-xs font-bold text-fg-0 block uppercase tracking-wide group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">
-                Raporunuzda &quot;Tam Bağımlı&quot; İbaresi Var mı?
+                {t('form.fullyDependentLabel')}
               </span>
               <span className="text-[11px] text-fg-5 leading-relaxed block">
-                2019 öncesi raporlarda &quot;Ağır Engelli: EVET&quot; ibaresi olması şarttır.
+                {t('form.fullyDependentHelp')}
               </span>
             </div>
           </label>
@@ -161,10 +165,10 @@ export default function EvdeBakimPage() {
             </div>
             <div className="space-y-1">
               <span className="text-xs font-bold text-fg-0 block uppercase tracking-wide group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">
-                Rapor e-Rapor Sisteminde Kayıtlı mı?
+                {t('form.eReportLabel')}
               </span>
               <span className="text-[11px] text-fg-5 leading-relaxed block">
-                Sağlık Bakanlığı veri tabanında teyit edilebilir geçerli rapor durumu.
+                {t('form.eReportHelp')}
               </span>
             </div>
           </label>
@@ -194,8 +198,8 @@ export default function EvdeBakimPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-fg-0 tracking-tight uppercase">
                 {calculation.isFullyApproved 
-                  ? 'ŞARTLAR UYGUN: Bakım Maaşı Alabilirsiniz' 
-                  : 'GELİR VEYA RAPOR KRİTERİ EKSİK'}
+                  ? t('result.approvedTitle') 
+                  : t('result.deniedTitle')}
               </h2>
 
               <span className={`text-[10px] px-2.5 py-1 rounded-full font-black uppercase tracking-wider border ${
@@ -203,28 +207,31 @@ export default function EvdeBakimPage() {
                   ? 'bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border-emerald-800' 
                   : 'bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-400 light:text-indigo-700 border-indigo-800'
               }`}>
-                {calculation.isFullyApproved ? 'Kriter Onaylı' : 'Şartlar Sağlanamadı'}
+                {calculation.isFullyApproved ? t('result.approvedBadge') : t('result.deniedBadge')}
               </span>
             </div>
 
             <div className="text-sm text-fg-3 leading-relaxed max-w-4xl">
               {calculation.isFullyApproved ? (
                 <>
-                  Hane içi kişi başı aylık geliriniz <strong>{formatCurrency(calculation.kisiBasiDusenGelir)}</strong> olup, yasal sınırın altındadır. 
-                  İlçenizdeki <strong>Aile ve Sosyal Hizmetler Müdürlüğüne</strong> müracaat ederek aylık <strong>{formatCurrency(calculation.aylikTutar)}</strong> ödeme alabilirsiniz.
+                  {t.rich('result.approvedText', {
+                    income: formatCurrency(calculation.kisiBasiDusenGelir),
+                    amount: formatCurrency(calculation.aylikTutar),
+                    strong: (chunks) => <strong>{chunks}</strong>,
+                  })}
                 </>
               ) : (
                 <div className="space-y-2">
                   {!calculation.isIncomeEligible && (
                     <div className="flex items-center gap-2 text-rose-400 light:text-rose-700 font-bold">
                       <TrendingDown size={14} />
-                      <span>GELİR KRİTERİ: Kişi başı gelir sınırı {formatCurrency(-calculation.fark)} aşıldı.</span>
+                      <span>{t('result.incomeExceeded', { excess: formatCurrency(-calculation.fark) })}</span>
                     </div>
                   )}
                   {!calculation.isMedicallyEligible && (
                     <div className="flex items-center gap-2 text-amber-400 light:text-amber-800 font-bold">
                       <ShieldAlert size={14} />
-                      <span>SAĞLIK RAPORU: Evde bakım için &quot;Tam Bağımlı&quot; ibaresi zorunludur.</span>
+                      <span>{t('result.reportRequired')}</span>
                     </div>
                   )}
                 </div>
@@ -234,30 +241,30 @@ export default function EvdeBakimPage() {
             {/* İstatistikler */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-line">
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Kişi Başı Gelir</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.perCapitaIncome')}</span>
                 <div className="text-xl font-black text-fg">
                   {formatCurrency(calculation.kisiBasiDusenGelir)}
                 </div>
               </div>
 
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Yasal Sınır</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.legalLimit')}</span>
                 <div className="text-xl font-black text-indigo-400 light:text-indigo-700">
                   {formatCurrency(calculation.kisiBasiGelirSiniri)}
                 </div>
               </div>
 
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Kalan Limit</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.remainingLimit')}</span>
                 <div className={`text-xl font-black ${calculation.fark >= 0 ? 'text-emerald-400 light:text-emerald-700' : 'text-rose-400 light:text-rose-700'}`}>
                   {calculation.fark >= 0 ? '+' + formatCurrency(calculation.fark) : formatCurrency(calculation.fark)}
                 </div>
               </div>
 
               <div className="p-4 bg-surface rounded-lg border border-line shadow-sm">
-                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">Bakım Aylığı</span>
+                <span className="text-[10px] font-black text-fg-5 uppercase tracking-widest block mb-1">{t('stats.careAllowance')}</span>
                 <div className="text-xl font-black text-indigo-300 light:text-indigo-700">
-                  {formatCurrency(calculation.aylikTutar)} <span className="text-[10px] text-fg-5">/ AY</span>
+                  {formatCurrency(calculation.aylikTutar)} <span className="text-[10px] text-fg-5">{t('stats.perMonth')}</span>
                 </div>
               </div>
             </div>
@@ -274,13 +281,13 @@ export default function EvdeBakimPage() {
             <div className="p-1.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 light:text-indigo-700">
               <Building size={14} />
             </div>
-            <span>Kimler Bakıcı Olabilir?</span>
+            <span>{t('caregivers.heading')}</span>
           </h3>
           <ul className="text-xs text-fg-3 space-y-2 leading-relaxed font-medium">
-            <li className="flex gap-2"><span>•</span> <span>Eş, anne, baba, çocuk, kardeş, torun, dede, nine.</span></li>
-            <li className="flex gap-2"><span>•</span> <span>Amca, hala, teyze, dayı ve çocukları.</span></li>
-            <li className="flex gap-2"><span>•</span> <span>Gelin, damat, kayınvalide, kayınpeder, görümce.</span></li>
-            <li className="flex gap-2 text-indigo-300 light:text-indigo-700"><span>•</span> <span>Bakıcının haftada en az 8 saat fiilen engelliyle ilgilenmesi zorunludur.</span></li>
+                        <li className="flex gap-2"><span>•</span> <span>{t('caregivers.item1')}</span></li>
+                        <li className="flex gap-2"><span>•</span> <span>{t('caregivers.item2')}</span></li>
+                        <li className="flex gap-2"><span>•</span> <span>{t('caregivers.item3')}</span></li>
+                        <li className="flex gap-2 text-indigo-300 light:text-indigo-700"><span>•</span> <span>{t('caregivers.item4')}</span></li>
           </ul>
         </div>
 
@@ -289,12 +296,12 @@ export default function EvdeBakimPage() {
             <div className="p-1.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 light:text-amber-800">
               <ShieldAlert size={14} />
             </div>
-            <span>Başvuru Prosedürü</span>
+            <span>{t('procedure.heading')}</span>
           </h3>
           <ul className="text-xs text-fg-3 space-y-2 leading-relaxed font-medium">
-            <li className="flex gap-2"><span>•</span> <span>Başvuru Sosyal Hizmet Merkezi Müdürlüğüne veya e-Devlet üzerinden yapılır.</span></li>
-            <li className="flex gap-2"><span>•</span> <span>Değerlendirme heyeti haneyi yerinde ziyaret ederek rapor tanzim eder.</span></li>
-            <li className="flex gap-2"><span>•</span> <span>Maaş hiçbir şekilde haczedilemez ve vergiye tabi tutulamaz.</span></li>
+                        <li className="flex gap-2"><span>•</span> <span>{t('procedure.item1')}</span></li>
+                        <li className="flex gap-2"><span>•</span> <span>{t('procedure.item2')}</span></li>
+                        <li className="flex gap-2"><span>•</span> <span>{t('procedure.item3')}</span></li>
           </ul>
         </div>
 

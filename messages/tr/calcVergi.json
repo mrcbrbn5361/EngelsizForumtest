@@ -1,0 +1,169 @@
+{
+  "incomeTax": {
+    "meta": {
+      "title": "Engelli Gelir Vergisi İndirimi Hesaplama (2026) | Engelsiz Forum",
+      "description": "1., 2. ve 3. derece engelli çalışanlar için 193 Sayılı GVK 31. maddeye göre net maaşa yansıyacak 2026 aylık ve yıllık nakit vergi kazancını hesaplayın.",
+      "shortDescription": "193 Sayılı GVK 31. maddeye göre 1., 2. ve 3. derece engelli çalışanların maaşlarına yansıyacak vergi indirimini hesaplayın.",
+      "twitterTitle": "Engelli Gelir Vergisi İndirimi Hesaplama (2026)"
+    },
+    "header": {
+      "title": "Engelli Gelir Vergisi İndirimi Hesaplama (2026)",
+      "legal": "193 Sayılı GVK 31. Madde ve GİB Tebliğ Standartları"
+    },
+    "degrees": {
+      "d1": { "name": "1. Derece Engelli (%80 ve Üzeri)", "short": "1. Derece Engelli" },
+      "d2": { "name": "2. Derece Engelli (%60 - %79 Arası)", "short": "2. Derece Engelli" },
+      "d3": { "name": "3. Derece Engelli (%40 - %59 Arası)", "short": "3. Derece Engelli" }
+    },
+    "brackets": {
+      "first": "%{rate} (1. Dilim - Yıl Başı)",
+      "second": "%{rate} (2. Dilim)",
+      "third": "%{rate} (3. Dilim)",
+      "fourth": "%{rate} (4. Dilim)",
+      "fifth": "%{rate} (5. Dilim - Yüksek Gelir)"
+    },
+    "form": {
+      "grossLabel": "Aylık Brüt Maaş",
+      "grossHint": "SGK'ya tabi brüt ücret",
+      "currencyUnit": "TL",
+      "degreeLabel": "Engellilik Derecesi",
+      "degreeHint": "GİB onaylı resmi derece",
+      "bracketLabel": "Vergi Dilimi",
+      "bracketHint": "Kümülatif matrah dilimi",
+      "discountLine": "2026 Matrah İndirimi: <strong>{amount} / ay</strong>",
+      "customLabel": "Özel Tutar:"
+    },
+    "cards": {
+      "monthlyTitle": "Aylık Net Maaş Artışı",
+      "monthlyBadge": "Cepte Kalan",
+      "monthlyNote": "Gelir verginiz bu tutar kadar azalır ve doğrudan net maaşınıza eklenir.",
+      "yearlyTitle": "Yıllık Toplam Tasarruf",
+      "yearlyBadge": "12 Aylık",
+      "yearlyNote": "Bir takvim yılı boyunca sağlanan kümülatif net vergi muafiyeti toplamıdır."
+    },
+    "table": {
+      "title": "Karşılaştırmalı Bordro Simülasyonu",
+      "bracketBadge": "%{rate} VERGİ DİLİMİ",
+      "colItem": "Bordro Kalemi",
+      "colBasis": "Yasal Dayanak",
+      "colStandard": "Standart Çalışan",
+      "colDisabled": "Engelli İndirimli",
+      "grossLabel": "1. Aylık Brüt Ücret",
+      "grossBasis": "Sözleşme Tutarı",
+      "sgkLabel": "2. SGK + İşsizlik Payı (%15)",
+      "sgkBasis": "Zorunlu Kesinti",
+      "discountLabel": "3. Engellilik İndirimi (GVK 31)",
+      "discountBasis": "Matrahtan Düşülen",
+      "baseLabel": "4. Gelir Vergisi Matrahı",
+      "baseBasis": "Vergi Matrahı",
+      "taxLabel": "5. Gelir Vergisi (%{rate})",
+      "taxBasis": "Kesilen Vergi",
+      "diffLabel": "NET MAAŞA YANSIYAN FARK",
+      "diffBasis": "AYLIK TASARRUF",
+      "baseline": "Baz Alınan",
+      "perMonth": "+{amount} / ay"
+    },
+    "guide": {
+      "title": "Vergi İndirimi Başvuru Süreci",
+      "step1Title": "1. Başvuru Makamı",
+      "step1Body": "İşyerinizin bağlı olduğu Vergi Dairesi Başkanlığına veya e-Devlet İnteraktif Vergi Dairesi üzerinden müracaat edilir.",
+      "step2Title": "2. Gerekli Evraklar",
+      "step2Body": "İşyerinden alınmış çalışma belgesi, geçerli Erişkin Sağlık Kurulu Raporu ve dilekçe gerekmektedir.",
+      "step3Title": "3. Emekliliğe Etkisi",
+      "step3Body": "01.10.2008 öncesi 4A'lılar için vergi indirim belgesi almak, <strong>erken emeklilik hakkı için yasal bir ön şarttır</strong>."
+    }
+  },
+  "otv": {
+    "meta": {
+      "title": "2026 ÖTV Muafiyetli Araç Hesaplama Robotu (2.873.972 TL Tavan) | Engelsiz Forum",
+      "description": "2026 yılı 2.873.972 TL istisna tavanı ile sıfır araçlar için ÖTV muafiyetli engelli araç fiyatını, KDV ve ÖTV vergi tasarrufunu ters matematikle hesaplayın.",
+      "twitterTitle": "2026 ÖTV Muafiyetli Araç Hesaplama Robotu (2.873.972 TL Tavan)",
+      "twitterDescription": "2026 yılı 2.873.972 TL istisna tavanı ile sıfır araçlar için ÖTV muafiyetli engelli araç fiyatını ve vergi tasarrufunu hesaplayın."
+    },
+    "engineBadge": "%{rate} ÖTV",
+    "engines": {
+      "ice_1600": {
+        "name": "1600 cm³'e Kadar Benzin / Dizel",
+        "desc": "Geleneksel içten yanmalı motorlar (En yaygın binek otomobiller)."
+      },
+      "hev_standard": {
+        "name": "Hibrit (HEV - Standart Kendi Şarj Eden)",
+        "desc": "1.8L altı ve elektrik motoruyla desteklenen geleneksel hibrit araçlar."
+      },
+      "phev_incentive": {
+        "name": "Plug-in Hibrit (PHEV - Kablolu Şarj Edilebilir)",
+        "desc": "70 km üzeri elektrikli menzile sahip, emisyon değeri 25g altındaki çevre dostu PHEV araçlar."
+      },
+      "ev_10": {
+        "name": "Tam Elektrikli (EV) - %10 Dilimi",
+        "desc": "Motor gücü 160 kW'ı aşmayan ve vergisiz fabrika matrahı limit dahilindeki elektrikli araçlar."
+      },
+      "ev_40": {
+        "name": "Tam Elektrikli (EV) - %40 Dilimi",
+        "desc": "Motor gücü 160 kW altı ancak matrahı üst dilime giren elektrikli araçlar."
+      },
+      "ev_50": {
+        "name": "Tam Elektrikli (EV) - %50 Dilimi (Güçlü Motor)",
+        "desc": "Motor gücü 160 kW üzeri olan yüksek performanslı elektrikli otomobiller."
+      }
+    },
+    "exceeded": {
+      "title": "2026 Yılı Resmi ÖTV İstisna Tavanı Aşılmıştır!",
+      "body": "Girdiğiniz anahtar teslim fiyat ({price}), 2026 yılı için belirlenen <strong>{limit}</strong> üst sınırını <strong>{over}</strong> aşmaktadır. Kanun gereğince bu limiti 1 TL dahi aşan araçlar için ÖTV muafiyeti uygulanamaz."
+    },
+    "header": {
+      "title": "Engelli ÖTV İndirimli Araç Hesaplama (2026)",
+      "legal": "4760 Sayılı ÖTVK m.7 ve GİB Tebliği Standardı",
+      "limitBadge": "2026 ÜST LİMİT: {limit} ₺"
+    },
+    "form": {
+      "priceLabel": "Araç Anahtar Teslim Liste Fiyatı",
+      "pricePlaceholder": "Örn: 1850000",
+      "currencyUnit": "TL",
+      "presets": "Presets:",
+      "capPreset": "2026 TAVAN",
+      "engineLabel": "Motor Tipi ve Vergi Dilimi"
+    },
+    "results": {
+      "netPriceTitle": "Muafiyetli Net Fiyat",
+      "exemptBadge": "ÖTV MUAF (%0)",
+      "invalid": "GEÇERSİZ",
+      "exceededNote": "Araç fiyatı istisna üst sınırını aşıyor.",
+      "includedNote": "Fabrika çıkış bedeli + %20 KDV dahil anahtar teslim tutardır.",
+      "savingsTitle": "Toplam Vergi Kazancı",
+      "savingsBadge": "-%{percent} TASARRUF",
+      "savingsNote": "ÖTV muafiyeti sayesinde ödemediğiniz toplam vergi tutarıdır."
+    },
+    "table": {
+      "title": "Resmi Ters Matematik Dağılımı",
+      "colItem": "Mali Kalem",
+      "colLogic": "Hesaplama Mantığı",
+      "colStandard": "Standart Bayi Satışı",
+      "colDisabled": "Engelli Birey İçin",
+      "baseLabel": "1. Ham Fabrika Bedeli",
+      "baseLogic": "KDV Hariç / (1 + ÖTV Oranı)",
+      "otvLabel": "2. Özel Tüketim Vergisi (ÖTV)",
+      "otvLogic": "Ham Bedel × %{rate}",
+      "otvExempt": "0 ₺ (İSTİSNA)",
+      "vatLabel": "3. Katma Değer Vergisi (%20 KDV)",
+      "vatLogic": "KDV Matrahı × 0.20",
+      "totalLabel": "Anahtar Teslim Toplam",
+      "totalLogic": "Nihai Satış Fiyatı",
+      "capExceeded": "TAVAN AŞILDI"
+    },
+    "notes": {
+      "severe": {
+        "title": "%90 Üzeri Engellilik",
+        "body": "Sağlık kurulu raporu %90 ve üzeri olan bireylerde <strong>özel tertibat aranmaz</strong>. Aracı engelli bireyin kendisi, eşi ve tescil belgesinde kayıtlı yakınları kullanabilir."
+      },
+      "orthopedic": {
+        "title": "Ortopedik Engel",
+        "body": "Ortopedik engellilerde <strong>oran şartı yoktur</strong>. Raporda \"Özel tertibatlı araç kullanır\" ibaresi ve ehliyet kodları şarttır. Aracı bizzat hak sahibi kullanmalıdır."
+      },
+      "resale": {
+        "title": "5 Yıl Satış Kısıtı",
+        "body": "Muafiyetli araç <strong>5 yıl boyunca</strong> satılamaz. 5 yıl dolmadan satılırsa istisna edilen ÖTV geri ödenir. Süre dolunca ÖTV'siz satış ve yeni araç hakkı doğar."
+      }
+    }
+  }
+}
