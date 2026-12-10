@@ -225,7 +225,7 @@ export function EngelsizAI() {
   return (
     <>
       {/* Floating Chat Trigger Button */}
-      <div className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-[60] pointer-events-none">
+      <div className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 pointer-events-none">
         <button
           onClick={() => {
             setIsOpen(!isOpen);

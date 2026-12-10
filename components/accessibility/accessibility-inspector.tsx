@@ -30,7 +30,7 @@ export function AccessibilityInspector() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 z-[9999]">
+    <div className="fixed bottom-20 left-4 sm:bottom-24 sm:left-6 z-40">
       <button 
         type="button"
         aria-label="Geliştirici erişilebilirlik denetimi"
@@ -42,7 +42,7 @@ export function AccessibilityInspector() {
       </button>
       
       {isOpen && (
-        <div className="absolute bottom-16 left-0 w-80 bg-white p-4 rounded-xl shadow-2xl border border-slate-200">
+        <div className="absolute bottom-16 left-0 w-[calc(100vw-2rem)] max-w-80 bg-white p-4 rounded-xl shadow-2xl border border-slate-200">
           <h3 className="font-bold mb-2">Geliştirici Araçları</h3>
           <PageSpeedReport />
           <h3 className="font-bold mb-2 mt-4">Erişilebilirlik Denetimi</h3>

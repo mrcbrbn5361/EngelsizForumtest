@@ -20,7 +20,7 @@ export function Footer() {
   };
 
   return (
-    <footer id="site-footer" className="w-full bg-surface border-t border-line text-fg-3 mt-16 text-xs" role="contentinfo">
+    <footer id="site-footer" className="w-full bg-surface border-t border-line text-fg-3 mt-16 pb-20 sm:pb-0 text-xs" role="contentinfo">
       
       {/* 1. Destekçiler Şeridi (Footer Üstü) */}
       <div className="bg-surface-raised border-b border-line py-3.5 px-4 sm:px-6">
