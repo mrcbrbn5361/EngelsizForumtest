@@ -16,12 +16,12 @@ interface UserAvatarProps {
 }
 
 const sizeMap = {
-  xs: 'w-6 h-6 text-[8px]',
-  sm: 'w-8 h-8 text-[10px]',
-  md: 'w-10 h-10 text-xs',
-  lg: 'w-12 h-12 text-sm',
-  xl: 'w-16 h-16 text-base',
-  '2xl': 'w-20 h-20 text-lg',
+  xs: 'w-7 h-7 text-[9px] sm:w-6 sm:h-6 sm:text-[8px]',
+  sm: 'w-10 h-10 text-xs sm:w-8 sm:h-8 sm:text-[10px]',
+  md: 'w-12 h-12 text-sm sm:w-10 sm:h-10 sm:text-xs',
+  lg: 'w-14 h-14 text-base sm:w-12 sm:h-12 sm:text-sm',
+  xl: 'w-20 h-20 text-lg sm:w-16 sm:h-16 sm:text-base',
+  '2xl': 'w-24 h-24 text-xl sm:w-20 sm:h-20 sm:text-lg',
 };
 
 export function UserAvatar({ src, name, username, size = 'md', className, badge, isOnline, fit = 'cover' }: UserAvatarProps) {
