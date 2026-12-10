@@ -1,38 +1,51 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Search, CheckCircle2, RefreshCw, Loader2, ShieldCheck, Users } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Search, CheckCircle2, RefreshCw, Loader2, Users } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Profile } from '@/types/database';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
+import { UserProfileDialog } from '@/components/admin/user-profile-dialog';
+
+const PAGE_LIMIT = 100;
 
 export function UserManagementView() {
+  const { user } = useAuth();
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
   const [userSearch, setUserSearch] = useState('');
   const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
       if (isSupabaseConfigured) {
-        const { data, error } = await supabase
+        const { data, error, count } = await supabase
           .from('profiles')
-          .select('*')
+          .select('*', { count: 'exact' })
           .order('created_at', { ascending: false })
-          .limit(100);
+          .limit(PAGE_LIMIT);
 
         if (!error && data) {
           setProfiles(data as Profile[]);
+          setTotalCount(count ?? data.length);
         } else {
           setProfiles([]);
+          setTotalCount(null);
+          toast.error('Üyeler yüklenemedi: ' + (error?.message || 'Bilinmeyen hata'));
         }
       } else {
         setProfiles([]);
+        setTotalCount(null);
       }
     } catch (err) {
       console.error('Users load error:', err);
       setProfiles([]);
+      setTotalCount(null);
     } finally {
       setLoading(false);
     }
@@ -42,17 +55,21 @@ export function UserManagementView() {
     fetchUsers();
   }, [fetchUsers]);
 
+  /**
+   * Updates one profile column and fails loudly when RLS silently blocks the write
+   * (Supabase returns no error but zero rows in that case).
+   */
+  const updateProfile = async (targetId: string, patch: Partial<Pick<Profile, 'role' | 'is_verified'>>) => {
+    if (!isSupabaseConfigured) return;
+    const { data, error } = await supabase.from('profiles').update(patch).eq('id', targetId).select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Yetkiniz yok veya kayıt bulunamadı.');
+  };
+
   const handleUpdateRole = async (targetId: string, newRole: 'admin' | 'moderator' | 'user') => {
     setRoleUpdatingId(targetId);
     try {
-      if (isSupabaseConfigured) {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ role: newRole })
-          .eq('id', targetId);
-
-        if (error) throw error;
-      }
+      await updateProfile(targetId, { role: newRole });
       setProfiles(prev => prev.map(p => p.id === targetId ? { ...p, role: newRole } : p));
       toast.success(`Kullanıcı rolü "${newRole}" olarak güncellendi.`);
     } catch (err: any) {
@@ -64,14 +81,7 @@ export function UserManagementView() {
 
   const handleToggleVerify = async (targetId: string, currentStatus: boolean) => {
     try {
-      if (isSupabaseConfigured) {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ is_verified: !currentStatus })
-          .eq('id', targetId);
-
-        if (error) throw error;
-      }
+      await updateProfile(targetId, { is_verified: !currentStatus });
       setProfiles(prev => prev.map(p => p.id === targetId ? { ...p, is_verified: !currentStatus } : p));
       toast.success('Doğrulama durumu güncellendi.');
     } catch (err: any) {
@@ -126,10 +136,16 @@ export function UserManagementView() {
             className="w-full pl-10 pr-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all font-medium"
           />
         </div>
-        <div className="text-[11px] font-bold text-fg-4 uppercase tracking-widest">
-          Gösterilen <strong>{filteredProfiles.length}</strong> / Toplam <strong>{profiles.length}</strong> Üye
+        <div className="text-[11px] font-bold text-fg-4 uppercase tracking-widest" aria-live="polite">
+          Gösterilen <strong>{filteredProfiles.length}</strong> / Toplam <strong>{totalCount ?? profiles.length}</strong> Üye
         </div>
       </div>
+
+      {totalCount !== null && totalCount > profiles.length && (
+        <p className="text-[11px] text-fg-4 px-1">
+          Yalnızca en yeni {profiles.length} üye listeleniyor; arama bu liste içinde yapılır.
+        </p>
+      )}
 
       {/* Table */}
       <div className="bg-surface-raised border border-line rounded-md overflow-hidden shadow-xl">
@@ -159,8 +175,19 @@ export function UserManagementView() {
                   <tr key={p.id} className="hover:bg-surface-hover/40 transition-colors group">
                     <td className="px-5 py-4">
                       <div className="font-bold text-fg flex items-center gap-2">
-                        <span>{p.username || p.full_name || 'isimsiz'}</span>
-                        {p.is_verified && <CheckCircle2 size={13} className="text-indigo-400 light:text-indigo-700 shrink-0" />}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            openerRef.current = e.currentTarget;
+                            setSelectedProfile(p);
+                          }}
+                          aria-haspopup="dialog"
+                          aria-label={`${p.username || p.full_name || 'İsimsiz üye'} profilini görüntüle`}
+                          className="text-left hover:underline hover:text-indigo-400 light:hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 rounded-sm cursor-pointer min-h-[32px]"
+                        >
+                          {p.username || p.full_name || 'isimsiz'}
+                        </button>
+                        {p.is_verified && <CheckCircle2 size={13} role="img" aria-label="Doğrulanmış" className="text-indigo-400 light:text-indigo-700 shrink-0" />}
                       </div>
                       <div className="text-[10px] text-fg-5 font-mono mt-0.5">{p.id}</div>
                     </td>
@@ -180,8 +207,11 @@ export function UserManagementView() {
                     </td>
                     <td className="px-5 py-4">
                       <button
+                        type="button"
                         onClick={() => handleToggleVerify(p.id, !!p.is_verified)}
-                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                        aria-pressed={!!p.is_verified}
+                        aria-label={`${p.username || p.full_name || 'İsimsiz üye'} doğrulama rozeti`}
+                        className={`px-3 py-1.5 min-h-[32px] rounded-md text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
                           p.is_verified
                             ? 'bg-indigo-950/50 light:bg-indigo-50/50 border-indigo-600 text-indigo-300 light:text-indigo-700 hover:bg-indigo-900/50 light:hover:bg-indigo-100/50'
                             : 'bg-surface border-line text-fg-5 hover:text-fg'
@@ -193,9 +223,11 @@ export function UserManagementView() {
                     <td className="px-5 py-4 text-right">
                       <select
                         value={p.role || 'user'}
-                        disabled={roleUpdatingId === p.id}
+                        disabled={roleUpdatingId === p.id || p.id === user?.id}
+                        aria-label={`${p.username || p.full_name || 'İsimsiz üye'} rolü`}
+                        title={p.id === user?.id ? 'Kendi rolünüzü buradan değiştiremezsiniz' : undefined}
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleUpdateRole(p.id, e.target.value as any)}
-                        className="bg-surface border border-line text-fg rounded-md px-3 py-1.5 text-[11px] font-bold focus:outline-none focus:border-indigo-500 cursor-pointer min-h-[32px] appearance-none hover:border-slate-600 transition-all text-center"
+                        className="bg-surface border border-line text-fg rounded-md px-3 py-1.5 text-[11px] font-bold focus:outline-none focus:border-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 min-h-[32px] appearance-none hover:border-slate-600 transition-all text-center"
                       >
                         <option value="user">USER</option>
                         <option value="moderator">MOD</option>
@@ -209,6 +241,8 @@ export function UserManagementView() {
           </div>
         )}
       </div>
+
+      <UserProfileDialog profile={selectedProfile} onClose={() => setSelectedProfile(null)} returnFocusRef={openerRef} />
     </div>
   );
 }

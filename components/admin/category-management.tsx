@@ -65,7 +65,7 @@ export function CategoryManagementView() {
         if (error) throw error;
       }
 
-      setCategories(prev => [...prev, { ...newCat, id: 'cat-' + Date.now(), created_at: '', color: '#6366F1' } as Category]);
+      await fetchCategories();
       setNewCatName('');
       setNewCatSlug('');
       setNewCatDesc('');
