@@ -280,8 +280,7 @@ export default function ClassicNavbar() {
                   src={profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) || null}
                   username={profile?.username || (user?.user_metadata?.user_name as string) || user?.email?.split('@')[0]}
                   name={profile?.full_name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || profile?.username}
-                  size="sm"
-                  className="w-5 h-5 rounded"
+                  size="xs"
                 />
                 <span className="hidden sm:inline font-semibold text-fg-2 max-w-[90px] truncate">
                   {profile?.username || 'Hesap'}
