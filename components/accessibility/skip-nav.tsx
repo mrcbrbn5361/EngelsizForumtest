@@ -1,13 +1,14 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 
 /**
  * Skip Navigation component (WCAG 2.2 AAA)
  * Allows keyboard users to jump directly to the main content.
  */
 export function SkipNav({ targetId = 'main-content' }: { targetId?: string }) {
-  const handleClick = (e: React.MouseEvent) => {
+  const t = useTranslations('a11y.skipNav');  const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     const target = document.getElementById(targetId);
     if (target) {
@@ -24,7 +25,7 @@ export function SkipNav({ targetId = 'main-content' }: { targetId?: string }) {
       onClick={handleClick}
       className="skip-link"
     >
-      Ana içeriğe atla
+      {t('skipToContent')}
     </a>
   );
 }

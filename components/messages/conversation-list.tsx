@@ -5,7 +5,8 @@ import { Profile } from '@/types/database';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { isUserOnline } from '@/lib/presence';
 import { formatDistanceToNow } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { useTranslations } from 'next-intl';
+import { useDateLocale } from '@/hooks/use-locale-format';
 import { MessageSquare, Search, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -30,6 +31,8 @@ interface ConversationListProps {
 }
 
 export function ConversationList({ conversations, selectedId, onSelect, loading, onStartNewChat }: ConversationListProps) {
+  const t = useTranslations('cookie.messages.list');
+  const dateLocale = useDateLocale();
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredConversations = conversations.filter(conv => {
@@ -43,7 +46,7 @@ export function ConversationList({ conversations, selectedId, onSelect, loading,
 
   if (loading) {
     return (
-      <div className="space-y-2 p-3" role="status" aria-label="Sohbetler yükleniyor">
+      <div className="space-y-2 p-3" role="status" aria-label={t('loadingLabel')}>
         {[...Array(5)].map((_, i) => (
           <div key={i} className="flex items-center gap-3 animate-pulse p-3 rounded-md bg-surface-hover border border-line">
             <div className="w-10 h-10 rounded-md bg-surface-raised shrink-0" />
@@ -67,17 +70,17 @@ export function ConversationList({ conversations, selectedId, onSelect, loading,
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Sohbetlerde ara..."
+            placeholder={t('searchPlaceholder')}
             className="w-full bg-surface-raised border border-line rounded-md pl-8 pr-3 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors font-medium"
-            aria-label="Sohbetlerde arama yap"
+            aria-label={t('searchLabel')}
           />
         </div>
         {onStartNewChat && (
           <button
             onClick={onStartNewChat}
             className="p-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer transition-colors shrink-0 shadow-sm"
-            title="Yeni Mesaj Başlat"
-            aria-label="Yeni Mesaj Başlat"
+            title={t('newMessage')}
+            aria-label={t('newMessage')}
           >
             <Plus size={16} />
           </button>
@@ -89,28 +92,28 @@ export function ConversationList({ conversations, selectedId, onSelect, loading,
           <div className="w-12 h-12 rounded-md bg-surface-hover border border-line flex items-center justify-center mb-3 text-indigo-400 light:text-indigo-700">
             <MessageSquare size={22} aria-hidden="true" />
           </div>
-          <p className="text-xs font-semibold text-fg-2">Henüz sohbetiniz yok</p>
+          <p className="text-xs font-semibold text-fg-2">{t('emptyTitle')}</p>
           <p className="text-[11px] mt-1 text-fg-4 max-w-[200px] leading-relaxed mb-4">
-            Üye profillerinden veya aşağıdaki butondan doğrudan mesajlaşma başlatabilirsiniz.
+            {t('emptyDescription')}
           </p>
           {onStartNewChat && (
             <button
               onClick={onStartNewChat}
               className="px-3.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus size={13} /> Yeni Sohbet Başlat
+              <Plus size={13} /> {t('startChat')}
             </button>
           )}
         </div>
       ) : filteredConversations.length === 0 ? (
         <div className="p-6 text-center text-fg-4 text-xs flex-1">
-          Aramanıza uygun sohbet bulunamadı.
+          {t('noResults')}
         </div>
       ) : (
-        <div className="divide-y divide-line overflow-y-auto flex-1" role="listbox" aria-label="Sohbet Listesi">
+        <div className="divide-y divide-line overflow-y-auto flex-1" role="listbox" aria-label={t('listLabel')}>
           {filteredConversations.map((conv) => {
             const isSelected = selectedId === conv.id;
-            const displayName = conv.other_user?.full_name || conv.other_user?.username || 'Silinmiş kullanıcı';
+            const displayName = conv.other_user?.full_name || conv.other_user?.username || t('deletedUser');
             
             return (
               <button
@@ -141,11 +144,11 @@ export function ConversationList({ conversations, selectedId, onSelect, loading,
                       {displayName}
                     </span>
                     <span className="text-[10px] text-fg-4 font-mono whitespace-nowrap shrink-0">
-                      {conv.updated_at ? formatDistanceToNow(new Date(conv.updated_at), { addSuffix: true, locale: tr }) : ''}
+                      {conv.updated_at ? formatDistanceToNow(new Date(conv.updated_at), { addSuffix: true, locale: dateLocale }) : ''}
                     </span>
                   </div>
                   <p className="text-[11px] text-fg-4 truncate leading-tight font-normal">
-                    {conv.last_message?.content || 'Sohbet başlatıldı'}
+                    {conv.last_message?.content || t('chatStarted')}
                   </p>
                 </div>
 

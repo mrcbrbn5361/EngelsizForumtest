@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 import { parseEmailOtpType, sanitizeRedirectPath } from '@/lib/auth-utils';
 
@@ -28,14 +29,13 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const t = await getTranslations('auth.confirm');
   const failure = type === 'recovery'
     ? new URL('/auth/forgot-password', origin)
     : new URL('/login', origin);
   failure.searchParams.set(
     'error',
-    type === 'recovery'
-      ? 'Şifre sıfırlama bağlantısının süresi dolmuş ya da daha önce kullanılmış. Lütfen yeni bir bağlantı isteyin.'
-      : 'Doğrulama bağlantısının süresi dolmuş ya da daha önce kullanılmış. Lütfen tekrar deneyin.'
+    type === 'recovery' ? t('recoveryLinkExpired') : t('linkExpired')
   );
   return NextResponse.redirect(failure);
 }

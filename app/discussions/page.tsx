@@ -11,8 +11,10 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import ClassicThreadRow from '@/components/forum/classic-thread-row';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
+import { useTranslations } from 'next-intl';
 
 function DiscussionsContent() {
+  const t = useTranslations('discussions.list');
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -133,10 +135,10 @@ function DiscussionsContent() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-fg-4 font-mono">
         <Link href="/" className="hover:text-fg transition-colors">
-          Forum
+          {t('breadcrumbForum')}
         </Link>
         <span>/</span>
-        <span className="text-fg font-semibold">Tartışmalar</span>
+        <span className="text-fg font-semibold">{t('breadcrumbDiscussions')}</span>
       </div>
 
       {/* Main Grid */}
@@ -148,10 +150,10 @@ function DiscussionsContent() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-fg font-heading">
-                Topluluk Tartışmaları
+                {t('title')}
               </h1>
               <p className="text-sm text-fg-3 mt-1 font-normal">
-                Engelli hakları, ÖTV muafiyeti, Balthazard ve mevzuat deneyim paylaşımları.
+                {t('subtitle')}
               </p>
             </div>
             <Link 
@@ -159,28 +161,24 @@ function DiscussionsContent() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold self-start sm:self-auto transition-colors"
             >
               <Plus size={15} className="stroke-[2.5]" />
-              <span>Yeni Konu</span>
+              <span>{t('newTopic')}</span>
             </Link>
           </div>
 
           {/* Filter Toolbar */}
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between pb-3 border-b border-line">
             <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-              {[
-                { id: 'all', label: 'Tümü' },
-                { id: 'solved', label: 'Çözülenler' },
-                { id: 'pinned', label: 'Sabitler' }
-              ].map((tab) => (
+              {(['all', 'solved', 'pinned'] as const).map((id) => (
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
+                  key={id}
+                  onClick={() => setActiveTab(id)}
                   className={`px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    activeTab === tab.id
+                    activeTab === id
                       ? 'bg-indigo-600 text-white'
                       : 'text-fg-3 hover:text-fg hover:bg-surface-hover bg-surface-raised border border-line'
                   }`}
                 >
-                  {tab.label}
+                  {t(`tabs.${id}`)}
                 </button>
               ))}
             </div>
@@ -190,9 +188,9 @@ function DiscussionsContent() {
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="h-9 bg-surface-raised border border-line rounded-md px-2.5 text-xs font-medium text-fg-2 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 cursor-pointer"
-                aria-label="Kategori filtresi"
+                aria-label={t('categoryFilterAria')}
               >
-                <option value="">Tüm Kategoriler</option>
+                <option value="">{t('allCategories')}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.slug || c.id}>{c.name}</option>
                 ))}
@@ -204,7 +202,7 @@ function DiscussionsContent() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Başlıklarda ara..."
+                  placeholder={t('searchPlaceholder')}
                   className="w-full h-9 pl-8 pr-2.5 text-xs bg-surface-raised border border-line rounded-md text-fg-1 placeholder-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
                 />
               </div>
@@ -214,7 +212,7 @@ function DiscussionsContent() {
           {/* Topics List */}
           {loading ? (
             <div className="py-12 text-center text-sm font-medium text-fg-4">
-              Tartışmalar yükleniyor...
+              {t('loading')}
             </div>
           ) : filteredTopics.length > 0 ? (
             <div className="space-y-1">
@@ -228,7 +226,7 @@ function DiscussionsContent() {
                     onClick={() => fetchTopics(true)}
                     className="px-4 py-2 rounded-md bg-surface-raised border border-line hover:bg-surface-hover text-xs font-semibold text-fg-2 transition-colors cursor-pointer"
                   >
-                    Daha Fazla Göster
+                    {t('loadMore')}
                   </button>
                 </div>
               )}
@@ -236,7 +234,7 @@ function DiscussionsContent() {
           ) : (
             <div className="py-16 text-center text-fg-4 space-y-2">
               <MessageSquare size={28} className="mx-auto text-fg-5" />
-              <div className="text-sm font-medium">Bu kriterlerde konu bulunamadı.</div>
+              <div className="text-sm font-medium">{t('empty')}</div>
             </div>
           )}
 
@@ -251,9 +249,14 @@ function DiscussionsContent() {
   );
 }
 
+function DiscussionsFallback() {
+  const t = useTranslations('discussions.common');
+  return <div className="py-12 text-center text-sm text-fg-3 font-bold">{t('loading')}</div>;
+}
+
 export default function DiscussionsPage() {
   return (
-    <Suspense fallback={<div className="py-12 text-center text-sm text-fg-3 font-bold">Yükleniyor...</div>}>
+    <Suspense fallback={<DiscussionsFallback />}>
       <DiscussionsContent />
     </Suspense>
   );

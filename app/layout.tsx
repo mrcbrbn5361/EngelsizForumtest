@@ -3,7 +3,10 @@ import { Plus_Jakarta_Sans, Atkinson_Hyperlegible_Next, JetBrains_Mono, Lexend }
 import '@fontsource/opendyslexic/400.css';
 import '@fontsource/opendyslexic/700.css';
 import Script from 'next/script';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import './globals.css';
+import { INTL_LOCALE_TAGS, type Locale } from '@/i18n/config';
 import { WebMCPProvider } from '@/components/providers/webmcp-provider';
 import { AccessibilityProvider } from '@/components/providers/accessibility-provider';
 import { Toaster } from 'sonner';
@@ -55,14 +58,16 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = 'https://engelsizforum.com';
   const ogImageUrl = `${baseUrl}/og-image.png?v=3`;
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations('common.meta');
 
   return {
     metadataBase: new URL(baseUrl),
     title: {
-      default: 'Engelsiz Forum | Engelli Hakları, Balthazard, ÖTV & Topluluk Platformu',
+      default: t('title'),
       template: '%s | Engelsiz Forum'
     },
-    description: 'Türkiye\'nin ilk tam erişilebilir (WCAG AAA) engelli topluluk platformu. Balthazard formülü, 2026 ÖTV muafiyeti, engelli erken emeklilik ve mevzuat rehberi.',
+    description: t('description'),
     keywords: [
       'engelsiz forum',
       'engelli hakları',
@@ -188,27 +193,27 @@ export async function generateMetadata(): Promise<Metadata> {
       shortcut: ['/favicon.ico'],
     },
     openGraph: {
-      title: 'Engelsiz Forum | Engelli Hakları, Balthazard, ÖTV & Topluluk Platformu',
-      description: 'Türkiye\'nin ilk tam erişilebilir (WCAG AAA) engelli topluluk platformu. Balthazard formülü, 2026 ÖTV muafiyeti, engelli erken emeklilik ve mevzuat rehberi.',
+      title: t('title'),
+      description: t('description'),
       url: baseUrl,
       siteName: 'Engelsiz Forum',
       type: 'website',
-      locale: 'tr_TR',
+      locale: INTL_LOCALE_TAGS[locale].replace('-', '_'),
       images: [
         {
           url: ogImageUrl,
           secureUrl: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: 'Engelsiz Forum - Tam Erişilebilir Topluluk Platformu',
+          alt: t('ogAlt'),
           type: 'image/png',
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Engelsiz Forum | Engelli Hakları, Balthazard, ÖTV & Topluluk Platformu',
-      description: 'Türkiye\'nin ilk tam erişilebilir (WCAG AAA) engelli topluluk platformu. Balthazard formülü, 2026 ÖTV muafiyeti, engelli erken emeklilik ve mevzuat rehberi.',
+      title: t('title'),
+      description: t('description'),
       images: [ogImageUrl],
     },
     formatDetection: {
@@ -306,9 +311,13 @@ const jsonLd = {
  */
 const THEME_BOOTSTRAP_SCRIPT = `(function(){var d=document.documentElement;try{var t='dark',f='default';var s=localStorage.getItem('engelsiz_a11y_prefs');if(s){var p=JSON.parse(s);if(p&&p.theme)t=p.theme;if(p&&(p.readingFont==='lexend'||p.readingFont==='opendyslexic'))f=p.readingFont;}if(t==='system'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}if(t!=='light'&&t!=='sepia')t='dark';d.setAttribute('data-theme',t);d.setAttribute('data-reading-font',f);}catch(e){d.setAttribute('data-theme','dark');}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+  const tCommon = await getTranslations('common');
+
   return (
-    <html lang="tr" data-theme="dark" className={`h-full ${headingFont.variable} ${bodyFont.variable} ${jetbrainsMono.variable} ${lexendFont.variable}`} suppressHydrationWarning>
+    <html lang={locale} data-theme="dark" className={`h-full ${headingFont.variable} ${bodyFont.variable} ${jetbrainsMono.variable} ${lexendFont.variable}`} suppressHydrationWarning>
       <head>
         {/* Google tag (gtag.js) */}
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-XBFZ4BS7GJ" />
@@ -377,7 +386,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-background text-foreground overflow-x-hidden min-h-screen flex flex-col font-sans antialiased">
         <noscript>
           <div style={{ padding: '24px', backgroundColor: '#0b0f19', color: '#ffffff', textAlign: 'center', fontSize: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            EngelsizForum, tam erişilebilir bir topluluk platformudur. Lütfen tarayıcınızda JavaScript&apos;i etkinleştirin.
+            {tCommon('noscript')}
           </div>
         </noscript>
         <script
@@ -390,6 +399,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           crossOrigin="anonymous"
           strategy="lazyOnload"
         />
+        <NextIntlClientProvider locale={locale} messages={messages}>
         <SkipNav />
         <AuthProvider>
           <AccessibilityProvider>
@@ -409,6 +419,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </WebMCPProvider>
           </AccessibilityProvider>
         </AuthProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

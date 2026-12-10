@@ -8,6 +8,7 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import { BionicMarkdown } from '@/components/ui/bionic-markdown';
+import { useTranslations } from 'next-intl';
 
 const VoiceInput = dynamic(
   () => import('@/components/ui/voice-input').then(mod => mod.VoiceInput),
@@ -21,6 +22,7 @@ interface TopicEditorProps {
 }
 
 export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) {
+  const t = useTranslations('discussions.editor');
   const [isPreview, setIsPreview] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -33,21 +35,21 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
   };
 
   const handleAudioRecorded = (audioUrl: string, durationSec: number) => {
-    const audioTag = `\n\n[AUDIO]${audioUrl}[/AUDIO]\n*Sesli Mesaj (${durationSec}s)*\n`;
+    const audioTag = `\n\n[AUDIO]${audioUrl}[/AUDIO]\n*${t('audioMessage', { seconds: durationSec })}*\n`;
     onChange(value ? `${value} ${audioTag}` : audioTag);
-    toast.success('Ses kaydı konuya eklendi!');
+        toast.success(t('toasts.audioAdded'));
   };
 
   const processFileAndUpload = async (file: File) => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Lütfen geçerli bir görsel dosyası seçin.');
+          toast.error(t('toasts.invalidImage'));
       return;
     }
 
     if (!isSupabaseConfigured) {
-      toast.error('Supabase Storage yapılandırılmamış. Görsel yüklenemez.');
+          toast.error(t('toasts.storageNotConfigured'));
       return;
     }
 
@@ -85,23 +87,23 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
           });
           const data = await res.json();
           if (res.status === 429 && data.error) toast.info(data.error);
-          const altText = data.altText || 'Görsel betimlemesi';
+          const altText = data.altText || t('altTextDefault');
 
           const markdownImage = `\n![${altText}](${imageUrl})\n`;
           onChange(value + markdownImage);
-          toast.success(`Görsel başarıyla yüklendi.\nAI Alt-Metni: "${altText.substring(0, 60)}..."`);
+          toast.success(t('toasts.imageUploadedWithAlt', { altText: altText.substring(0, 60) }));
         } catch (err) {
           console.error('Alt-text generation failed:', err);
-          const markdownImage = `\n![Görsel](${imageUrl})\n`;
+          const markdownImage = `\n![${t('altTextFallback')}](${imageUrl})\n`;
           onChange(value + markdownImage);
-          toast.success('Görsel yüklendi.');
+          toast.success(t('toasts.imageUploaded'));
         } finally {
           setIsUploading(false);
         }
       };
     } catch (err: any) {
       console.error('Supabase storage upload failed:', err);
-      toast.error('Görsel Supabase Storage\'a yüklenemedi: ' + (err.message || 'Bilinmeyen hata'));
+      toast.error(t('toasts.uploadFailed', { message: err.message || t('toasts.unknownError') }));
       setIsUploading(false);
     }
   };
@@ -174,9 +176,9 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
               <div className="size-12 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 light:text-sky-700">
                 <ImageIcon size={24} />
               </div>
-              <h3 className="text-sm font-bold text-fg-1">Görseli Bırakın</h3>
+              <h3 className="text-sm font-bold text-fg-1">{t('dropTitle')}</h3>
               <p className="text-xs text-fg-4">
-                Ekran okuyucu kullanıcıları için otomatik AI betimlemesi oluşturulacaktır.
+                {t('dropHint')}
               </p>
             </div>
           </motion.div>
@@ -192,10 +194,10 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
               className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 !isPreview ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
               }`}
-              aria-label="Düzenleme Modu"
+              aria-label={t('editModeAria')}
               aria-pressed={!isPreview}
             >
-              <Edit3 size={13} /> Düzenle
+              <Edit3 size={13} /> {t('edit')}
             </button>
             <button 
               type="button" 
@@ -203,10 +205,10 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
               className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isPreview ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
               }`}
-              aria-label="Önizleme Modu"
+              aria-label={t('previewModeAria')}
               aria-pressed={isPreview}
             >
-              <Eye size={13} /> Önizle
+              <Eye size={13} /> {t('preview')}
             </button>
           </div>
 
@@ -219,19 +221,19 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
                 accept="image/*" 
                 onChange={handleImageUpload} 
                 disabled={isUploading} 
-                aria-label="Görsel Yükle (Erişilebilirlik için otomatik AI açıklama üretilir)"
+                aria-label={t('uploadAria')}
               />
             </label>
           )}
         </div>
         <div className="text-[10px] text-fg-5 text-center font-normal">
-          Sürükle-bırak görsel &amp; Markdown desteklenir
+          {t('hint')}
         </div>
       </div>
       
       {!isPreview && (
         <div className="px-3 py-1.5 bg-slate-950/40 border-b border-white/[0.06]">
-          <VoiceInput onTranscript={handleVoiceTranscript} onAudioRecorded={handleAudioRecorded} label="Konuyu Sesle Yaz veya Ses Kaydet" />
+          <VoiceInput onTranscript={handleVoiceTranscript} onAudioRecorded={handleAudioRecorded} label={t('voiceLabel')} />
         </div>
       )}
 
@@ -248,9 +250,9 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
               <textarea
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder || 'Konu detaylarını buraya yazın... (Görselleri doğrudan buraya sürükleyip bırakabilirsiniz)'}
+                placeholder={placeholder || t('placeholder')}
                 className="w-full min-h-[220px] md:min-h-[280px] p-4 outline-none bg-transparent resize-y text-fg-2 text-xs sm:text-sm font-normal leading-relaxed placeholder:text-fg-5"
-                aria-label="Tartışma İçeriği"
+                aria-label={t('contentAria')}
               />
             </motion.div>
           ) : (
@@ -265,7 +267,7 @@ export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) 
                 {value ? (
                   <BionicMarkdown content={value} />
                 ) : (
-                  <p className="text-fg-5 italic text-xs">Henüz bir şey yazmadınız. Önizleme alanı boş.</p>
+                  <p className="text-fg-5 italic text-xs">{t('previewEmpty')}</p>
                 )}
               </div>
             </motion.div>

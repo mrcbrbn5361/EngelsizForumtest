@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { MailCheck, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabase';
-import { formatAuthError } from '@/lib/auth-utils';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
 
 /** Supabase allows one confirmation email per address per minute. */
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -13,6 +14,8 @@ const RESEND_COOLDOWN_SECONDS = 60;
  * Shown after sign-up and when someone tries to log in before confirming.
  */
 export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: string; startWithCooldown?: boolean }) {
+  const t = useTranslations('auth.verifyEmail');
+  const formatAuthError = useFormatAuthError();
   const [cooldown, setCooldown] = useState(startWithCooldown ? RESEND_COOLDOWN_SECONDS : 0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -33,10 +36,10 @@ export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: 
         options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/discussions` },
       });
       if (error) throw error;
-      setStatus({ type: 'success', text: 'Yeni doğrulama e-postası gönderildi.' });
+      setStatus({ type: 'success', text: t('resent') });
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setStatus({ type: 'error', text: formatAuthError(err, 'E-posta gönderilemedi. Lütfen biraz sonra tekrar deneyin.') });
+      setStatus({ type: 'error', text: formatAuthError(err, t('resendFailureDefault')) });
     } finally {
       setBusy(false);
     }
@@ -49,16 +52,19 @@ export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: 
           <MailCheck size={20} aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h2 id="verify-email-title" className="text-base font-bold text-fg font-heading">E-posta adresini doğrula</h2>
+          <h2 id="verify-email-title"           className="text-base font-bold text-fg font-heading">{t('title')}</h2>
           <p>
-            <strong className="text-fg break-all">{email}</strong> adresine bir doğrulama bağlantısı gönderdik.
-            Hesabını etkinleştirmek için e-postadaki <strong className="text-fg">Hesabı Doğrula</strong> butonuna tıkla.
+                      {t.rich('sent', {
+                        email,
+                        addr: (chunks) => <strong className="text-fg break-all">{chunks}</strong>,
+                        bold: (chunks) => <strong className="text-fg">{chunks}</strong>,
+                      })}
           </p>
         </div>
       </div>
       <ul className="list-disc pl-5 space-y-1 text-xs text-fg-4">
-        <li>E-posta birkaç dakika içinde gelmezse <strong>gereksiz / spam</strong> klasörüne bak.</li>
-        <li>Bağlantıyı telefonda ya da başka bir cihazda açabilirsin.</li>
+                  <li>{t.rich('tipSpam', { bold: (chunks) => <strong>{chunks}</strong> })}</li>
+                  <li>{t('tipDevice')}</li>
       </ul>
       {status && (
         <p role={status.type === 'error' ? 'alert' : 'status'} className={`text-xs font-bold ${status.type === 'error' ? 'text-rose-400 light:text-rose-700' : 'text-emerald-400 light:text-emerald-700'}`}>
@@ -72,7 +78,7 @@ export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: 
         className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-md border border-line bg-surface-hover hover:bg-surface-active text-fg text-xs font-bold disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
       >
         {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-        {cooldown > 0 ? `Tekrar göndermek için ${cooldown} sn bekle` : 'Doğrulama e-postasını tekrar gönder'}
+        {cooldown > 0 ? t('cooldown', { seconds: cooldown }) : t('resend')}
       </button>
     </section>
   );

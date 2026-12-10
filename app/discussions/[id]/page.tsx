@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import { supabaseServer } from '@/lib/supabase-server';
 import { notFound } from 'next/navigation';
 import DiscussionDetailClient from './DiscussionDetailClient';
+import { getTranslations } from 'next-intl/server';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+  const t = await getTranslations('discussions.metadata.topic');
   if (!id) {
     return {
-      title: 'Konu | Engelsiz Forum',
-      description: 'Engelsiz Forum topluluk tartışmaları.',
+      title: t('defaultTitle'),
+      description: t('defaultDescription'),
     };
   }
 
@@ -24,8 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   if (!topic) {
     return {
-      title: 'Konu Bulunamadı | Engelsiz Forum',
-      description: 'Aradığınız forum konusu bulunamadı veya taşınmış olabilir.',
+      title: t('notFoundTitle'),
+      description: t('notFoundDescription'),
     };
   }
 
@@ -33,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     .replace(/[#*`_~\[\]()]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  const description = rawDesc.length > 155 ? `${rawDesc.substring(0, 152)}...` : (rawDesc || `${topic.title} konusuna ait tüm paylaşımlar ve yanıtlar.`);
+  const description = rawDesc.length > 155 ? `${rawDesc.substring(0, 152)}...` : (rawDesc || t('descriptionFallback', { title: topic.title }));
   const title = `${topic.title} | Engelsiz Forum`;
 
   return {

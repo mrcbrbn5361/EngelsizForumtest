@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from './auth-provider';
 import { RouteAnnouncer } from './route-announcer';
@@ -64,6 +65,7 @@ const AccessibilityContext = createContext<AccessibilityContextType | undefined>
  */
 export function AccessibilityProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const tProvider = useTranslations('a11y.provider');
   const [settings, setSettings] = useState<AccessibilitySettings>(defaultSettings);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isSyncingFromCloud, setIsSyncingFromCloud] = useState(false);
@@ -280,7 +282,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
         {visualFlash && (
           <div 
             aria-live="assertive"
-            aria-label="Görsel Uyarı Bildirimi"
+            aria-label={tProvider('visualAlertLabel')}
             className={`fixed inset-0 pointer-events-none z-[999999] transition-opacity duration-200 border-8 ${
               visualFlash === 'success' 
                 ? 'border-emerald-500 bg-emerald-500/15' 

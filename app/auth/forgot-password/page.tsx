@@ -5,9 +5,13 @@ import { supabase } from '@/lib/supabase';
 import { Mail, ArrowLeft, Loader2, KeyRound } from 'lucide-react';
 import { AuthCard, AuthAlert, authInputClass, authLabelClass, authPrimaryButtonClass, authSecondaryLinkClass } from '@/components/auth/auth-card';
 import Link from 'next/link';
-import { formatAuthError } from '@/lib/auth-utils';
+import { useTranslations } from 'next-intl';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth.forgotPassword');
+  const tShared = useTranslations('auth.shared');
+  const formatAuthError = useFormatAuthError();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sentCount, setSentCount] = useState(0);
@@ -25,12 +29,12 @@ export default function ForgotPasswordPage() {
     const cleanEmail = email.trim();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(cleanEmail)) {
-      setMessage({ type: 'error', text: 'Lütfen geçerli bir e-posta adresi girin (örnek: isim@domain.com).' });
+      setMessage({ type: 'error', text: t('invalidEmail') });
       return;
     }
 
     if (sentCount >= 3) {
-      setMessage({ type: 'error', text: 'Çok fazla sıfırlama talebi gönderdiniz. Lütfen birkaç dakika bekleyin.' });
+      setMessage({ type: 'error', text: t('tooManyRequests') });
       return;
     }
 
@@ -47,13 +51,13 @@ export default function ForgotPasswordPage() {
       setSentCount(prev => prev + 1);
       setMessage({ 
         type: 'success', 
-        text: 'Şifre sıfırlama talimatları e-posta adresinize gönderildi. Lütfen gelen kutunuzu (ve gereksiz/spam klasörünü) kontrol edin.' 
+        text: t('sent')
       });
     } catch (err: any) {
       console.error('Password reset error:', err);
       setMessage({ 
         type: 'error', 
-        text: formatAuthError(err, 'Şifre sıfırlama talebi iletilemedi. Lütfen e-posta adresinizi kontrol edip tekrar deneyin.') 
+        text: formatAuthError(err, t('failureDefault'))
       });
     } finally {
       setLoading(false);
@@ -62,15 +66,15 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      crumb="Şifremi Unuttum"
+      crumb={t('title')}
       icon={KeyRound}
-      title="Şifremi Unuttum"
-      subtitle="E-posta adresinize güvenli bir şifre sıfırlama bağlantısı gönderelim"
+      title={t('title')}
+      subtitle={t('subtitle')}
     >
       <form onSubmit={handleReset} className="space-y-4" noValidate>
         <div className="space-y-1.5">
           <label htmlFor="reset-email" className={authLabelClass}>
-            E-posta Adresi <span className="text-rose-400 light:text-rose-700">*</span>
+            {tShared('emailLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
           </label>
           <div className="relative">
             <input
@@ -81,7 +85,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={authInputClass}
-              placeholder="ornek@engelsizforum.com"
+              placeholder={tShared('emailPlaceholder')}
               disabled={loading}
               aria-describedby={message ? 'status-message' : undefined}
             />
@@ -95,12 +99,12 @@ export default function ForgotPasswordPage() {
           {loading ? (
             <>
               <Loader2 className="animate-spin" size={16} aria-hidden="true" />
-              <span>Gönderiliyor...</span>
+              <span>{t('sending')}</span>
             </>
           ) : (
             <>
               <Mail size={16} aria-hidden="true" />
-              <span>Sıfırlama Bağlantısı Gönder</span>
+              <span>{t('submit')}</span>
             </>
           )}
         </button>
@@ -108,7 +112,7 @@ export default function ForgotPasswordPage() {
 
       <div className="pt-4 border-t border-line text-center">
         <Link href="/login" className={authSecondaryLinkClass}>
-          <ArrowLeft size={14} aria-hidden="true" /> Giriş sayfasına dön
+          <ArrowLeft size={14} aria-hidden="true" /> {tShared('backToLogin')}
         </Link>
       </div>
     </AuthCard>

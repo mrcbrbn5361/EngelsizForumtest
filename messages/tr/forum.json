@@ -1,0 +1,47 @@
+{
+  "sidebar": {
+    "aria": "Topluluk İstatistikleri ve Hızlı Araçlar",
+    "newTopic": "Yeni Konu Başlat",
+    "newTopicHint": "Haklar, Balthazard oranı, ÖTV istisnası veya mevzuat sorularınızı topluluğa danışın.",
+    "popularTools": "Popüler Araçlar",
+    "balthazardBot": "Balthazard Robotu",
+    "otvExemption": "2026 ÖTV Muafiyeti",
+    "earlyRetirementTable": "Erken Emeklilik Tablosu",
+    "earlyRetirementRef": "5510 m.28",
+    "communityStatus": "Topluluk Durumu",
+    "live": "Canlı",
+    "topics": "Konu",
+    "messages": "Mesaj",
+    "members": "Üye",
+    "latestMember": "Son Katılan:",
+    "expertsAndModerators": "Mevzuat Uzmanları & Moderatörler"
+  },
+  "threadRow": {
+    "anonymous": "Anonim",
+    "pinned": "Sabit",
+    "locked": "Kilitli",
+    "replies": "Yanıt",
+    "views": "Görüntüleme",
+    "goToTopic": "{title} konusuna git"
+  },
+  "card": {
+    "confirmDelete": "Bu tartışmayı silmek istediğinize emin misiniz?",
+    "deleteFailed": "Silme işlemi başarısız: {error}",
+    "deleted": "Tartışma silindi.",
+    "deletedUser": "Silinmiş kullanıcı",
+    "pinned": "Sabit",
+    "solved": "Çözüldü",
+    "locked": "Kilitli",
+    "defaultCategory": "Genel Danışma",
+    "views": "{count} görüntülenme",
+    "deleteAria": "\"{title}\" başlıklı tartışmayı sil",
+    "deleteTitle": "Tartışmayı sil",
+    "summarizeAria": "\"{title}\" konusunu yapay zeka ile özetle",
+    "summarizeTitle": "Tartışmayı AI ile hızlıca özetle",
+    "summarizing": "Özetleniyor...",
+    "summarize": "AI Özet",
+    "authorProfileAria": "{name} adlı kullanıcının profili",
+    "likes": "{count} beğeni",
+    "replies": "yanıt"
+  }
+}

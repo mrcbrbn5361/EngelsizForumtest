@@ -7,7 +7,8 @@ import { Message, Profile } from '@/types/database';
 import { Send, Loader2, User, Mic, Square, Trash2, Check, AlertCircle, RefreshCw, ArrowLeft } from 'lucide-react';
 import { motion } from 'motion/react';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { useTranslations } from 'next-intl';
+import { useDateLocale } from '@/hooks/use-locale-format';
 import { toast } from 'sonner';
 import { generateUUID } from '@/lib/utils';
 import { sendMessageAction, getConversationMessagesAction, sendVoiceMessageAction } from '@/app/actions';
@@ -128,6 +129,8 @@ export function mergeMessagePreservingVoice(existingMsg: Message | null, incomin
 }
 
 export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack }: ChatBoxProps) {
+  const t = useTranslations('cookie.messages.chat');
+  const dateLocale = useDateLocale();
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -227,7 +230,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
   const startRecording = async () => {
     try {
       if (typeof window === 'undefined' || !navigator?.mediaDevices?.getUserMedia) {
-        toast.error('Tarayıcınız ses kaydını desteklemiyor.');
+        toast.error(t('toast.recordingUnsupported'));
         return;
       }
 
@@ -267,7 +270,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
       }, 1000);
     } catch (err: any) {
       console.error('Microphone error:', err);
-      toast.error('Mikrofona erişilemedi. Lütfen mikrofon izinlerinizi kontrol edin.');
+      toast.error(t('toast.micError'));
     }
   };
 
@@ -348,7 +351,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
       });
 
       if (!res.success) {
-        throw new Error(res.error || 'Sesli mesaj gönderilemedi.');
+        throw new Error(res.error || t('toast.voiceSendFailed'));
       }
 
       if (res.message) {
@@ -378,11 +381,11 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
       setRecordedAudioBlob(null);
       setRecordedAudioUrl(null);
       setRecordingTime(0);
-      toast.success('Sesli mesaj başarıyla gönderildi.');
+      toast.success(t('toast.voiceSent'));
     } catch (err: any) {
       console.error('Error sending voice message:', err);
       setMessages(prev => prev.filter(m => m.id !== messageId));
-      toast.error('Sesli mesaj gönderilemedi: ' + (err.message || 'Hata oluştu'));
+      toast.error(t('toast.voiceSendFailedWithReason', { reason: err.message || t('toast.genericError') }));
     } finally {
       setSending(false);
     }
@@ -423,7 +426,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
       });
 
       if (!res.success) {
-        throw new Error(res.error || 'Mesaj gönderilemedi.');
+        throw new Error(res.error || t('toast.sendFailed'));
       }
 
       // Replace temp message with server confirmed message
@@ -435,7 +438,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
       }
     } catch (err: any) {
       console.error('Error sending message:', err);
-      toast.error(err.message || 'Mesaj gönderilemedi.');
+      toast.error(err.message || t('toast.sendFailed'));
       // Rollback optimistic message
       setMessages(prev => {
         const rolledBack = prev.filter(m => m.id !== tempId);
@@ -462,7 +465,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
             <button
               onClick={onBack}
               className="md:hidden p-1.5 rounded-md bg-surface-raised border border-line text-fg-2 hover:bg-surface-hover cursor-pointer shrink-0"
-              aria-label="Sohbet listesine geri dön"
+              aria-label={t('backToList')}
             >
               <ArrowLeft size={16} />
             </button>
@@ -476,9 +479,9 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
           />
           <div className="min-w-0">
             <h2 className="font-bold text-xs text-fg leading-none mb-0.5 truncate">
-              {otherUser?.full_name || otherUser?.username || 'Kullanıcı'}
+              {otherUser?.full_name || otherUser?.username || t('defaultUser')}
             </h2>
-            <p className="text-[10px] text-indigo-400 light:text-indigo-700 font-mono font-medium truncate">@{otherUser?.username || 'isimsiz'}</p>
+            <p className="text-[10px] text-indigo-400 light:text-indigo-700 font-mono font-medium truncate">@{otherUser?.username || t('noUsername')}</p>
           </div>
         </div>
 
@@ -487,7 +490,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
             href={`/profile/${otherUser.id}`}
             className="px-2.5 py-1 rounded-md bg-surface-raised hover:bg-line text-[11px] font-medium text-fg-2 hover:text-fg border border-line transition-colors shrink-0"
           >
-            Profili Gör
+            {t('viewProfile')}
           </a>
         )}
       </div>
@@ -497,12 +500,12 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
         className="flex-1 overflow-y-auto p-4 md:p-6 space-y-3.5"
         role="log"
         aria-live="polite"
-        aria-label="Mesajlaşma geçmişi"
+        aria-label={t('historyLabel')}
       >
         {loading ? (
           <div className="flex flex-col items-center justify-center h-full gap-2">
             <Loader2 className="animate-spin text-indigo-400 light:text-indigo-700" size={24} aria-hidden="true" />
-            <p className="text-xs text-fg-4 font-normal">Mesajlar yükleniyor...</p>
+            <p className="text-xs text-fg-4 font-normal">{t('loading')}</p>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-full text-center p-6">
@@ -513,7 +516,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
               className="mt-3 px-3.5 py-1.5 rounded-md bg-surface-hover hover:bg-line text-xs text-indigo-400 light:text-indigo-700 font-medium border border-line cursor-pointer inline-flex items-center gap-1.5"
             >
               <RefreshCw size={13} aria-hidden="true" />
-              Tekrar Dene
+              {t('retry')}
             </button>
           </div>
         ) : messages.length === 0 ? (
@@ -521,9 +524,9 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
             <div className="w-12 h-12 rounded-md bg-surface-hover flex items-center justify-center border border-line mb-3 text-indigo-400 light:text-indigo-700">
               <User size={24} aria-hidden="true" />
             </div>
-            <p className="text-xs font-semibold text-fg">Henüz mesaj yok</p>
+            <p className="text-xs font-semibold text-fg">{t('emptyTitle')}</p>
             <p className="text-[11px] text-fg-4 mt-1 max-w-[220px]">
-              Yazılı veya sesli mesaj göndererek sohbeti başlatabilirsiniz.
+              {t('emptyDescription')}
             </p>
           </div>
         ) : (
@@ -565,7 +568,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                       }`}>
                         <div className="flex items-center gap-1.5 text-[11px] font-medium text-rose-400 light:text-rose-700">
                           <AlertCircle size={14} aria-hidden="true" />
-                          <span>Sesli mesaj yüklenemedi.</span>
+                          <span>{t('voiceLoadFailed')}</span>
                         </div>
                         <button
                           onClick={() => {
@@ -575,7 +578,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                           className="px-2.5 py-1 rounded-md bg-black/20 hover:bg-black/30 text-[10px] font-medium inline-flex items-center gap-1 w-fit cursor-pointer text-fg-2"
                         >
                           <RefreshCw size={11} aria-hidden="true" />
-                          Tekrar Dene
+                          {t('retry')}
                         </button>
                       </div>
                     ) : (
@@ -584,7 +587,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                       }`}>
                         <div className="flex items-center gap-1.5 text-[11px] font-medium text-rose-400 light:text-rose-700">
                           <AlertCircle size={14} aria-hidden="true" />
-                          <span>Sesli mesaj dosyası bulunamadı.</span>
+                          <span>{t('voiceNotFound')}</span>
                         </div>
                         <button
                           onClick={() => {
@@ -594,7 +597,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                           className="px-2.5 py-1 rounded-md bg-black/20 hover:bg-black/30 text-[10px] font-medium inline-flex items-center gap-1 w-fit cursor-pointer text-fg-2"
                         >
                           <RefreshCw size={11} aria-hidden="true" />
-                          Tekrar Dene
+                          {t('retry')}
                         </button>
                       </div>
                     )
@@ -610,7 +613,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                     </div>
                   )}
                   <div className={`text-[10px] text-fg-4 px-1 font-mono ${isMe ? 'text-right' : 'text-left'}`}>
-                    {msg.created_at ? format(new Date(msg.created_at), 'HH:mm', { locale: tr }) : 'şimdi'}
+                    {msg.created_at ? format(new Date(msg.created_at), 'HH:mm', { locale: dateLocale }) : t('now')}
                   </div>
                 </div>
               </motion.div>
@@ -626,7 +629,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
           <div className="flex items-center justify-between gap-3 bg-rose-950/30 light:bg-rose-50/30 border border-rose-800/60 rounded-md px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" aria-hidden="true" />
-              <span className="font-semibold text-rose-300 light:text-rose-700">Ses Kaydediliyor...</span>
+              <span className="font-semibold text-rose-300 light:text-rose-700">{t('recording')}</span>
               <span className="font-mono text-fg-4">({formatSecs(recordingTime)})</span>
             </div>
             <div className="flex items-center gap-2">
@@ -634,8 +637,8 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                 type="button"
                 onClick={cancelRecording}
                 className="p-1.5 rounded-md text-fg-4 hover:text-rose-400 light:hover:text-rose-700 hover:bg-rose-900/30 light:hover:bg-rose-100/30 transition-colors cursor-pointer"
-                title="İptal Et"
-                aria-label="Ses Kaydını İptal Et"
+                title={t('cancelRecordingTitle')}
+                aria-label={t('cancelRecordingLabel')}
               >
                 <Trash2 size={15} aria-hidden="true" />
               </button>
@@ -643,10 +646,10 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                 type="button"
                 onClick={stopRecording}
                 className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs cursor-pointer shadow-sm"
-                aria-label="Kaydı Tamamla"
+                aria-label={t('finishRecordingLabel')}
               >
                 <Square size={13} aria-hidden="true" />
-                <span>BİTİR</span>
+                <span>{t('finish')}</span>
               </button>
             </div>
           </div>
@@ -660,8 +663,8 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                 type="button"
                 onClick={cancelRecording}
                 className="p-2 rounded-md text-fg-4 hover:text-rose-400 light:hover:text-rose-700 hover:bg-rose-950/30 light:hover:bg-rose-50/30 transition-colors cursor-pointer"
-                title="Sil"
-                aria-label="Kaydı Sil"
+                title={t('deleteRecordingTitle')}
+                aria-label={t('deleteRecordingLabel')}
               >
                 <Trash2 size={15} aria-hidden="true" />
               </button>
@@ -670,10 +673,10 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
                 onClick={sendVoiceMessage}
                 disabled={sending}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs cursor-pointer shadow-sm disabled:opacity-50"
-                aria-label="Sesli Mesajı Gönder"
+                aria-label={t('sendVoiceLabel')}
               >
                 {sending ? <Loader2 className="animate-spin" size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
-                <span>GÖNDER</span>
+                <span>{t('send')}</span>
               </button>
             </div>
           </div>
@@ -683,9 +686,9 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
               type="text"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Mesajınızı buraya yazın..."
+              placeholder={t('inputPlaceholder')}
               disabled={sending}
-              aria-label="Mesaj metni"
+              aria-label={t('inputLabel')}
               className="flex-1 h-10 px-3.5 text-xs font-medium rounded-md bg-surface-hover border border-line text-fg placeholder:text-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
             />
 
@@ -695,8 +698,8 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
               type="button"
               onClick={startRecording}
               className="w-10 h-10 rounded-md bg-surface-hover hover:bg-line border border-line text-fg-3 hover:text-fg flex items-center justify-center transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
-              title="Sesli Mesaj Kaydet"
-              aria-label="Sesli Mesaj Kaydet"
+              title={t('recordVoice')}
+              aria-label={t('recordVoice')}
             >
               <Mic size={16} aria-hidden="true" />
             </button>
@@ -706,7 +709,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
               type="submit"
               disabled={!newMessage.trim() || sending}
               className="w-10 h-10 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0 shadow-sm"
-              aria-label="Mesaj Gönder"
+              aria-label={t('sendLabel')}
             >
               {sending ? <Loader2 className="animate-spin text-fg" size={16} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
             </button>

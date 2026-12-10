@@ -8,6 +8,8 @@ import {
   FileText
 } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface ActiveProfile {
@@ -17,6 +19,8 @@ interface ActiveProfile {
 }
 
 export default function ClassicSidebar() {
+  const t = useTranslations('forum.sidebar');
+  const intlLocale = useIntlLocale();
   const [stats, setStats] = useState({
     topics: 0,
     comments: 0,
@@ -69,7 +73,7 @@ export default function ClassicSidebar() {
   }, []);
 
   return (
-    <aside className="w-full space-y-6" aria-label="Topluluk İstatistikleri ve Hızlı Araçlar">
+    <aside className="w-full space-y-6" aria-label={t('aria')}>
       
       {/* 1. Quick CTA */}
       <div className="space-y-3 pb-6 border-b border-line">
@@ -77,18 +81,18 @@ export default function ClassicSidebar() {
           href="/discussions/new" 
           className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors"
         >
-          <span>Yeni Konu Başlat</span>
+          <span>{t('newTopic')}</span>
           <ArrowRight size={14} />
         </Link>
         <p className="text-xs text-fg-4 leading-relaxed font-normal">
-          Haklar, Balthazard oranı, ÖTV istisnası veya mevzuat sorularınızı topluluğa danışın.
+          {t('newTopicHint')}
         </p>
       </div>
 
       {/* 2. Hızlı Mevzuat & Hesaplama Araçları */}
       <div className="space-y-2 pb-6 border-b border-line">
         <div className="text-xs font-semibold uppercase tracking-wider text-fg-3 mb-2 font-heading">
-          Popüler Araçlar
+          {t('popularTools')}
         </div>
         <div className="space-y-1">
           <Link
@@ -97,7 +101,7 @@ export default function ClassicSidebar() {
           >
             <span className="flex items-center gap-2 group-hover:text-indigo-400 light:group-hover:text-indigo-700 font-medium">
               <Percent size={14} className="text-indigo-400 light:text-indigo-700" />
-              <span>Balthazard Robotu</span>
+              <span>{t('balthazardBot')}</span>
             </span>
             <span className="text-[11px] font-mono text-fg-4">2019/30692</span>
           </Link>
@@ -108,7 +112,7 @@ export default function ClassicSidebar() {
           >
             <span className="flex items-center gap-2 group-hover:text-emerald-400 light:group-hover:text-emerald-700 font-medium">
               <Car size={14} className="text-emerald-400 light:text-emerald-700" />
-              <span>2026 ÖTV Muafiyeti</span>
+              <span>{t('otvExemption')}</span>
             </span>
             <span className="text-[11px] font-mono text-fg-4">2.87M ₺</span>
           </Link>
@@ -119,9 +123,9 @@ export default function ClassicSidebar() {
           >
             <span className="flex items-center gap-2 group-hover:text-amber-400 light:group-hover:text-amber-800 font-medium">
               <FileText size={14} className="text-amber-400 light:text-amber-800" />
-              <span>Erken Emeklilik Tablosu</span>
+              <span>{t('earlyRetirementTable')}</span>
             </span>
-            <span className="text-[11px] font-mono text-fg-4">5510 m.28</span>
+            <span className="text-[11px] font-mono text-fg-4">{t('earlyRetirementRef')}</span>
           </Link>
         </div>
       </div>
@@ -129,39 +133,39 @@ export default function ClassicSidebar() {
       {/* 3. Canlı Platform Verileri */}
       <div className="space-y-3 pb-6 border-b border-line">
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-          <span>Topluluk Durumu</span>
+          <span>{t('communityStatus')}</span>
           <span className="text-xs text-emerald-400 light:text-emerald-700 font-mono flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Canlı
+            {t('live')}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-2 py-1">
           <div>
             <div className="text-xl font-mono font-bold text-fg-1 tabular-nums">
-              {stats.topics.toLocaleString('tr-TR')}
+              {stats.topics.toLocaleString(intlLocale)}
             </div>
-            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">Konu</div>
+            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">{t('topics')}</div>
           </div>
 
           <div>
             <div className="text-xl font-mono font-bold text-fg-1 tabular-nums">
-              {stats.comments.toLocaleString('tr-TR')}
+              {stats.comments.toLocaleString(intlLocale)}
             </div>
-            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">Mesaj</div>
+            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">{t('messages')}</div>
           </div>
 
           <div>
             <div className="text-xl font-mono font-bold text-fg-1 tabular-nums">
-              {stats.users.toLocaleString('tr-TR')}
+              {stats.users.toLocaleString(intlLocale)}
             </div>
-            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">Üye</div>
+            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">{t('members')}</div>
           </div>
         </div>
 
         {stats.latestUser && (
           <div className="flex items-center justify-between text-xs pt-1 text-fg-4">
-            <span>Son Katılan:</span>
+            <span>{t('latestMember')}</span>
             <span className="font-mono font-semibold text-fg-2">
               @{stats.latestUser}
             </span>
@@ -173,7 +177,7 @@ export default function ClassicSidebar() {
       {realUsers.length > 0 && (
         <div className="space-y-2.5">
           <div className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-            Mevzuat Uzmanları &amp; Moderatörler
+            {t('expertsAndModerators')}
           </div>
           <div className="space-y-1">
             {realUsers.slice(0, 5).map((usr) => (

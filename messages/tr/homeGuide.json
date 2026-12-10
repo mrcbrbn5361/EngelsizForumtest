@@ -1,0 +1,159 @@
+{
+  "faq": {
+    "title": "Sıkça Sorulan Sorular",
+    "q1": {
+      "question": "Balthazard formülü nedir ve birden fazla oran nasıl birleştirilir?",
+      "answer": "Balthazard formülü, birden fazla hastalığı bulunan bireylerin engel yüzdelerinin doğrudan toplanması yerine kalan sağlıklı vücut oranı üzerinden kademeli eklenmesini sağlar: A + [B × (100 - A) / 100]. 65 yaş ve üzerinde olanlara çıkan nihai sonuca %10 ilave edilir."
+    },
+    "q2": {
+      "question": "2026 yılı ÖTV muafiyetli araç üst sınırı ne kadardır?",
+      "answer": "2026 yılı için belirlenen ÖTV istisna üst limiti 2.873.972 TL'dir. Bu tavan tutar vergiler (ÖTV ve KDV) dahil azami anahtar teslim satış fiyatını kapsar."
+    },
+    "q3": {
+      "question": "%90 altı ortopedik engelliler ÖTV muafiyetinden nasıl yararlanır?",
+      "answer": "Hareket ettirici aksamda kalıcı fiziksel kısıtlılık bulunması, raporda \"özel tertibatlı araç kullanması gerekir\" ibaresinin yer alması ve sürücü belgesinde tertibat kodlarının bulunması zorunludur. Sol bacak engellilerde otomatik vites doğrudan tertibat sayılır."
+    },
+    "q4": {
+      "question": "Engelli erken emeklilikte yaş şartı var mıdır?",
+      "answer": "Hayır, engellilik gerekçesiyle kademeli erken emeklilikte yaş şartı aranmaz. Yalnızca sigortalılık süresini (15-20 yıl) ve gerekli prim gün sayısını (3600-4400 gün) doldurmak yeterlidir."
+    },
+    "q5": {
+      "question": "Evde bakım maaşı ve 2022 aylığı gelir kriteri nedir?",
+      "answer": "Evde bakım yardımı için hane içi kişi başı gelir net asgari ücretin 2/3'ünden az ve rapor \"Tam Bağımlı\" olmalıdır. 2022 engelli aylığı için hane kişi başı gelir net asgari ücretin 1/3'ünden az ve SGK güvencesi bulunmamalıdır."
+    }
+  },
+  "glossary": {
+    "ariaLabel": "Terimler Sözlüğü",
+    "title": "Terimler ve Kısaltmalar",
+    "eskr": {
+      "term": "ESKR:",
+      "description": "Erişkinler İçin Engellilik Sağlık Kurulu Raporu"
+    },
+    "cozger": {
+      "term": "ÇÖZGER:",
+      "description": "Çocuklar İçin Özel Gereksinim Raporu"
+    },
+    "balthazard": {
+      "term": "Balthazard:",
+      "description": "Çoklu oran birleştirme formülü"
+    },
+    "otv": {
+      "term": "ÖTV İstisnası:",
+      "description": "Sıfır araç alım vergi muafiyeti"
+    },
+    "gvk31": {
+      "term": "GVK 31:",
+      "description": "Gelir vergisi sakatlık indirimi"
+    },
+    "ekpss": {
+      "term": "E-KPSS:",
+      "description": "Engelli kamu personeli sınavı"
+    },
+    "sydv": {
+      "term": "SYDV:",
+      "description": "Muhtaçlık ve yardım değerlendirme vakfı"
+    },
+    "sut": {
+      "term": "SUT:",
+      "description": "Sağlık Uygulama Tebliği donanım listesi"
+    }
+  },
+  "retirement": {
+    "title": "SGK Engelli Erken Emeklilik",
+    "badge": "Yaş Şartsız",
+    "intro": "Engelli çalışanlar, yaş haddine tabi tutulmaksızın yalnızca sigortalılık süresi ve prim gün sayısı şartlarını tamamlayarak emekli olabilirler.",
+    "columns": {
+      "degree": "Derece",
+      "duration": "Süre",
+      "premiumDays": "Prim Günü"
+    },
+    "rows": {
+      "first": {
+        "degree": "1. Derece (%80+)",
+        "duration": "15 Yıl"
+      },
+      "second": {
+        "degree": "2. Derece (%60-%79)",
+        "duration": "16 - 18 Yıl"
+      },
+      "third": {
+        "degree": "3. Derece (%40-%59)",
+        "duration": "18 - 20 Yıl"
+      }
+    },
+    "note": "01.10.2008 öncesi işe başlayan 4A çalışanları için Vergi İndirimi Belgesi zorunludur."
+  },
+  "care": {
+    "title": "Evde Bakım ve 2022 Aylığı Kriterleri",
+    "badge": "Gelir Testi",
+    "intro": "Aile ve Sosyal Hizmetler Bakanlığı tarafından ödenen desteklerde hane gelir kriterleri uygulanmaktadır:",
+    "homeCare": {
+      "label": "Evde Bakım Yardımı (2828 Sayılı Kanun):",
+      "text": "Raporda \"Tam Bağımlı\" ibaresi aranır. Hane içinde kişi başına düşen aylık net gelir, net asgari ücretin 2/3'ünden az olmalıdır."
+    },
+    "allowance2022": {
+      "label": "2022 Sayılı Kanun Engelli Aylığı:",
+      "text": "SGK güvencesi bulunmayan ve en az %40 oranlı raporu olan vatandaşlara ödenir. Hane kişi başı geliri net asgari ücretin 1/3'ünden az olmalıdır."
+    }
+  },
+  "balthazard": {
+    "title": "Balthazard Formülü (ESKR & ÇÖZGER)",
+    "badge": "Ek-2",
+    "intro": "Erişkinler İçin Engellilik Değerlendirmesi Yönetmeliği gereğince birden fazla teşhisi bulunan bireylerin engel oranları aritmetik olarak doğrudan toplanamaz. Bunun yerine uluslararası tıp standartlarına dayanan Balthazard Formülü uygulanır.",
+    "formula": "Formül: A + [ B × (100 - A) / 100 ]",
+    "example": "Örnek: %50 ve %40 iki oran = %70 nihai Balthazard oranı.",
+    "ageRule": "<strong>65 Yaş Kuralı:</strong> 65 yaşını dolduranlarda nihai orana ilave %10 yaşlılık payı eklenir.",
+    "cozgerRule": "<strong>ÇÖZGER Dönemi:</strong> 18 yaş altı çocuklarda yüzde yerine özel gereksinim kademeleri esas alınır.",
+    "appealRule": "<strong>İtiraz Süreci:</strong> Sağlık raporuna itiraz İl Sağlık Müdürlüğüne yapılır; Hakem Hastaneye sevk edilir.",
+    "link": "Canlı Balthazard Robotunu Aç"
+  },
+  "otv": {
+    "title": "2026 ÖTV & MTV İstisnası",
+    "badge": "2.873.972 TL",
+    "intro": "4760 Sayılı Özel Tüketim Vergisi Kanununun 7. maddesi uyarınca engelli vatandaşlar sıfır kilometre otomobil alımlarında ÖTV muafiyetinden yararlanır. 2026 yılı için belirlenen ÖTV istisna tavanı 2.873.972 TL'dir.",
+    "over90": "<strong>%90 ve Üzeri:</strong> Özel tertibat aranmaksızın araç alınabilir; kullanım için vasi veya mevzuata uygun şoför kaydı uygulanır.",
+    "under90": "<strong>%90 Altı Ortopedik:</strong> Yalnızca hareket ettirici aksamda kısıtlılığı ve ehliyetinde tertibat kodu bulunan bireyler bizzat kullanmak şartıyla yararlanabilir.",
+    "fiveYearRule": "<strong>5 Yıl Şerhi:</strong> Alınan araç 5 yıl dolmadan satılamaz veya devredilemez.",
+    "mtvRule": "<strong>MTV İstisnası:</strong> ÖTV muafiyetli araçlar Motorlu Taşıtlar Vergisinden muaftır.",
+    "link": "ÖTV Muafiyet ve Hesaplama Detayları"
+  },
+  "header": {
+    "badge": "Mevzuat ve Başvuru Kılavuzu",
+    "title": "2026 Engelli Hakları, Balthazard ve Resmi Süreçler",
+    "intro": "EngelsizForum, Türkiye'deki engelli bireylerin, hasta ve bakıma muhtaç yakınlarının ve özel gereksinimli çocuk sahibi ailelerin (ÇÖZGER) sosyal güvenlik haklarını, vergi istisnalarını ve hukuki güvencelerini hiçbir hak kaybı yaşamadan öğrenebilmeleri için hazırlanmış bağımsız açık bilgi merkezidir."
+  },
+  "schema": {
+    "q1": {
+      "name": "Balthazard formülü nedir ve birden fazla engel oranı nasıl hesaplanır?",
+      "text": "Balthazard formülü, birden fazla hastalığı veya engeli bulunan bireylerin engel oranlarının doğrudan toplanması yerine, kalan sağlıklı vücut yüzdesi üzerinden kademeli olarak hesaplanmasını sağlayan resmi yöntemdir. Formül: A + [B * (100 - A) / 100] şeklinde uygulanır. En yüksek engel oranı temel alınarak diğer oranlar sırayla eklenir. Kişi 65 yaş ve üzerinde ise çıkan nihai Balthazard oranına ek olarak yüzde 10 ilave edilir."
+    },
+    "q2": {
+      "name": "2026 yılı ÖTV muafiyetli sıfır araç alım üst limiti ne kadardır?",
+      "text": "2026 yılı için belirlenen ÖTV istisna üst limiti, her yıl Resmi Gazete'de yayımlanan Yeniden Değerleme Oranı (YDO) uyarınca 2.873.972 TL (2 milyon 290 bin 200 Türk Lirası) olarak uygulanmaktadır. Bu limit vergiler (ÖTV ve KDV) dahil azami anahtar teslim satış fiyatını kapsar."
+    },
+    "q3": {
+      "name": "Yüzde 90 altı engelliler ÖTV muafiyetinden nasıl yararlanabilir?",
+      "text": "Yüzde 90'ın altında engel oranına sahip olanların ÖTV'siz araç alabilmesi için ortopedik engele (hareket ettirici aksamda kısıtlılık) sahip olması, engelli sağlık kurulu raporunda 'özel tertibatlı araç kullanması gerekir' veya 'sadece hareket ettirici aksamda özel tertibatlı taşıt kullanabilir' ibaresinin bulunması ve yeni tip engelli sürücü belgesinde ilgili tertibat kodlarının (10.02, 20.01, 35.03 vb.) yer alması zorunludur."
+    },
+    "q4": {
+      "name": "Engelli erken emeklilikte yaş şartı aranır mı?",
+      "text": "Hayır. 5510 Sayılı Kanunun 28. maddesi ve 506 Sayılı Kanunun mülga hükümlerine göre engellilik sebebiyle erken emeklilik hakkından yararlanan sigortalı çalışanlarda yaş şartı aranmaz. Yalnızca sigortalılık başlangıç tarihi, engel oranı (%40-%59, %60-%79, %80+) ve prim ödeme gün sayısı kriterlerinin tamamlanması yeterlidir."
+    },
+    "q5": {
+      "name": "Evde bakım maaşı bağlanabilmesi için hane gelir şartı nedir?",
+      "text": "2828 Sayılı Sosyal Hizmetler Kanununa göre evde bakım yardımından yararlanabilmek için iki temel şart aranır: Birincisi, sağlık kurulu raporunda 'Tam Bağımlı' (çocuklar için ÇÖZGER'de Çok İleri Düzeyde veya Belirgin Özel Gereksinim) ibaresinin bulunması; ikincisi, hane içinde yaşayan tüm fertlerin toplam aylık net gelirinin kişi başına bölündüğünde net asgari ücretin 2/3'ünden az olması gerekmektedir."
+    },
+    "q6": {
+      "name": "2022 sayılı Kanun kapsamındaki engelli aylığı kimlere verilir?",
+      "text": "Sosyal güvencesi (SGK, Bağ-Kur, Emekli Sandığı) bulunmayan veya SGK'dan gelir/aylık almayan, en az %40 engelli sağlık kurulu raporuna sahip ve Sosyal Yardımlaşma ve Dayanışma Vakfı (SYDV) muhtaçlık değerlendirmesinde hane içi kişi başı geliri net asgari ücretin 1/3'ünden az olan 18 yaşını doldurmuş Türkiye Cumhuriyeti vatandaşlarına verilir."
+    },
+    "q7": {
+      "name": "Engelli çalışanların gelir vergisi indirimi maaşa nasıl yansır?",
+      "text": "193 Sayılı Gelir Vergisi Kanununun 31. maddesi gereğince yetkili vergi dairesinden onaylı vergi indirim belgesine sahip olan 1., 2. ve 3. derece engelli personelin brüt maaş matrahından ilgili dereceye ait indirim tutarı düşülür. Bu sayede çalışandan daha az gelir vergisi kesilir ve aradaki fark doğrudan net maaşa nakit kazanç olarak yansır."
+    },
+    "q8": {
+      "name": "Engelli kamu personeli ve işçilerin idari izin hakları nelerdir?",
+      "text": "Başbakanlık ve Cumhurbaşkanlığı genelgeleri uyarınca, olumsuz hava koşulları nedeniyle kamuda mülki amirler tarafından hamile ve engelli kamu çalışanlarına idari izin verilir. Ayrıca 3 Aralık Dünya Engelliler Günü ile 10-16 Mayıs Engelliler Haftasının ilk günü tüm engelli kamu personeli idari izinli sayılır."
+    }
+  }
+}

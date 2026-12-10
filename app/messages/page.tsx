@@ -9,16 +9,18 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { supabase } from '@/lib/supabase';
 import { MessageSquare, Loader2, Menu, Sparkles, Plus, Search, User } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { generateUUID } from '@/lib/utils';
 import { createOrGetConversationAction, getUserConversationsAction } from '@/app/actions';
 import { UserAvatar } from '@/components/ui/user-avatar';
 
 export default function MessagesPage() {
+  const t = useTranslations('cookie.messages.page');
   return (
     <Suspense fallback={
       <div className="flex flex-col items-center justify-center p-12 min-h-[400px]">
         <Loader2 className="animate-spin text-indigo-400 light:text-indigo-700 mb-2 size-7" />
-        <p className="text-xs text-fg-4 font-mono">Mesajlar yükleniyor...</p>
+        <p className="text-xs text-fg-4 font-mono">{t('loadingMessages')}</p>
       </div>
     }>
       <MessagesContent />
@@ -27,6 +29,7 @@ export default function MessagesPage() {
 }
 
 function MessagesContent() {
+  const t = useTranslations('cookie.messages.page');
   const searchParams = useSearchParams();
   const targetUserId = searchParams?.get('userId');
 
@@ -47,7 +50,7 @@ function MessagesContent() {
     try {
       const res = await createOrGetConversationAction(targetId);
       if (!res.success) {
-        toast.error(res.error || 'Sohbet başlatılamadı.');
+        toast.error(res.error || t('toast.startFailed'));
         return;
       }
 
@@ -71,11 +74,11 @@ function MessagesContent() {
       setSelectedConvId(conversationId);
       setShowListOnMobile(false);
       if (res.isNew) {
-        toast.success(`${otherProfile?.full_name || otherProfile?.username} ile sohbet açıldı.`);
+        toast.success(t('toast.chatOpened', { name: otherProfile?.full_name || otherProfile?.username || '' }));
       }
     } catch (err) {
       console.error('Error initiating direct conversation:', err);
-      toast.error('Sohbet başlatılırken bir hata oluştu.');
+      toast.error(t('toast.startError'));
     }
   };
 
@@ -205,7 +208,7 @@ function MessagesContent() {
     return (
       <div className="flex flex-col items-center justify-center p-12 min-h-[400px]">
         <Loader2 className="animate-spin text-indigo-400 light:text-indigo-700 mb-2 size-7" />
-        <p className="text-xs text-fg-4 font-mono">Oturum kontrol ediliyor...</p>
+        <p className="text-xs text-fg-4 font-mono">{t('checkingSession')}</p>
       </div>
     );
   }
@@ -216,15 +219,15 @@ function MessagesContent() {
         <div className="w-16 h-16 rounded-md bg-surface-hover border border-line text-indigo-400 light:text-indigo-700 flex items-center justify-center mb-4 mx-auto shadow-sm">
           <MessageSquare size={32} />
         </div>
-        <h1 className="text-xl font-bold text-fg mb-2 font-heading">Özel Mesajlar (DM)</h1>
+        <h1 className="text-xl font-bold text-fg mb-2         font-heading">{t('title')}</h1>
         <p className="text-xs text-fg-4 mb-6 leading-relaxed font-normal">
-          Üyelerle doğrudan mesajlaşabilmek ve gelen mesajlarınızı görebilmek için lütfen giriş yapın.
+                  {t('loginPrompt')}
         </p>
         <Link
           href="/login?redirect=/messages"
           className="px-6 py-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors shadow-sm"
         >
-          Giriş Yap
+                  {t('login')}
         </Link>
       </div>
     );
@@ -241,12 +244,12 @@ function MessagesContent() {
           />
           <div className="w-full max-w-md bg-surface-raised border border-line rounded-lg shadow-2xl overflow-hidden relative z-10 p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
-              <h2 className="text-sm font-bold text-fg font-heading">Yeni Sohbet Başlat</h2>
+              <h2 className="text-sm font-bold text-fg font-heading">{t('newChatTitle')}</h2>
               <button 
                 onClick={() => setIsNewChatModalOpen(false)}
                 className="text-fg-4 hover:text-fg text-xs px-2.5 py-1 rounded-md bg-surface-hover border border-line cursor-pointer font-medium"
               >
-                Kapat
+                {t('close')}
               </button>
             </div>
 
@@ -254,7 +257,7 @@ function MessagesContent() {
               type="text"
               value={searchMemberQuery}
               onChange={(e) => handleSearchMembers(e.target.value)}
-              placeholder="Üye adı veya kullanıcı adı ara..."
+              placeholder={t('memberSearchPlaceholder')}
               className="w-full bg-surface-hover border border-line rounded-md px-3.5 py-2 text-xs font-medium text-fg placeholder:text-fg-5 outline-none focus:border-indigo-400 light:focus:border-indigo-700"
               autoFocus
             />
@@ -263,7 +266,7 @@ function MessagesContent() {
               {searchLoading ? (
                 <div className="py-6 text-center text-xs text-fg-4 font-medium">
                   <Loader2 className="size-4 animate-spin mx-auto mb-1 text-indigo-400 light:text-indigo-700" />
-                  Aranıyor...
+                  {t('searching')}
                 </div>
               ) : searchedProfiles.length > 0 ? (
                 searchedProfiles.map((p) => (
@@ -280,14 +283,14 @@ function MessagesContent() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-fg truncate">{p.full_name || p.username}</div>
-                      <div className="text-[10px] text-indigo-400 light:text-indigo-700 font-mono truncate">@{p.username || 'isimsiz'}</div>
+                      <div className="text-[10px] text-indigo-400 light:text-indigo-700 font-mono truncate">@{p.username || t('noUsername')}</div>
                     </div>
                   </button>
                 ))
               ) : searchMemberQuery ? (
-                <div className="py-4 text-center text-xs text-fg-4 font-normal">Üye bulunamadı.</div>
+                <div className="py-4 text-center text-xs text-fg-4                 font-normal">{t('noMembers')}</div>
               ) : (
-                <div className="py-4 text-center text-xs text-fg-4 font-normal">Mesajlaşmak istediğiniz üyeyi arayın.</div>
+                                <div className="py-4 text-center text-xs text-fg-4 font-normal">{t('searchPrompt')}</div>
               )}
             </div>
           </div>
@@ -301,8 +304,8 @@ function MessagesContent() {
               <MessageSquare size={18} />
             </div>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-fg tracking-tight font-heading">Özel Mesajlar (DM)</h1>
-              <p className="text-xs text-fg-4 font-normal">Üyeler arası doğrudan ve güvenli mesajlaşma</p>
+              <h1 className="text-base sm:text-lg font-bold text-fg tracking-tight               font-heading">{t('title')}</h1>
+                            <p className="text-xs text-fg-4 font-normal">{t('subtitle')}</p>
             </div>
           </div>
 
@@ -311,7 +314,7 @@ function MessagesContent() {
             className="px-3.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs transition-colors cursor-pointer hidden sm:flex items-center gap-1.5 shadow-sm"
           >
             <Plus size={15} />
-            <span>Yeni Mesaj</span>
+            <span>{t('newMessage')}</span>
           </button>
         </div>
 
@@ -319,12 +322,12 @@ function MessagesContent() {
           {/* List Sidebar */}
           <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex flex-col md:col-span-4 lg:col-span-3 border-r border-line h-full overflow-hidden`}>
             <div className="p-3 border-b border-line bg-surface-hover flex items-center justify-between">
-              <span className="text-xs font-semibold text-fg-2 uppercase tracking-wider font-heading">Sohbetler</span>
+              <span className="text-xs font-semibold text-fg-2 uppercase tracking-wider font-heading">{t('conversations')}</span>
               <button
                 onClick={() => setIsNewChatModalOpen(true)}
                 className="text-[11px] text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 font-semibold cursor-pointer"
               >
-                + Yeni
+                {t('newShort')}
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
@@ -353,15 +356,15 @@ function MessagesContent() {
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-center p-8 text-fg-4">
                 <MessageSquare size={48} className="mb-3 opacity-30 text-indigo-400 light:text-indigo-700" />
-                <h2 className="text-sm font-semibold text-fg font-heading">Bir sohbet seçin</h2>
+                <h2 className="text-sm font-semibold text-fg                 font-heading">{t('selectChat')}</h2>
                 <p className="text-xs text-fg-4 mt-1 max-w-xs leading-relaxed mb-4 font-normal">
-                  Yazışmaya başlamak için sol listeden bir görüşme seçin veya yeni mesaj başlatın.
+                                  {t('selectChatDescription')}
                 </p>
                 <button
                   onClick={() => setIsNewChatModalOpen(true)}
                   className="px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs transition-colors cursor-pointer shadow-sm"
                 >
-                  Yeni Sohbet Başlat
+                                  {t('startChat')}
                 </button>
               </div>
             )}

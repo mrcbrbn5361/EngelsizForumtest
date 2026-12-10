@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 
 interface ClientDateProps {
   dateString?: string | null;
@@ -10,6 +11,7 @@ interface ClientDateProps {
 
 export function ClientDate({ dateString, className = '', format = 'date' }: ClientDateProps) {
   const [formatted, setFormatted] = useState<string>('');
+  const intlLocale = useIntlLocale();
 
   useEffect(() => {
     if (!dateString) return;
@@ -20,16 +22,16 @@ export function ClientDate({ dateString, className = '', format = 'date' }: Clie
         return;
       }
       if (format === 'date') {
-        setFormatted(d.toLocaleDateString('tr-TR'));
+        setFormatted(d.        toLocaleDateString(intlLocale));
       } else if (format === 'datetime') {
-        setFormatted(d.toLocaleString('tr-TR'));
+                setFormatted(d.toLocaleString(intlLocale));
       } else {
-        setFormatted(d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+                setFormatted(d.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' }));
       }
     } catch {
       setFormatted(dateString || '');
     }
-  }, [dateString, format]);
+          }, [dateString, format, intlLocale]);
 
   // Fallback string for SSR so it matches initial render or empty
   const ssgFallback = dateString ? dateString.split('T')[0] : '';

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { 
   Search, 
   Menu, 
@@ -28,11 +29,13 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { useKeyboardShortcuts } from '@/lib/hotkeys';
+import { LanguageSwitcher } from '@/components/layout/language-switcher';
 
 export default function ClassicNavbar() {
   const { user, profile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const t = useTranslations('nav.navbar');
 
   // Navigation states
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -48,31 +51,31 @@ export default function ClassicNavbar() {
     {
       key: 'm',
       alt: true,
-      description: 'Navigasyon Menüsünü Aç/Kapat',
+      description: t('hotkeys.toggleMenu'),
       action: () => setIsDrawerOpen((prev) => !prev),
     },
     {
       key: 'a',
       alt: true,
-      description: 'Erişilebilirlik Menüsünü Aç/Kapat',
+      description: t('hotkeys.toggleAccessibility'),
       action: () => setIsAccessibilityOpen((prev) => !prev),
     },
     {
       key: 'h',
       alt: true,
-      description: 'Ana Sayfaya Git',
+      description: t('hotkeys.goHome'),
       action: () => router.push('/'),
     },
     {
       key: 'c',
       alt: true,
-      description: 'Hesaplama Araçlarına Git',
+      description: t('hotkeys.goCalculators'),
       action: () => router.push('/hesaplama'),
     },
     {
       key: 'n',
       alt: true,
-      description: 'Yeni Konu Aç',
+      description: t('hotkeys.newTopic'),
       action: () => router.push('/discussions/new'),
     },
   ]);
@@ -119,12 +122,12 @@ export default function ClassicNavbar() {
             type="button"
             onClick={() => setIsDrawerOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line bg-surface-raised hover:bg-surface-hover text-fg-2 font-semibold text-xs transition-colors cursor-pointer" 
-            aria-label="Tüm Sayfalar ve Yetki Menüsü"
+            aria-label={t('menuAria')}
             aria-expanded={isDrawerOpen}
-            title="Tüm Sayfaları Göster (Alt + M)"
+            title={t('menuTitle')}
           >
             <Menu size={16} />
-            <span className="hidden sm:inline">Menü</span>
+            <span className="hidden sm:inline">{t('menu')}</span>
           </button>
 
           <Link href="/" className="flex items-center gap-2 group select-none">
@@ -150,7 +153,7 @@ export default function ClassicNavbar() {
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
           >
-            Forum
+            {t('links.forum')}
           </Link>
 
           <Link 
@@ -163,7 +166,7 @@ export default function ClassicNavbar() {
             )}
           >
             <MessageSquare size={14} className="text-indigo-400 light:text-indigo-700" />
-            <span>Tartışmalar</span>
+            <span>{t('links.discussions')}</span>
           </Link>
 
           <Link 
@@ -176,7 +179,7 @@ export default function ClassicNavbar() {
             )}
           >
             <Calculator size={14} className="text-emerald-400 light:text-emerald-700" />
-            <span>Hesaplama</span>
+            <span>{t('links.calculators')}</span>
           </Link>
 
           <Link 
@@ -188,7 +191,7 @@ export default function ClassicNavbar() {
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
           >
-            Hakkımızda
+            {t('links.about')}
           </Link>
 
           <Link 
@@ -201,7 +204,7 @@ export default function ClassicNavbar() {
             )}
           >
             <HelpCircle size={14} className="text-amber-400 light:text-amber-800" />
-            <span>Rehber</span>
+            <span>{t('links.guide')}</span>
           </Link>
 
           {(user?.email === 'miracbirben@gmail.com' || profile?.role === 'admin' || profile?.role === 'moderator') && (
@@ -213,7 +216,7 @@ export default function ClassicNavbar() {
               )}
             >
               <ShieldCheck size={14} />
-              <span>Yönetim</span>
+              <span>{t('links.admin')}</span>
             </Link>
           )}
         </nav>
@@ -225,8 +228,8 @@ export default function ClassicNavbar() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Forumda ara..."
-            aria-label="Forum ve Mevzuatta Arama Yap"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchAria')}
             className="w-full h-9 pl-9 pr-3 text-xs bg-surface-raised border border-line rounded-md text-fg-1 placeholder-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors font-sans"
           />
         </form>
@@ -235,7 +238,7 @@ export default function ClassicNavbar() {
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link
             href="/search"
-            aria-label="Forumda ara"
+            aria-label={t('searchLink')}
             className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-md border border-line bg-surface-raised text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"
           >
             <Search size={16} aria-hidden="true" />
@@ -246,8 +249,10 @@ export default function ClassicNavbar() {
             className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
           >
             <Plus size={15} className="stroke-[2.5]" />
-            <span>Yeni Konu</span>
+            <span>{t('newTopic')}</span>
           </Link>
+
+          <LanguageSwitcher className="hidden sm:inline-flex" codeClassName="hidden 2xl:inline" />
 
           {/* Accessibility Settings Trigger */}
           <div className="relative" ref={a11yRef}>
@@ -255,11 +260,11 @@ export default function ClassicNavbar() {
               type="button"
               onClick={() => setIsAccessibilityOpen(!isAccessibilityOpen)}
               className="h-9 px-2.5 sm:px-3 rounded-md border border-line bg-surface-raised text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-medium"
-              aria-label="Detaylı Erişilebilirlik Menüsü"
+              aria-label={t('accessibilityAria')}
               aria-expanded={isAccessibilityOpen}
             >
               <SlidersHorizontal size={14} className="text-indigo-400 light:text-indigo-700" />
-              <span className="hidden md:inline">Erişilebilirlik</span>
+              <span className="hidden md:inline">{t('accessibility')}</span>
             </button>
             <AccessibilityMenu 
               isOpen={isAccessibilityOpen} 
@@ -284,7 +289,7 @@ export default function ClassicNavbar() {
                   className="w-5 h-5 rounded"
                 />
                 <span className="hidden sm:inline font-semibold text-fg-2 max-w-[90px] truncate">
-                  {profile?.username || 'Hesap'}
+                  {profile?.username || t('account.fallbackName')}
                 </span>
                 <ChevronDown size={14} className="text-fg-4" />
               </button>
@@ -296,7 +301,7 @@ export default function ClassicNavbar() {
                       {profile?.username}
                     </div>
                     <div className="text-[10px] text-fg-4 capitalize">
-                      {profile?.role || 'Üye'}
+                      {profile?.role || t('account.fallbackRole')}
                     </div>
                   </div>
 
@@ -306,7 +311,7 @@ export default function ClassicNavbar() {
                     className="flex items-center gap-2 px-3 py-2 text-fg-2 hover:bg-surface-hover hover:text-fg"
                   >
                     <User size={14} />
-                    <span>Profilim</span>
+                    <span>{t('account.profile')}</span>
                   </Link>
 
                   <Link
@@ -315,7 +320,7 @@ export default function ClassicNavbar() {
                     className="flex items-center gap-2 px-3 py-2 text-fg-2 hover:bg-surface-hover hover:text-fg"
                   >
                     <MessageSquare size={14} />
-                    <span>Özel Mesajlar</span>
+                    <span>{t('account.messages')}</span>
                   </Link>
 
                   <Link
@@ -324,7 +329,7 @@ export default function ClassicNavbar() {
                     className="flex items-center gap-2 px-3 py-2 text-fg-2 hover:bg-surface-hover hover:text-fg"
                   >
                     <SlidersHorizontal size={14} />
-                    <span>Tercihler</span>
+                    <span>{t('account.preferences')}</span>
                   </Link>
 
                   <Link
@@ -333,7 +338,7 @@ export default function ClassicNavbar() {
                     className="flex items-center gap-2 px-3 py-2 text-indigo-400 light:text-indigo-700 hover:bg-surface-hover hover:text-indigo-300 light:hover:text-indigo-700 font-semibold"
                   >
                     <Code2 size={14} />
-                    <span>Geliştirici Portalı</span>
+                    <span>{t('account.developerPortal')}</span>
                   </Link>
 
                   {(profile?.role === 'admin' || user?.email === 'miracbirben@gmail.com') && (
@@ -343,7 +348,7 @@ export default function ClassicNavbar() {
                       className="flex items-center gap-2 px-3 py-2 text-amber-300 light:text-amber-800 hover:bg-surface-hover font-semibold"
                     >
                       <ShieldCheck size={14} />
-                      <span>Yönetim Paneli (ACP)</span>
+                      <span>{t('account.adminPanel')}</span>
                     </Link>
                   )}
 
@@ -353,7 +358,7 @@ export default function ClassicNavbar() {
                     className="w-full flex items-center gap-2 px-3 py-2 text-rose-400 light:text-rose-700 hover:bg-surface-hover text-left cursor-pointer border-t border-line mt-1"
                   >
                     <LogOut size={14} />
-                    <span>Çıkış Yap</span>
+                    <span>{t('account.signOut')}</span>
                   </button>
                 </div>
               )}
@@ -365,13 +370,13 @@ export default function ClassicNavbar() {
                 className="h-9 px-2.5 md:px-3 rounded-md bg-surface-raised border border-line hover:bg-surface-hover text-fg-2 text-xs font-medium flex items-center gap-1.5 transition-colors"
               >
                 <LogIn size={14} aria-hidden="true" />
-                <span className="sr-only md:not-sr-only">Giriş</span>
+                <span className="sr-only md:not-sr-only">{t('login')}</span>
               </Link>
               <Link 
                 href="/register"
                 className="h-9 px-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold hidden sm:flex items-center transition-colors"
               >
-                Kayıt Ol
+                {t('register')}
               </Link>
             </div>
           )}

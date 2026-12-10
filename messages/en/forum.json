@@ -1,0 +1,47 @@
+{
+  "sidebar": {
+    "aria": "Community statistics and quick tools",
+    "newTopic": "Start a New Topic",
+    "newTopicHint": "Ask the community about your rights, the Balthazard rate, the ÖTV (special consumption tax) exemption or legislation questions.",
+    "popularTools": "Popular Tools",
+    "balthazardBot": "Balthazard Calculator",
+    "otvExemption": "2026 ÖTV Exemption",
+    "earlyRetirementTable": "Early Retirement Table",
+    "earlyRetirementRef": "Law 5510 Art. 28",
+    "communityStatus": "Community Status",
+    "live": "Live",
+    "topics": "Topics",
+    "messages": "Messages",
+    "members": "Members",
+    "latestMember": "Newest member:",
+    "expertsAndModerators": "Legislation Experts & Moderators"
+  },
+  "threadRow": {
+    "anonymous": "Anonymous",
+    "pinned": "Pinned",
+    "locked": "Locked",
+    "replies": "Replies",
+    "views": "Views",
+    "goToTopic": "Go to the topic {title}"
+  },
+  "card": {
+    "confirmDelete": "Are you sure you want to delete this discussion?",
+    "deleteFailed": "Could not delete: {error}",
+    "deleted": "Discussion deleted.",
+    "deletedUser": "Deleted user",
+    "pinned": "Pinned",
+    "solved": "Solved",
+    "locked": "Locked",
+    "defaultCategory": "General Advice",
+    "views": "{count} views",
+    "deleteAria": "Delete the discussion titled \"{title}\"",
+    "deleteTitle": "Delete discussion",
+    "summarizeAria": "Summarize the topic \"{title}\" with AI",
+    "summarizeTitle": "Quickly summarize the discussion with AI",
+    "summarizing": "Summarizing...",
+    "summarize": "AI Summary",
+    "authorProfileAria": "Profile of {name}",
+    "likes": "{count, plural, one {# like} other {# likes}}",
+    "replies": "replies"
+  }
+}

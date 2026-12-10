@@ -1,0 +1,19 @@
+{
+  "metadata": {
+    "title": "Engelsiz Forum | Engelli Hakları, Balthazard, ÖTV & Topluluk Platformu",
+    "description": "Türkiye'nin ilk tam erişilebilir (WCAG AAA) engelli forum ve bilgi platformu. 2026 ÖTV muafiyeti, Balthazard formülü, SGK engelli erken emeklilik ve topluluk tartışmaları."
+  },
+  "forumIndex": {
+    "loading": "EngelsizForum verileri yükleniyor...",
+    "errorTitle": "Veriler Yüklenemedi",
+    "loadErrorFallback": "Veriler yüklenirken bir sorun oluştu.",
+    "retry": "Tekrar Dene"
+  },
+  "sponsors": {
+    "ariaLabel": "Sponsorlarımız ve Destekçilerimiz",
+    "title": "Proje Destekçileri & Partnerler",
+    "badge": "Topluluk",
+    "contact": "İletişim & Destek",
+    "description": "EngelsizForum, engelli bireylerin mevzuata, haklarına ve Balthazard hesaplamalarına bağımsız ve eşit erişebilmesi için geliştirilen açık topluluk platformudur."
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "banner": {
+    "ariaLabel": "Çerez ve Gizlilik Tercihleri",
+    "title": "Çerez ve Gizlilik Tercihleriniz",
+    "badge": "KVKK & Google Consent Mode v2",
+    "description": "EngelsizForum'da deneyiminizi geliştirmek, erişilebilirlik tercihlerinizi hatırlamak ve anonim site trafiğini analiz etmek için birinci ve üçüncü taraf çerezleri kullanıyoruz. İsteğinize göre ayarları özelleştirebilir veya tümünü kabul edebilirsiniz.",
+    "privacyPolicy": "Gizlilik Politikası",
+    "customize": "Özelleştir",
+    "close": "Kapat",
+    "rejectAll": "Reddet",
+    "acceptAll": "Tümünü Kabul Et",
+    "necessary": {
+      "title": "Zorunlu Çerezler",
+      "badge": "Daima Aktif",
+      "description": "Oturum güvenliği, CSRF koruması ve temel erişilebilirlik ayarlarının (yüksek kontrast vb.) çalışması için gereklidir."
+    },
+    "analytics": {
+      "title": "Analitik ve Performans",
+      "description": "Google Analytics ile sayfa görüntülenme, en çok okunan mevzuat başlıkları ve ziyaret istatistiklerini anonim ölçümler."
+    },
+    "marketing": {
+      "title": "Pazarlama ve Reklam",
+      "description": "Google AdSense reklamlarının kişiselleştirilmesi ve size özel alakalı içeriklerin gösterilmesi için kullanılır."
+    },
+    "save": "Seçimlerimi Kaydet"
+  },
+  "notifications": {
+    "bellLabel": "Bildirimler",
+    "bellLabelUnread": "Bildirimler, {count} okunmamış bildirim",
+    "panelLabel": "Bildirimler Paneli",
+    "title": "Bildirimler",
+    "unreadBadge": "{count} yeni",
+    "markAllRead": "Tümünü Okundu İşaretle",
+    "refreshTitle": "Yenile",
+    "refreshLabel": "Bildirimleri Yenile",
+    "close": "Kapat",
+    "listLabel": "Bildirim Listesi",
+    "loading": "Bildirimler yükleniyor...",
+    "retry": "Tekrar Dene",
+    "empty": "Henüz yeni bildiriminiz yok.",
+    "view": "Görüntüle →",
+    "delete": "Bildirimi Sil",
+    "footer": "EngelsizForum Güvenli Bildirim Sistemi",
+    "toast": {
+      "fallbackTitle": "Yeni bir bildiriminiz var!",
+      "markAllSuccess": "Tüm bildirimler okundu olarak işaretlendi.",
+      "markAllError": "Bildirimler güncellenemedi.",
+      "deleteError": "Bildirim silinemedi."
+    },
+    "errors": {
+      "load": "Bildirimler yüklenirken bir sorun oluştu.",
+      "connection": "Bağlantı hatası."
+    }
+  },
+  "messages": {
+    "list": {
+      "loadingLabel": "Sohbetler yükleniyor",
+      "searchPlaceholder": "Sohbetlerde ara...",
+      "searchLabel": "Sohbetlerde arama yap",
+      "newMessage": "Yeni Mesaj Başlat",
+      "emptyTitle": "Henüz sohbetiniz yok",
+      "emptyDescription": "Üye profillerinden veya aşağıdaki butondan doğrudan mesajlaşma başlatabilirsiniz.",
+      "startChat": "Yeni Sohbet Başlat",
+      "noResults": "Aramanıza uygun sohbet bulunamadı.",
+      "listLabel": "Sohbet Listesi",
+      "deletedUser": "Silinmiş kullanıcı",
+      "chatStarted": "Sohbet başlatıldı"
+    },
+    "chat": {
+      "backToList": "Sohbet listesine geri dön",
+      "defaultUser": "Kullanıcı",
+      "noUsername": "isimsiz",
+      "viewProfile": "Profili Gör",
+      "historyLabel": "Mesajlaşma geçmişi",
+      "loading": "Mesajlar yükleniyor...",
+      "retry": "Tekrar Dene",
+      "emptyTitle": "Henüz mesaj yok",
+      "emptyDescription": "Yazılı veya sesli mesaj göndererek sohbeti başlatabilirsiniz.",
+      "voiceLoadFailed": "Sesli mesaj yüklenemedi.",
+      "voiceNotFound": "Sesli mesaj dosyası bulunamadı.",
+      "now": "şimdi",
+      "recording": "Ses Kaydediliyor...",
+      "cancelRecordingTitle": "İptal Et",
+      "cancelRecordingLabel": "Ses Kaydını İptal Et",
+      "finishRecordingLabel": "Kaydı Tamamla",
+      "finish": "BİTİR",
+      "deleteRecordingTitle": "Sil",
+      "deleteRecordingLabel": "Kaydı Sil",
+      "sendVoiceLabel": "Sesli Mesajı Gönder",
+      "send": "GÖNDER",
+      "inputPlaceholder": "Mesajınızı buraya yazın...",
+      "inputLabel": "Mesaj metni",
+      "recordVoice": "Sesli Mesaj Kaydet",
+      "sendLabel": "Mesaj Gönder",
+      "toast": {
+        "recordingUnsupported": "Tarayıcınız ses kaydını desteklemiyor.",
+        "micError": "Mikrofona erişilemedi. Lütfen mikrofon izinlerinizi kontrol edin.",
+        "voiceSent": "Sesli mesaj başarıyla gönderildi.",
+        "voiceSendFailed": "Sesli mesaj gönderilemedi.",
+        "voiceSendFailedWithReason": "Sesli mesaj gönderilemedi: {reason}",
+        "genericError": "Hata oluştu",
+        "sendFailed": "Mesaj gönderilemedi."
+      }
+    },
+    "page": {
+      "loadingMessages": "Mesajlar yükleniyor...",
+      "checkingSession": "Oturum kontrol ediliyor...",
+      "title": "Özel Mesajlar (DM)",
+      "subtitle": "Üyeler arası doğrudan ve güvenli mesajlaşma",
+      "loginPrompt": "Üyelerle doğrudan mesajlaşabilmek ve gelen mesajlarınızı görebilmek için lütfen giriş yapın.",
+      "login": "Giriş Yap",
+      "newChatTitle": "Yeni Sohbet Başlat",
+      "close": "Kapat",
+      "memberSearchPlaceholder": "Üye adı veya kullanıcı adı ara...",
+      "searching": "Aranıyor...",
+      "noMembers": "Üye bulunamadı.",
+      "searchPrompt": "Mesajlaşmak istediğiniz üyeyi arayın.",
+      "noUsername": "isimsiz",
+      "newMessage": "Yeni Mesaj",
+      "conversations": "Sohbetler",
+      "newShort": "+ Yeni",
+      "selectChat": "Bir sohbet seçin",
+      "selectChatDescription": "Yazışmaya başlamak için sol listeden bir görüşme seçin veya yeni mesaj başlatın.",
+      "startChat": "Yeni Sohbet Başlat",
+      "toast": {
+        "startFailed": "Sohbet başlatılamadı.",
+        "chatOpened": "{name} ile sohbet açıldı.",
+        "startError": "Sohbet başlatılırken bir hata oluştu."
+      }
+    }
+  }
+}

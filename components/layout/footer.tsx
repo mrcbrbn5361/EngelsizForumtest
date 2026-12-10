@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { 
   ChevronUp, 
   Accessibility, 
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 
 export function Footer() {
+  const t = useTranslations('nav.footer');
   const currentYear = new Date().getFullYear();
 
   const scrollToTop = () => {
@@ -28,7 +30,7 @@ export function Footer() {
           <div className="flex items-center gap-2">
             <Heart size={14} className="text-rose-400 light:text-rose-700 fill-rose-400 light:fill-rose-700 shrink-0" />
             <span className="font-semibold text-fg-2 uppercase text-[11px] tracking-wider font-heading">
-              Resmi Destekçiler &amp; Sponsorlar:
+              {t('sponsors.label')}
             </span>
           </div>
 
@@ -58,7 +60,7 @@ export function Footer() {
               href="mailto:miracbirben@engelsizforum.com"
               className="text-[11px] text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 hover:underline font-medium"
             >
-              Sponsor Olun &rarr;
+              {t('sponsors.becomeSponsor')}
             </a>
           </div>
         </div>
@@ -68,22 +70,22 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 border-b border-line flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-2 min-w-0 text-xs sm:text-sm font-medium text-fg-4">
           <Link href="/hesaplama" className="hover:text-fg transition-colors">
-            Hesaplama Robotları
+            {t('links.calculators')}
           </Link>
           <Link href="/discussions" className="hover:text-fg transition-colors">
-            Tartışmalar
+            {t('links.discussions')}
           </Link>
           <Link href="/communities" className="hover:text-fg transition-colors">
-            Topluluklar
+            {t('links.communities')}
           </Link>
           <Link href="/about" className="hover:text-fg transition-colors">
-            Hakkımızda
+            {t('links.about')}
           </Link>
           <Link href="/terms" className="hover:text-fg transition-colors">
-            Kullanım Kuralları
+            {t('links.terms')}
           </Link>
           <Link href="/privacy" className="hover:text-fg transition-colors">
-            Gizlilik Politikası
+            {t('links.privacy')}
           </Link>
           <button
             type="button"
@@ -94,10 +96,10 @@ export function Footer() {
             }}
             className="hover:text-fg transition-colors cursor-pointer text-left text-xs sm:text-sm font-medium text-fg-4"
           >
-            Çerez Tercihleri
+            {t('links.cookies')}
           </button>
           <Link href="/help" className="hover:text-fg transition-colors">
-            Yardım &amp; SSS
+            {t('links.help')}
           </Link>
         </div>
 
@@ -105,9 +107,9 @@ export function Footer() {
           type="button"
           onClick={scrollToTop}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-hover border border-line hover:bg-line hover:text-fg text-fg-3 transition-colors cursor-pointer text-xs font-medium"
-          aria-label="Sayfanın Başına Dön"
+          aria-label={t('backToTopAria')}
         >
-          <span>Başa Dön</span>
+          <span>{t('backToTop')}</span>
           <ChevronUp size={14} />
         </button>
       </div>
@@ -128,12 +130,12 @@ export function Footer() {
             </span>
           </div>
           <p className="text-xs text-fg-4 leading-relaxed font-normal">
-            Türkiye&apos;nin tam erişilebilir engelli topluluğu; 2026 ÖTV muafiyeti, Balthazard ve erken emeklilik dayanışma platformu.
+            {t('tagline')}
           </p>
         </div>
 
         <div className="text-left md:text-right space-y-1 text-xs text-fg-4 font-mono">
-          <div className="font-normal text-fg-3">&copy; {currentYear} EngelsizForum &middot; Tüm hakları saklıdır.</div>
+          <div className="font-normal text-fg-3">{t('copyright', { year: currentYear })}</div>
           <div className="text-[11px] text-fg-4">
             MiracBirben &bull; TEKNOFEST 2027
           </div>
