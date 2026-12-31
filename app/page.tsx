@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function HomePage() {
   return (
-    <div className="w-full space-y-10">
+    <div className="w-full space-y-6">
       <ForumIndex />
       <SponsorSection />
     </div>

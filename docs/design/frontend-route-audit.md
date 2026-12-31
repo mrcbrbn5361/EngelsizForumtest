@@ -1,0 +1,151 @@
+# EngelsizForum — Sayfa bazlı frontend yenileme ve kalite raporu
+**Çalışma hedefi:** 1 Ocak 2027 13:00 (Türkiye saati). Bu rapor yaşayan bir kayıt; tamamlanan sürümler, hâlâ yapılacak işler ve doğrulanan testler ayrı tutulur. Son üretim onayı değildir.
+**Kapsam:** 48 sayfa şablonu (44 statik rota + 4 dinamik şablon), ortak menü/footer, modal, tema, mobil, kullanıcı/rol durumları. Üretim ve ana dal değiştirilmez. Canlı Supabase veri/şema/RLS/storage/auth ayarı veya migration yapılmaz; sentetik fixture ve kamuya açık salt-okunur kontrol.
+**Referans:** [Engelliler.biz](https://www.engelliler.biz/) ve [Scope Community](https://forum.scope.org.uk/categories/). İlham: okunabilir ve konu odaklı forum listesi, kategori hiyerarşisi, konuyla ilişkili meta, anlaşılır ilk ziyaret. Birebir görsel kopyalama yok.
+**Tasarım sistemi:** düz nötr yüzey, tek sakin vurgu, kullanıcı için anlamlı renkler sadece durum/uyarı/erişilebilirlikte; açık/koyu/sepia, yüksek kontrast, XL, azaltılmış hareket; etkileşimler minimum 44px, etiket/klavye/odak, uzun TR/EN metin, yüklenme/boş/hata/geri dönüş, aynı menü/footer. V17 sonrası tüm rotalarda bu standarda göre tekrar kontrol.
+**Kanıt:** V6/V8 704 anonim reflow (44 × 2 dil × 8 ölçü), 0 otomatik axe/HTTP/JS/taşma bulgusu o sürümde. Bu, tüm işlevlerin veya güncel sürümün her durumunun doğrulandığı anlamına gelmez. V9–V16 hedeflenen testler ve canlı Preview sürümleri aşağıda. Dinamik rotalar gerçek public örnek veya sentetik ID ile, gizli kullanıcı içeriği okumadan. Kapsam dışı: yasal hesapların güncel mevzuat doğruluğunun uzman teyidi; escrow/DB güvenlik düzeltmesi; gerçek oturumlu mutasyonlar.
+Öncelik P0 = veri/gizlilik/yanlış sonuç/bozuk çekirdek işlev, P1 = erişilebilirlik/navigasyon/engelleyici sorun, P2 = görünüm ve küçük ayrıntılar. Durum: **önceki sürüm doğrulandı**, **çalışıyor**, **yeniden denetim bekliyor**; her birinde kalanları ayrı belirt.
+
+## 01:18 başlangıç envanteri — her rota
+| Sayfa | Özel bulgu / kullanıcı akışı | Yapılan ve kanıt | Kalan öncelik |
+|---|---|---|---|
+| / | Eski büyük hero ve sponsor/istatistik önceliği, tüm veri bekletmesi | V10 ayrı veri yükleme ve kamuya açık konu akışı; V17 kompakt giriş, ölçülü renk, konu listesi ve kategori sayıları, 72 sentetik kontrol; yeniden derleme/XL taşma kontrolü sürüyor | P1 ilk boyama, SSR public içerik, kategoriler/SEO; V17 tam görsel tekrar |
+| /discussions | Yalnız ilk 20 konu araması, URL filtre kaybı, sayfalama hatasında listenin silinmesi | V10 tam kamuya açık arama, URL filtre, 26 fixture içinde sayfalama/boş/hata; V12 sidebar gerçek ekip; V13 klavye/AI | P1 yoğun konu listesi/etiketler ve yeni palette tekrar, mobil CTA ve loading |
+| /discussions/[id] | Yorum/beğeni/AI/sesli erişim, uzun içerik ve nested yanıtlar | V9 native alert yerine toast; önceki gerçek kamuya açık temsilci konu gezisi | P0 yetki/preview mutasyon ve AI dış çağrı; P1 yorum error/retry/odak, ardışık tarih, uzun kod/resim; sentetik detay |
+| /discussions/new | Kategori seçimi, hata, Markdown preview ve taslak kaybı | V12 32-fixture, gerçek Markdown, draft onayı, preview yazma kapalı, responsive 64 kapsamı | P1 yüklenme ve editör renk/klavye, mobil açık CTA; gerçek üretim gönderimi denenmedi |
+| /category/[slug] | Kategori adı/desc, özel kategoriye erişim, konu listesi | V10 33 public kategori, ÖTV örneği ve sports→forum; kategori URL filtresi | P0 özel kategori sızıntısı/404; P1 tüm public slug envanteri, alt kategori sayım/boş ve uzun metin |
+| /search | Kategori seçimi hazır değilken filtre yok sayılıyordu | V10 typed public sorgu, 26 fixture içinde gerçek filtre/resets/error | P1 klavye/sonuç sayımı, erişilebilir arama, noindex, yenilenen palette |
+| /communities | Boş üye toplulukları ile kategori dizini ayrımı | V6 gerçek public 33 kategori; topluluk kaydı yoksa gerçek boş durum | P1 kategori/üye topluluğu ayrımı ve yeni tema, kart yerine okunabilir liste, açık create/empty |
+| /communities/[id] | Dinamik ID, üyelik ve boş olmayan/boş durum | Önceki genel reflow; gerçek topluluk kaydı yok, fake ID ayrı | P0 kimlik/yetki, P1 sentetik gerçek detay ve action write guard; gerçek üretim testi yok |
+| /messages | Giriş, konuşma listesi, DM, voice ve scroll/başarısızlık | V7/V8 32 sentetik reflow, server membership guard, preview yazma kapalı; V18 taslak/scroll/çok satır/odak/ses work in progress | P0 gerçek unread_count backend 0 ve özel voice storage; izinsiz değişmez. P1 fixture interaction ve mobil/tema |
+| /profile | Profil taslağı, avatar, şifre, rozet | V14 80 fixture + 12 a11y; değişen alanlar, hata ve taslak, readOnly | P1 ortak renk/uzun ad/oturum değişimi; güvenlik ve gerçek mutation ayrı |
+| /profile/[id] | Herkese açık profil, takip, rozetler ve son tartışmalar | V14 canlı public profil /profile/miracbirben ve 80/12 fixture; preview follow kilidi | P1 silinmiş/bulunmayan üye, dinamik route, numara ve meta/canonical |
+| /tercihler | Okuma presence/gizlilik ve ayarların tutarlılığı | V15 erişilebilirlik merkezi gizliliği korur, temel reflow | P0 hesap tercihleri/işlem başarısızlığı; P1 bu ayrı sayfada eski toggle ve UI, sentetik kayıt/restore |
+| /accessibility-settings | Senkron yarışları, aynı anda profiller, cihaz/hesap | V15 405, 18 preview + 20 mock-cloud, 180 görünüm, gerçek preview hearing switch | P1 tüm profil kombinasyonu, klavye ve okunabilirlik + yeni palette; ekran okuyucu kullanıcı testi ayrı |
+| /accessibility | Beyan ve ayar/yardım linkleri | Ortak ResourcePage, V6 16 reflow, footer bağlantısı | P1 güncel, iddiasız erişilebilirlik beyanı, belge ve denetim linkleri; bağımsız WCAG değerlendirmesi |
+| /help | Rehber giriş, soru cevap, tüm linkler | Ortak ResourcePage, V13 AI modal, V15 responsive/appearance | P1 tüm accordion/CTA/klavye, alt rehber linkleri, iki dil |
+| /yardim | Eski Türkçe alias ve yeni rehber | Önceki 16 reflow; canonical sayfa ile uyum | P1 alias/redirect doğrula, linklerin geri navigasyonu, tek canonical |
+| /yardim/erisilebilirlik | Eski erişilebilirlik rehberi alias | Önceki reflow ve footer rotası | P1 canonical erişilebilirlik içerik ve linkler, no duplicate index |
+| /about | Misyon, topluluk, rehber, hesaplayıcı ve erişilebilirlik bağlantıları | Ortak ResourcePage; V6 16 reflow | P2 her bağlantılı alt sayfaya erişim, marka/iddia doğruluğu, yeni palette |
+| /hakkimizda | Eski about alias | Önceki 16 reflow | P1 canonical/redirect, aynı kaynak ve dil |
+| /security | Güvenlik/Gizlilik açıklaması | Ortak ResourcePage önceden reflow | P1 açıklama sınırları, bağlantılar/FAQ, güvenlik iddiası gerçek teyit, erişilebilir metin |
+| /privacy | Gizlilik politikası | Ortak PolicyPage, 16 reflow | P1 okunabilir başlıklar, anchor, çerez ve gerçek kullanım; hukuk uzmanı teyidi ayrıca |
+| /terms | Topluluk ilkeleri/kullanım şartları | PolicyPage ve 16 reflow | P1 bölüm bağlantıları, anlaşılır TR/EN ve kural linkleri; hukuki teyit ayrı |
+| /brand | Marka dosyaları ve kullanım | ResourcePage, footer erişimi | P2 doğru asset linki, indirme ve ölçü, alt metin; logoları koru |
+| /tools | Dijital araçlar dizini | ResourcePage, temel reflow | P1 her araç gerçek bağlantısı, filtre, boş ve hata; MCP/AI ayırımı |
+| /visitor-stats | Sayaçların gerçek durumu, veri yüklenmesi | ResourcePage, V6 anon smoke | P1 sahte metrik yok, no data/error/refresh, kişisel veri sızıntısı yok, SEO değerlendirme |
+| /hesaplama | Yedi hesaplayıcıya yönlendirme | V7 ortak ResourcePage/7 link, V15/V17 görünüm kontrolü | P1 tamamı doğru route, açıklama/ön bilgilendirme, mobil |
+| /hesaplama/balthazard | Engel oranı girişleri ve birleştirme sonucu | V7 form işlevleri ve ortak calculator, mevcut hesaplama AST korunmuş | P1 geçersiz/0/100, klavye, sonuç ve reset; resmi uygunluk iddiası yok |
+| /hesaplama/otv | Araç fiyat/rapor/vergiler, sonuç uyarısı | V7 42 hesaplayıcı etkileşim paketi; ortak calculator | P0 yasal güncellik ayrı uzman teyidi; P1 giriş birimleri, locale, sonuç, min/max, küçük ekran |
+| /hesaplama/erken-emeklilik | Sigorta/çalışma yılı, rapor, koşullar | V7 mevcut formülü koruyarak workspace | P0 mevzuat tarih/varsayım; P1 giriş koşulları ve sonuç tablosu/boş |
+| /hesaplama/vergi-indirimi | Derece, brüt/net ve dönem, sonuç | V7 workspace / AST korunması | P0 mevzuat ve yıl teyidi; P1 uzun sonuç, input, kontrast ve TR/EN |
+| /hesaplama/engelli-ayligi | Gelir, hane/rapor ve sonuç | V7 workspace / 42 fixture paketi | P0 güncel yardım tutarı bağımsız teyit; P1 input hata, tablo, birim, mobil |
+| /hesaplama/evde-bakim | Hane/gelir, eşik ve hak sonucu | V7 workspace / 42 fixture paketi | P0 resmî eşik doğrulaması ayrı; P1 küçük ekran, değer/birim ve görünüm |
+| /hesaplama/kidem-ihbar | Kıdem/ihbar, süre/maaş, birim | V7 workspace / 42 fixture paketi | P0 iş hukuku değerleri ve tarih ayrı; P1 yanlış süre/0, tablo ve akış |
+| /login | Oturum açma/inline hata, doğrulama, dönüş adresi | V11 42 mock auth, 64 responsive paketi, canlı preview | P1 klavye/autofill/loading, palette; gerçek hesap şifresi test edilmez |
+| /register | Kayıt, doğrulama, şifre kuralları | V11 preview yazma kapalı, form/42 fixture paketi | P0 gerçek auth/mutation aşaması sonra; P1 koşullar/inline hatalar |
+| /auth | Eski giriş rotası, yönlendirme | V6/V11 gate responsive | P1 doğru /login yönü, noindex, geri davranışı |
+| /auth/callback | OAuth/email doğrulama geri dönüşü | V11 ortak AuthCard, V6 auth gate reflow | P0 recovery/callback yetkisi, gerçek auth backend kullanıcı sonrası; P1 state/error/redirect |
+| /auth/forgot-password | Kurtarma epostası, yeniden deneme, cooldown | V11 42 fixture, preview resend kapalı | P1 okunabilir geri bildirim ve rate, gerçek email atılmaz |
+| /auth/reset-password | Geçerli/geçersiz kurtarma oturumu ve form | V11 invalid reset fixture ve preview yazma kilidi | P0 gerçek recovery session doğrulama ayrı; P1 form/keyboard/error |
+| /oauth/authorize | İzin ekranı, uygulama ve redirect | Önceki V6/OAuth consent bilingual, güvenli redirect source | P0 preview token issuance kapalı, fake consent deny/allow, no secrets; P1 dönüş ve mobile |
+| /developer | Eski portal yönlendirmesi | V6 alias smoke | P1 canonical /developers ve route transitions |
+| /developers | Uygulamalar, docs, OAuth, button/widget, REST, console, WebMCP | V9 16 dialog fixture; V16 hedef responsive 16×2 dil kapsamı; preview readOnly | P0 stale session/secret/console; P1 7 sekmede detaylı redesign, semantik tab, form/retry/widget gerçek test, iki dil, font/renk |
+| /webmcp | MCP schema, araç seçimi, directory, config, native/polyfill, sync | V16 223 kontrol; 31 şema, 60 UI fixture, canlı yerel JSON, 0 live call, no fake success | P1 yeni palette, browser registry 12 ile 31 farkı, ek safe local araç/callback ve docs; native çalışması ayrıca |
+| /widgets | Widget ayar ve örnek kodlar | V6 anon reflow | P1 tüm generator kontrolü/önizleme, tema, copy/download, gerçek endpoint testi; ayrı external site testleri yok |
+| /admin | Yönetim genel bakış, rapor sayaçları, role erişim | V7/V9 48 sentetik yönetici reflow ve role guard | P0 yetki/gizlilik, gerçek admin oturumu yok; P1 dashboard navigation, doğru sayaç/empty/error |
+| /admin/content | Moderasyon ve rapor kuyruğu, pin/lock/delete | V9 hata/boş ayrı, bağlamsal onay, 48 fixture paketi, preview kilitli | P0 moderation role ve işlem feedback; P1 tüm filtreler, report details, queue, mobile ve keyboard |
+| /admin/users | Üye rol/verifikasyon/rozet ve hesap işlemleri | V9 48 fixture paketi, native confirmation, preview kilitli | P0 rol ve yüksek yetki eylemlerine doğrulama, sandbox kullanıcı yönetimi; P1 filtre/pagination/erişim/bağlantılar |
+| /admin/categories | Kategori listesi, oluştur/düzenle/sil/sıra | V7/V9 synthetic 48 reflow, write disabled | P0 hiyerarşi/aynı slug ve yetki; P1 yeni/düzenle, parent seçimi, mobil form ve hata |
+| NOT-FOUND / ERROR / LOADING (ortak) | Beyaz yüklenme, bulunamayan sayfa, gerçek ağ hatası, sayfa geçişleri | V6 theme-aware skeleton/route; V13 modal ve V15 bootstrap | P1 404/500/loading üç tema/iki dil, route announcer ve hidrasyon öncesi tıklama; geçiş ölçümleri |
+
+## Sürüm ve test kayıtları
+- V9–V16 ayrıntıları ve tam SHA/Preview adresleri: [frontend-10h-progress.md](./frontend-10h-progress.md).
+- V15: 405 doğrulama; V16: 223 doğrulama. Kapsamlar örtüşebilir; toplamı benzersiz test gibi göstermiyoruz.
+- V17: ana sayfa 72 fixture kontrolü, 108 normal tema kontrast kontrolü başarılı; 6 XL/390 home reflow hatası bulunup düzeltildi, yeniden test bekliyor. V18: DM kaynağı çalışma aşamasında.
+- Raporun son aşamasında her satıra son Preview sürümü, 2 dil + 8 genişlik, semantic/keyboard, tema ve durum kanıtı eklenecek. Test edilemeyen alanlar açıkça bırakılacak.
+
+## V17 ilk normal reflow matrisi (01:20)
+Bu kaynak koşusunda yeni renkler ve kompakt giriş vardı; küçük ekran XL için ayrı düzeltme/ikinci exact test gerekiyor. Her satır 8 ekran × 2 dil (320,390,768,960,1024,1250,1366,1920).
+
+| Rota | TR | EN |
+|---|---|---|
+| / | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /accessibility-settings | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /developers | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /discussions | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /discussions/new | 8 ekran, taşma 0, axe 0, JS 0 · anonim gate | 8 ekran, taşma 0, axe 0, JS 0 · anonim gate |
+| /help | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/balthazard | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/engelli-ayligi | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/erken-emeklilik | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/evde-bakim | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/kidem-ihbar | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/otv | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /hesaplama/vergi-indirimi | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+| /webmcp | 8 ekran, taşma 0, axe 0, JS 0 | 8 ekran, taşma 0, axe 0, JS 0 |
+
+Bu koşuda 240/240 normal reflow, HTTP/JS/axe problem yok. Dinamik category/discussion/profile örnekleri bu yerel koşuda veri döndürmediği için sonraki sentetik/public koşuda ayrı test.
+
+## 01:23 — Yönetim derin kaynak incelemesi (V20 adayı)
+- **/admin:** genel bakış sayıları gerçek count sorgusu; eylem linkleri metrik kutularında değil, ayrı workspace listesinde. Rapor/rozet/verified metrik arızasında — doğru fakat `error` durumu açık değil. Admin role ve moderator role görünümü farklı; `getStaffAccess` sunucu tarafı değişmeyecek. Metrik uygun hedefe tıklanır, yetki yoksa bağlantı gösterilmez; current nav ve okunabilir boş/hata durumu.
+- **/admin/content:** içerik moderasyonu yanında ReportQueue, yalnız pending/all filtresi, `r.status` ham enum ve `toLocaleDateString()` locale eksik. Yenileme hatası eski kayıtları saklamıyor; başka kayıtlar da tıklanabilirken pending state tek ID; resolve/dismiss için onay yok. Ayrı yüklenme/success/action error, TR/EN durum, sonuç sayısı, onay ve 44px, preview guard; gerçek moderasyon yazması yok.
+- **/admin/users:** role/verification/badge üçü ayrı ama sayaçlar load öncesi 0, listelenen üye sınırı/total ayrımı, account_status ham string; rol select doğrudan işlem başlatıyor. Açık seçim/onay, filtre temizleme, sayfalama, gerçek yüklenen sayı, fail/retry ve mevcut liste korunmalı. Admin kendi rolünü değiştiremez, mevcut güvenlik politikası katı. Yeni kısıtlama/bann işlemleri veritabanı aşamasına bırakılacak.
+- **/admin/categories:** mevcut create/edit ve parent/sıra/slug kaydı var; listede gerçek hiyerarşi görünümü zayıf, parent select yalnız kendisini hariç bırakıyor, descendant seçilebiliyor (server cycle guard ayrı). URL otomatik öneri (TR transliteration), benzersiz slug, parent/descendant filtre, sıra/empty/error, preview düzenlemesi açık fakat kayıt kapalı. Silme yok; DB veya veri işlemleri eklenmez. 
+
+## 01:25 — SEO kaynak envanteri düzeltmesi ve öncelik
+İlk bulgunun kapsamı netleştirildi: `app/layout.tsx` genel canonical ve OG URL ana sayfa; 18 route alt layout'u kendi metadata'sını zaten sağlıyor (hesaplayıcılar ve about/help/policy/dev dahil), bu nedenle yanlış canonical **her sayfada** değil. /webmcp, /widgets, /tools, /visitor-stats, /messages, /login, /register, /auth/*, /admin/*, /discussions/new, /search ve /accessibility-settings gibi kendi metadata'sı olmayan rotalar özel incelenecek. Ana layout'ta çok uzun anahtar kelime doldurma listesi (il/ilçe/tıbbi/haklar, eski 2026 tutarları), tek dil dil-alternate ve tüm sayfalara OG homepage; kısa gerçek içerik tabanlı title/description, uygun private noindex, canonical ve robots, dinamik public veri yalnızca izinli read. /communities/[id] şu anda gerçek public grup veya category redirect; sitemap gerçek public community kaydı varsa eklenmeli, kategori URL'yi duplicate üretmemeli. Bu SEO aşamasında DB yapılandırması/değişikliği yok. Preview noindex/no-crawl korunacak; sonuçlar HTML/meta ve sitemap sözleşmesiyle test edilecek.
+
+## V17 exact — 44 statik rota tek tek normal görünüm sonucu (01:26 TR)
+Veriler exact V17 derlemesinden; ilk 82 route state ve son altı EN Chromium kaynak çöküşü sonrası temiz ayrı tekrar. Birleştirme 88 benzersiz page state, **704/704** breakpoint, 0 yatay taşma, HTTP/redirect, JS, otomatik axe. Gate satırları sadece anonim erişim; signed-in ayrı fixture.
+
+| Rota | TR sekiz ekran | EN sekiz ekran | Geçiş / sınır |
+|---|---|---|---|
+| / | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /about | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /accessibility | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /accessibility-settings | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /admin | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /admin/categories | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /admin/content | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /admin/users | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /auth | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /auth/callback | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /auth/forgot-password | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /auth/reset-password | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /brand | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /communities | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /developer | 8/8 · 0 hata | 8/8 · 0 hata | Yönlendi: /developers |
+| /developers | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /discussions | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /discussions/new | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /hakkimizda | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /help | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/balthazard | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/engelli-ayligi | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/erken-emeklilik | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/evde-bakim | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/kidem-ihbar | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/otv | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /hesaplama/vergi-indirimi | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /login | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /messages | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /oauth/authorize | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /privacy | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /profile | 8/8 · 0 hata | 8/8 · 0 hata | Anonim gate; yetkili fixture ayrı |
+| /register | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /search | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /security | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /tercihler | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /terms | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /tools | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /visitor-stats | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /webmcp | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /widgets | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /yardim | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+| /yardim/erisilebilirlik | 8/8 · 0 hata | 8/8 · 0 hata | HTTP 200 |
+
+**Dinamik 4 şablon:** /category/[slug], /discussions/[id], /communities/[id], /profile/[id] kaynak ve önceki public/fixture kanıtı yukarıda; son exact test bu dört şablonu otomatik keşfedemedi, güncel temsilci fixture testi ayrı yapılacak.
+**V17 diğer kanıtlar:** 72/72 home synthetic (3 tema × 2 dil, gerçek olmayan örnek içerik, filtre ve kategoriler), 180/180 XL/high-contrast/reduced-motion appearance, 108/108 normal renk/kontrast spot (önceki aynı palette source; XL düzeltmesi yerleşim içindir), 131/131 unit. Toplam 1195 kapsam kontrolü; farklı test setleri örtüşebilir.

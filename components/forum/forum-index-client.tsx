@@ -16,17 +16,17 @@ type FeedFilter = 'all' | 'unanswered' | 'solved' | 'pinned';
 
 const copy = {
   tr: {
-    eyebrow: 'Bağımsız · Erişilebilir · Topluluk', title: 'Haklarını öğren. Deneyimini paylaş.', subtitle: 'Engelli bireyler, aileler ve destekçiler için soru sorabileceğin, deneyimlerden öğrenebileceğin ve güvenilir kaynaklara ulaşabileceğin bir forum.',
+    eyebrow: 'Bağımsız · Erişilebilir · Topluluk', title: 'EngelsizForum', subtitle: 'Engelli bireyler, aileler ve destekçiler için soru sorabileceğin, deneyimlerden öğrenebileceğin ve güvenilir kaynaklara ulaşabileceğin bir forum.',
     search: 'Forumda bir konu veya soru ara', searchBtn: 'Ara', newTopic: 'Soru sor', hello: 'Merhaba', read: 'Üye olmadan okuyabilir, ücretsiz katılabilirsin.', join: 'Topluluğa katıl', account: 'Profilim', browse: 'İhtiyacına göre keşfet',
     tools: 'Haklar ve hesaplamalar', toolsDesc: 'Balthazard, ÖTV, aylıklar ve diğer araçlar.', peer: 'Topluluklar', peerDesc: 'Deneyim paylaşımı ve dayanışma.', guide: 'Yardım ve rehber', guideDesc: 'Forum kullanımı ve erişilebilirlik.', build: 'Geliştirici merkezi', buildDesc: 'API, OAuth, WebMCP ve widget.',
-    latest: 'Toplulukta son konuşulanlar', latestDesc: 'Güncel soruları takip et, yanıt bekleyenlere destek ol.', allTopics: 'Tüm tartışmalar', all: 'Tümü', unanswered: 'Yanıt bekleyen', solved: 'Çözülen', pinned: 'Sabitlenen', filtering: 'Son yüklenen konularda ara', topic: 'Konu', replies: 'Yanıt', views: 'Görüntülenme', empty: 'Bu filtrede henüz konu yok.', tryAnother: 'Tüm forumu ara veya başka filtre seç.', loading: 'Topluluk verileri yükleniyor…', error: 'Topluluk verileri şu anda yüklenemedi.', retry: 'Tekrar dene', anonymous: 'Topluluk üyesi',
+    latest: 'Güncel tartışmalar', latestDesc: 'Güncel soruları takip et, yanıt bekleyenlere destek ol.', allTopics: 'Tüm tartışmalar', all: 'Tümü', unanswered: 'Yanıt bekleyen', solved: 'Çözülen', pinned: 'Sabitlenen', filtering: 'Son yüklenen konularda ara', topic: 'Konu', replies: 'Yanıt', views: 'Görüntülenme', empty: 'Bu filtrede henüz konu yok.', tryAnother: 'Tüm forumu ara veya başka filtre seç.', loading: 'Topluluk verileri yükleniyor…', error: 'Topluluk verileri şu anda yüklenemedi.', retry: 'Tekrar dene', anonymous: 'Topluluk üyesi',
     directory: 'Forum kategorileri', directoryDesc: 'Sana uygun başlığı seç ve konuşmalara katıl.', sections: 'alt kategori', noCategories: 'Kategori verileri henüz görüntülenemiyor.', expand: 'Tümünü aç', collapse: 'Tümünü kapat', topics: 'Konu', posts: 'Yorum', members: 'Üye', online: 'Çevrimiçi', communityStats: 'Topluluk istatistikleri', statsUnavailable: 'Bazı istatistikler şu anda alınamıyor.', safety: 'Güvenli ve saygılı bir alan', safetyDesc: 'Kişisel sağlık ve kimlik bilgilerini paylaşmadan deneyimlerini aktar. Forum yanıtları profesyonel veya resmi kararların yerine geçmez.', preferences: 'Erişilebilirlik ayarları', rules: 'Topluluk kuralları', privacy: 'Gizlilik', language: 'Arayüz dili', original: 'Üye içerikleri özgün dillerinde gösterilir.', balthazard: 'Engel oranı hesapla', otv: 'ÖTV araç hesaplama', report: 'Hesaplamalar ön bilgilendirme amaçlıdır.', help: 'Yardım merkezi', developer: 'Geliştirici araçları', pinnedLabel: 'Sabit', solvedLabel: 'Çözüldü', lockedLabel: 'Kilitli'
   },
   en: {
-    eyebrow: 'Independent · Accessible · Community', title: 'Know your rights. Share your experience.', subtitle: 'A forum for disabled people, families and supporters to ask questions, learn from each other and discover useful resources.',
+    eyebrow: 'Independent · Accessible · Community', title: 'EngelsizForum', subtitle: 'A forum for disabled people, families and supporters to ask questions, learn from each other and discover useful resources.',
     search: 'Search for a topic or question', searchBtn: 'Search', newTopic: 'Ask a question', hello: 'Welcome', read: 'Read without an account or join for free.', join: 'Join the community', account: 'My profile', browse: 'Explore by need',
     tools: 'Rights and calculators', toolsDesc: 'Balthazard, SCT, allowances and more.', peer: 'Communities', peerDesc: 'Share experiences and find mutual support.', guide: 'Help and guides', guideDesc: 'Using the forum and accessibility.', build: 'Developer centre', buildDesc: 'API, OAuth, WebMCP and widgets.',
-    latest: 'Recent community discussions', latestDesc: 'Follow new questions and help people waiting for answers.', allTopics: 'All discussions', all: 'All', unanswered: 'Unanswered', solved: 'Solved', pinned: 'Pinned', filtering: 'Filter recent discussions', topic: 'Topic', replies: 'Replies', views: 'Views', empty: 'No discussions match this filter yet.', tryAnother: 'Search the full forum or choose another filter.', loading: 'Loading community data…', error: 'Community data is currently unavailable.', retry: 'Try again', anonymous: 'Community member',
+    latest: 'Recent discussions', latestDesc: 'Follow new questions and help people waiting for answers.', allTopics: 'All discussions', all: 'All', unanswered: 'Unanswered', solved: 'Solved', pinned: 'Pinned', filtering: 'Filter recent discussions', topic: 'Topic', replies: 'Replies', views: 'Views', empty: 'No discussions match this filter yet.', tryAnother: 'Search the full forum or choose another filter.', loading: 'Loading community data…', error: 'Community data is currently unavailable.', retry: 'Try again', anonymous: 'Community member',
     directory: 'Forum categories', directoryDesc: 'Find the right section and join the conversation.', sections: 'subcategories', noCategories: 'Category data is not available yet.', expand: 'Expand all', collapse: 'Collapse all', topics: 'Topics', posts: 'Comments', members: 'Members', online: 'Online', communityStats: 'Community statistics', statsUnavailable: 'Some statistics are temporarily unavailable.', safety: 'A respectful, safer space', safetyDesc: 'Share experiences without disclosing personal health or identity details. Forum responses do not replace professional advice or official decisions.', preferences: 'Accessibility settings', rules: 'Community rules', privacy: 'Privacy', language: 'Interface language', original: 'Member content is shown in its original language.', balthazard: 'Combine disability rates', otv: 'Vehicle SCT calculator', report: 'Calculators are for preliminary information.', help: 'Help centre', developer: 'Developer tools', pinnedLabel: 'Pinned', solvedLabel: 'Solved', lockedLabel: 'Locked'
   }
 } as const;
@@ -68,30 +68,29 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
   const allDiscussionsUrl='/discussions?'+new URLSearchParams({q:query.trim(),filter}).toString();
   return (
     <div className="ef-community space-y-8">
-      <section className="ef-hero">
-        <div className="ef-hero-copy">
-          <p className="ef-eyebrow"><span className="ef-dot" />{l.eyebrow}</p>
-          <h1>{l.title}</h1>
-          <p className="ef-hero-description">{l.subtitle}</p>
+      <section className="ef-forum-intro" aria-labelledby="forum-home-heading">
+        <div className="ef-forum-intro-main">
+          <div><h1 id="forum-home-heading">{l.title}</h1><p>{l.subtitle}</p></div>
+          <div className="ef-forum-intro-actions">
+            <Link href="/discussions/new" className="ef-primary"><Plus size={19} aria-hidden="true" />{l.newTopic}</Link>
+            <Link href={user ? '/profile' : '/register'} className="ef-secondary">{user ? l.account : l.join}</Link>
+          </div>
+        </div>
+        <div className="ef-forum-intro-search">
           <form action="/search" className="ef-search" role="search" aria-label={l.search}>
             <Search size={20} aria-hidden="true" />
             <input name="q" type="search" aria-label={l.search} placeholder={l.search} required />
             <button className="ef-primary" type="submit">{l.searchBtn}</button>
           </form>
-          <div className="ef-hero-actions">
-            <Link href="/discussions/new" className="ef-primary"><Plus size={19} aria-hidden="true" />{l.newTopic}</Link>
-            <Link href={user ? '/profile' : '/register'} className="ef-secondary">{user ? l.account : l.join}<ArrowRight size={17} aria-hidden="true" /></Link>
-          </div>
-          <p className="ef-subtle">{profile ? `${l.hello}, ${profile.full_name || profile.username || ''}` : l.read}</p>
+          <p className="ef-subtle">{profile ? l.hello+', '+(profile.full_name || profile.username || '') : l.read}</p>
         </div>
-        <div className="ef-hero-aside">
-          <div className="ef-community-mark" aria-hidden="true"><Accessibility size={38} strokeWidth={1.8} /></div>
-          <p className="ef-hero-aside-title">{l.communityStats}</p>
-          <dl className="ef-stat-grid">
-            {statCards.map(([label,value]) => <div key={label}><dt>{label}</dt><dd aria-label={value==null?(statsLoading?l.loading:l.error):undefined}>{value == null ? '—' : nf.format(value)}</dd></div>)}
-          </dl>
-          <p className="ef-subtle" role="status">{statsLoading?l.loading:statsError?l.statsUnavailable:l.original}</p>
-        </div>
+        <nav className="ef-forum-shortcuts" aria-label={l.browse}>
+          <Link href="/discussions">{l.allTopics}</Link>
+          <Link href="/hesaplama">{l.tools}</Link>
+          <Link href="/communities">{l.peer}</Link>
+          <Link href="/help">{l.guide}</Link>
+          <Link href="/developers">{l.build}</Link>
+        </nav>
       </section>
 
       <div className="ef-forum-layout">
@@ -131,7 +130,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
                 return <section key={root.id} className="ef-category">
                   <div className="ef-category-header"><Link href={`/category/${root.slug}`}><FolderOpen size={20} aria-hidden="true" />{categoryLabel(root,locale).name}</Link>{nested.length>0 && <button type="button" aria-expanded={!collapsed[root.id]} aria-controls={`category-${root.id}`} onClick={() => setCollapsed(prev => ({...prev,[root.id]:!prev[root.id]}))}><span>{nested.length} {l.sections}</span><ChevronDown size={18} className={collapsed[root.id] ? '-rotate-90' : ''} aria-hidden="true" /></button>}</div>
                   <div id={`category-${root.id}`} hidden={!!collapsed[root.id] || !nested.length}>
-                    {nested.map(c => <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><span><strong>{categoryLabel(c,locale).name}</strong>{categoryLabel(c,locale).description && <span>{categoryLabel(c,locale).description}</span>}</span><ArrowRight size={18} aria-hidden="true" /></Link>)}
+                    {nested.map(c => <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><span><strong>{categoryLabel(c,locale).name}</strong>{categoryLabel(c,locale).description && <span>{categoryLabel(c,locale).description}</span>}</span><span className="ef-category-row-meta">{typeof c.topic_count==='number'&&<small>{nf.format(c.topic_count)} {l.topics}</small>}<ArrowRight size={18} aria-hidden="true" /></span></Link>)}
                   </div>
                   {!nested.length && categoryLabel(root,locale).description && <p className="ef-category-description">{categoryLabel(root,locale).description}</p>}
                 </section>;
@@ -141,6 +140,9 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
         </div>
 
         <aside className="space-y-5 min-w-0" aria-label={l.browse}>
+          <section className="ef-panel ef-sidebar ef-forum-stats" aria-labelledby="forum-stats-heading"><h2 id="forum-stats-heading">{l.communityStats}</h2><dl className="ef-stat-grid">
+            {statCards.map(([label,value]) => <div key={label}><dt>{label}</dt><dd aria-label={value==null?(statsLoading?l.loading:l.error):undefined}>{value==null?'—':nf.format(value)}</dd></div>)}
+          </dl><p className="ef-subtle" role="status">{statsLoading?l.loading:statsError?l.statsUnavailable:l.original}</p></section>
           <section aria-labelledby="explore-heading">
         <h2 id="explore-heading" className="ef-section-heading">{l.browse}</h2>
         <div className="ef-path-grid">
