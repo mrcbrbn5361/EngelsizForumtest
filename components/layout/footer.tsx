@@ -126,7 +126,7 @@ export function Footer() {
               ENGELSİZ FORUM
             </span>
             <span className="text-[11px] font-mono font-medium text-indigo-400 light:text-indigo-700 uppercase bg-indigo-950/60 light:bg-indigo-50/60 border border-indigo-800/60 px-1.5 py-0.5 rounded">
-              WCAG 2.2 AA
+              {t('accessibilityLabel')}
             </span>
           </div>
           <p className="text-xs text-fg-4 leading-relaxed font-normal">

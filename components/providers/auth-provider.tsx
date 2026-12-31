@@ -21,7 +21,7 @@ const AuthContext = createContext<AuthContextType>({
   signOut: async () => {}
 });
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children, readOnly = false }: { children: React.ReactNode; readOnly?: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,12 +59,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Auto-sync avatar if missing in profile row but present in auth metadata
           if (!data.avatar_url && userMetaAvatar) {
             finalProfile = { ...finalProfile, avatar_url: userMetaAvatar };
-            supabase.from('profiles').update({ avatar_url: userMetaAvatar }).eq('id', authUser.id).then();
+            if (!readOnly) supabase.from('profiles').update({ avatar_url: userMetaAvatar }).eq('id', authUser.id).then();
           }
 
           setProfile(finalProfile);
           return;
         } else {
+          if (readOnly) { setProfile(null); return; }
           // Profile does not exist - Let's auto-create it!
           const defaultUsername = authUser.email ? authUser.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : `user_${authUser.id.substring(0, 5)}`;
           const defaultRole = 'user';
@@ -111,7 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // If profile row doesn't exist or couldn't be fetched, keep profile null instead of generating synthetic fake role/XP/username
     setProfile(null);
-  }, []);
+  }, [readOnly]);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -253,7 +254,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   
 
   useEffect(() => {
-    if (!user || !isSupabaseConfigured) return;
+    if (readOnly || !user || !isSupabaseConfigured) return;
 
     const updateLastSeen = async () => {
       try {
@@ -277,7 +278,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updateLastSeen();
     const interval = setInterval(updateLastSeen, 3 * 60 * 1000); // every 3 minutes
     return () => clearInterval(interval);
-  }, [user]);
+  }, [user, readOnly]);
 
   // Realtime subscription for current user's profile updates
   useEffect(() => {

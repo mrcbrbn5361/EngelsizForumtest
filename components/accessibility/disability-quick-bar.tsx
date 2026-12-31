@@ -115,7 +115,7 @@ export function DisabilityQuickBar() {
 
   return (
     <div 
-      className="w-full bg-surface-raised border-b border-line px-3 sm:px-6 py-1.5 overflow-x-hidden"
+      className="ef-quick-bar w-full bg-surface-raised border-b border-line px-3 sm:px-6 py-1.5 overflow-x-hidden"
       role="region" 
       aria-label={t('regionLabel')}
     >

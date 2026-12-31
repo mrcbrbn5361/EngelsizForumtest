@@ -16,8 +16,9 @@
     },
     "backToTopAria": "Sayfanın Başına Dön",
     "backToTop": "Başa Dön",
-    "tagline": "Türkiye'nin tam erişilebilir engelli topluluğu; 2026 ÖTV muafiyeti, Balthazard ve erken emeklilik dayanışma platformu.",
-    "copyright": "© {year} EngelsizForum · Tüm hakları saklıdır."
+    "tagline": "Engelli bireyler, aileler ve destekçiler için erişilebilir topluluk, bilgi ve dayanışma platformu.",
+    "copyright": "© {year} EngelsizForum · Tüm hakları saklıdır.",
+    "accessibilityLabel": "Erişilebilirlik araçları"
   },
   "drawer": {
     "dialogAria": "Tüm Sayfalar ve Yetki Menüsü",

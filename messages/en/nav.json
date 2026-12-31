@@ -16,8 +16,9 @@
     },
     "backToTopAria": "Back to the top of the page",
     "backToTop": "Back to top",
-    "tagline": "Turkey's fully accessible disability community: a solidarity platform for the 2026 ÖTV (special consumption tax) exemption, Balthazard and early retirement.",
-    "copyright": "© {year} EngelsizForum · All rights reserved."
+    "tagline": "An accessible community, information and solidarity platform for disabled people, families and supporters.",
+    "copyright": "© {year} EngelsizForum · All rights reserved.",
+    "accessibilityLabel": "Accessibility tools"
   },
   "drawer": {
     "dialogAria": "All pages and permissions menu",

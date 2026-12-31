@@ -92,7 +92,7 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
 
     // Increment views count safely in background
     try {
-      await supabaseServer
+      if (process.env.VERCEL_ENV !== 'preview') await supabaseServer
         .from('topics')
         .update({ views_count: (topic.views_count || 0) + 1 })
         .eq('id', topic.id);

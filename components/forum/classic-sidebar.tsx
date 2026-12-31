@@ -73,7 +73,7 @@ export default function ClassicSidebar() {
   }, []);
 
   return (
-    <aside className="w-full space-y-6" aria-label={t('aria')}>
+    <aside className="ef-panel ef-sidebar w-full space-y-5" aria-label={t('aria')}>
       
       {/* 1. Quick CTA */}
       <div className="space-y-3 pb-6 border-b border-line">
@@ -114,7 +114,7 @@ export default function ClassicSidebar() {
               <Car size={14} className="text-emerald-400 light:text-emerald-700" />
               <span>{t('otvExemption')}</span>
             </span>
-            <span className="text-[11px] font-mono text-fg-4">2.87M ₺</span>
+            <ArrowRight size={15} aria-hidden="true" />
           </Link>
 
           <Link

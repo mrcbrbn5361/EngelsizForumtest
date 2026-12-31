@@ -41,6 +41,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { useUiText } from '@/hooks/use-ui-text';
+import { getConsoleRequestPath } from '@/lib/developer-console';
 import { useAuth } from '@/components/providers/auth-provider';
 import { SiteLayout } from '@/components/layout/site-layout';
 import { EngelsizForumLogo, EngelsizForumLoginButton } from '@/components/ui/engelsizforum-brand';
@@ -175,14 +176,13 @@ export default function DeveloperPortalPage() {
         headers['Authorization'] = `Bearer ${consoleToken.trim()}`;
       }
 
-      const endpoint = new URL(consoleUrl, window.location.origin);
-      const allowedGet = ['/api/discussions','/api/oauth/userinfo','/api/well-known/openid-configuration','/api/well-known/mcp.json'];
-      if (endpoint.origin !== window.location.origin || !((consoleMethod === 'GET' && allowedGet.includes(endpoint.pathname)) || (consoleMethod === 'POST' && endpoint.pathname === '/api/v1/calculate/balthazard'))) {
+      const requestPath = getConsoleRequestPath(consoleUrl, consoleMethod, window.location.origin);
+      if (!requestPath) {
         setConsoleStatus(400);
         setConsoleResponse({ error: tx('Yalnızca desteklenen aynı kaynaklı API uç noktaları kullanılabilir.','Only supported same-origin API endpoints are allowed.') });
         return;
       }
-      const res = await fetch(endpoint.pathname + endpoint.search, {
+      const res = await fetch(requestPath, {
         redirect: 'error',
         method: consoleMethod,
         headers,

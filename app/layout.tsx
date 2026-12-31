@@ -166,7 +166,7 @@ export async function generateMetadata(): Promise<Metadata> {
     authors: [{ name: 'EngelsizForum Ekibi' }],
     creator: 'EngelsizForum',
     publisher: 'EngelsizForum',
-    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    robots: process.env.VERCEL_ENV === 'preview' ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     alternates: {
       canonical: baseUrl,
       languages: {
@@ -401,7 +401,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />}
         <NextIntlClientProvider locale={locale} messages={messages}>
         <SkipNav />
-        <AuthProvider>
+        <AuthProvider readOnly={process.env.VERCEL_ENV === 'preview'}>
           <AccessibilityProvider>
             <WebMCPProvider>
               <div className="flex flex-col min-h-screen">

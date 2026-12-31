@@ -7,6 +7,7 @@ import { Accessibility, ArrowRight, BookOpen, Calculator, Car, ChevronDown, Circ
 import { useAuth } from '@/components/providers/auth-provider';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
+import { categoryLabel } from '@/lib/category-labels';
 import type { Category, Topic } from '@/types/database';
 
 export type DirectoryCategory = Category & { parent_id?: string | null; topic_count?: number | null; is_private?: boolean };
@@ -42,7 +43,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, load
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const df = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale]);
   const publicIds = new Set(initialCategories.map(c => c.id));
-  const roots = initialCategories.filter(c => !c.parent_id || !publicIds.has(c.parent_id));
+  const roots = initialCategories.filter(c => !c.parent_id || !publicIds.has(c.parent_id)).sort((a,b)=>Number(initialCategories.some(c=>c.parent_id===b.id))-Number(initialCategories.some(c=>c.parent_id===a.id)));
   const children = (id: string) => initialCategories.filter(c => c.parent_id === id);
   const feeds = useMemo(() => {
     const terms = expandSearchQuery(query);
@@ -119,7 +120,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, load
                       {topic.is_locked && <span><Lock size={12} aria-hidden="true" />{l.lockedLabel}</span>}
                     </div>
                     <Link href={`/discussions/${topic.id}`} className="ef-topic-link">{topic.title}</Link>
-                    <div className="ef-topic-meta">{topic.category?.slug ? <Link href={`/category/${topic.category.slug}`}>{topic.category.name}</Link> : null}<span>{topic.author?.username || l.anonymous}</span><time dateTime={topic.created_at}>{formatDate(topic.created_at)}</time></div></div>
+                    <div className="ef-topic-meta">{topic.category?.slug ? <Link href={`/category/${topic.category.slug}`}>{categoryLabel(topic.category,locale).name}</Link> : null}<span>{topic.author?.username || l.anonymous}</span><time dateTime={topic.created_at}>{formatDate(topic.created_at)}</time></div></div>
                   </div>
                   <span className="ef-topic-count"><span className="ef-mobile-stat">{l.replies} </span>{nf.format(topic.comments_count ?? 0)}</span>
                   <span className="ef-topic-count"><span className="ef-mobile-stat">{l.views} </span>{nf.format(topic.views_count ?? 0)}</span>
@@ -134,11 +135,11 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, load
               {roots.map(root => {
                 const nested = children(root.id);
                 return <section key={root.id} className="ef-category">
-                  <div className="ef-category-header"><Link href={`/category/${root.slug}`}><FolderOpen size={20} aria-hidden="true" />{root.name}</Link>{nested.length>0 && <button type="button" aria-expanded={!collapsed[root.id]} aria-controls={`category-${root.id}`} onClick={() => setCollapsed(prev => ({...prev,[root.id]:!prev[root.id]}))}><span>{nested.length} {l.sections}</span><ChevronDown size={18} className={collapsed[root.id] ? '-rotate-90' : ''} aria-hidden="true" /></button>}</div>
+                  <div className="ef-category-header"><Link href={`/category/${root.slug}`}><FolderOpen size={20} aria-hidden="true" />{categoryLabel(root,locale).name}</Link>{nested.length>0 && <button type="button" aria-expanded={!collapsed[root.id]} aria-controls={`category-${root.id}`} onClick={() => setCollapsed(prev => ({...prev,[root.id]:!prev[root.id]}))}><span>{nested.length} {l.sections}</span><ChevronDown size={18} className={collapsed[root.id] ? '-rotate-90' : ''} aria-hidden="true" /></button>}</div>
                   <div id={`category-${root.id}`} hidden={!!collapsed[root.id] || !nested.length}>
-                    {nested.map(c => <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><span><strong>{c.name}</strong>{c.description && <span>{c.description}</span>}</span><ArrowRight size={18} aria-hidden="true" /></Link>)}
+                    {nested.map(c => <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><span><strong>{categoryLabel(c,locale).name}</strong>{categoryLabel(c,locale).description && <span>{categoryLabel(c,locale).description}</span>}</span><ArrowRight size={18} aria-hidden="true" /></Link>)}
                   </div>
-                  {!nested.length && root.description && <p className="ef-category-description">{root.description}</p>}
+                  {!nested.length && categoryLabel(root,locale).description && <p className="ef-category-description">{categoryLabel(root,locale).description}</p>}
                 </section>;
               })}
             </div>}

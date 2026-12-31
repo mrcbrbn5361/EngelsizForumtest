@@ -104,7 +104,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
         Declarative WebMCP Forms for Chrome DevTools DOM Scanner
       */}
       <div 
-        id="webmcp-declarative-tools" 
+        id="webmcp-declarative-tools" aria-hidden="true"
         data-webmcp="enabled"
         className="sr-only absolute -top-9999px left-0 w-px h-px overflow-hidden opacity-0 pointer-events-none"
       >
@@ -118,7 +118,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
           method="GET"
         >
           <label htmlFor="webmcp-search-query" className="sr-only">Aranacak kelime veya konu</label>
-          <input
+          <input tabIndex={-1}
             id="webmcp-search-query"
             type="text"
             name="query"
@@ -127,7 +127,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
             data-toolparamdescription="Aranacak kelime veya konu (ör. ÖTV 2026, EKPSS, Balthazard)"
             required
           />
-          <button type="submit">Ara</button>
+          <button type="submit" tabIndex={-1}>Ara</button>
         </form>
 
         <form
@@ -140,7 +140,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
           method="POST"
         >
           <label htmlFor="webmcp-balthazard-rates" className="sr-only">Engel oranları dizisi</label>
-          <input
+          <input tabIndex={-1}
             id="webmcp-balthazard-rates"
             type="text"
             name="rates"
@@ -149,7 +149,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
             data-toolparamdescription="Engel oranları dizisi (ör. 40,20,10)"
             required
           />
-          <button type="submit">Hesapla</button>
+          <button type="submit" tabIndex={-1}>Hesapla</button>
         </form>
 
         <form
@@ -160,7 +160,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
           name="engelsizforum_disability_rights_guide"
         >
           <label htmlFor="webmcp-guide-report" className="sr-only">Rapor engel oranı</label>
-          <input
+          <input tabIndex={-1}
             id="webmcp-guide-report"
             type="number"
             name="reportPercentage"
@@ -169,7 +169,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
             data-toolparamdescription="Rapor engel oranı (ör. 40, 70, 90)"
             required
           />
-          <button type="submit">Hakları Sorgula</button>
+          <button type="submit" tabIndex={-1}>Hakları Sorgula</button>
         </form>
 
         <form
@@ -180,7 +180,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
           name="engelsizforum_legislation_lookup"
         >
           <label htmlFor="webmcp-legislation-category" className="sr-only">Mevzuat kategorisi</label>
-          <input
+          <input tabIndex={-1}
             id="webmcp-legislation-category"
             type="text"
             name="category"
@@ -189,7 +189,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
             data-toolparamdescription="Mevzuat kategorisi: otv_2026 | emeklilik | evde_bakim | ekpss | ram_egitim"
             required
           />
-          <button type="submit">Mevzuat Al</button>
+          <button type="submit" tabIndex={-1}>Mevzuat Al</button>
         </form>
 
         <form
@@ -200,7 +200,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
           name="engelsizforum_accessibility_toggle"
         >
           <label htmlFor="webmcp-a11y-feature" className="sr-only">Değiştirilecek özellik</label>
-          <input
+          <input tabIndex={-1}
             id="webmcp-a11y-feature"
             type="text"
             name="feature"
@@ -210,7 +210,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
             required
           />
           <label htmlFor="webmcp-a11y-enabled" className="sr-only">Aktif veya pasif olma durumu</label>
-          <input
+          <input tabIndex={-1}
             id="webmcp-a11y-enabled"
             type="checkbox"
             name="enabled"
@@ -218,7 +218,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
             toolparamdescription="Aktif (true) veya pasif (false) olma durumu"
             data-toolparamdescription="Aktif (true) veya pasif (false) olma durumu"
           />
-          <button type="submit">Değiştir</button>
+          <button type="submit" tabIndex={-1}>Değiştir</button>
         </form>
 
         <form
@@ -228,7 +228,7 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
           data-tooldescription="EngelsizForum'daki 5 ana kategori ve 20 alt kategoriyi listeler."
           name="engelsizforum_get_categories"
         >
-          <button type="submit">Kategorileri Getir</button>
+          <button type="submit" tabIndex={-1}>Kategorileri Getir</button>
         </form>
       </div>
 

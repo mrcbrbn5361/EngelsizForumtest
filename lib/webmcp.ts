@@ -68,6 +68,7 @@ function syncDeclarativeDOMForm(tool: WebMCPToolDefinition) {
   if (!container) {
     container = document.createElement('div');
     container.id = 'webmcp-dom-declarative-container';
+    container.setAttribute('aria-hidden', 'true');
     container.setAttribute('data-webmcp-version', '1.1');
     container.setAttribute('data-webmcp-active', 'true');
     // Using visually offscreen styles so DevTools DOM scanners detect them without distorting layout
@@ -123,6 +124,7 @@ function syncDeclarativeDOMForm(tool: WebMCPToolDefinition) {
       const input = document.createElement('input');
       input.id = inputId;
       input.type = 'text';
+      input.tabIndex = -1;
       input.name = paramName;
       input.setAttribute('aria-label', paramDesc);
       input.setAttribute('toolparamdescription', paramDesc);
@@ -132,6 +134,7 @@ function syncDeclarativeDOMForm(tool: WebMCPToolDefinition) {
 
     const submitBtn = document.createElement('button');
     submitBtn.type = 'submit';
+    submitBtn.tabIndex = -1;
     submitBtn.textContent = 'Execute Tool';
     form.appendChild(submitBtn);
 

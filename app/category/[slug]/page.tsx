@@ -1,125 +1,45 @@
 import type { Metadata } from 'next';
-import { supabaseServer } from '@/lib/supabase-server';
 import { notFound } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
+import { createClient } from '@/lib/supabase/server';
+import { categoryLabel } from '@/lib/category-labels';
 import ClassicThreadRow from '@/components/forum/classic-thread-row';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { ArrowRight, FolderOpen, Plus, MessageSquare } from 'lucide-react';
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
-  const { data: category } = await supabaseServer
-    .from('categories')
-    .select('name, description')
-    .eq('slug', slug)
-    .maybeSingle();
-
-  if (!category) {
-    return {
-      title: 'Kategori Bulunamadı | Engelsiz Forum',
-      description: 'Aradığınız forum kategorisi bulunamadı veya taşınmış olabilir.',
-    };
-  }
-
-  const title = `${category.name} | Engelsiz Forum`;
-  const description = category.description 
-    ? `${category.description.substring(0, 150)} - Engelsiz Forum topluluk tartışmaları.`
-    : `${category.name} kategorisi altındaki tüm konular, engelli hakları ve mevzuat paylaşımları.`;
-
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `https://engelsizforum.com/category/${slug}`,
-    },
-  };
+async function publicCategory(slug: string) {
+  const db = await createClient();
+  const { data } = await db.from('categories').select('id,name,slug,description,parent_id').eq('slug',slug).or('is_private.eq.false,is_private.is.null').maybeSingle();
+  return {db, category:data};
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const [{slug},locale] = await Promise.all([params,getLocale()]);
+  const {category} = await publicCategory(slug);
+  if (!category) return {title:locale==='en'?'Category not found':'Kategori bulunamadı'};
+  const label=categoryLabel(category,locale);
+  return {title:label.name,description:label.description||label.name,alternates:{canonical:`https://engelsizforum.com/category/${slug}`}};
+}
 
-  // Fetch category details
-  const { data: category, error: catError } = await supabaseServer
-    .from('categories')
-    .select('*')
-    .eq('slug', slug)
-    .maybeSingle();
-
-  if (catError || !category) {
-    notFound();
-  }
-
-  // Fetch topics in this category
-  const { data: topics } = await supabaseServer
-    .from('topics')
-    .select(`
-      *,
-      author:profiles(id, username, avatar_url)
-    `)
-    .eq('category_id', category.id)
-    .order('is_pinned', { ascending: false })
-    .order('created_at', { ascending: false });
-
-  const topicsWithStats = (topics || []).map((topic) => ({
-    ...topic,
-    replyCount: topic.comments_count || 0,
-    viewCount: topic.views_count || 0
-  }));
-
-  return (
-    <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono">
-        <Link href="/" className="hover:text-zinc-300">
-          Forum
-        </Link>
-        <span>/</span>
-        <span className="text-zinc-300">{category.name}</span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Feed */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-100">
-                {category.name}
-              </h1>
-              {category.description && (
-                <p className="text-xs text-zinc-400 mt-1">
-                  {category.description}
-                </p>
-              )}
-            </div>
-
-            <Link
-              href={`/discussions/new?kategori=${category.slug}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold self-start sm:self-auto transition-colors"
-            >
-              <Plus size={14} className="stroke-[2.5]" />
-              <span>Bu Bölümde Konu Aç</span>
-            </Link>
-          </div>
-
-          {/* Topics List */}
-          {topicsWithStats.length > 0 ? (
-            <div className="space-y-1">
-              {topicsWithStats.map((topic) => (
-                <ClassicThreadRow key={topic.id} topic={topic} />
-              ))}
-            </div>
-          ) : (
-            <div className="py-16 text-center text-zinc-500 text-xs">
-              Bu kategoride henüz konu açılmamış. İlk konuyu siz başlatabilirsiniz.
-            </div>
-          )}
-        </div>
-
-        {/* Sidebar */}
-        <div className="lg:col-span-4">
-          <ClassicSidebar />
-        </div>
-      </div>
-    </div>
-  );
+export default async function CategoryPage({params}:{params:Promise<{slug:string}>}) {
+  const [{slug},locale]=await Promise.all([params,getLocale()]);
+  const t=(tr:string,en:string)=>locale==='en'?en:tr;
+  const {db,category}=await publicCategory(slug);
+  if(!category)notFound();
+  const label=categoryLabel(category,locale);
+  const [topicResult,childResult]=await Promise.all([
+    db.from('topics').select('id,title,author_id,created_at,is_pinned,is_locked,is_solved,comments_count,views_count,author:profiles(id,username,avatar_url)').eq('category_id',category.id).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(100),
+    db.from('categories').select('id,name,slug,description').eq('parent_id',category.id).or('is_private.eq.false,is_private.is.null').order('sort_order',{ascending:true})
+  ]);
+  const topics=(topicResult.data??[]).map(item=>({...item,author:Array.isArray(item.author)?item.author[0]:item.author,replyCount:item.comments_count??0,viewCount:item.views_count??0}));
+  return <div className="space-y-6">
+    <nav aria-label={t('Sayfa yolu','Breadcrumb')} className="flex flex-wrap items-center gap-2 text-sm text-fg-4"><Link href="/" className="ef-text-link">Forum</Link><span aria-hidden="true">/</span><span aria-current="page">{label.name}</span></nav>
+    <div className="ef-forum-layout"><section className="space-y-5 min-w-0" aria-label={label.name}>
+      <div className="ef-panel"><div className="ef-panel-heading"><div><h1 className="text-2xl sm:text-3xl font-bold font-heading text-fg">{label.name}</h1>{label.description&&<p>{label.description}</p>}</div><Link href={`/discussions/new?kategori=${category.slug}`} className="ef-primary"><Plus size={18} aria-hidden="true"/>{t('Bu bölümde konu aç','Start a topic here')}</Link></div></div>
+      {childResult.data?.length ? <section className="ef-panel" aria-label={t('Alt kategoriler','Subcategories')}><div className="ef-panel-heading"><h2>{t('Alt kategoriler','Subcategories')}</h2></div>{childResult.data.map(c=>{const child=categoryLabel(c,locale);return <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><FolderOpen size={19} aria-hidden="true"/><span className="flex-1"><strong>{child.name}</strong>{child.description&&<span>{child.description}</span>}</span><ArrowRight size={17} aria-hidden="true"/></Link>;})}</section>:null}
+      <section className="ef-panel" aria-label={t('Konular','Topics')}><div className="ef-panel-heading"><h2>{t('Konular','Topics')}</h2><span className="text-sm text-fg-4">{topics.length}</span></div>
+      {topicResult.error?<p role="alert" className="ef-state">{t('Konular yüklenemedi.','Topics could not be loaded.')}</p>:topics.length?<div className="p-3 sm:p-4">{topics.map(topic=><ClassicThreadRow key={topic.id} topic={topic as any}/>)}</div>:<div className="ef-state"><MessageSquare size={27} aria-hidden="true"/>{t('Bu kategoride henüz konu yok. İlk konuyu sen başlatabilirsin.','There are no discussions here yet. Start the first one.')}</div>}</section>
+    </section><aside className="min-w-0"><ClassicSidebar/></aside></div>
+  </div>;
 }

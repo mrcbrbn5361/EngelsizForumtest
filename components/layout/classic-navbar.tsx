@@ -114,10 +114,10 @@ export default function ClassicNavbar() {
       <DisabilityQuickBar />
 
       {/* 2. Main Navigation Bar */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 min-h-16 flex items-center justify-between gap-3">
+      <div className="ef-navbar-main max-w-7xl mx-auto w-full px-3 sm:px-6">
         
         {/* Brand Logo & Universal Hamburger Trigger */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="ef-nav-brand flex items-center gap-2 sm:gap-3 min-w-0">
           <button 
             type="button"
             onClick={() => setIsDrawerOpen(true)}
@@ -134,7 +134,7 @@ export default function ClassicNavbar() {
             <div className="w-8 h-8 rounded-md bg-indigo-500 text-white flex items-center justify-center font-bold">
               <Accessibility size={20} strokeWidth={2.5} aria-hidden="true" />
             </div>
-            <div className="max-[359px]:sr-only">
+            <div className="ef-brand-name">
               <div className="text-sm sm:text-base font-bold tracking-tight text-fg flex items-center gap-1 font-heading">
                 ENGELSİZ<span className="text-indigo-400 light:text-indigo-700 font-bold">FORUM</span>
               </div>
@@ -143,7 +143,7 @@ export default function ClassicNavbar() {
         </div>
 
         {/* Center Nav Links - High Contrast & Clean Navigation */}
-        <nav className="hidden xl:flex items-center gap-1 text-xs">
+        <nav className="ef-nav-links items-center gap-1 text-xs">
           <Link 
             href="/" 
             className={cn(
@@ -222,7 +222,7 @@ export default function ClassicNavbar() {
         </nav>
 
         {/* Search Bar */}
-        <form onSubmit={handleSearchSubmit} role="search" className="hidden lg:flex items-center flex-1 xl:min-w-[9.5rem] max-w-xs relative mx-2">
+        <form onSubmit={handleSearchSubmit} role="search" className="ef-nav-search items-center min-w-0 relative">
           <Search size={15} className="absolute left-3 text-fg-4 pointer-events-none" />
           <input
             type="search"
@@ -235,7 +235,7 @@ export default function ClassicNavbar() {
         </form>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="ef-nav-actions flex items-center gap-1 sm:gap-2 min-w-0">
           <Link
             href="/search"
             aria-label={t('searchLink')}
@@ -252,7 +252,7 @@ export default function ClassicNavbar() {
             <span>{t('newTopic')}</span>
           </Link>
 
-          <LanguageSwitcher className="hidden sm:inline-flex" codeClassName="hidden 2xl:inline" />
+          <LanguageSwitcher codeClassName="hidden sm:inline" />
 
           {/* Accessibility Settings Trigger */}
           <div className="relative" ref={a11yRef}>

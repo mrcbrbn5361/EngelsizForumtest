@@ -11,10 +11,12 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import ClassicThreadRow from '@/components/forum/classic-thread-row';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
-import { useTranslations } from 'next-intl';
+import { useTranslations,useLocale } from 'next-intl';
+import { categoryLabel } from '@/lib/category-labels';
 
 function DiscussionsContent() {
   const t = useTranslations('discussions.list');
+  const locale=useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -197,7 +199,7 @@ function DiscussionsContent() {
               >
                 <option value="">{t('allCategories')}</option>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.slug || c.id}>{c.name}</option>
+                  <option key={c.id} value={c.slug || c.id}>{categoryLabel(c,locale).name}</option>
                 ))}
               </select>
 

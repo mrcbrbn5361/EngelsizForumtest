@@ -544,3 +544,68 @@ html.achromatopsia {
 .ef-global-nav nav a { font-size:.875rem; min-height:44px; display:inline-flex; align-items:center; }
 .ef-global-nav :is(a,button):focus-visible { outline:2px solid var(--ef-link); outline-offset:3px; }
 .ef-global-nav button[aria-expanded] { min-height:44px; }
+
+/* Responsive global navigation; every control remains reachable without page-level overflow. */
+.ef-navbar-main { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"brand actions" "links links"; align-items:center; column-gap:.75rem; padding-top:.45rem; }
+.ef-nav-brand { grid-area:brand; }
+.ef-nav-links { grid-area:links; display:flex; overflow-x:auto; min-width:0; padding:.3rem 0; gap:.2rem; }
+.ef-nav-links a { flex-shrink:0; white-space:nowrap; }
+.ef-nav-search { grid-area:search; display:none; }
+.ef-nav-actions { grid-area:actions; justify-content:flex-end; }
+.ef-nav-actions :is(a,button) { min-height:44px; }
+.ef-global-nav .ef-nav-brand button { min-width:44px; min-height:44px; }
+.ef-global-nav .ef-nav-brand a { min-width:0; }
+.ef-global-nav .ef-nav-links a { min-height:40px; padding:.4rem .7rem; }
+.ef-quick-bar button { min-height:36px; }
+.ef-quick-bar button:focus-visible { outline:2px solid var(--ef-link); outline-offset:1px; }
+.ef-hero-copy { padding:clamp(1.15rem,2.8vw,1.8rem); }
+.ef-hero h1 { font-size:clamp(1.85rem,3vw,2.7rem); max-width:24ch; }
+.ef-hero-description { margin:.7rem 0 1rem; }
+.ef-hero-aside { padding:clamp(1rem,2.5vw,1.6rem); }
+.ef-stat-grid div { padding:.65rem .8rem; }
+.ef-community-mark { width:2.8rem; height:2.8rem; margin-bottom:.65rem; }
+.ef-community-mark svg { width:1.8rem; height:1.8rem; }
+.ef-community { gap:1rem; }
+@media(min-width:1024px) {
+ .ef-navbar-main { grid-template-columns:auto minmax(8rem,1fr) auto; grid-template-areas:"brand search actions" "links links links"; }
+ .ef-nav-search { display:flex; max-width:28rem; justify-self:stretch; margin:0; }
+ .ef-nav-search input { min-height:44px; }
+}
+@media(min-width:1600px) {
+ .ef-navbar-main { grid-template-columns:auto minmax(0,auto) minmax(7rem,1fr) auto; grid-template-areas:"brand links search actions"; padding-bottom:.45rem; }
+}
+@media(max-width:1023px) { .ef-nav-links { padding-bottom:.4rem; } .ef-global-nav { position:relative; } }
+@media(max-width:480px) {
+ .ef-navbar-main { column-gap:.3rem; }
+ .ef-brand-name { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+ .ef-nav-brand { gap:.35rem; }
+ .ef-nav-actions { gap:.25rem; }
+ .ef-nav-actions :is(a,button) { min-width:40px; min-height:44px; padding-left:.45rem; padding-right:.45rem; }
+ .ef-quick-bar>div>div:first-child { display:none; }
+ .ef-quick-bar button { min-height:44px; }
+ .ef-nav-links { gap:.15rem; }
+ .ef-global-nav .ef-nav-links a { font-size:.8rem; padding:.4rem .6rem; min-height:44px; }
+}
+/* Keep machine-readable developer forms out of normal keyboard navigation. */
+#main-content { min-inline-size:0; }
+#main-content :is(img,video,iframe,svg,canvas) { max-inline-size:100%; }
+#main-content :is(pre,table) { max-inline-size:100%; }
+#main-content :is(pre,code) { overflow-wrap:anywhere; }
+.ef-topic-meta a { overflow-wrap:anywhere; }
+/* Overflow-safe shared UI across public, calculator, developer and account routes. */
+#main-content :is(.grid,.flex) > * { min-inline-size:0; }
+#main-content :is(h1,h2,h3,p,li,td,th) { overflow-wrap:break-word; }
+#main-content :is(textarea,input,select) { max-inline-size:100%; }
+#main-content a { text-underline-offset:3px; }
+#main-content :is(.overflow-x-auto,.overflow-auto) { min-width:0; max-width:100%; overscroll-behavior-x:contain; }
+#main-content .overflow-x-auto:focus-visible { outline:2px solid var(--ef-link); outline-offset:2px; }
+#site-footer .flex { min-width:0; flex-wrap:wrap; }
+@media (max-width: 640px) {
+ #main-content { padding-inline:.75rem; }
+ #main-content :is(h1,h2,h3) { overflow-wrap:anywhere; }
+ #main-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { font-size:1rem; }
+ #main-content :is(button,a[role="button"]) { min-height:44px; }
+ #main-content :is(pre,code) { font-size:.82rem; }
+ #main-content :is(.whitespace-nowrap) { max-inline-size:100%; }
+ .ef-workspace .ef-panel { padding:1rem; }
+}
