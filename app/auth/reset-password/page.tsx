@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useId } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/providers/auth-provider';
 import { supabase } from '@/lib/supabase';
 import { Lock, Eye, EyeOff, AlertCircle, CheckCircle2, Circle, Loader2, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { AuthCard, AuthAlert, authInputClass, authLabelClass, authPrimaryButtonClass, authSecondaryLinkClass } from '@/components/auth/auth-card';
@@ -13,6 +15,8 @@ export default function ResetPasswordPage() {
   const t = useTranslations('auth.resetPassword');
   const tShared = useTranslations('auth.shared');
   const formatAuthError = useFormatAuthError();
+  const {readOnly}=useAuth();
+  const router=useRouter();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -55,6 +59,7 @@ export default function ResetPasswordPage() {
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(readOnly||loading)return;
     setMessage(null);
 
     if (!hasLength) {
@@ -89,9 +94,7 @@ export default function ResetPasswordPage() {
         text: t('success')
       });
       
-      setTimeout(() => {
-        window.location.href = '/login?success=' + encodeURIComponent(t('successNotice'));
-      }, 1800);
+      router.replace('/login?success=password-reset');
     } catch (err: any) {
       console.error('Reset password error:', err);
       setMessage({ 
@@ -146,6 +149,7 @@ export default function ResetPasswordPage() {
       title={t('title')}
       subtitle={t('subtitle')}
     >
+      {readOnly&&<p className="ef-preview-note">{tShared('previewReadOnly')}</p>}
       <form onSubmit={handleReset} className="space-y-4" noValidate>
         <div className="space-y-1.5">
           <label htmlFor={passwordId} className={authLabelClass}>{t('newPasswordLabel')}</label>
@@ -157,7 +161,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`${authInputClass} pr-11`}
+              className={`${authInputClass} ef-auth-password-input`}
               placeholder={t('newPasswordPlaceholder')}
               disabled={loading}
               aria-describedby={rulesId}
@@ -167,7 +171,7 @@ export default function ResetPasswordPage() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-4 hover:text-fg cursor-pointer p-1.5 rounded"
+              className="ef-auth-reveal"
               aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showPassword}
             >
@@ -209,7 +213,7 @@ export default function ResetPasswordPage() {
 
         <button
           type="submit"
-          disabled={loading || !hasLength || !hasNumberOrSpecial || !isMatching}
+          disabled={readOnly || loading || !hasLength || !hasNumberOrSpecial || !isMatching}
           className={authPrimaryButtonClass}
         >
           {loading ? (

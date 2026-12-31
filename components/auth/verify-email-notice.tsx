@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { MailCheck, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/components/providers/auth-provider';
+import { sanitizeRedirectPath } from '@/lib/auth-utils';
 import { useFormatAuthError } from '@/components/auth/use-auth-error';
 
 /** Supabase allows one confirmation email per address per minute. */
@@ -13,8 +15,10 @@ const RESEND_COOLDOWN_SECONDS = 60;
  * Tells the visitor to confirm their email address and lets them request a new confirmation email.
  * Shown after sign-up and when someone tries to log in before confirming.
  */
-export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: string; startWithCooldown?: boolean }) {
+export function VerifyEmailNotice({ email, startWithCooldown = true, destination='/discussions' }: { email: string; startWithCooldown?: boolean; destination?:string }) {
   const t = useTranslations('auth.verifyEmail');
+  const shared=useTranslations('auth.shared');
+  const {readOnly}=useAuth();
   const formatAuthError = useFormatAuthError();
   const [cooldown, setCooldown] = useState(startWithCooldown ? RESEND_COOLDOWN_SECONDS : 0);
   const [busy, setBusy] = useState(false);
@@ -27,13 +31,14 @@ export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: 
   }, [cooldown]);
 
   const resend = async () => {
+    if(readOnly||busy||cooldown>0)return;
     setBusy(true);
     setStatus(null);
     try {
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/discussions` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(sanitizeRedirectPath(destination,'/discussions'))}` },
       });
       if (error) throw error;
       setStatus({ type: 'success', text: t('resent') });
@@ -71,10 +76,11 @@ export function VerifyEmailNotice({ email, startWithCooldown = true }: { email: 
           {status.text}
         </p>
       )}
+      {readOnly&&<p className="ef-preview-note">{shared('previewReadOnly')}</p>}
       <button
         type="button"
         onClick={resend}
-        disabled={busy || cooldown > 0}
+        disabled={readOnly || busy || cooldown > 0}
         className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-md border border-line bg-surface-hover hover:bg-surface-active text-fg text-xs font-bold disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
       >
         {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}

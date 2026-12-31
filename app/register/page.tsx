@@ -1,247 +1,51 @@
 'use client';
 
-import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
-import { useFormatAuthError } from '@/components/auth/use-auth-error';
-import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/components/providers/auth-provider';
+import React,{useState,useEffect,useRef,Suspense} from 'react';
+import {useRouter,useSearchParams} from 'next/navigation';
+import {useTranslations} from 'next-intl';
+import {supabase} from '@/lib/supabase';
+import {useAuth} from '@/components/providers/auth-provider';
+import {useFormatAuthError} from '@/components/auth/use-auth-error';
+import {VerifyEmailNotice} from '@/components/auth/verify-email-notice';
+import {PasswordField} from '@/components/auth/password-field';
+import {AuthCard,AuthAlert,authInputClass,authLabelClass,authPrimaryButtonClass,authSecondaryLinkClass} from '@/components/auth/auth-card';
+import {PASSWORD_MIN_LENGTH,validatePasswordStrength,sanitizeRedirectPath} from '@/lib/auth-utils';
 import Link from 'next/link';
-import { toast } from 'sonner';
-import { Home, UserPlus, Mail, Lock, User, Loader2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { UserPlus,Mail,User,Loader2,CheckCircle2,Circle } from 'lucide-react';
 
-export default function RegisterPage() {
-  const t = useTranslations('auth.register');
-  const tShared = useTranslations('auth.shared');
-  const tErrors = useTranslations('auth.errors');
-  const formatAuthError = useFormatAuthError();
-  const { user, loading: authLoading } = useAuth();
-  const router = useRouter();
-  
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  // Redirect if already authenticated
-  useEffect(() => {
-    if (!authLoading && user) {
-      router.push('/');
-    }
-  }, [user, authLoading, router]);
-
-  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!termsAccepted) {
-      toast.error(t('termsRequired'));
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-      if (cleanUsername.length < 3) {
-        throw new Error(t('usernameTooShort'));
-      }
-      const passwordCheck = validatePasswordStrength(password);
-      if (!passwordCheck.isValid) {
-        const passwordErrors: string[] = [];
-        if (!passwordCheck.hasLength) passwordErrors.push(tErrors('passwordTooShort', { min: PASSWORD_MIN_LENGTH }));
-        if (!passwordCheck.hasNumberOrSpecial) passwordErrors.push(tErrors('passwordNeedsNumberOrSpecial'));
-        throw new Error(passwordErrors.join(' '));
-      }
-
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({ 
-        email: email.trim(), 
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/discussions`,
-          data: {
-            username: cleanUsername,
-            full_name: username.trim()
-          }
-        }
-      });
-
-      if (signUpError) throw signUpError;
-
-      if (signUpData.session) {
-        toast.success(t('success'));
-        router.push('/discussions');
-      } else {
-        setPendingEmail(email.trim());
-      }
-    } catch (err: any) {
-      toast.error(t('failure', { reason: formatAuthError(err, t('failureDefault')) }));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full py-6 sm:py-10 px-4">
-      {/* Breadcrumb Navigation */}
-      <div className="bg-surface-raised border border-line px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 rounded-md font-mono">
-        <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 font-sans font-medium transition-colors">
-          <Home size={13} />
-          <span>{tShared('home')}</span>
-        </Link>
-        <span className="text-fg-6">/</span>
-        <span className="font-semibold text-fg-2 font-sans">{t('breadcrumb')}</span>
-      </div>
-
-      {/* Main Register Card */}
-      <div className="bg-surface-raised border border-line rounded-lg overflow-hidden shadow-xl">
-        {/* Card Header */}
-        <div className="bg-surface-hover text-fg p-5 sm:p-6 border-b border-line flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-indigo-500/20 text-indigo-400 light:text-indigo-700 border border-indigo-500/30 flex items-center justify-center shrink-0">
-              <UserPlus size={20} strokeWidth={2.2} />
-            </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-fg font-heading">
-                {t('heading')}
-              </h1>
-              <p className="text-xs text-fg-4 font-normal">
-                {t('subtitle')}
-              </p>
-            </div>
-          </div>
-          <span className="hidden sm:inline-flex text-[11px] font-mono font-medium text-indigo-300 light:text-indigo-700 bg-indigo-950/60 light:bg-indigo-50/60 border border-indigo-800/60 px-2 py-0.5 rounded">
-            {t('badge')}
-          </span>
-        </div>
-        
-        {/* Card Body */}
-        <div className="p-6 sm:p-7 space-y-6">
-          {pendingEmail ? (
-            <VerifyEmailNotice email={pendingEmail} />
-          ) : (
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div className="space-y-1.5">
-              <label 
-                htmlFor="reg-username" 
-                className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
-              >
-                {t('usernameLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
-              </label>
-              <div className="relative">
-                <input 
-                  id="reg-username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full pl-10 pr-3.5 h-11 text-xs sm:text-sm font-medium bg-surface-hover border border-line rounded-md text-fg placeholder-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
-                  placeholder={t('usernamePlaceholder')}
-                  autoComplete="username"
-                  required
-                />
-                <User size={16} className="absolute left-3.5 top-3.5 text-fg-4 pointer-events-none" />
-              </div>
-              <p className="text-[11px] text-fg-5 font-normal">
-                {t('usernameHint')}
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label 
-                htmlFor="reg-email" 
-                className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
-              >
-                {tShared('emailLabel')} <span className="text-rose-400 light:text-rose-700">*</span>
-              </label>
-              <div className="relative">
-                <input 
-                  id="reg-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-3.5 h-11 text-xs sm:text-sm font-medium bg-surface-hover border border-line rounded-md text-fg placeholder-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
-                  placeholder={t('emailPlaceholder')}
-                  autoComplete="email"
-                  required
-                />
-                <Mail size={16} className="absolute left-3.5 top-3.5 text-fg-4 pointer-events-none" />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label 
-                htmlFor="reg-password" 
-                className="block text-xs font-semibold text-fg-3 uppercase tracking-wider"
-              >
-                {t('passwordLabel', { min: PASSWORD_MIN_LENGTH })} <span className="text-rose-400 light:text-rose-700">*</span>
-              </label>
-              <div className="relative">
-                <input 
-                  id="reg-password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-3.5 h-11 text-xs sm:text-sm font-medium bg-surface-hover border border-line rounded-md text-fg placeholder-fg-5 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors"
-                  placeholder="••••••••"
-                  autoComplete="new-password"
-                  minLength={PASSWORD_MIN_LENGTH}
-                  required
-                />
-                <Lock size={16} className="absolute left-3.5 top-3.5 text-fg-4 pointer-events-none" />
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2 pt-2">
-              <input 
-                type="checkbox" 
-                id="terms" 
-                checked={termsAccepted}
-                onChange={(e) => setTermsAccepted(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded border-line bg-surface-hover text-indigo-600 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer" 
-                required 
-              />
-              <label htmlFor="terms" className="text-xs text-fg-3 leading-snug cursor-pointer select-none">
-                {t.rich('terms', {
-                  terms: (chunks) => <Link href="/terms" className="text-indigo-400 light:text-indigo-700 underline hover:decoration-2">{chunks}</Link>,
-                  privacy: (chunks) => <Link href="/privacy" className="text-indigo-400 light:text-indigo-700 underline hover:decoration-2">{chunks}</Link>,
-                })}
-              </label>
-            </div>
-
-            <div className="pt-2">
-              <button 
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    <span>{t('submitting')}</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus size={16} />
-                    <span>{t('submit')}</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="text-center pt-2">
-              <Link 
-                href="/login" 
-                className="text-xs font-medium text-fg-4 hover:text-fg transition-colors"
-              >
-                {t('hasAccount')} <span className="text-indigo-400 light:text-indigo-700 font-semibold underline underline-offset-4">{t('signIn')}</span>
-              </Link>
-            </div>
-          </form>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+export default function RegisterPage(){return <Suspense fallback={<div className="ef-state" role="status">…</div>}><RegisterForm/></Suspense>;}
+function RegisterForm(){
+ const t=useTranslations('auth.register'),shared=useTranslations('auth.shared'),rulesT=useTranslations('auth.resetPassword'),errors=useTranslations('auth.errors'),formatAuthError=useFormatAuthError();
+ const {user,loading:authLoading,readOnly}=useAuth(),router=useRouter(),params=useSearchParams();
+ const destination=sanitizeRedirectPath(params.get('returnTo')||params.get('redirect'),'/discussions');
+ const [username,setUsername]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[terms,setTerms]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[pendingEmail,setPendingEmail]=useState<string|null>(null);
+ const busy=useRef(false),cleanUsername=username.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+ const strength=validatePasswordStrength(password);
+ const invalidUsername=Boolean(username&&username.trim()!==cleanUsername);
+ useEffect(()=>{if(!authLoading&&user)router.replace(destination);},[user,authLoading,router,destination]);
+ const register=async(e:React.FormEvent)=>{
+  e.preventDefault();if(readOnly||busy.current)return;setError('');
+  if(!terms){setError(t('termsRequired'));return;}
+  if(cleanUsername.length<3){setError(t('usernameTooShort'));return;}
+  if(invalidUsername){setError(t('usernameFormat'));return;}
+  if(!strength.isValid){setError([!strength.hasLength?errors('passwordTooShort',{min:PASSWORD_MIN_LENGTH}):'',!strength.hasNumberOrSpecial?errors('passwordNeedsNumberOrSpecial'):''].filter(Boolean).join(' '));return;}
+  busy.current=true;setLoading(true);
+  try{const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,data:{username:cleanUsername,full_name:username.trim()}}});if(error)throw error;if(data.session)router.replace(destination);else setPendingEmail(email.trim());}
+  catch(err){setError(t('failure',{reason:formatAuthError(err,t('failureDefault'))}));}
+  finally{busy.current=false;setLoading(false);}
+ };
+ return <AuthCard crumb={t('breadcrumb')} icon={UserPlus} title={t('heading')} subtitle={t('subtitle')}>
+  {pendingEmail?<VerifyEmailNotice email={pendingEmail} destination={destination}/>:<form className="space-y-4" onSubmit={register} aria-busy={loading}>
+   {readOnly&&<p className="ef-preview-note">{shared('previewReadOnly')}</p>}
+   {error&&<AuthAlert type="error" id="register-error">{error}</AuthAlert>}
+   <div className="space-y-2"><label htmlFor="reg-username" className={authLabelClass}>{t('usernameLabel')} <span aria-hidden="true">*</span></label><div className="relative"><User className="ef-auth-field-icon" size={18} aria-hidden="true"/><input id="reg-username" type="text" value={username} onChange={e=>{setUsername(e.target.value);setError('');}} autoComplete="username" required minLength={3} maxLength={30} className={authInputClass} placeholder={t('usernamePlaceholder')} aria-describedby="username-hint" aria-invalid={invalidUsername||undefined} disabled={loading}/></div><p id="username-hint" className="text-sm text-fg-4">{t('usernameFormat')}</p></div>
+   <div className="space-y-2"><label htmlFor="reg-email" className={authLabelClass}>{shared('emailLabel')} <span aria-hidden="true">*</span></label><div className="relative"><Mail className="ef-auth-field-icon" size={18} aria-hidden="true"/><input id="reg-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={t('emailPlaceholder')} autoComplete="email" required className={authInputClass} disabled={loading}/></div></div>
+   <div className="space-y-2"><label htmlFor="reg-password" className={authLabelClass}>{shared('passwordLabel')} <span aria-hidden="true">*</span></label><PasswordField id="reg-password" value={password} onChange={setPassword} minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" describedBy="registration-rules" disabled={loading}/>
+    <ul id="registration-rules" className="ef-auth-rules" aria-label={rulesT('rulesAria')}>{[{ok:strength.hasLength,text:rulesT('ruleMinLength',{min:PASSWORD_MIN_LENGTH})},{ok:strength.hasNumberOrSpecial,text:rulesT('ruleNumberOrSpecial')}].map(r=><li key={r.text} data-met={r.ok}>{r.ok?<CheckCircle2 size={17} aria-hidden="true"/>:<Circle size={17} aria-hidden="true"/>}<span>{r.text}<span className="sr-only"> {r.ok?rulesT('ruleMet'):rulesT('ruleUnmet')}</span></span></li>)}</ul>
+   </div>
+   <div className="ef-auth-check"><input type="checkbox" id="terms" checked={terms} onChange={e=>setTerms(e.target.checked)} required disabled={loading}/><label htmlFor="terms">{t.rich('terms',{terms:chunks=><Link href="/terms" className="ef-text-link">{chunks}</Link>,privacy:chunks=><Link href="/privacy" className="ef-text-link">{chunks}</Link>})}</label></div>
+   <button type="submit" className={authPrimaryButtonClass} disabled={readOnly||loading||authLoading}>{loading?<Loader2 size={18} className="animate-spin" aria-hidden="true"/>:<UserPlus size={18} aria-hidden="true"/>}{loading?t('submitting'):t('submit')}</button>
+  </form>}
+  <p className="text-center text-sm text-fg-3">{t('hasAccount')} <Link href={'/login?returnTo='+encodeURIComponent(destination)} className={authSecondaryLinkClass}>{t('signIn')}</Link></p>
+ </AuthCard>;
 }

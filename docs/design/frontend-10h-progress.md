@@ -7,7 +7,7 @@ Başlangıç: V8 `a88ce518a9c6a50552115692182cfdcd4c818b8f`, Vercel READY `dpl_9
 ## Kalite matrisi / sıralama
 - [x] Aşama 9: etkileşim ve modal: geliştirici create/edit/secret, TR/EN, klavye odak/sığdırma; admin moderasyon hata ve istek davranışı; native alert/confirm.
 - [x] Aşama 10: gerçek sayfa görsel karşılaştırmaları, forum/kategori/tartışma detay ve arama; özellikle 320/390/768/1024, açık/koyu/sepya/zoom.
-- [ ] Aşama 11: form ve doğrulama, profil/hesap/giriş/kayıt/şifre, durum/feedback, klavye.
+- [x] Aşama 11: form ve doğrulama, profil/hesap/giriş/kayıt/şifre, durum/feedback, klavye.
 - [ ] Aşama 12: tüm rehber, doküman/hesaplama ve footer; okunabilirlik, form işleyişi, uzun TR/EN metinler.
 - [ ] Aşama 13: authenticated fixture — admin, geliştirici, mesajlar, profil, yoğun içerik, hata ve boş durumlar, yetki sınırları.
 - [ ] Aşama 14: dil kapsamı (literal text, ARIA, tarih/sayı formatları, yardım metinleri), tutarlı başlıklar.
@@ -53,3 +53,17 @@ Kaynak + önceki mobil/masaüstü screenshot bulguları:
 - V10 fixture: 26/26 (TR/EN), 20 sonuç + ek sayfa hata/yeniden dene, dedup, URL kategori, gerçek PostgREST filtre isteği, boş sonuç, dört reflow genişliği, arama kategori ve ağ sorunu/toparlanma. 390px gerçek sentetik içerik ekranları gözle incelendi.
 - 48/48 hedef responsive kontrol (tartışma, yeni konu, arama × 8 genişlik × 2 dil), 0 taşma / JS / axe. Üretim derlemesi ve typecheck başarılı; yeni sürümün Vercel exact build'i ayrıca doğrulanacak.
 - Yeni görsel bulgu: 390px'de sabit AI düğmesi kısa ekranda sonuç başlığı/alt kontrolün önüne geliyor; mobil navbar ve preview bandı ekranın üst kısmını yoğunlaştırıyor. Sonraki erişilebilirlik düzeni aşamasında sabit düğme/scroll güvenli boşluğu ve header yoğunluğunu düzelt.
+
+## V10 yayın sonucu
+Commit `16c31743919d42b993c1328bbad0dac70e34ca66`; tree `2b271ac17160a611f8c87584fc55ba1e1ad37057`. Vercel `dpl_FCyWX7xVxw5qQ3SKfVh1mj8TGzo6` READY, target null, https://engelsizforumtest-ei8zdnpaa-mrcbrbn5361s-projects.vercel.app.
+Canlı Chrome doğrulaması: 5 gerçek konu ve 33 kategori; ÖTV kategorisinde 1 sonuç, arama "transfer" + kategori ile 1 eşleşme; /search?q=transfer&category=otv-muafiyeti-ve-araclar 1 sonuç, hata yok. Üye yazısı özgün dilinde. Gerçek veri değişmedi.
+Yeni canlı bulgu: ClassicSidebar "Legislation Experts & Moderators" başlığında normal kullanıcıları listeliyor; filtre/isimlendirme tutarsız. İngilizce avatar alt metni hâlâ TR; sonraki dil ve sidebar turunda düzelt.
+
+## V11 — Hesap ekranları (çalışma devam ediyor, henüz deploy edilmedi)
+Kaynak değişiklikleri başladı: app/login/page.tsx, app/register/page.tsx, components/auth/auth-card.tsx, components/auth/password-field.tsx, components/auth/verify-email-notice.tsx, messages/{tr,en}/auth.json ve app/globals.css. Auth başarısızlığı toast yerine kalıcı açıklama; ortak AuthCard + 44px şifre görünürlük kontrolü, mobil form, güvenli dönüş yolu, preview kayıt/resend kapalı. Sonraki: şifre kurtarma ve geri dönüş, preview reset UI guard; ilgili testleri çalıştır. Gerçek hesap/veri yazma yok. V10 tree üzerinden yalnızca V11 değişen dosyaları gönder.
+- V11 ek: /auth/forgot-password, /auth/reset-password; 60 saniye yeniden gönderim bekleme, güvenli yerelleştirilmiş link hatası, preview kurtarma ve şifre değişimi kapalı, şifre kontrolü 44px, başarı sonrası Next router dönüşü, kaynak URL'ye bağlı başarı metni. Sadece UI sınırı; Supabase auth güvenlik politikası değişmedi.
+- Önemli ayrı bulgu: önceki reset ekranı normal girişli session'ı da recovery kabul ediyordu; salt UI guard güvenlik garantisi değildir. Gerçek recovery oturumunun doğrulanması ayrı kapsamlı oturum/SDK testi gerektirir; aktif oturumuna zarar verecek değişiklik yapma. Preview tüm veri değiştirme işlemleri kapalı.
+- V11 unit 106/106, tsc temiz; sentetik auth fixture devam ediyor. Test komutu: `BASE_URL=http://127.0.0.1:3013 node scripts/auth-ui-preview-audit.cjs` (ayrı /tmp/ef-auth-v11-fixture, yalnızca sentetik auth endpoint). Build log /tmp/ef-v11-build.log.
+- V11 sentetik hesap fixture 42/42 (TR/EN): şifre göster/gizle, yanlış parola inline hata, güvenli dönüş parametresi, kayıt ve kurtarma yazma kilidi, parola kuralları, geçersiz reset ekranı ve 320/390/768/1366 reflow. 0 gerçek mutasyon, 0 JS hatası; mock login endpoint'i yalnızca sentetik yanlış parola yanıtı verdi. Preview üretim derlemesi başarılı.
+- Sonraki küçük V12 önceliği: sidebar gerçek uzman/moderasyon yanlış etiketini düzelt; yalnızca doğrulanabilir admin/moderator rollerini göster, uzmanlık iddiası yok; sayaçlar yüklenme/başarısızlıkta 0 değil —, isimler ve rol TR/EN, avatar/online alt metni iki dil. Profil ve yeni tartışma formundaki kullanıcı adı/kategori geri bildirimini de incele.
+- V11 64/64 hedef responsive + axe kontrolü (giriş, kayıt, şifremi unuttum, yeni şifre × TR/EN × 8 genişlik), 0 taşma / HTTP / redirect / JS / otomatik axe ihlali. 106 unit + 42 fixture + 64 responsive = 212 başarılı kontrol. Profil detay ve yeni konu formu sonraki turda; gerçek auth recovery güvenlik doğrulaması ayrıca açık.

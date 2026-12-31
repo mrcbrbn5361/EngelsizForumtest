@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { supabase } from '@/lib/supabase';
 import { Mail, ArrowLeft, Loader2, KeyRound } from 'lucide-react';
 import { AuthCard, AuthAlert, authInputClass, authLabelClass, authPrimaryButtonClass, authSecondaryLinkClass } from '@/components/auth/auth-card';
@@ -12,18 +13,23 @@ export default function ForgotPasswordPage() {
   const t = useTranslations('auth.forgotPassword');
   const tShared = useTranslations('auth.shared');
   const formatAuthError = useFormatAuthError();
+  const {readOnly}=useAuth();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sentCount, setSentCount] = useState(0);
+  const [cooldown,setCooldown]=useState(0);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     const linkError = new URLSearchParams(window.location.search).get('error');
-    if (linkError) setMessage({ type: 'error', text: linkError });
+    if (linkError) setMessage({ type: 'error', text: t('linkError') });
   }, []);
+
+  useEffect(()=>{if(cooldown<=0)return;const timer=setTimeout(()=>setCooldown(v=>v-1),1000);return()=>clearTimeout(timer);},[cooldown]);
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(readOnly||loading||cooldown>0)return;
     setMessage(null);
 
     const cleanEmail = email.trim();
@@ -49,6 +55,7 @@ export default function ForgotPasswordPage() {
       if (error) throw error;
 
       setSentCount(prev => prev + 1);
+      setCooldown(60);
       setMessage({ 
         type: 'success', 
         text: t('sent')
@@ -71,6 +78,7 @@ export default function ForgotPasswordPage() {
       title={t('title')}
       subtitle={t('subtitle')}
     >
+      {readOnly&&<p className="ef-preview-note">{tShared('previewReadOnly')}</p>}
       <form onSubmit={handleReset} className="space-y-4" noValidate>
         <div className="space-y-1.5">
           <label htmlFor="reset-email" className={authLabelClass}>
@@ -95,7 +103,7 @@ export default function ForgotPasswordPage() {
 
         {message && <AuthAlert type={message.type} id="status-message">{message.text}</AuthAlert>}
 
-        <button type="submit" disabled={loading || !email.trim()} className={authPrimaryButtonClass}>
+        <button type="submit" disabled={readOnly || loading || cooldown>0 || !email.trim()} className={authPrimaryButtonClass}>
           {loading ? (
             <>
               <Loader2 className="animate-spin" size={16} aria-hidden="true" />
@@ -104,7 +112,7 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <Mail size={16} aria-hidden="true" />
-              <span>{t('submit')}</span>
+              <span>{cooldown>0?t('cooldown',{seconds:cooldown}):t('submit')}</span>
             </>
           )}
         </button>
