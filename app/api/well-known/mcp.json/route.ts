@@ -5,7 +5,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const host = req.headers.get('host') || 'www.engelsizforum.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
+  const forwardedProto = req.headers.get('x-forwarded-proto');
+  const isLocalHost = host.includes('localhost') || host.includes('127.0.0.1');
+  const protocol = forwardedProto || (isLocalHost ? 'http' : 'https');
 
   return NextResponse.json(
     {

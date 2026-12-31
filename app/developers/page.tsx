@@ -2100,7 +2100,7 @@ const state = window.EngelsizAccessibility.getState();`}
                 <div className="p-4 sm:p-5 space-y-2.5 hover:bg-surface-hover/20 transition-colors">
                   <div className="flex items-center gap-2.5">
                     <span className="px-2 py-0.5 bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 font-mono font-semibold rounded-md text-[11px]">GET</span>
-                    <span className="font-mono text-xs font-bold text-fg">/api/webmcp/manifest</span>
+                    <span className="font-mono text-xs font-bold text-fg">/api/well-known/mcp.json</span>
                   </div>
                   <p className="text-xs text-fg-3">
                     Yapay zeka asistanları (Cursor, Claude, Gemini) için canlı Model Context Protocol (MCP) manifest dosyasını döner.
@@ -2383,13 +2383,25 @@ const state = window.EngelsizAccessibility.getState();`}
                 <div className="p-4 bg-surface-hover/40 border border-line rounded-md space-y-2.5">
                   <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider">Canlı MCP Manifest URL:</div>
                   <div className="flex items-center justify-between gap-2 bg-surface border border-line p-3 rounded-md font-mono text-xs text-indigo-200 light:text-indigo-800">
-                    <span className="select-all break-all">https://engelsizforum.com/webmcp/mcp.json</span>
+                    <span className="select-all break-all">https://www.engelsizforum.com/webmcp/mcp.json</span>
                     <button
                       type="button"
-                      onClick={() => copyToClipboard('https://engelsizforum.com/webmcp/mcp.json', 'mcp-url')}
+                      onClick={() => copyToClipboard('https://www.engelsizforum.com/webmcp/mcp.json', 'mcp-url')}
                       className="text-fg-4 hover:text-indigo-400 light:hover:text-indigo-700 font-semibold text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                     >
                       {copiedKey === 'mcp-url' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
+                      <span>Kopyala</span>
+                    </button>
+                  </div>
+                  <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider pt-2">MCP Sunucu URL (Codex / Uzak İstemciler):</div>
+                  <div className="flex items-center justify-between gap-2 bg-surface border border-line p-3 rounded-md font-mono text-xs text-indigo-200 light:text-indigo-800">
+                    <span className="select-all break-all">https://www.engelsizforum.com/api/mcp</span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard('https://www.engelsizforum.com/api/mcp', 'mcp-server-url')}
+                      className="text-fg-4 hover:text-indigo-400 light:hover:text-indigo-700 font-semibold text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                    >
+                      {copiedKey === 'mcp-server-url' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
                       <span>Kopyala</span>
                     </button>
                   </div>
@@ -2401,11 +2413,8 @@ const state = window.EngelsizAccessibility.getState();`}
 {`{
   "mcpServers": {
     "engelsizforum": {
-      "command": "npx",
-      "args": ["-y", "engelsizforum-mcp"],
-      "env": {
-        "ENGELSIZFORUM_URL": "https://engelsizforum.com"
-      }
+      "url": "https://www.engelsizforum.com/api/mcp",
+      "type": "sse"
     }
   }
 }`}

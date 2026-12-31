@@ -10,8 +10,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
-  // Bypass session middleware for API routes to prevent stream transformation and keep SSE/MCP connections clean
-  if (url.pathname.startsWith('/api')) {
+  // Bypass session middleware for API and MCP manifest routes to keep JSON/SSE responses clean
+  if (
+    url.pathname.startsWith('/api') ||
+    url.pathname === '/webmcp/mcp.json' ||
+    url.pathname === '/.well-known/mcp.json'
+  ) {
     return NextResponse.next();
   }
 
