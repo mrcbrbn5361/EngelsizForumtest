@@ -52,7 +52,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#10151e',
+  themeColor: '#12161c',
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -209,6 +209,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} data-preview={process.env.VERCEL_ENV === 'preview' ? 'true' : 'false'} data-theme="dark" className={`h-full ${headingFont.variable} ${bodyFont.variable} ${jetbrainsMono.variable} ${lexendFont.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{__html: `
+          html,body { margin:0; background-color:var(--ef-surface,#12161c); color:var(--ef-fg-3,#cbd5e1); color-scheme:dark; }
+          html[data-theme="dark"] { --ef-surface:#12161c; }
+          html[data-theme="light"] { --ef-surface:#f3f5f7; --ef-fg-3:#334155; color-scheme:light; }
+          html[data-theme="sepia"] { --ef-surface:#f3ead7; --ef-fg-3:#4a3c2a; color-scheme:light; }
+          html.high-contrast[data-theme="dark"] { --ef-surface:#000; --ef-fg-3:#fff; }
+          html.high-contrast[data-theme="light"] { --ef-surface:#fff; --ef-fg-3:#000; }
+          html.high-contrast[data-theme="sepia"] { --ef-surface:#fff8e7; --ef-fg-3:#000; }
+          html[data-theme="light"] body,html[data-theme="sepia"] body { color-scheme:light; }
+        `}} />
+        {process.env.VERCEL_ENV !== 'preview' && <>
         {/* Google tag (gtag.js) */}
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-XBFZ4BS7GJ" />
         <script
@@ -256,20 +268,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             `,
           }}
         />
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        </>}
         <style dangerouslySetInnerHTML={{ __html: `
-          body { background-color: var(--ef-surface, #0B1220) !important; color: var(--ef-fg-3, #CBD5E1) !important; margin: 0; }
+          body { background-color: var(--ef-surface, #12161c) !important; color: var(--ef-fg-3, #CBD5E1) !important; margin: 0; }
           .min-h-screen { min-height: 100vh; }
-          .bg-background { background-color: var(--ef-surface, #0B1220); }
+          .bg-background { background-color: var(--ef-surface, #12161c); }
         `}} />
-        <link rel="preconnect" href="https://vtmozdquvamjeniwhonm.supabase.co" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://vtmozdquvamjeniwhonm.supabase.co" />
+        {process.env.VERCEL_ENV !== 'preview' && <>
+          <link rel="preconnect" href="https://vtmozdquvamjeniwhonm.supabase.co" crossOrigin="anonymous" />
+          <link rel="dns-prefetch" href="https://vtmozdquvamjeniwhonm.supabase.co" />
+        </>}
+        {process.env.VERCEL_ENV !== 'preview' && <>
         <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
         <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="preconnect" href="https://www.clarity.ms" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.clarity.ms" />
+        </>}
         <link rel="alternate" type="text/plain" title="LLM Rules" href="/llms.txt" />
         <link rel="alternate" type="application/json" title="AI Catalog" href="/ai-catalog.json" />
       </head>

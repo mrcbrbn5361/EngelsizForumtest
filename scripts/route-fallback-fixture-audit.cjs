@@ -1,0 +1,24 @@
+/** Synthetic-only slow/error route test. No data access, real requests or source deployment. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
+const base=process.env.BASE_URL||'http://127.0.0.1:3041';if(!/^http:\/\/(127\.0\.0\.1|localhost):/.test(base))throw Error('Local fixture only');
+const dbUrl=fs.readFileSync('.env.local','utf8').split(/\r?\n/).find(line=>line.startsWith('NEXT_PUBLIC_SUPABASE_URL='))?.split('=').slice(1).join('=').replace(/^['"]|['"]$/g,'');if(!dbUrl||new URL(dbUrl).hostname!=='synthetic.supabase.invalid')throw Error('Synthetic database fixture required');
+const states={dark:'#12161c',light:'#f3f5f7',sepia:'#f3ead7',darkHC:'#000000',lightHC:'#ffffff',sepiaHC:'#fff8e7'};
+const rgb=hex=>'rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';
+(async()=>{const b=await chromium.launch({headless:true,executablePath:'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});const rows=[],issues=[];
+try{for(const locale of (process.env.AUDIT_LOCALES||'tr,en').split(','))for(const [themeKey,hex] of Object.entries(states).filter(([k])=>!process.env.AUDIT_STATES||process.env.AUDIT_STATES.split(',').includes(k))){const theme=themeKey.replace('HC',''),highContrast=themeKey.endsWith('HC'),en=locale==='en',c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+await c.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);await c.addInitScript(({theme,highContrast})=>{try{localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true}));localStorage.setItem('engelsiz_a11y_prefs',JSON.stringify({theme,highContrast,reducedMotion:true}))}catch{}},{theme,highContrast});
+await c.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const p=await c.newPage();p.setDefaultTimeout(20000);try{
+ await p.goto(base+'/fixture-transition',{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>document.querySelector('[data-route-status="announcement"]')?.textContent.includes('Transition fixture'));
+ await p.getByRole('link',{name:'Open slow page'}).click();const loader=p.locator('.ef-route-loading');await loader.waitFor({timeout:12000});assert((await loader.innerText()).includes(en?'Loading page':'Sayfa yükleniyor'));const sample=await loader.evaluate(e=>({bg:getComputedStyle(document.body).backgroundColor,card:getComputedStyle(e.querySelector('.ef-loading-card')).backgroundColor,spinner:getComputedStyle(e.querySelector('.ef-loading-indicator')).animationName,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth}));assert.equal(sample.bg,rgb(hex));assert.equal(sample.card,rgb(hex));assert.equal(sample.spinner,'none');assert(sample.overflow<=2);await p.getByRole('heading',{name:'Slow fixture page'}).waitFor();await p.waitForFunction(()=>document.querySelector('[data-route-status="announcement"]')?.textContent.includes('Slow fixture page'));rows.push({locale,themeKey,loading:sample});
+ await p.goto(base+'/fixture-transition',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('[data-route-status="announcement"]')?.textContent.includes('Transition fixture'));await p.getByRole('link',{name:'Open error page'}).click();const err=p.locator('#route-error-boundary');await err.waitFor();assert(await err.getByRole('heading',{name:en?'Something went wrong':'Bir şeyler ters gitti'}).isVisible());assert(await err.getByRole('button',{name:en?'Try again':'Tekrar dene'}).isVisible());assert.equal(await err.getByRole('link',{name:en?'Return to forum':'Foruma dön'}).getAttribute('href'),'/');assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),rgb(hex));rows.push({locale,themeKey,errorFallback:'localized, retry and home link'});
+ if(process.env.AUDIT_ACTIONS==='true'){
+  // The synthetic route always throws. Retry must remain recoverable with the
+  // actual theme, and the return link must take the visitor home.
+  await err.getByRole('button',{name:en?'Try again':'Tekrar dene'}).click();
+  await err.waitFor();assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),rgb(hex));
+  await err.getByRole('link',{name:en?'Return to forum':'Foruma dön'}).click();await p.waitForURL(u=>u.pathname==='/');await p.locator('#main-content h1').first().waitFor();rows.push({locale,themeKey,errorActions:'retry fault and successful home navigation'});
+ }
+ }catch(e){issues.push({locale,themeKey,error:e.message})}finally{await c.close()}
+}}finally{await b.close();fs.writeFileSync(process.env.AUDIT_OUTPUT||'/tmp/ef-v25-fallback.json',JSON.stringify({rows,issues},null,2))}
+console.log(JSON.stringify({checks:rows.length,issues}));if(issues.length)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exit(1)})

@@ -1,0 +1,2 @@
+export const dynamic='force-dynamic';
+export default async function Slow(){await new Promise(r=>setTimeout(r,1800));return <section><h1>Slow fixture page</h1><p>Rendered after delay.</p></section>}
