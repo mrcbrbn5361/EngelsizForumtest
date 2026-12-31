@@ -1,193 +1,63 @@
 'use client';
+export const dynamic='force-dynamic';
 
-export const dynamic = 'force-dynamic';
-
-import React from 'react';
-import { SiteLayout } from '@/components/layout/site-layout';
-import { useAccessibility } from '@/components/providers/accessibility-provider';
-import {
-  Accessibility as AccessibilityIcon,
-  Type,
-  Contrast,
-  Zap,
-  Eye,
-  MousePointer2,
-  Info,
-  ChevronRight,
-  Sparkles,
-  Check
-} from 'lucide-react';
+import React,{useId} from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import {useTranslations} from 'next-intl';
+import {useUiText} from '@/hooks/use-ui-text';
+import {useAccessibility,type ThemePreference,type ReadingFont,type FontSize} from '@/components/providers/accessibility-provider';
+import {DisabilityQuickBar} from '@/components/accessibility/disability-quick-bar';
+import {AccessibilitySyncStatus} from '@/components/accessibility/sync-status';
+import {useConfirmAction} from '@/components/layout/confirm-action';
+import {Accessibility,Contrast,Type,Eye,Ear,MousePointer2,BookOpen,Volume2,Wind,RotateCcw,Check,Monitor,Shield,ArrowRight} from 'lucide-react';
 
-const FONT_SIZE_IDS = ['sm', 'md', 'lg', 'xl'] as const;
-
-export default function AccessibilitySettingsPage() {
-  const t = useTranslations('a11y.settings');
-  const { updateSettings, ...a11y } = useAccessibility();
-
-  return (
-    <SiteLayout>
-      <div className="flex-1 w-full bg-surface text-fg-1">
-
-        {/* --- HEADER --- */}
-        <section className="relative py-10 md:py-14 border-b border-white/[0.08] bg-gradient-to-b from-sky-500/[0.04] via-transparent to-transparent">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-            {/* Breadcrumb */}
-            <nav aria-label={t('breadcrumbLabel')} className="flex items-center gap-2 text-xs text-fg-4 mb-6">
-              <Link href="/" className="hover:text-sky-400 light:hover:text-sky-700 transition-colors">{t('home')}</Link>
-              <ChevronRight size={14} className="text-fg-6" />
-              <span className="text-fg-2 font-medium">{t('breadcrumbCurrent')}</span>
-            </nav>
-
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400 light:text-sky-700 text-xs font-semibold">
-                <Sparkles size={14} /> {t('badge')}
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-fg-1">
-                {t('heading')}
-              </h1>
-              <p className="text-xs sm:text-sm text-fg-4 font-normal max-w-2xl leading-relaxed">
-                {t('intro')}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* --- SETTINGS BODY --- */}
-        <div className="container mx-auto px-4 py-8 md:py-12 max-w-4xl space-y-8">
-
-          {/* Visual Preferences Section */}
-          <section id="preferences" className="space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-sky-400 light:text-sky-700">
-              <Eye size={15} />
-              <span>{t('visualSection')}</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <SettingsCard
-                icon={<Contrast size={18} />}
-                title={t('cards.highContrast.title')}
-                description={t('cards.highContrast.description')}
-                active={a11y.highContrast}
-                onClick={() => updateSettings({ highContrast: !a11y.highContrast })}
-              />
-              <SettingsCard
-                icon={<Type size={18} />}
-                title={t('cards.dyslexicFont.title')}
-                description={t('cards.dyslexicFont.description')}
-                active={a11y.dyslexicFont}
-                onClick={() => updateSettings({ dyslexicFont: !a11y.dyslexicFont })}
-              />
-              <SettingsCard
-                icon={<Zap size={18} />}
-                title={t('cards.bionicReading.title')}
-                description={t('cards.bionicReading.description')}
-                active={a11y.bionicReading}
-                onClick={() => updateSettings({ bionicReading: !a11y.bionicReading })}
-              />
-              <SettingsCard
-                icon={<MousePointer2 size={18} />}
-                title={t('cards.reducedMotion.title')}
-                description={t('cards.reducedMotion.description')}
-                active={a11y.reducedMotion}
-                onClick={() => updateSettings({ reducedMotion: !a11y.reducedMotion })}
-              />
-            </div>
-          </section>
-
-          {/* Text Size Scaling */}
-          <section id="text-size" className="space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-sky-400 light:text-sky-700">
-              <Type size={15} />
-              <span>{t('textSection')}</span>
-            </div>
-
-            <div className="bg-surface-raised/80 border border-white/[0.08] rounded-2xl p-5 sm:p-6 backdrop-blur-md">
-              <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-fg-2">{t('fontScale.title')}</p>
-                  <p className="text-xs text-fg-4">{t('fontScale.description')}</p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto">
-                  {FONT_SIZE_IDS.map((id) => {
-                    const isSelected = a11y.fontSize === id;
-                    return (
-                      <button
-                        key={id}
-                        onClick={() => updateSettings({ fontSize: id })}
-                        className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
-                          isSelected
-                            ? 'bg-sky-700 text-white border-sky-500 shadow-sm'
-                            : 'bg-surface border-line text-fg-3 hover:text-fg hover:bg-surface-hover'
-                        }`}
-                        aria-pressed={isSelected}
-                      >
-                        {t(`fontScale.sizes.${id}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* WCAG Info Box */}
-          <div className="bg-sky-500/10 border border-sky-500/20 rounded-2xl p-4 sm:p-5 flex gap-3.5 items-start">
-            <Info className="text-sky-400 light:text-sky-700 shrink-0 mt-0.5" size={18} />
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-fg-2">{t('compliance.title')}</p>
-              <p className="text-xs font-normal text-fg-4 leading-relaxed">
-                {t.rich('compliance.body', {
-                  strong: (chunks) => <strong className="text-sky-300 light:text-sky-700 font-semibold">{chunks}</strong>,
-                  link: (chunks) => <Link href="/accessibility" className="text-sky-400 light:text-sky-700 underline hover:decoration-2">{chunks}</Link>,
-                })}
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-    </SiteLayout>
-  );
+const THEMES=['dark','light','sepia','system'] as const;
+const SIZES=['sm','md','lg','xl'] as const;
+const FONTS=['default','lexend','opendyslexic'] as const;
+const FILTERS=['none','protanopia','deuteranopia','tritanopia','achromatopsia'] as const;
+function ChoiceGroup<T extends string>({title,choices,value,onChange}:{title:string;choices:{id:T;label:string;description?:string}[];value:T;onChange:(v:T)=>void}){
+ const id=useId();
+ return <fieldset className="ef-a11y-choice"><legend id={id}>{title}</legend><div className="ef-a11y-options" role="group" aria-labelledby={id}>{choices.map(c=><button key={c.id} type="button" aria-pressed={value===c.id} onClick={()=>onChange(c.id)}><span>{c.label}{value===c.id&&<Check size={16} aria-hidden="true"/>}</span>{c.description&&<small>{c.description}</small>}</button>)}</div></fieldset>;
+}
+function Toggle({label,description,active,onChange}:{label:string;description:string;active:boolean;onChange:()=>void}){
+ const id=useId();return <button type="button" role="switch" aria-label={label} aria-describedby={id} aria-checked={active} onClick={onChange} className="ef-a11y-toggle" data-active={active}><span><strong>{label}</strong><small id={id}>{description}</small></span><span className="ef-a11y-track" aria-hidden="true"><span/></span></button>;
 }
 
-function SettingsCard({
-  icon,
-  title,
-  description,
-  active,
-  onClick
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`p-5 rounded-2xl text-left space-y-3 transition-all border cursor-pointer backdrop-blur-md ${
-        active
-          ? 'border-sky-500/50 bg-surface-raised shadow-sm ring-1 ring-sky-500/30'
-          : 'border-white/[0.08] bg-surface-raised/80 hover:border-sky-500/30 hover:bg-surface-raised'
-      }`}
-      aria-pressed={active}
-    >
-      <div className="flex items-center justify-between">
-        <div className={`p-2 rounded-xl transition-colors ${active ? 'bg-sky-500/20 text-sky-400 light:text-sky-700 border border-sky-500/30' : 'bg-slate-900/60 text-slate-400 border border-white/[0.06]'}`}>
-          {icon}
-        </div>
-        <div className={`w-9 h-5 rounded-full transition-colors relative border ${active ? 'bg-sky-600 border-sky-500' : 'bg-slate-800 border-slate-700'}`}>
-          <div className={`absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white transition-all shadow-xs ${active ? 'right-0.5' : 'left-0.5'}`} />
-        </div>
-      </div>
-      <div className="space-y-1">
-        <h3 className="text-xs sm:text-sm font-bold text-fg-1">{title}</h3>
-        <p className="text-xs text-fg-4 leading-relaxed font-normal">{description}</p>
-      </div>
-    </button>
-  );
+export default function AccessibilitySettingsPage(){
+ const t=useTranslations('a11y.menu'),ui=useUiText(),a=useAccessibility(),{confirmAction,confirmationDialog}=useConfirmAction();
+ const reset=async()=>{if(await confirmAction({title:ui('Erişilebilirlik ayarları sıfırlansın mı?','Reset accessibility settings?'),description:ui('Görünüm ve erişilebilirlik ayarları varsayılana döner. Okuma durumu gizlilik tercihiniz korunur.','Appearance and accessibility settings return to defaults. Your reading-presence privacy preference is preserved.'),actionLabel:ui('Ayarları sıfırla','Reset settings'),destructive:true}))a.resetSettings();};
+ return <div className="ef-discussion-workspace space-y-6">
+  <nav aria-label={ui('Sayfa yolu','Breadcrumb')} className="ef-breadcrumb"><Link href="/">{ui('Forum','Forum')}</Link><span aria-hidden="true">/</span><span aria-current="page">{ui('Erişilebilirlik ayarları','Accessibility settings')}</span></nav>
+  <section className="ef-panel ef-a11y-intro"><div className="ef-panel-heading"><div><span className="ef-eyebrow"><Accessibility size={19} aria-hidden="true"/>{ui('Kişiselleştirme','Personalisation')}</span><h1 className="text-2xl sm:text-3xl font-bold font-heading text-fg">{ui('Erişilebilirlik merkezi','Accessibility centre')}</h1><p>{ui('İhtiyacınız olan görme, işitme, okuma ve hareket desteklerini birlikte kullanabilir, dilediğiniz zaman değiştirebilirsiniz.','Combine the vision, hearing, reading and motor aids you need, and adjust them at any time.')}</p></div><button type="button" className="ef-secondary" onClick={reset}><RotateCcw size={17} aria-hidden="true"/>{ui('Varsayılana dön','Reset defaults')}</button></div><AccessibilitySyncStatus/></section>
+  <div className="ef-forum-layout">
+   <div className="min-w-0 space-y-5">
+    <section className="ef-panel" aria-labelledby="quick-profiles"><div className="ef-panel-heading"><div><h2 id="quick-profiles">{ui('Hızlı profiller','Quick profiles')}</h2><p>{ui('Birden fazla destek profili kullanabilirsiniz. Seçili profiller işaretlenir.','You can combine multiple support profiles. Active profiles are marked.')}</p></div></div><div className="ef-a11y-section"><DisabilityQuickBar inPanel/></div></section>
+    <section className="ef-panel" aria-labelledby="appearance-options"><div className="ef-panel-heading"><h2 id="appearance-options"><Eye size={21} aria-hidden="true"/> {ui('Görünüm ve görme desteği','Appearance and vision support')}</h2></div><div className="ef-a11y-section">
+      <ChoiceGroup title={t('theme.title')} choices={THEMES.map(id=>({id,label:t(`theme.options.${id}.label`),description:t(`theme.options.${id}.hint`)}))} value={a.theme} onChange={(theme:ThemePreference)=>a.updateSettings({theme})}/>
+      <ChoiceGroup title={t('fontSize.title')} choices={SIZES.map(id=>({id,label:t(`fontSize.sizes.${id}`)}))} value={a.fontSize} onChange={(fontSize:FontSize)=>a.updateSettings({fontSize})}/>
+      <Toggle label={t('vision.highContrast.label')} description={t('vision.highContrast.description')} active={a.highContrast} onChange={()=>a.updateSettings({highContrast:!a.highContrast})}/>
+      <Toggle label={ui('Sesli rehber','Read-aloud guide')} description={ui('Odaklanan öğelerin etiketini seslendirir. Ekran okuyucunun yerini almaz.','Reads labels of focused items aloud. It does not replace a screen reader.')} active={a.audioGuide} onChange={()=>a.updateSettings({audioGuide:!a.audioGuide})}/>
+      <Toggle label={t('vision.largeCursor.label')} description={t('vision.largeCursor.description')} active={a.largeCursor} onChange={()=>a.updateSettings({largeCursor:!a.largeCursor})}/>
+      <ChoiceGroup title={t('colorBlindness.title')} choices={FILTERS.map(id=>({id,label:t(`colorBlindness.filters.${id}`)}))} value={a.colorBlindness} onChange={colorBlindness=>a.updateSettings({colorBlindness})}/>
+    </div></section>
+    <section className="ef-panel" aria-labelledby="reading-options"><div className="ef-panel-heading"><h2 id="reading-options"><BookOpen size={21} aria-hidden="true"/> {ui('Okuma ve dikkat desteği','Reading and attention support')}</h2></div><div className="ef-a11y-section">
+      <ChoiceGroup title={t('neuro.readingFont.title')} choices={FONTS.map(id=>({id,label:t(`neuro.readingFont.options.${id}.label`),description:t(`neuro.readingFont.options.${id}.hint`)}))} value={a.readingFont} onChange={(readingFont:ReadingFont)=>a.updateSettings({readingFont})}/>
+      <Toggle label={t('neuro.spacing.label')} description={t('neuro.spacing.description')} active={a.dyslexicFont} onChange={()=>a.updateSettings({dyslexicFont:!a.dyslexicFont})}/>
+      <Toggle label={t('neuro.readingRuler.label')} description={ui('İşaretçiyi veya klavye odağını izleyen okuma şeridi.','A reading band follows your pointer or keyboard focus.')} active={a.readingRuler} onChange={()=>a.updateSettings({readingRuler:!a.readingRuler})}/>
+      <Toggle label={t('neuro.bionicReading.label')} description={t('neuro.bionicReading.description')} active={a.bionicReading} onChange={()=>a.updateSettings({bionicReading:!a.bionicReading})}/>
+      <Toggle label={t('motion.focus')} description={t('motion.focusDescription')} active={a.focusMode} onChange={()=>a.updateSettings({focusMode:!a.focusMode})}/>
+    </div></section>
+    <section className="ef-panel" aria-labelledby="motion-options"><div className="ef-panel-heading"><h2 id="motion-options"><Ear size={21} aria-hidden="true"/> {ui('İşitme ve hareket desteği','Hearing and motor support')}</h2></div><div className="ef-a11y-section">
+      <Toggle label={ui('Görsel bildirimler','Visual notifications')} description={ui('Ses gerektirmeyen, yanıp sönmeyen renkli bildirim çerçevesi.','A non-flashing coloured notification border that does not rely on sound.')} active={a.visualAlerts} onChange={()=>a.updateSettings({visualAlerts:!a.visualAlerts})}/>
+      <Toggle label={t('motion.reduced')} description={t('motion.reducedDescription')} active={a.reducedMotion} onChange={()=>a.updateSettings({reducedMotion:!a.reducedMotion})}/>
+      {a.visualAlerts&&<button type="button" className="ef-secondary" onClick={()=>a.triggerVisualAlert('info')}>{ui('Görsel bildirimi dene','Try a visual notification')}</button>}
+    </div></section>
+   </div>
+   <aside className="min-w-0 space-y-5">
+    <section className="ef-panel ef-sidebar"><h2><Type size={22} aria-hidden="true"/>{ui('Canlı görünüm örneği','Live reading sample')}</h2><p className="text-fg-2">{ui('Bu metin seçtiğiniz yazı boyutu, yazı tipi ve renklerle görüntülenir.','This text reflects your chosen text size, font and colours.')}</p><p><strong>{ui('Önemli bilgi:','Important:')}</strong> {ui('Her bireyin erişim ihtiyacı farklıdır. Ayarları kendi konforunuza göre değiştirebilirsiniz.','Everyone has different access needs. Adjust preferences to suit your comfort.')}</p><div className="ef-a11y-sample"><span className="ef-primary">{ui('Birincil düğme','Primary button')}</span><span className="ef-secondary">{ui('İkincil düğme','Secondary button')}</span></div></section>
+    <section className="ef-panel ef-sidebar"><h2><Shield size={21} aria-hidden="true"/>{ui('Okuma gizliliği','Reading privacy')}</h2><Toggle label={ui('Okuma durumumu göster','Show my reading presence')} description={ui('Diğer üyeler o anda bir tartışmayı okuduğunuzu görebilir.','Other members can see that you are currently reading a discussion.')} active={a.showReadingPresence} onChange={()=>a.updateSettings({showReadingPresence:!a.showReadingPresence})}/><Link href="/tercihler" className="ef-text-link">{ui('Tüm gizlilik tercihleri','All privacy preferences')}<ArrowRight size={16}/></Link></section>
+    <section className="ef-panel ef-sidebar"><h2><Accessibility size={21} aria-hidden="true"/>{ui('Erişilebilirlik yaklaşımımız','Our accessibility approach')}</h2><p>{ui('Bu ayarlar engelleri azaltmaya yardımcı olur. Erişilebilirlik, gerçek kullanıcı değerlendirmeleri ve sürekli testle geliştirilir.','These tools help reduce barriers. Accessibility improves through real user feedback and ongoing testing.')}</p><Link href="/accessibility" className="ef-text-link">{ui('Erişilebilirlik beyanı','Accessibility statement')}<ArrowRight size={16}/></Link></section>
+   </aside>
+  </div>{confirmationDialog}
+ </div>;
 }

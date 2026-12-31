@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
 import { useTranslations } from 'next-intl';
-import { detectProfile, profileOffSettings, type DisabilityProfileId } from './profile-state';
+import { useUiText } from '@/hooks/use-ui-text';
+import { matchingProfiles,isStandardProfile,combinedProfilePatch,type DisabilityProfileId } from './profile-state';
 
 export type { DisabilityProfileId };
 
@@ -32,6 +33,7 @@ const PROFILES: DisabilityProfileOption[] = [
 
 export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () => void; inPanel?: boolean }) {
   const t = useTranslations('a11y.quickBar');
+  const ui=useUiText();
   const { 
     highContrast, 
     fontSize, 
@@ -41,66 +43,20 @@ export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () =>
     audioGuide, 
     reducedMotion,
     visualAlerts,
+    bionicReading,focusMode,colorBlindness,readingFont,
     updateSettings, 
     resetSettings,
     triggerVisualAlert
   } = useAccessibility();
 
-  // Determine current active preset
-  const activeProfile: DisabilityProfileId = React.useMemo(
-    () => detectProfile({ highContrast, fontSize, dyslexicFont, readingRuler, largeCursor, audioGuide, reducedMotion, visualAlerts }),
-    [highContrast, fontSize, dyslexicFont, readingRuler, largeCursor, audioGuide, reducedMotion, visualAlerts],
-  );
-
-  const applyProfile = (id: DisabilityProfileId) => {
-    if (id !== 'standard' && id === activeProfile) {
-      updateSettings(profileOffSettings(id));
-      return;
-    }
-    switch (id) {
-      case 'standard':
-        resetSettings();
-        break;
-      case 'vision':
-        updateSettings({
-          highContrast: true,
-          fontSize: 'xl',
-          largeCursor: true,
-          audioGuide: true,
-          dyslexicFont: false,
-          readingFont: 'default',
-          readingRuler: false,
-          reducedMotion: false,
-        });
-        triggerVisualAlert('info');
-        break;
-      case 'hearing':
-        updateSettings({
-          visualAlerts: true,
-          audioGuide: false,
-        });
-        triggerVisualAlert('success');
-        break;
-      case 'neuro':
-        updateSettings({
-          dyslexicFont: true,
-          readingFont: 'lexend',
-          readingRuler: true,
-          fontSize: 'lg',
-          highContrast: false,
-          reducedMotion: true,
-        });
-        triggerVisualAlert('info');
-        break;
-      case 'motor':
-        updateSettings({
-          reducedMotion: true,
-          fontSize: 'lg',
-          largeCursor: true,
-        });
-        triggerVisualAlert('info');
-        break;
-    }
+  const state={highContrast,fontSize,dyslexicFont,readingRuler,largeCursor,audioGuide,reducedMotion,visualAlerts};
+  const activeProfiles=matchingProfiles(state);
+  const standard=isStandardProfile(state)&&!bionicReading&&!focusMode&&colorBlindness==='none'&&readingFont==='default';
+  const summary=standard?t('profiles.standard.title'):activeProfiles.length===1?t(`profiles.${activeProfiles[0]}.title`):activeProfiles.length>1?ui('Birleşik profiller','Combined profiles'):ui('Kişiselleştirilmiş','Custom settings');
+  const applyProfile=(id:DisabilityProfileId)=>{
+    if(id==='standard'){
+      updateSettings({fontSize:'md',highContrast:false,dyslexicFont:false,readingFont:'default',readingRuler:false,largeCursor:false,audioGuide:false,reducedMotion:false,visualAlerts:false,bionicReading:false,focusMode:false,colorBlindness:'none'});
+    }else updateSettings(combinedProfilePatch(id,state));
   };
 
   const increaseFont = () => {
@@ -130,10 +86,10 @@ export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () =>
 
         {/* Profiles Pill Buttons - High Contrast, Clear Text with horizontal scroll safety */}
         <div className="ef-quick-options">
-          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={t('regionLabel')}><Sparkles size={15} aria-hidden="true" />{t(`profiles.${activeProfile}.title`)}</button>}
+          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={t('regionLabel')} aria-description={summary}><Sparkles size={15} aria-hidden="true" />{summary}</button>}
           {PROFILES.map((p) => {
             const Icon = p.icon;
-            const isSelected = activeProfile === p.id;
+            const isSelected=p.id==='standard'?standard:activeProfiles.includes(p.id);
             return (
               <button
                 key={p.id}

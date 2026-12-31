@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ModalSurface } from '@/components/layout/modal-surface';
+import { AccessibilitySyncStatus } from './sync-status';
 import { DisabilityQuickBar } from './disability-quick-bar';
 import Link from 'next/link';
 import {
@@ -49,7 +50,7 @@ interface AccessibilityMenuProps {
 }
 
 /**
- * Universal Accessible Toolbar & Dialog (WCAG 2.1 AAA Compliant).
+ * Accessible toolbar and personalization dialog; conformance is evaluated separately.
  * Enhanced for TEKNOFEST 2027 Engelsiz Yaşam Teknolojileri.
  *
  * Supports:
@@ -125,7 +126,8 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
 
               <section className="space-y-2">
                 <h3 className="text-sm font-bold">{t('quickProfiles.title')}</h3>
-                <DisabilityQuickBar inPanel />
+                <AccessibilitySyncStatus/>
+                  <DisabilityQuickBar inPanel />
               </section>
               <section className="space-y-2 pt-3.5">
                 <span id="theme-picker-label" className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
@@ -173,7 +175,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                     <button
                       key={size}
                       type="button"
-                      onClick={() => updateSettings({ fontSize: size })}
+                      aria-pressed={fontSize===size} onClick={() => updateSettings({ fontSize: size })}
                       className={`min-h-[44px] text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center ${
                         fontSize === size
                           ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
@@ -284,7 +286,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                     <button
                       key={filter}
                       type="button"
-                      onClick={() => updateSettings({ colorBlindness: filter })}
+                      aria-pressed={colorBlindness===filter} onClick={() => updateSettings({ colorBlindness: filter })}
                       className={`min-h-[44px] px-2.5 py-1.5 text-xs font-bold rounded-lg border text-left transition-all cursor-pointer ${
                         colorBlindness === filter
                           ? 'bg-rose-700 text-white border-rose-800 shadow-xs'

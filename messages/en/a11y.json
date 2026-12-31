@@ -18,12 +18,12 @@
       "vision": {
         "title": "Vision Support",
         "subtitle": "Large Text & Contrast",
-        "description": "High contrast, large text, a prominent cursor and a screen reader audio guide."
+        "description": "High contrast, large text, prominent cursor and a read-aloud label guide."
       },
       "hearing": {
         "title": "Hearing Support",
         "subtitle": "Visual Flash",
-        "description": "Visual flash notifications that don't rely on sound."
+        "description": "Non-flashing visual notifications that do not rely on sound."
       },
       "neuro": {
         "title": "Dyslexia & ADHD",
@@ -94,8 +94,8 @@
         "description": "Increases contrast between text and surfaces."
       },
       "audioGuide": {
-        "label": "Screen Reader Audio Guide",
-        "description": "Reads aloud the text under your pointer or focus"
+        "label": "Read-aloud guide",
+        "description": "Reads focused labels aloud; does not replace a screen reader."
       },
       "largeCursor": {
         "label": "Large, Prominent Cursor",
@@ -148,8 +148,8 @@
     "hearing": {
       "title": "Hearing Support",
       "visualAlerts": {
-        "label": "Visual Flash Notifications",
-        "description": "A soft glow around the screen instead of audible alerts"
+        "label": "Visual notifications",
+        "description": "A non-flashing notification border that does not rely on sound."
       }
     },
     "shortcuts": {

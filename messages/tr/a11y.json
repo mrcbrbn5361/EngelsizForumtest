@@ -18,12 +18,12 @@
       "vision": {
         "title": "Görme Desteği",
         "subtitle": "Büyük Yazı & Kontrast",
-        "description": "Yüksek kontrast, büyük yazı, belirgin imleç ve sesli ekran rehberi."
+        "description": "Yüksek kontrast, büyük metin, belirgin imleç ve sesli etiket rehberi."
       },
       "hearing": {
         "title": "İşitme Desteği",
         "subtitle": "Görsel Flaş",
-        "description": "Ses gereksinimi olmayan, görsel flaş bildirimleri."
+        "description": "Ses yerine yanıp sönmeyen görsel bildirim çerçevesi."
       },
       "neuro": {
         "title": "Disleksi & DEHB",
@@ -94,8 +94,8 @@
         "description": "Metin ve yüzeyler arasındaki kontrastı artırır."
       },
       "audioGuide": {
-        "label": "Sesli Ekran Rehberi",
-        "description": "Fare veya odak üzerindeki metinleri seslendirir"
+        "label": "Sesli rehber",
+        "description": "Odaklanan öğelerin etiketini seslendirir; ekran okuyucunun yerine geçmez."
       },
       "largeCursor": {
         "label": "Büyük Belirgin İmleç",
@@ -148,8 +148,8 @@
     "hearing": {
       "title": "İşitme Engeli Desteği",
       "visualAlerts": {
-        "label": "Görsel Flaş Bildirimleri",
-        "description": "Sesli uyarılar yerine ekran çevresinde yumuşak ışık"
+        "label": "Görsel bildirimler",
+        "description": "Yanıp sönmeyen, ses gerektirmeyen bildirim çerçevesi."
       }
     },
     "shortcuts": {

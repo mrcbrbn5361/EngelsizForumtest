@@ -6,55 +6,26 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from './auth-provider';
 import { RouteAnnouncer } from './route-announcer';
 import { resolveTheme, resolveReadingFont, type ThemePreference, type ReadingFont } from '@/lib/theme';
+import { defaultAccessibilitySettings,normalizeAccessibilitySettings,type AccessibilitySettings,type FontSize } from '@/lib/accessibility-settings';
+import { useIntlLocale } from '@/hooks/use-locale-format';
 
 export { resolveTheme, type ThemePreference, type ReadingFont };
 
-export type FontSize = 'sm' | 'md' | 'lg' | 'xl';
-
-export interface AccessibilitySettings {
-  theme: ThemePreference;
-  readingFont: ReadingFont;
-  showReadingPresence: boolean;
-  fontSize: FontSize;
-  highContrast: boolean;
-  dyslexicFont: boolean;
-  reducedMotion: boolean;
-  bionicReading: boolean;
-  focusMode: boolean;
-  colorBlindness: 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
-  largeCursor: boolean;
-  audioGuide: boolean;
-  readingRuler: boolean;     // Dyslexia & ADHD guide line
-  visualAlerts: boolean;     // Visual flash for deaf & hard-of-hearing users
+export type {FontSize,AccessibilitySettings};
+export type AccessibilitySyncStatus='device'|'session'|'loading'|'saving'|'synced'|'error';
+interface AccessibilityContextType extends AccessibilitySettings{
+ updateSettings:(newSettings:Partial<AccessibilitySettings>)=>void;
+ resetSettings:()=>void;
+ triggerVisualAlert:(type?:'info'|'success'|'warning')=>void;
+ syncStatus:AccessibilitySyncStatus;
+ retrySync:()=>void;
 }
-
-interface AccessibilityContextType extends AccessibilitySettings {
-  updateSettings: (newSettings: Partial<AccessibilitySettings>) => void;
-  resetSettings: () => void;
-  triggerVisualAlert: (type?: 'info' | 'success' | 'warning') => void;
-}
-
-const defaultSettings: AccessibilitySettings = {
-  theme: 'dark',
-  readingFont: 'default',
-  showReadingPresence: true,
-  fontSize: 'md',
-  highContrast: false,
-  dyslexicFont: false,
-  reducedMotion: false,
-  bionicReading: false,
-  focusMode: false,
-  colorBlindness: 'none',
-  largeCursor: false,
-  audioGuide: false,
-  readingRuler: false,
-  visualAlerts: false,
-};
+const defaultSettings=defaultAccessibilitySettings;
 
 const AccessibilityContext = createContext<AccessibilityContextType | undefined>(undefined);
 
 /**
- * Universal Barrier-Free Accessibility Provider (WCAG 2.2 AAA Compliant).
+ * Accessibility preferences provider. Supports adjustable presentation and assistive controls; conformance is evaluated separately.
  * Designed for TEKNOFEST 2027 Engelsiz Yaşam Teknolojileri.
  * 
  * Supports:
@@ -64,57 +35,59 @@ const AccessibilityContext = createContext<AccessibilityContextType | undefined>
  * - Motor impaired: 44px+ touch targets, keyboard hotkeys trap & navigation.
  */
 export function AccessibilityProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const tProvider = useTranslations('a11y.provider');
-  const [settings, setSettings] = useState<AccessibilitySettings>(defaultSettings);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [isSyncingFromCloud, setIsSyncingFromCloud] = useState(false);
-  const [visualFlash, setVisualFlash] = useState<string | null>(null);
-  const [rulerY, setRulerY] = useState<number>(200);
-  const lastSyncedSettings = React.useRef<string>(JSON.stringify(defaultSettings));
+  const {user,readOnly}=useAuth();
+  const locale=useIntlLocale(),tProvider=useTranslations('a11y.provider');
+  const [settings,setSettings]=useState<AccessibilitySettings>(defaultSettings);
+  const [isInitialLoad,setIsInitialLoad]=useState(true);
+  const [syncStatus,setSyncStatus]=useState<AccessibilitySyncStatus>('device');
+  const [readyAccount,setReadyAccount]=useState<string|null>(null);
+  const [retryNonce,setRetryNonce]=useState(0);
+  const [saveVersion,setSaveVersion]=useState(0);
+  const [visualFlash,setVisualFlash]=useState<string|null>(null);
+  const [rulerY,setRulerY]=useState(200);
+  const account=readOnly?null:user?.id||null;
+  const accountRef=React.useRef<string|null>(null),edited=React.useRef(false),lastSyncedSettings=React.useRef<string|null>(null);
+  const latestSettings=React.useRef(settings);
+  const writeQueue=React.useRef<Promise<void>>(Promise.resolve());
+  const flashTimer=React.useRef<ReturnType<typeof setTimeout>|null>(null);
+  latestSettings.current=settings;
 
-  // Initialize and load saved local preferences
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('engelsiz_a11y_prefs');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setSettings((prev) => ({ ...prev, ...parsed }));
-      }
-    } catch {
-      // Ignore localStorage errors in private mode
-    }
+  useEffect(()=>{
+    try{const saved=localStorage.getItem('engelsiz_a11y_prefs');if(saved)setSettings(normalizeAccessibilitySettings(JSON.parse(saved)));}
+    catch{setSyncStatus('session');}
     setIsInitialLoad(false);
-  }, []);
+  },[]);
 
-  // Fetch from Supabase when user logs in
-  useEffect(() => {
-    if (user && isSupabaseConfigured) {
-      const fetchPrefs = async () => {
-        setIsSyncingFromCloud(true);
-        try {
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('accessibility_prefs')
-            .eq('id', user.id)
-            .maybeSingle();
-
-          if (error) {
-            console.warn('Could not fetch prefs from Supabase:', error.message);
-          } else if (data?.accessibility_prefs) {
-            const cloudSettings = { ...defaultSettings, ...(data.accessibility_prefs as Partial<AccessibilitySettings>) };
-            setSettings(cloudSettings);
-            lastSyncedSettings.current = JSON.stringify(cloudSettings);
-          }
-        } catch (err) {
-          console.error('Exception while fetching prefs:', err);
-        } finally {
-          setIsSyncingFromCloud(false);
+  // Account-specific hydration, with local edits preserved if a fetch is slow or retried.
+  // A design preview never reads or writes account accessibility preferences.
+  useEffect(()=>{
+    if(isInitialLoad)return;
+    let cancelled=false;
+    if(accountRef.current!==account){accountRef.current=account;edited.current=false;lastSyncedSettings.current=null;}
+    setReadyAccount(null);
+    if(!account||!isSupabaseConfigured){setSyncStatus('device');return;}
+    setSyncStatus('loading');
+    const load=async()=>{
+      try{
+        const {data,error}=await supabase.from('profiles').select('accessibility_prefs').eq('id',account).maybeSingle();
+        if(cancelled||accountRef.current!==account)return;
+        if(error||!data)throw Error();
+        if(data.accessibility_prefs){
+          const cloud=normalizeAccessibilitySettings(data.accessibility_prefs);
+          lastSyncedSettings.current=JSON.stringify(cloud);
+          if(!edited.current)setSettings(cloud);
+          setSyncStatus(edited.current&&JSON.stringify(latestSettings.current)!==lastSyncedSettings.current?'saving':'synced');
+        }else{
+          // New accounts with no explicit preferences keep this device's settings.
+          lastSyncedSettings.current=edited.current?null:JSON.stringify(latestSettings.current);
+          setSyncStatus(edited.current?'saving':'device');
         }
-      };
-      fetchPrefs();
-    }
-  }, [user]);
+        setReadyAccount(account);
+      }catch{if(!cancelled&&accountRef.current===account)setSyncStatus('error');}
+    };
+    void load();
+    return()=>{cancelled=true;};
+  },[account,isInitialLoad,retryNonce]);
 
   useEffect(() => {
     if (settings.theme !== 'system') return;
@@ -150,27 +123,35 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
       // Persist in localStorage
       localStorage.setItem('engelsiz_a11y_prefs', JSON.stringify(settings));
     } catch (e) {
-      console.warn('Could not apply accessibility settings', e);
+      if(!account)setSyncStatus('session');
     }
 
-    // Sync with Supabase if logged in and settings actually changed
-    const currentSettingsStr = JSON.stringify(settings);
-    if (user && isSupabaseConfigured && !isSyncingFromCloud && currentSettingsStr !== lastSyncedSettings.current) {
-       supabase
-        .from('profiles')
-        .update({ 
-          accessibility_prefs: settings,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id)
-        .then(({ error }) => {
-          if (error) {
-            console.error('Failed to sync prefs to Supabase:', error.message || 'Unknown error');
-          }
-          lastSyncedSettings.current = currentSettingsStr;
-        });
-    }
-  }, [settings, user, isInitialLoad, isSyncingFromCloud]);
+  }, [settings,isInitialLoad,account]);
+
+  // Debounce rapid settings changes and serialize writes so old responses cannot
+  // overwrite newer preferences. Never mark an unsuccessful or zero-row write as saved.
+  useEffect(()=>{
+    if(isInitialLoad||!account||readyAccount!==account||!isSupabaseConfigured)return;
+    const serialized=JSON.stringify(settings);
+    if(serialized===lastSyncedSettings.current)return;
+    const snapshot=settings;
+    setSyncStatus('saving');
+    const timer=setTimeout(()=>{
+      writeQueue.current=writeQueue.current.catch(()=>{}).then(async()=>{
+        if(accountRef.current!==account||JSON.stringify(latestSettings.current)!==serialized||lastSyncedSettings.current===serialized)return;
+        setSyncStatus('saving');
+        try{
+          const {data,error}=await supabase.from('profiles').update({accessibility_prefs:snapshot,updated_at:new Date().toISOString()}).eq('id',account).select('id').maybeSingle();
+          if(accountRef.current!==account)return;
+          if(error||!data)throw Error();
+          lastSyncedSettings.current=serialized;
+          if(JSON.stringify(latestSettings.current)===serialized)setSyncStatus('synced');
+          else{setSyncStatus('saving');setSaveVersion(v=>v+1);}
+        }catch{if(accountRef.current===account)setSyncStatus('error');}
+      });
+    },400);
+    return()=>clearTimeout(timer);
+  },[settings,account,readyAccount,isInitialLoad,retryNonce,saveVersion]);
 
   // Track cursor for Reading Ruler (Dyslexia / ADHD aid)
   useEffect(() => {
@@ -180,19 +161,20 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
       setRulerY(e.clientY);
     };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    const handleFocus=(e:FocusEvent)=>{const element=e.target;if(element instanceof HTMLElement){const box=element.getBoundingClientRect();if(box.height>0)setRulerY(box.top+Math.min(box.height/2,24));}};
+    window.addEventListener('pointermove', handleMouseMove, { passive: true });
+    document.addEventListener('focusin',handleFocus);
+    return () => {window.removeEventListener('pointermove', handleMouseMove);document.removeEventListener('focusin',handleFocus);};
   }, [settings.readingRuler]);
 
   // Visual Alert for Hearing Impaired
   const triggerVisualAlert = React.useCallback((type: 'info' | 'success' | 'warning' = 'info') => {
     if (!settings.visualAlerts) return;
     setVisualFlash(type);
-    const timer = setTimeout(() => {
-      setVisualFlash(null);
-    }, 450);
-    return () => clearTimeout(timer);
+    if(flashTimer.current)clearTimeout(flashTimer.current);
+    flashTimer.current=setTimeout(()=>setVisualFlash(null),900);
   }, [settings.visualAlerts]);
+  useEffect(()=>()=>{if(flashTimer.current)clearTimeout(flashTimer.current);},[]);
 
   // Audio Guide (Hover & Focus TTS Screen-Reader Mode)
   useEffect(() => {
@@ -210,7 +192,8 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
 
       let text = '';
       if (interactive.tagName === 'INPUT' || interactive.tagName === 'TEXTAREA') {
-        text = (interactive as HTMLInputElement).placeholder || interactive.getAttribute('aria-label') || '';
+        const input=interactive as HTMLInputElement;
+        text=interactive.getAttribute('aria-label')||Array.from(input.labels||[]).map(label=>label.textContent).join(' ')||input.placeholder||'';
       } else {
         text = interactive.getAttribute('aria-label') || interactive.textContent || '';
       }
@@ -223,7 +206,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
           if (typeof window !== 'undefined' && window.speechSynthesis) {
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(trimmed);
-            utterance.lang = 'tr-TR';
+            utterance.lang = locale;
             utterance.rate = 1.05;
             window.speechSynthesis.speak(utterance);
           }
@@ -251,18 +234,19 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
         window.speechSynthesis.cancel();
       }
     };
-  }, [settings.audioGuide, isInitialLoad]);
+  }, [settings.audioGuide,isInitialLoad,locale]);
 
   const updateSettings = React.useCallback((newSettings: Partial<AccessibilitySettings>) => {
-    setSettings((prev) => ({ ...prev, ...newSettings }));
+    if(accountRef.current)edited.current=true;
+    setSettings(prev=>normalizeAccessibilitySettings(newSettings,prev));
   }, []);
 
   const resetSettings = React.useCallback(() => {
-    setSettings(defaultSettings);
-    try {
-      localStorage.removeItem('engelsiz_a11y_prefs');
-    } catch {}
+    if(accountRef.current)edited.current=true;
+    // Reading presence is a privacy preference, not a presentation preset.
+    setSettings(prev=>({...defaultSettings,showReadingPresence:prev.showReadingPresence}));
   }, []);
+  const retrySync=React.useCallback(()=>setRetryNonce(n=>n+1),[]);
 
   const accessibilityClasses = !isInitialLoad && settings.highContrast ? 'contrast-more' : '';
 
@@ -270,8 +254,8 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     ...settings,
     updateSettings,
     resetSettings,
-    triggerVisualAlert
-  }), [settings, updateSettings, resetSettings, triggerVisualAlert]);
+    triggerVisualAlert,syncStatus,retrySync
+  }), [settings, updateSettings, resetSettings, triggerVisualAlert,syncStatus,retrySync]);
 
   return (
     <AccessibilityContext.Provider value={contextValue}>
@@ -281,14 +265,14 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
         {/* Visual Flash Notification for Deaf / Hearing-Impaired Users */}
         {visualFlash && (
           <div 
-            aria-live="assertive"
+            role="status"
             aria-label={tProvider('visualAlertLabel')}
-            className={`fixed inset-0 pointer-events-none z-[999999] transition-opacity duration-200 border-8 ${
+            className={`fixed inset-0 pointer-events-none z-[999999] border-4 ${
               visualFlash === 'success' 
-                ? 'border-emerald-500 bg-emerald-500/15' 
+                ? 'border-emerald-500' 
                 : visualFlash === 'warning' 
-                  ? 'border-amber-500 bg-amber-500/15' 
-                  : 'border-sky-500 bg-sky-500/15'
+                  ? 'border-amber-500' 
+                  : 'border-sky-500'
             }`} 
           />
         )}
