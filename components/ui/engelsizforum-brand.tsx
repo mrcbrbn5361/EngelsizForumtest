@@ -140,6 +140,7 @@ export interface EngelsizForumLoginButtonProps {
   href?: string;
   className?: string;
   disabled?: boolean;
+  label?:string;
 }
 
 /**
@@ -158,6 +159,7 @@ export function EngelsizForumLoginButton({
   href,
   className,
   disabled = false,
+  label='ile Giriş Yap',
 }: EngelsizForumLoginButtonProps) {
   const targetHref =
     href ||
@@ -189,7 +191,7 @@ export function EngelsizForumLoginButton({
   // Tema Stilleri (Kullanıcının 1. Görselindeki Yeşil ve 2. Görselindeki Resmi Mavi dahil)
   const themeStyles = {
     green: {
-      container: 'bg-[#00875a] hover:bg-[#00744e] text-white border border-[#006644] shadow-xs active:bg-[#005a3c]',
+      container: 'bg-[#007a52] hover:bg-[#006746] text-white border border-[#006644] shadow-xs active:bg-[#005a3c]',
       badgeBg: 'bg-[#185886] border border-white/20',
       textHighlight: 'font-extrabold',
     },
@@ -199,7 +201,7 @@ export function EngelsizForumLoginButton({
       textHighlight: 'font-extrabold',
     },
     dark: {
-      container: 'bg-surface hover:bg-line text-white border border-slate-700 shadow-xs active:bg-[#020617]',
+      container: 'bg-[#0f172a] hover:bg-[#1e293b] text-white border border-slate-700 shadow-xs active:bg-[#020617]',
       badgeBg: 'bg-[#185886] border border-slate-600',
       textHighlight: 'font-extrabold',
     },
@@ -236,7 +238,7 @@ export function EngelsizForumLoginButton({
       {/* Buton Metni */}
       <span className="font-bold tracking-tight whitespace-nowrap flex items-center gap-1.5 leading-none">
         <span>EngelsizForum</span>
-        <span className="font-normal opacity-90">ile Giriş Yap</span>
+        <span className="font-normal">{label}</span>
       </span>
     </>
   );

@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { 
   Key, 
@@ -49,7 +49,10 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { SiteLayout } from '@/components/layout/site-layout';
 import { EngelsizForumLogo, EngelsizForumLoginButton } from '@/components/ui/engelsizforum-brand';
 import { cn } from '@/lib/utils';
+import './developer-workspace.css';
 
+type DeveloperTab='apps'|'docs'|'button'|'widget'|'rest'|'console'|'webmcp';
+const developerTabs:DeveloperTab[]=['apps','docs','button','widget','rest','console','webmcp'];
 interface OAuthApp {
   client_id: string;
   client_name: string;
@@ -67,7 +70,14 @@ export default function DeveloperPortalPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [apps, setApps] = useState<OAuthApp[]>([]);
-  const [activeTab, setActiveTab] = useState<'apps' | 'docs' | 'button' | 'widget' | 'rest' | 'console' | 'webmcp'>('apps');
+  const [activeTab, setActiveTab] = useState<DeveloperTab>('apps');
+  const userId=user?.id;
+  const userRef=useRef(userId);userRef.current=userId;
+  const txRef=useRef(tx);txRef.current=tx;
+  const loadSequence=useRef(0);const consoleSequence=useRef(0);
+  const [signatureBusy,setSignatureBusy]=useState(false);
+  const [signatureError,setSignatureError]=useState(false);
+  const widgetLoadPromise=useRef<Promise<any>|null>(null);
   const [selectedDocLang, setSelectedDocLang] = useState<'nextauth' | 'nodejs' | 'python' | 'php'>('nextauth');
 
   // Erişilebilirlik Widget'ı Generator & Wappalyzer Test State
@@ -91,32 +101,32 @@ export default function DeveloperPortalPage() {
     version: '1.0.0',
   });
 
-  const runSignatureCheck = () => {
-    if (typeof window === 'undefined') return;
-
-    if (!(window as any).EngelsizAccessibility && !document.getElementById('engelsiz-widget-script')) {
-      const s = document.createElement('script');
-      s.id = 'engelsiz-widget-script';
-      s.src = '/widget/engelsiz-accessibility.js';
-      s.async = true;
-      document.body.appendChild(s);
-    }
-
-    setTimeout(() => {
-      const hasWindowGlobal = typeof window !== 'undefined' && !!(window as any).EngelsizAccessibility;
-      const hasMetaTag = typeof document !== 'undefined' && !!document.querySelector('meta[name="engelsiz-accessibility"]');
-      const hasDomElement = typeof document !== 'undefined' && !!document.getElementById('engelsiz-accessibility-widget');
-      const version = (window as any)?.EngelsizAccessibility?.version || '1.0.0';
-
-      setWidgetSignatureCheck({
-        checked: true,
-        hasWindowGlobal,
-        hasMetaTag,
-        hasDomElement,
-        hasScriptEndpoint: true,
-        version,
-      });
-    }, 400);
+  const runSignatureCheck=async()=>{
+    if(typeof window==='undefined')return;
+    setSignatureBusy(true);setSignatureError(false);
+    try{
+      const response=await fetch('/widget/engelsiz-accessibility.js',{cache:'no-store'});
+      const script= response.ok?await response.text():'';
+      const runtime=(window as any).EngelsizAccessibility;
+      const endpoint=response.ok&&script.includes('EngelsizAccessibility');
+      setSignatureError(!endpoint);
+      setWidgetSignatureCheck({checked:true,hasWindowGlobal:!!runtime,hasMetaTag:!!document.querySelector('meta[name="engelsiz-accessibility"]'),hasDomElement:!!document.getElementById('engelsiz-accessibility-widget'),hasScriptEndpoint:endpoint,version:runtime?.version||'—'});
+    }catch{setSignatureError(true);setWidgetSignatureCheck(prev=>({...prev,checked:true,hasScriptEndpoint:false}));}
+    finally{setSignatureBusy(false)}
+  };
+  const ensureWidget=async()=>{
+    if((window as any).EngelsizAccessibility)return (window as any).EngelsizAccessibility;
+    if(!widgetLoadPromise.current)widgetLoadPromise.current=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.id='engelsiz-widget-script';script.src='/widget/engelsiz-accessibility.js';script.async=true;
+      const timer=setTimeout(()=>{script.remove();reject(new Error('timeout'))},10000);
+      script.onload=()=>{clearTimeout(timer);const runtime=(window as any).EngelsizAccessibility;if(runtime)resolve(runtime);else reject(new Error('missing widget'))};
+      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('widget unavailable'))};document.body.appendChild(script);
+    });
+    try{return await widgetLoadPromise.current}catch(e){widgetLoadPromise.current=null;throw e;}
+  };
+  const runWidgetAction=async(action:'open'|'toggleDyslexicFont'|'toggleReadingRuler')=>{
+    try{const widget=await ensureWidget();if(typeof widget[action]!=='function')throw new Error();widget[action]();void runSignatureCheck();}
+    catch{toast.error(tx('Widget yüklenemedi. Tekrar deneyin.','Could not load the widget. Try again.'))}
   };
 
   // Logolu Giriş Butonu Generator State
@@ -136,8 +146,10 @@ export default function DeveloperPortalPage() {
   const [consoleResponse, setConsoleResponse] = useState<any>(null);
   const [consoleStatus, setConsoleStatus] = useState<number | null>(null);
   const [consoleLatency, setConsoleLatency] = useState<number | null>(null);
+  const [consoleError,setConsoleError]=useState('');
 
   const handleSelectEndpoint = (ep: 'balthazard' | 'discussions' | 'userinfo' | 'openid' | 'webmcp') => {
+    consoleSequence.current++;setConsoleLoading(false);setConsoleError('');
     setConsoleEndpoint(ep);
     setConsoleResponse(null);
     setConsoleStatus(null);
@@ -167,6 +179,9 @@ export default function DeveloperPortalPage() {
   };
 
   const handleExecuteConsoleRequest = async () => {
+    if(consoleLoading)return;
+    const sequence=++consoleSequence.current;setConsoleError('');setConsoleResponse(null);setConsoleStatus(null);setConsoleLatency(null);
+    if(consoleMethod==='POST'){try{const body=JSON.parse(consoleBody);if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{setConsoleError(tx('Geçerli bir JSON nesnesi girin.','Enter a valid JSON object.'));return;}}
     try {
       setConsoleLoading(true);
       setConsoleResponse(null);
@@ -194,6 +209,7 @@ export default function DeveloperPortalPage() {
         body: consoleMethod === 'POST' && consoleBody.trim() ? consoleBody.trim() : undefined,
       });
 
+      if(sequence!==consoleSequence.current)return;
       const endTime = performance.now();
       setConsoleLatency(Math.round(endTime - startTime));
       setConsoleStatus(res.status);
@@ -201,16 +217,15 @@ export default function DeveloperPortalPage() {
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
         const data = await res.json();
-        setConsoleResponse(data);
+        if(sequence===consoleSequence.current)setConsoleResponse(data);
       } else {
         const text = await res.text();
-        setConsoleResponse(text);
+        if(sequence===consoleSequence.current)setConsoleResponse(text);
       }
     } catch (err: any) {
-      setConsoleStatus(500);
-      setConsoleResponse({ error: 'İstek başarısız oldu', details: err.message });
+      if(sequence===consoleSequence.current){setConsoleStatus(null);setConsoleError(tx('İstek tamamlanamadı. Bağlantıyı kontrol edin.','Request did not complete. Check your connection.'));}
     } finally {
-      setConsoleLoading(false);
+      if(sequence===consoleSequence.current)setConsoleLoading(false);
     }
   };
 
@@ -238,57 +253,52 @@ export default function DeveloperPortalPage() {
       setCopiedKey(keyId);
       setTimeout(() => setCopiedKey(null), 2000);
     } catch {
-      setCopiedKey(null);
+      setCopiedKey(null);toast.error(tx('Panoya erişilemedi. Metni elle kopyalayabilirsiniz.','Clipboard access failed. You can copy the text manually.'));
     }
   };
 
   // Uygulama verilerini yükle
   const loadData = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
+    const generation=++loadSequence.current;
     try {
       setLoading(true);
       setLoadError(null);
       
       const res = await fetch('/api/developer/apps');
       const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        const loadedApps = data.apps || [];
+      if(generation!==loadSequence.current||userRef.current!==userId)return;
+      if (res.ok&&Array.isArray(data.apps)) {
+        const loadedApps = data.apps;
         setApps(loadedApps);
         if (loadedApps.length > 0) {
-          setBtnAppClientId(loadedApps[0].client_id);
+          setBtnAppClientId(prev=>loadedApps.some((app:OAuthApp)=>app.client_id===prev)?prev:loadedApps[0].client_id);
         }
         setLoadError(null);
       } else {
         setLoadError({
-          message: data.message || 'Uygulamalar listelenirken bir hata oluştu.',
+          message: txRef.current('Uygulamalar yüklenemedi.','Could not load applications.'),
           details: data.details,
           hint: data.hint,
         });
       }
     } catch (err: any) {
-      console.error('Veri yükleme hatası:', err);
-      setLoadError({
-        message: 'Sunucuya bağlanırken bir hata oluştu.',
-        details: err?.message,
-      });
+      if(generation===loadSequence.current&&userRef.current===userId)setLoadError({message:txRef.current('Sunucuya bağlanılamadı.','Could not connect to the server.')});
     } finally {
-      setLoading(false);
+      if(generation===loadSequence.current&&userRef.current===userId)setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
-  useEffect(() => {
-    if (user) {
-      loadData();
-    } else if (!authLoading) {
-      setLoading(false);
-      setApps([]);
-    }
-  }, [user, authLoading, loadData]);
+  useEffect(()=>{
+    loadSequence.current++;consoleSequence.current++;setApps([]);setBtnAppClientId('');setSecretModalData(null);setIsCreateModalOpen(false);setIsEditModalOpen(false);setEditingApp(null);setConsoleToken('');setConsoleResponse(null);setConsoleLoading(false);
+    if(authLoading)setLoading(true);else if(userId)void loadData();else setLoading(false);
+    return()=>{loadSequence.current++};
+  },[userId,authLoading,loadData]);
 
   // Yeni Uygulama Oluşturma
   const handleCreateApp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (readOnly || formSubmitting) return;
+    if (!userId || readOnly || formSubmitting) return;
     setFormError(null);
     setFormSubmitting(true);
 
@@ -305,6 +315,7 @@ export default function DeveloperPortalPage() {
       });
 
       const data = await res.json();
+      if(userRef.current!==userId)return;
       if (!res.ok) {
         setFormError(tx('Uygulama oluşturulamadı.','Could not create application.'));
         return;
@@ -333,7 +344,7 @@ export default function DeveloperPortalPage() {
   // Uygulama Güncelleme
   const handleUpdateApp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingApp || readOnly || formSubmitting) return;
+    if (!userId || !editingApp || readOnly || formSubmitting) return;
     setFormError(null);
     setFormSubmitting(true);
 
@@ -350,6 +361,7 @@ export default function DeveloperPortalPage() {
       });
 
       const data = await res.json();
+      if(userRef.current!==userId)return;
       if (!res.ok) {
         setFormError(tx('Uygulama güncellenemedi.','Could not update application.'));
         return;
@@ -367,16 +379,18 @@ export default function DeveloperPortalPage() {
 
   // Rotate and delete are deliberate, localized actions. Preview views never write.
   const handleRotateSecret = async (app: OAuthApp) => {
-    if (readOnly || actionBusy) return;
+    if (!userId || readOnly || actionBusy) return;
     if (!await confirmAction({
       title: tx("Gizli anahtarı yenile", "Rotate client secret"),
       description: tx(`“${app.client_name}” için eski anahtar anında geçersiz olacak. Yeni anahtar yalnızca bir kez gösterilir.`, `The current secret for “${app.client_name}” will stop working immediately. The new secret is shown only once.`),
       actionLabel: tx("Anahtarı yenile", "Rotate secret"), destructive: true,
     })) return;
+    if(userRef.current!==userId)return;
     setActionBusy(true);
     try {
       const res = await fetch(`/api/developer/apps/${app.client_id}/rotate-secret`, { method: 'POST' });
       const data = await res.json();
+      if(userRef.current!==userId)return;
       if (!res.ok) { toast.error(tx('Anahtar yenilenemedi.', 'Could not rotate the secret.')); return; }
       setSecretModalData({ clientId: app.client_id, clientSecret: data.plain_client_secret, appName: app.client_name });
     } catch { toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
@@ -384,15 +398,17 @@ export default function DeveloperPortalPage() {
   };
 
   const handleDeleteApp = async (app: OAuthApp) => {
-    if (readOnly || actionBusy) return;
+    if (!userId || readOnly || actionBusy) return;
     if (!await confirmAction({
       title: tx("Uygulamayı sil", "Delete application"),
       description: tx(`“${app.client_name}” silinecek ve uygulamanın OAuth oturumları iptal edilecek. Bu işlem geri alınamaz.`, `“${app.client_name}” will be deleted and its OAuth sessions revoked. This cannot be undone.`),
       actionLabel: tx("Uygulamayı sil", "Delete application"), destructive: true,
     })) return;
+    if(userRef.current!==userId)return;
     setActionBusy(true);
     try {
       const res = await fetch(`/api/developer/apps/${app.client_id}`, { method: 'DELETE' });
+      if(userRef.current!==userId)return;
       if (res.ok) { toast.success(tx('Uygulama silindi.', 'Application deleted.')); await loadData(); }
       else toast.error(tx('Uygulama silinemedi.', 'Could not delete the application.'));
     } catch { toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
@@ -416,7 +432,7 @@ export default function DeveloperPortalPage() {
 
   return (
     <SiteLayout showQuickLinks={false}>
-      <div className="ef-workspace w-full max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-6 min-w-0">
+      <div className="ef-workspace ef-developer-portal w-full max-w-7xl mx-auto py-3 space-y-5 min-w-0">
         {/* Breadcrumb Navigation */}
         <nav className="bg-surface-raised/50 border border-line px-5 py-3 flex flex-wrap items-center gap-3 text-xs text-fg-4 rounded-lg backdrop-blur-sm" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-bold transition-colors flex items-center gap-1.5">
@@ -424,39 +440,15 @@ export default function DeveloperPortalPage() {
             <span>{tx("Ana Sayfa","Home")}</span>
           </Link>
           <span className="text-slate-700">/</span>
-          <span className="font-bold text-fg uppercase tracking-widest text-[10px]">{tx("Geliştirici Portalı","Developer centre")}</span>
+          <span aria-current="page" className="font-semibold text-fg">{tx("Geliştirici Portalı","Developer centre")}</span>
         </nav>
 
-        {/* Developer Portal Header */}
-        <header className="border border-line rounded-xl overflow-hidden bg-surface-raised shadow-none">
-          <div className="bg-surface-hover/50 text-indigo-300 light:text-indigo-700 font-bold uppercase text-[10px] tracking-[0.2em] py-3 px-6 flex flex-wrap items-center justify-between border-b border-line gap-4">
-            <div className="flex items-center gap-2">
-              <Code2 size={14} />
-              <span>{tx("EngelsizForum Geliştirici Portalı","EngelsizForum developer centre")}</span>
-            </div>
-            <span className="text-[10px] font-mono text-fg-4">
-              OAuth 2.0 / WebMCP
-            </span>
+        <header className="ef-dev-heading">
+          <div><p className="ef-eyebrow"><Code2 size={18} aria-hidden="true"/>{tx('Geliştirici merkezi','Developer centre')}</p>
+            <h1>{tx('Uygulamalar ve entegrasyonlar','Applications and integrations')}</h1>
+            <p>{tx('OAuth, REST API, giriş butonu, erişilebilirlik widget’ı ve WebMCP araçları.','OAuth, REST API, sign-in button, accessibility widget and WebMCP tools.')}</p>
+            {readOnly&&<p className="ef-dev-notice">{tx('Önizleme: uygulama ve anahtar değişiklikleri kaydedilmez.','Preview: application and secret changes are disabled.')}</p>}
           </div>
-
-          <div className="p-6 flex flex-col md:flex-row items-start justify-between gap-6">
-            <div className="space-y-2 max-w-3xl">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl md:text-3xl font-heading font-bold text-fg tracking-tight">
-                  {tx("“EngelsizForum ile Giriş Yap” & Canlı Mevzuat Entegrasyonu","Sign in with EngelsizForum & connect your application")}
-                </h1>
-                {user && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 light:text-emerald-700 bg-emerald-950/60 light:bg-emerald-50/60 border border-emerald-800 px-2 py-0.5 rounded font-bold">
-                    <CheckCircle2 size={11} />
-                    <span>{tx("Aktif Oturum","Signed in")}</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-xs md:text-sm text-fg-4 leading-relaxed font-normal">
-                {tx("Kendi web sitenize, mobil uygulamanıza veya AI asistanlarınıza EngelsizForum OAuth 2.0 kimlik doğrulama, topluluk API'leri ve WebMCP canlı mevzuat akışını entegre edin.","Integrate OAuth 2.0 authentication, community APIs and WebMCP into your website, mobile app or AI assistant.")}
-              </p>
-            </div>
-
             {user ? (
               <button
                 onClick={() => {
@@ -481,11 +473,10 @@ export default function DeveloperPortalPage() {
                 <span>{tx("Giriş Yaparak Başla","Sign in to get started")}</span>
               </Link>
             )}
-          </div>
         </header>
 
         {/* Tabs Navigation */}
-        <nav className="flex flex-wrap gap-1.5 border border-line bg-surface-raised p-2 rounded-md shadow-inner overflow-x-auto scrollbar-none" role="tablist">
+        <nav className="ef-dev-tabs" role="tablist" aria-label={tx("Geliştirici bölümleri","Developer sections")}>
           {[
             { id: 'apps', label: tx("Uygulamalarım","My applications"), icon: Layers },
             { id: 'docs', label: tx("OAuth 2.0 Rehberi","OAuth 2.0 guide"), icon: Terminal },
@@ -499,11 +490,16 @@ export default function DeveloperPortalPage() {
             return (
               <button
                 key={tab.id}
+                type="button"
                 role="tab"
+                id={'dev-tab-'+tab.id}
+                aria-controls={'dev-panel-'+tab.id}
+                tabIndex={activeTab===tab.id?0:-1}
                 aria-selected={activeTab === tab.id}
-                onClick={() => {
-                  setActiveTab(tab.id as any);
-                  if (tab.id === 'widget') runSignatureCheck();
+                onClick={()=>setActiveTab(tab.id as DeveloperTab)}
+                onKeyDown={e=>{
+                  const idx=developerTabs.indexOf(tab.id as DeveloperTab);const next=e.key==='ArrowRight'?(idx+1)%developerTabs.length:e.key==='ArrowLeft'?(idx+developerTabs.length-1)%developerTabs.length:e.key==='Home'?0:e.key==='End'?developerTabs.length-1:-1;
+                  if(next>=0){e.preventDefault();const id=developerTabs[next];setActiveTab(id);requestAnimationFrame(()=>document.getElementById('dev-tab-'+id)?.focus())}
                 }}
                 className={cn(
                   "px-4 py-2 text-xs font-bold rounded-md transition-all cursor-pointer flex items-center gap-2 min-h-[40px] whitespace-nowrap border",
@@ -519,9 +515,10 @@ export default function DeveloperPortalPage() {
           })}
         </nav>
 
+        {developerTabs.filter(tab=>tab!==activeTab).map(tab=><div key={tab} hidden role="tabpanel" id={'dev-panel-'+tab} aria-labelledby={'dev-tab-'+tab}/>)}
         {/* TAB 1: APPS LIST */}
         {activeTab === 'apps' && (
-          <div className="space-y-4">
+          <div role="tabpanel" id="dev-panel-apps" aria-labelledby="dev-tab-apps" tabIndex={0} className="space-y-4">
             {!user ? (
               <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
                 <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center gap-2">
@@ -630,7 +627,7 @@ export default function DeveloperPortalPage() {
                   <span className="text-fg-4 text-[10px] font-normal">{tx("İstemci Kimlikleri ve Yönlendirme Adresleri","Client IDs and callback addresses")}</span>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px] tracking-wider">
@@ -733,7 +730,7 @@ export default function DeveloperPortalPage() {
 
         {/* TAB 2: OAUTH 2.0 INTEGRATION GUIDE */}
         {activeTab === 'docs' && (
-          <div className="space-y-4">
+          <div role="tabpanel" id="dev-panel-docs" aria-labelledby="dev-tab-docs" tabIndex={0} className="space-y-4">
             {/* Quick Action: Logolu Giriş Butonu Banner */}
             <div className="p-4 bg-indigo-950/40 light:bg-indigo-50/40 border border-indigo-800/40 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
@@ -760,7 +757,7 @@ export default function DeveloperPortalPage() {
                 <span>{tx("OAuth 2.0 Standart Uç Noktaları (Endpoints)","OAuth 2.0 endpoints")}</span>
                 <span className="text-[10px] text-fg-4 font-mono">{tx("RFC 6749 Standardı","RFC 6749 standard")}</span>
               </div>
-              <div className="overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
@@ -821,7 +818,7 @@ export default function DeveloperPortalPage() {
                 </div>
               </div>
 
-              <div className="p-4 bg-surface text-fg-1 font-mono text-xs overflow-x-auto relative border border-line">
+              <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="p-4 bg-surface text-fg-1 font-mono text-xs overflow-x-auto relative border border-line">
                 <button
                   onClick={() => {
                     const codeSnippets: Record<string, string> = {
@@ -974,7 +971,7 @@ $result = json_decode(curl_exec($ch), true);`}
 
         {/* TAB 3: LOGOLU GİRİŞ BUTONU & MARKA KILAVUZU */}
         {activeTab === 'button' && (
-          <div className="space-y-5">
+          <div role="tabpanel" id="dev-panel-button" aria-labelledby="dev-tab-button" tabIndex={0} className="space-y-5">
             {/* Header Block */}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
               <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between border-b border-line">
@@ -1136,10 +1133,10 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Kayıtlı Uygulama Seçimi */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">{tx("Yetkilendirilecek Uygulamanız:","Your application:")}</label>
+                      <label htmlFor="dev-button-client" className="text-xs font-bold text-fg-3 block">{tx("Yetkilendirilecek Uygulamanız:","Your application:")}</label>
                       {apps.length > 0 ? (
                         <select
-                          value={btnAppClientId}
+                          id="dev-button-client" value={btnAppClientId}
                           onChange={(e) => setBtnAppClientId(e.target.value)}
                           className="w-full text-xs p-2 bg-surface-hover border border-line rounded-md text-fg focus:outline-none focus:border-indigo-500"
                         >
@@ -1152,7 +1149,7 @@ $result = json_decode(curl_exec($ch), true);`}
                       ) : (
                         <input
                           type="text"
-                          value={btnAppClientId || 'YOUR_CLIENT_ID'}
+                          id="dev-button-client" value={btnAppClientId || 'YOUR_CLIENT_ID'}
                           onChange={(e) => setBtnAppClientId(e.target.value)}
                           placeholder="client_id giriniz"
                           className="w-full text-xs p-2 bg-surface-hover border border-line rounded-md font-mono text-fg placeholder:text-fg-5 focus:outline-none focus:border-indigo-500"
@@ -1175,6 +1172,7 @@ $result = json_decode(curl_exec($ch), true);`}
                           size={btnSize}
                           layout={btnLayout}
                           clientId={btnAppClientId || 'YOUR_CLIENT_ID'}
+                          label={tx("ile Giriş Yap","Sign in")}
                         />
                       </div>
 
@@ -1233,7 +1231,7 @@ $result = json_decode(curl_exec($ch), true);`}
                           onClick={() => {
                             let snippet = '';
                             const curClientId = btnAppClientId || 'YOUR_CLIENT_ID';
-                            const bgColor = btnTheme === 'green' ? '#00875a' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff';
+                            const bgColor = btnTheme === 'green' ? '#007a52' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff';
                             const textColor = btnTheme === 'white' ? '#0f172a' : '#ffffff';
                             const borderColor = btnTheme === 'green' ? '#006644' : btnTheme === 'blue' ? '#12466b' : btnTheme === 'dark' ? '#1e293b' : '#cbd5e1';
 
@@ -1306,12 +1304,12 @@ export function LoginWithEngelsizForum() {
                         </button>
                       </div>
 
-                      <div className="p-3 bg-surface text-fg-2 font-mono text-[11px] overflow-x-auto max-h-[220px]">
+                      <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="p-3 bg-surface text-fg-2 font-mono text-[11px] overflow-x-auto max-h-[220px]">
                         {btnCodeType === 'html' && (
                           <pre className="leading-relaxed">
 {`<!-- EngelsizForum ile Giriş Yap - Logolu Resmi Buton -->
 <a href="https://engelsizforum.com/api/oauth/authorize?client_id=${btnAppClientId || 'YOUR_CLIENT_ID'}&redirect_uri=YOUR_REDIRECT_URI&response_type=code&scope=read&state=xyz"
-   style="display:inline-flex;align-items:center;gap:10px;background:${btnTheme === 'green' ? '#00875a' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff'};color:${btnTheme === 'white' ? '#0f172a' : '#ffffff'};padding:10px 16px;border-radius:4px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:700;border:1px solid ${btnTheme === 'green' ? '#006644' : btnTheme === 'blue' ? '#12466b' : btnTheme === 'dark' ? '#1e293b' : '#cbd5e1'};box-shadow:0 1px 2px rgba(0,0,0,0.06);"
+   style="display:inline-flex;align-items:center;gap:10px;background:${btnTheme === 'green' ? '#007a52' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff'};color:${btnTheme === 'white' ? '#0f172a' : '#ffffff'};padding:10px 16px;border-radius:4px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:700;border:1px solid ${btnTheme === 'green' ? '#006644' : btnTheme === 'blue' ? '#12466b' : btnTheme === 'dark' ? '#1e293b' : '#cbd5e1'};box-shadow:0 1px 2px rgba(0,0,0,0.06);"
    onmouseover="this.style.opacity='0.92'"
    onmouseout="this.style.opacity='1'">
   <span style="display:inline-flex;align-items:center;justify-content:center;background:#185886;width:28px;height:28px;border-radius:3px;border:1px solid rgba(255,255,255,0.25);">
@@ -1339,7 +1337,7 @@ export function LoginWithEngelsizForum() {
   return (
     <a
       href={authUrl}
-      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded bg-[${btnTheme === 'green' ? '#00875a' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff'}] text-white font-bold text-sm shadow-xs transition-all"
+      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded bg-[${btnTheme === 'green' ? '#007a52' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff'}] text-[${btnTheme === 'white' ? '#0f172a' : '#ffffff'}] font-bold text-sm shadow-xs transition-all"
     >
       <div className="w-7 h-7 rounded bg-[#185886] flex items-center justify-center border border-white/20">
         <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none">
@@ -1390,56 +1388,56 @@ export function LoginWithEngelsizForum() {
                     {tx("Doğrudan İndirilebilir Varlıklar & CDN Linkleri","Downloadable assets & CDN links")}
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 bg-white border border-slate-200 rounded-sm flex items-center justify-between">
+                    <div className="p-3 bg-surface-raised border border-line rounded-md flex flex-wrap gap-2 items-center justify-between">
                       <div className="flex items-center gap-2">
                         <EngelsizForumLogo size="sm" showBackground={true} />
                         <div>
-                          <div className="text-xs font-bold text-slate-800">Resmi Logo (Image 2)</div>
+                          <div className="text-xs font-bold text-fg">{tx("Resmî logo","Official logo")}</div>
                           <div className="text-[10px] text-fg-5">{tx("196x36 SVG Vektör","196×36 SVG vector")}</div>
                         </div>
                       </div>
                       <a
                         href="/brand/engelsizforum-logo.svg"
                         download="engelsizforum-logo.svg"
-                        className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[10px] font-bold"
+                        className="ef-secondary"
                       >
                         {tx("İndir","Download")}
                       </a>
                     </div>
 
-                    <div className="p-3 bg-white border border-slate-200 rounded-sm flex items-center justify-between">
+                    <div className="p-3 bg-surface-raised border border-line rounded-md flex flex-wrap gap-2 items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-[#00875a] rounded-xs flex items-center justify-center text-white text-[10px] font-bold">
+                        <div className="w-8 h-8 bg-[#007a52] rounded-xs flex items-center justify-center text-white text-[10px] font-bold">
                           SVG
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-slate-800">{tx("Yeşil Logolu Buton","Green branded button")}</div>
+                          <div className="text-xs font-bold text-fg">{tx("Yeşil Logolu Buton","Green branded button")}</div>
                           <div className="text-[10px] text-fg-5">{tx("250x44 SVG Vektör","250×44 SVG vector")}</div>
                         </div>
                       </div>
                       <a
                         href="/brand/btn-login-green.svg"
                         download="btn-login-green.svg"
-                        className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[10px] font-bold"
+                        className="ef-secondary"
                       >
                         {tx("İndir","Download")}
                       </a>
                     </div>
 
-                    <div className="p-3 bg-white border border-slate-200 rounded-sm flex items-center justify-between">
+                    <div className="p-3 bg-surface-raised border border-line rounded-md flex flex-wrap gap-2 items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 bg-[#185886] rounded-xs flex items-center justify-center text-white text-[10px] font-bold">
                           SVG
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-slate-800">Lacivert Logolu Buton</div>
+                          <div className="text-xs font-bold text-fg">{tx("Lacivert logolu buton","Blue branded button")}</div>
                           <div className="text-[10px] text-fg-5">{tx("260x44 SVG Vektör","260×44 SVG vector")}</div>
                         </div>
                       </div>
                       <a
                         href="/brand/btn-login-blue.svg"
                         download="btn-login-blue.svg"
-                        className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[10px] font-bold"
+                        className="ef-secondary"
                       >
                         {tx("İndir","Download")}
                       </a>
@@ -1453,7 +1451,7 @@ export function LoginWithEngelsizForum() {
 
         {/* TAB: ACCESSIBILITY WIDGET & WAPPALYZER INTEGRATION */}
         {activeTab === 'widget' && (
-          <div className="space-y-4">
+          <div role="tabpanel" id="dev-panel-widget" aria-labelledby="dev-tab-widget" tabIndex={0} className="space-y-4">
             {/* Header Banner */}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
               <div className="bg-surface-hover text-fg font-bold uppercase text-[12px] tracking-wider py-2.5 px-4 flex items-center justify-between border-b border-line">
@@ -1608,14 +1606,7 @@ export function LoginWithEngelsizForum() {
                       <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            if ((window as any).EngelsizAccessibility) {
-                              (window as any).EngelsizAccessibility.open();
-                            } else {
-                              runSignatureCheck();
-                              setTimeout(() => (window as any).EngelsizAccessibility?.open(), 500);
-                            }
-                          }}
+                          onClick={()=>void runWidgetAction('open')}
                           className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer shadow-sm transition-colors"
                         >
                           <Accessibility size={13} />
@@ -1624,30 +1615,18 @@ export function LoginWithEngelsizForum() {
 
                         <button
                           type="button"
-                          onClick={() => {
-                            if ((window as any).EngelsizAccessibility) {
-                              (window as any).EngelsizAccessibility.toggleDyslexicFont();
-                            } else {
-                              runSignatureCheck();
-                            }
-                          }}
+                          onClick={()=>void runWidgetAction('toggleDyslexicFont')}
                           className="px-2.5 py-1.5 bg-surface-hover hover:bg-line text-fg-2 rounded-md font-bold text-xs cursor-pointer border border-line transition-colors"
                         >
-                          Disleksi Fontu
+                          {tx("Disleksi fontu","Dyslexia font")}
                         </button>
 
                         <button
                           type="button"
-                          onClick={() => {
-                            if ((window as any).EngelsizAccessibility) {
-                              (window as any).EngelsizAccessibility.toggleReadingRuler();
-                            } else {
-                              runSignatureCheck();
-                            }
-                          }}
+                          onClick={()=>void runWidgetAction('toggleReadingRuler')}
                           className="px-2.5 py-1.5 bg-surface-hover hover:bg-line text-fg-2 rounded-md font-bold text-xs cursor-pointer border border-line transition-colors"
                         >
-                          Okuma Cetveli
+                          {tx("Okuma cetveli","Reading ruler")}
                         </button>
                       </div>
                     </div>
@@ -1692,7 +1671,7 @@ export function LoginWithEngelsizForum() {
                           Sitenizin <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">&lt;body&gt;</code> {tx("kapanış etiketinden hemen önce aşağıdaki tek satır scripti eklemeniz yeterlidir:","add this script immediately before the closing tag:")}
                         </p>
                         <div className="relative">
-                          <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
+                          <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
 {`<!-- EngelsizForum Erişilebilirlik Widget'ı -->
 <script
   src="https://engelsizforum.com/widget/engelsiz-accessibility.js"
@@ -1725,7 +1704,7 @@ export function LoginWithEngelsizForum() {
                           {tx("Next.js App Router veya React uygulamalarında","In Next.js App Router or React applications,")} <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">app/layout.tsx</code> {tx("dosyanıza ekleyin:","add it to your file:")}
                         </p>
                         <div className="relative">
-                          <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
+                          <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
 {`import Script from 'next/script';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -1763,7 +1742,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           {tx("Widget yüklendikten sonra","After the widget loads,")} <code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono font-bold text-indigo-400 light:text-indigo-700">window.EngelsizAccessibility</code> {tx("küresel nesnesi üzerinden kodla yönetebilirsiniz:","control it using the global object:")}
                         </p>
                         <div className="relative">
-                          <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
+                          <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
 {`// Menüyü programatik aç / kapat
 window.EngelsizAccessibility.open();
 window.EngelsizAccessibility.close();
@@ -1814,7 +1793,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           </a>
                         </div>
                         <div className="relative">
-                          <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
+                          <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
 {`"Engelsiz Erişilebilirlik": {
   "cats": [68],
   "description": "EngelsizForum open-source web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",
@@ -1860,10 +1839,10 @@ const state = window.EngelsizAccessibility.getState();`}
                   <span>{tx("Wappalyzer & Web Tarayıcı Teknoloji Tespiti Nasıl Çalışır?","How does browser technology detection work?")}</span>
                 </div>
                 <button
-                  onClick={runSignatureCheck}
+                  onClick={()=>void runSignatureCheck()} disabled={signatureBusy}
                   className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <RefreshCw size={12} className={widgetSignatureCheck.checked ? '' : 'animate-spin'} />
+                  <RefreshCw size={12} className={signatureBusy?'animate-spin':''} />
                   <span>{tx("Tarayıcımda İmzaları Denetle","Check signatures in my browser")}</span>
                 </button>
               </div>
@@ -1875,6 +1854,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
                 {/* 4 Katman Kartları */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {signatureError&&<p role="alert" className="ef-dev-notice">{tx('Script uç noktası doğrulanamadı.','Could not verify the script endpoint.')}</p>}
                   {/* Katman 1 */}
                   <div className="p-3 border border-line rounded-md bg-surface-hover/60 space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -1884,7 +1864,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           <Check size={10} /> {tx("Aktif","Active")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{tx("Hazır","Ready")}</span>
+                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{widgetSignatureCheck.checked?tx("Algılanmadı","Not detected"):tx("Kontrol edilmedi","Not checked")}</span>
                       )}
                     </div>
                     <div className="font-mono text-[11px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all">
@@ -1904,7 +1884,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           <Check size={10} /> {tx("Aktif","Active")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{tx("Hazır","Ready")}</span>
+                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{widgetSignatureCheck.checked?tx("Algılanmadı","Not detected"):tx("Kontrol edilmedi","Not checked")}</span>
                       )}
                     </div>
                     <div className="font-mono text-[11px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all">
@@ -1924,7 +1904,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           <Check size={10} /> {tx("Aktif","Active")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{tx("Hazır","Ready")}</span>
+                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{widgetSignatureCheck.checked?tx("Algılanmadı","Not detected"):tx("Kontrol edilmedi","Not checked")}</span>
                       )}
                     </div>
                     <div className="font-mono text-[10px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all truncate">
@@ -1940,7 +1920,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black uppercase text-fg-4">4. Script URL Regex</span>
                       <span className="text-[10px] font-bold text-emerald-400 light:text-emerald-700 bg-emerald-950/40 light:bg-emerald-50/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-emerald-800/40">
-                        <Check size={10} /> CDN
+                        {widgetSignatureCheck.checked?(widgetSignatureCheck.hasScriptEndpoint?tx("Yanıt alındı","Response received"):tx("Erişilemiyor","Unavailable")):tx("Kontrol edilmedi","Not checked")}
                       </span>
                     </div>
                     <div className="font-mono text-[10px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all truncate">
@@ -1983,7 +1963,7 @@ const state = window.EngelsizAccessibility.getState();`}
                 <span>{tx("Erişilebilirlik özellikleri ve testleri","Accessibility features and testing")}</span>
               </div>
 
-              <div className="overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
@@ -2053,7 +2033,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
         {/* TAB 3: REST API DOCUMENTATION */}
         {activeTab === 'rest' && (
-          <div className="space-y-4">
+          <div role="tabpanel" id="dev-panel-rest" aria-labelledby="dev-tab-rest" tabIndex={0} className="space-y-4">
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
                 <span>{tx("EngelsizForum REST API Başvuru Kılavuzu","EngelsizForum REST API reference")}</span>
@@ -2132,7 +2112,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
         {/* TAB: INTERACTIVE API TEST CONSOLE */}
         {activeTab === 'console' && (
-          <div className="space-y-4">
+          <div role="tabpanel" id="dev-panel-console" aria-labelledby="dev-tab-console" tabIndex={0} className="space-y-4">
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -2223,9 +2203,9 @@ const state = window.EngelsizAccessibility.getState();`}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                     {/* Method */}
                     <div className="md:col-span-3">
-                      <label className="block text-[11px] font-semibold text-fg-3 mb-1.5">Metot</label>
+                      <label className="block text-[11px] font-semibold text-fg-3 mb-1.5" htmlFor="dev-console-method">{tx("Metot","Method")}</label>
                       <select
-                        value={consoleMethod}
+                        id="dev-console-method" disabled={consoleLoading} value={consoleMethod}
                         onChange={(e) => setConsoleMethod(e.target.value as any)}
                         className="w-full border border-line rounded-md px-3 py-2.5 bg-surface text-xs font-bold text-fg focus:outline-none focus:border-indigo-500"
                       >
@@ -2236,11 +2216,11 @@ const state = window.EngelsizAccessibility.getState();`}
 
                     {/* URL */}
                     <div className="md:col-span-9">
-                      <label className="block text-[11px] font-semibold text-fg-3 mb-1.5">Endpoint URL</label>
+                      <label className="block text-[11px] font-semibold text-fg-3 mb-1.5" htmlFor="dev-console-url">{tx("Uç nokta","Endpoint URL")}</label>
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <input
                           type="text"
-                          value={consoleUrl}
+                          id="dev-console-url" disabled={consoleLoading} value={consoleUrl}
                           onChange={(e) => setConsoleUrl(e.target.value)}
                           className="flex-1 border border-line rounded-md px-3 py-2.5 font-mono text-xs bg-surface text-indigo-200 light:text-indigo-800 focus:outline-none focus:border-indigo-500"
                         />
@@ -2263,11 +2243,11 @@ const state = window.EngelsizAccessibility.getState();`}
 
                   {/* Auth Header (Optional) */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-fg-3 mb-1.5">
+                    <label htmlFor="dev-console-token" className="block text-[11px] font-semibold text-fg-3 mb-1.5">
                       {tx("Authorization Header (İsteğe Bağlı Bearer Token):","Authorization header (optional bearer token):")}
                     </label>
                     <input
-                      type="text"
+                      id="dev-console-token" disabled={consoleLoading} type="password" autoComplete="off" spellCheck={false}
                       placeholder={tx("ef_at_... (Örn: OAuth erişim belirteci)","ef_at_... (e.g. OAuth access token)")}
                       value={consoleToken}
                       onChange={(e) => setConsoleToken(e.target.value)}
@@ -2279,7 +2259,7 @@ const state = window.EngelsizAccessibility.getState();`}
                   {consoleMethod === 'POST' && (
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-semibold text-fg-3">
+                        <label htmlFor="dev-console-body" className="text-[11px] font-semibold text-fg-3">
                           {tx("JSON İstek Gövdesi (Body):","JSON request body:")}
                         </label>
                         <button
@@ -2287,7 +2267,8 @@ const state = window.EngelsizAccessibility.getState();`}
                           onClick={() => {
                             try {
                               setConsoleBody(JSON.stringify(JSON.parse(consoleBody), null, 2));
-                            } catch {}
+                              setConsoleError('');
+                            } catch {setConsoleError(tx('JSON biçimi geçersiz.','Invalid JSON format.'))}
                           }}
                           className="text-[11px] text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 hover:underline cursor-pointer font-semibold"
                         >
@@ -2296,7 +2277,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       </div>
                       <textarea
                         rows={5}
-                        value={consoleBody}
+                        id="dev-console-body" disabled={consoleLoading} value={consoleBody}
                         onChange={(e) => setConsoleBody(e.target.value)}
                         className="w-full border border-line rounded-md p-3 font-mono text-xs bg-surface text-emerald-400 light:text-emerald-700 focus:outline-none focus:border-indigo-500"
                       />
@@ -2304,6 +2285,7 @@ const state = window.EngelsizAccessibility.getState();`}
                   )}
                 </div>
 
+                {consoleError&&<p role="alert" className="ef-dev-notice">{consoleError}</p>}
                 {/* Response Section */}
                 {consoleResponse !== null && (
                   <div className="space-y-3 pt-2">
@@ -2373,7 +2355,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
         {/* TAB 4: WEBMCP INTEGRATION */}
         {activeTab === 'webmcp' && (
-          <div className="space-y-4">
+          <div role="tabpanel" id="dev-panel-webmcp" aria-labelledby="dev-tab-webmcp" tabIndex={0} className="space-y-4">
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
                 <span>{tx("WebMCP (Model Context Protocol) ile Canlı Bilgi Akışı","WebMCP integration")}</span>
@@ -2414,7 +2396,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
                 <div className="space-y-2">
                   <h3 className="font-semibold text-fg text-xs uppercase tracking-wider">{tx("Claude Desktop / Cursor Entegrasyon Yapılandırması:","Claude Desktop / Cursor connection configuration:")}</h3>
-                  <div className="p-4 bg-surface text-indigo-200 light:text-indigo-800 font-mono text-xs rounded-md border border-line overflow-x-auto">
+                  <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="p-4 bg-surface text-indigo-200 light:text-indigo-800 font-mono text-xs rounded-md border border-line overflow-x-auto">
 {`{
   "mcpServers": {
     "engelsizforum": {

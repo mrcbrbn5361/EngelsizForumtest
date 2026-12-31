@@ -1,0 +1,19 @@
+.ef-developer-portal{min-width:0}
+.ef-dev-heading{display:flex;align-items:end;gap:1rem;justify-content:space-between;flex-wrap:wrap;padding:0 0 1rem;border-bottom:1px solid var(--ef-line)}
+.ef-dev-heading>div{min-width:0;flex:1 1 23rem}.ef-dev-heading h1{font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.2;font-weight:750;margin:.3rem 0;color:var(--ef-fg)}
+.ef-dev-heading p{color:var(--ef-fg-3);max-width:68ch}
+.ef-dev-notice{padding:.65rem .8rem;border:1px solid var(--ef-line-strong);border-radius:.4rem;background:var(--ef-surface-hover);color:var(--ef-fg-1);font-size:.9rem}
+.ef-dev-tabs{display:flex;gap:.3rem;flex-wrap:wrap;border-bottom:1px solid var(--ef-line);padding-bottom:.4rem}
+.ef-dev-tabs button{min-height:44px;border-radius:.4rem;padding:.65rem .9rem;font-size:.91rem;font-weight:600;color:var(--ef-fg-3);background:transparent;border:1px solid transparent;white-space:normal;box-shadow:none}
+.ef-dev-tabs button[aria-selected=true]{background:var(--ef-accent-soft);border-color:var(--ef-link);color:var(--ef-fg);box-shadow:inset 0 -2px var(--ef-link)}
+.ef-dev-tabs button:hover{background:var(--ef-surface-hover)}
+.ef-developer-portal [role=tabpanel]{min-width:0;outline-offset:3px}
+.ef-developer-portal [role=tabpanel] :is(button,a[role=button],input,select){min-height:44px}
+.ef-developer-portal [role=tabpanel] :is(button,input,select,textarea){min-width:0;max-width:100%}
+.ef-developer-portal [role=tabpanel] :is([class*="text-[9px]"],[class*="text-[10px]"],[class*="text-[11px]"]){font-size:.82rem;letter-spacing:normal;line-height:1.4}
+.ef-developer-portal [role=tabpanel] :is(p,label,li){overflow-wrap:anywhere}
+.ef-developer-portal [role=tabpanel] :is(pre,code){overflow-wrap:anywhere;max-width:100%;text-transform:none}
+.ef-developer-portal [role=tabpanel] pre{font-size:.85rem;line-height:1.6;overflow:auto;white-space:pre-wrap}
+.ef-developer-portal [role=tabpanel] :is(.shadow-sm,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl,.shadow-inner){box-shadow:none}
+.ef-developer-portal [role=tabpanel] .uppercase:not(button){letter-spacing:normal}
+@media(max-width:600px){.ef-dev-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ef-dev-tabs button{justify-content:flex-start;padding:.65rem;text-align:start;min-width:0}.ef-dev-tabs button svg{flex:none}.ef-dev-heading{align-items:start}.ef-developer-portal [role=tabpanel] pre{font-size:.8rem}}
