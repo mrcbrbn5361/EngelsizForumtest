@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -161,9 +162,15 @@ export default function ErkenEmeklilikPage() {
   }, [startDate, disabilityDegree, currentPaidDays, insuranceType, t, intlLocale]);
 
   return (
-    <div className="space-y-6">
-      
-      {/* 01.10.2008 Milat Uyarısı */}
+    <CalculatorDetail
+      title={t('header.title')}
+      subtitle={t('header.subtitle')}
+      icon={Calendar}
+      meta={t('header.badge')}
+      onReset={() => { setStartDate('2005-04-15'); setDisabilityDegree(2); setCurrentPaidDays(4100); setInsuranceType('4a'); }}
+      summary={calculation ? (calculation.isReadyForRetirement ? t('result.readyTitle') : t('result.pendingTitle')) + ' · ' + t('result.stats.requiredPremium.value', {days: calculation.reqDays}) : ''}
+      notice={<>
+{/* 01.10.2008 Milat Uyarısı */}
       <div className="bg-indigo-950/20 light:bg-indigo-50/20 border border-indigo-800 p-5 rounded-lg shadow-lg">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-full bg-indigo-900/50 light:bg-indigo-100/50 flex items-center justify-center shrink-0">
@@ -179,41 +186,17 @@ export default function ErkenEmeklilikPage() {
           </div>
         </div>
       </div>
-
-      {/* Başlık ve Girdi Formu */}
-      <div className="bg-surface-raised rounded-xl border border-line p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-surface-hover text-indigo-400 light:text-indigo-700 flex items-center justify-center shadow-inner border border-line">
-              <Calendar className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                {t('header.title')}
-              </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <Info size={12} className="text-fg-5" />
-                <span className="text-xs text-fg-4 font-medium">
-                  {t('header.subtitle')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-emerald-400 light:text-emerald-700 border border-emerald-800/50 shadow-sm uppercase tracking-wider">
-            {t('header.badge')}
-          </div>
-        </div>
-
-        {/* Girdi Formu */}
+      </>}
+      controls={<>
+{/* Girdi Formu */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-erken-emeklilik-form-startDate-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.startDate.label')}
             </label>
             <input
-              type="date" aria-label={t('form.startDate.label')}
+              type="date" id="calc-erken-emeklilik-form-startDate-label" aria-label={t('form.startDate.label')}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -222,11 +205,11 @@ export default function ErkenEmeklilikPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-erken-emeklilik-form-insuranceType-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.insuranceType.label')}
             </label>
             <div className="relative">
-              <select aria-label={t('form.insuranceType.label')}
+              <select id="calc-erken-emeklilik-form-insuranceType-label" aria-label={t('form.insuranceType.label')}
                 value={insuranceType}
                 onChange={(e) => setInsuranceType(e.target.value as InsuranceType)}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -243,11 +226,11 @@ export default function ErkenEmeklilikPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-erken-emeklilik-form-degree-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.degree.label')}
             </label>
             <div className="relative">
-              <select aria-label={t('form.degree.label')}
+              <select id="calc-erken-emeklilik-form-degree-label" aria-label={t('form.degree.label')}
                 value={disabilityDegree}
                 onChange={(e) => setDisabilityDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -264,13 +247,13 @@ export default function ErkenEmeklilikPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-erken-emeklilik-form-paidDays-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.paidDays.label')}
             </label>
             <input
               type="number"
               min="0"
-              max="15000" aria-label={t('form.paidDays.label')}
+              max="15000" id="calc-erken-emeklilik-form-paidDays-label" aria-label={t('form.paidDays.label')}
               value={currentPaidDays || ''}
               onChange={(e) => setCurrentPaidDays(Math.max(0, parseInt(e.target.value, 10) || 0))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -279,9 +262,9 @@ export default function ErkenEmeklilikPage() {
           </div>
 
         </div>
-      </div>
-
-      {/* HESAPLANAN ŞARTLAR VE EMEKLİLİK DURUMU */}
+      </>}
+      results={<>
+{/* HESAPLANAN ŞARTLAR VE EMEKLİLİK DURUMU */}
       {calculation && (
         <div className={`rounded-xl border p-6 shadow-xl animate-in zoom-in-95 duration-300 ${
           calculation.isReadyForRetirement 
@@ -391,8 +374,9 @@ export default function ErkenEmeklilikPage() {
           </div>
         </div>
       )}
-
-      {/* YASAL MEVZUAT VE DETAY BİLGİLENDİRME BLOKLARI */}
+      </>}
+      details={<>
+{/* YASAL MEVZUAT VE DETAY BİLGİLENDİRME BLOKLARI */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         <div className="bg-surface-raised rounded-xl border border-line p-5 shadow-lg group hover:border-indigo-500/50 transition-colors">
@@ -430,7 +414,7 @@ export default function ErkenEmeklilikPage() {
         </div>
 
       </div>
-
-    </div>
+      </>}
+    />
   );
 }

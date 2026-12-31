@@ -1,256 +1,41 @@
 'use client';
-
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, CheckCircle2, RefreshCw, Loader2, Users } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { Profile } from '@/types/database';
-import { toast } from 'sonner';
-import { useAuth } from '@/components/providers/auth-provider';
+import React,{useCallback,useEffect,useState} from 'react';
+import Link from 'next/link';
 import { useUiText } from '@/hooks/use-ui-text';
-import { updateMemberAction } from '@/app/admin/actions';
-import { UserProfileDialog } from '@/components/admin/user-profile-dialog';
-
-const PAGE_LIMIT = 100;
-
-export function UserManagementView({ readOnly = false }: { readOnly?: boolean }) {
-  const t = useUiText();
-  const [roleFilter, setRoleFilter] = useState<string>('all');
-  const { user } = useAuth();
-  const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [totalCount, setTotalCount] = useState<number | null>(null);
-  const [userSearch, setUserSearch] = useState('');
-  const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-
-  const fetchUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      if (isSupabaseConfigured) {
-        const { data, error, count } = await supabase
-          .from('profiles')
-          .select('*', { count: 'exact' })
-          .order('created_at', { ascending: false })
-          .limit(PAGE_LIMIT);
-
-        if (!error && data) {
-          setProfiles(data as Profile[]);
-          setTotalCount(count ?? data.length);
-        } else {
-          setProfiles([]);
-          setTotalCount(null);
-          toast.error('Üyeler yüklenemedi: ' + (error?.message || 'Bilinmeyen hata'));
-        }
-      } else {
-        setProfiles([]);
-        setTotalCount(null);
-      }
-    } catch (err) {
-      console.error('Users load error:', err);
-      setProfiles([]);
-      setTotalCount(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
-
-  /**
-   * Updates one profile column and fails loudly when RLS silently blocks the write
-   * (Supabase returns no error but zero rows in that case).
-   */
-  const updateProfile = async (targetId: string, patch: Partial<Pick<Profile, 'role' | 'is_verified'>>) => {
-    if (readOnly) throw new Error(t('Önizleme salt okunur.', 'Preview is read-only.'));
-    const result = await updateMemberAction(targetId, patch);
-    if (!result.ok) throw new Error(t('Yetki veya güncelleme hatası.', 'Authorization or update failed.'));
-  };
-
-  const handleUpdateRole = async (targetId: string, newRole: 'admin' | 'moderator' | 'user') => {
-    if (readOnly || targetId === user?.id) return;
-    if (!window.confirm(t('Üye rolünü değiştirmek istediğinize emin misiniz?', 'Change this member’s role?'))) return;
-    setRoleUpdatingId(targetId);
-    try {
-      await updateProfile(targetId, { role: newRole });
-      setProfiles(prev => prev.map(p => p.id === targetId ? { ...p, role: newRole } : p));
-      toast.success(`Kullanıcı rolü "${newRole}" olarak güncellendi.`);
-    } catch (err: any) {
-      toast.error('Rol güncellenemedi: ' + (err?.message || 'Hata'));
-    } finally {
-      setRoleUpdatingId(null);
-    }
-  };
-
-  const handleToggleVerify = async (targetId: string, currentStatus: boolean) => {
-    try {
-      await updateProfile(targetId, { is_verified: !currentStatus });
-      setProfiles(prev => prev.map(p => p.id === targetId ? { ...p, is_verified: !currentStatus } : p));
-      toast.success('Doğrulama durumu güncellendi.');
-    } catch (err: any) {
-      toast.error('Hata: ' + (err?.message || 'İşlem başarısız'));
-    }
-  };
-
-  const filteredProfiles = profiles.filter(p => {
-    if (roleFilter !== 'all' && p.role !== roleFilter) return false;
-    if (!userSearch.trim()) return true;
-    const query = userSearch.toLowerCase();
-    return (
-      (p.username || '').toLowerCase().includes(query) ||
-      (p.full_name || '').toLowerCase().includes(query) ||
-      (p.role || '').toLowerCase().includes(query) ||
-      (p.id || '').toLowerCase().includes(query)
-    );
-  });
-
-  return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-surface-raised border border-line rounded-md shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-md bg-indigo-600/20 text-indigo-400 light:text-indigo-700 border border-indigo-500/30">
-            <Users size={20} />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">{t('Üye & Rol Yönetimi','Member & role management')}</h1>
-            <p className="text-xs text-fg-4">{t('Kullanıcı yetkileri, doğrulama rozetleri ve itibar puanları','User permissions, verification badges and reputation')}</p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => fetchUsers()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-xs font-bold transition-all cursor-pointer min-h-[38px] self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-400 light:text-indigo-700' : ''} />
-          <span>{t('Yenile','Refresh')}</span>
-        </button>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-surface-raised border border-line rounded-md">
-        <div className="relative flex-1 max-w-md">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-5" />
-          <input
-            type="text"
-            value={userSearch}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUserSearch(e.target.value)}
-            aria-label={t("Üye ara","Search members")} placeholder={t("İsim, kullanıcı adı veya role göre ara…","Search by name, username or role…")}
-            className="w-full pl-10 pr-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all font-medium"
-          />
-        </div>
-        <select className="ef-field" aria-label={t("Rol filtresi","Role filter")} value={roleFilter} onChange={e=>setRoleFilter(e.target.value)}><option value="all">{t("Tüm roller","All roles")}</option><option value="user">{t("Üye","Member")}</option><option value="moderator">{t("Moderatör","Moderator")}</option><option value="admin">{t("Yönetici","Administrator")}</option></select>
-        <div className="text-[11px] font-bold text-fg-4 uppercase tracking-widest" aria-live="polite">
-          {filteredProfiles.length} / {totalCount ?? profiles.length} {t("Üye","members")}
-        </div>
-      </div>
-
-      {totalCount !== null && totalCount > profiles.length && (
-        <p className="text-[11px] text-fg-4 px-1">
-          {t("Arama yalnızca yüklenen en yeni üyelerde yapılır.","Search applies to the most recently loaded members.")}
-        </p>
-      )}
-
-      {/* Table */}
-      <div className="bg-surface-raised border border-line rounded-md overflow-hidden shadow-xl">
-        {loading ? (
-          <div className="p-12 text-center text-fg-4 space-y-3">
-            <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-            <p className="text-xs font-bold uppercase tracking-widest">{t('Üyeler Yükleniyor...','Loading members…')}</p>
-          </div>
-        ) : filteredProfiles.length === 0 ? (
-          <div className="p-12 text-center text-fg-4 text-xs">
-            Aramaya uygun üye kaydı bulunamadı.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                  <th className="px-5 py-4">{t('Üye Bilgisi','Member')}</th>
-                  <th className="px-5 py-4">{t('Mevcut Rol','Current role')}</th>
-                  <th className="px-5 py-4">{t('İtibar / XP','Reputation / XP')}</th>
-                  <th className="px-5 py-4">{t('Doğrulama Rozeti','Verification badge')}</th>
-                  <th className="px-5 py-4 text-right">{t('Rol Atama','Assign role')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/70">
-                {filteredProfiles.map(p => (
-                  <tr key={p.id} className="hover:bg-surface-hover/40 transition-colors group">
-                    <td className="px-5 py-4">
-                      <div className="font-bold text-fg flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            openerRef.current = e.currentTarget;
-                            setSelectedProfile(p);
-                          }}
-                          aria-haspopup="dialog"
-                          aria-label={`${p.username || p.full_name || 'İsimsiz üye'} profilini görüntüle`}
-                          className="text-left hover:underline hover:text-indigo-400 light:hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 rounded-sm cursor-pointer min-h-[32px]"
-                        >
-                          {p.username || p.full_name || 'isimsiz'}
-                        </button>
-                        {p.is_verified && <CheckCircle2 size={13} role="img" aria-label="Doğrulanmış" className="text-indigo-400 light:text-indigo-700 shrink-0" />}
-                      </div>
-                      <div className="text-[10px] text-fg-5 font-mono mt-0.5">{p.id}</div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`px-2.5 py-1 rounded text-[10px] font-mono uppercase font-bold border ${
-                        p.role === 'admin'
-                          ? 'bg-amber-950/40 light:bg-amber-50/40 text-amber-300 light:text-amber-800 border-amber-800/40'
-                          : p.role === 'moderator'
-                          ? 'bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 border-indigo-800/40'
-                          : 'bg-slate-900/40 text-fg-4 border-slate-800/40'
-                      }`}>
-                        {p.role || 'user'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 font-mono font-bold text-fg-3">
-                      {p.reputation_points || 0} PTS &bull; L{p.level || 1}
-                    </td>
-                    <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleVerify(p.id, !!p.is_verified)}
-                        disabled={readOnly}
-                        aria-pressed={!!p.is_verified}
-                        aria-label={`${p.username || p.full_name || 'İsimsiz üye'} doğrulama rozeti`}
-                        className={`px-3 py-1.5 min-h-[32px] rounded-md text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
-                          p.is_verified
-                            ? 'bg-indigo-950/50 light:bg-indigo-50/50 border-indigo-600 text-indigo-300 light:text-indigo-700 hover:bg-indigo-900/50 light:hover:bg-indigo-100/50'
-                            : 'bg-surface border-line text-fg-5 hover:text-fg'
-                        }`}
-                      >
-                        {p.is_verified ? t('Doğrulanmış','Verified') : t('Onayla','Verify')}
-                      </button>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <select
-                        value={p.role || 'user'}
-                        disabled={readOnly || roleUpdatingId === p.id || p.id === user?.id}
-                        aria-label={`${p.username || p.full_name || 'İsimsiz üye'} rolü`}
-                        title={p.id === user?.id ? 'Kendi rolünüzü buradan değiştiremezsiniz' : undefined}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleUpdateRole(p.id, e.target.value as any)}
-                        className="bg-surface border border-line text-fg rounded-md px-3 py-1.5 text-[11px] font-bold focus:outline-none focus:border-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 min-h-[32px] appearance-none hover:border-slate-600 transition-all text-center"
-                      >
-                        <option value="user">USER</option>
-                        <option value="moderator">MOD</option>
-                        <option value="admin">ADMIN</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <UserProfileDialog profile={selectedProfile} onClose={() => setSelectedProfile(null)} returnFocusRef={openerRef} />
-    </div>
-  );
+import { useAuth } from '@/components/providers/auth-provider';
+import { listMemberDashboardAction,updateMemberAction,createBadgeAction,setBadgeAwardAction } from '@/app/admin/actions';
+import { ModalSurface } from '@/components/layout/modal-surface';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { Users,Search,RefreshCw,Award,CheckCircle2,Plus,ExternalLink } from 'lucide-react';
+type Member={id:string;username:string;full_name?:string|null;avatar_url?:string|null;role:'admin'|'moderator'|'user';account_status?:string|null;created_at?:string;is_verified?:boolean|null;reputation_points?:number|null;xp?:number|null;level?:number|null};
+type Badge={id:string;name:string;slug:string;description?:string|null;icon?:string|null};
+type AwardRow={user_id:string;badge_id:string;awarded_at?:string|null};
+export function UserManagementView({readOnly=false}:{readOnly?:boolean}){
+ const t=useUiText(),{user}=useAuth();
+ const [members,setMembers]=useState<Member[]>([]),[badges,setBadges]=useState<Badge[]>([]),[awards,setAwards]=useState<AwardRow[]>([]),[total,setTotal]=useState<number|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[query,setQuery]=useState(''),[role,setRole]=useState('all'),[verification,setVerification]=useState('all'),[badgeFilter,setBadgeFilter]=useState('all'),[selectedId,setSelectedId]=useState<string|null>(null),[badgeOpen,setBadgeOpen]=useState(false),[busy,setBusy]=useState(false),[badgeForm,setBadgeForm]=useState({name:'',slug:'',description:'',icon:'award'});
+ const refresh=useCallback(async()=>{setLoading(true);setError('');try{const r=await listMemberDashboardAction();if(!r.ok)throw Error();setMembers(r.members as Member[]);setBadges(r.badges);setAwards(r.awards);setTotal(r.count);}catch{setError('load')}finally{setLoading(false)}},[]);
+ useEffect(()=>{refresh()},[refresh]);
+ const badgeIds=(id:string)=>awards.filter(a=>a.user_id===id).map(a=>a.badge_id);
+ const selected=members.find(m=>m.id===selectedId);
+ const visible=members.filter(m=>(role==='all'||m.role===role)&&(verification==='all'||(verification==='verified')===Boolean(m.is_verified))&&(badgeFilter==='all'||(badgeFilter==='with')===Boolean(badgeIds(m.id).length))&&[m.username,m.full_name||''].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const roleText=(value:string)=>value==='admin'?t('Yönetici','Administrator'):value==='moderator'?t('Moderatör','Moderator'):t('Üye','Member');
+ const apply=async(patch:{role?:Member['role'];is_verified?:boolean})=>{
+  if(!selected||readOnly||busy)return;
+  if(!window.confirm(t('Bu üyenin yetki veya doğrulama durumunu değiştirmek istediğinizden emin misiniz?','Confirm this change to member role or verification?')))return;
+  setBusy(true);setError('');try{const r=await updateMemberAction(selected.id,patch);if(!r.ok){setError('mutation');return;}await refresh()}catch{setError('mutation')}finally{setBusy(false)}
+ };
+ const toggleBadge=async(id:string,award:boolean)=>{if(!selected||readOnly||busy)return; if(!window.confirm(award?t('Bu rozeti üyeye ver?','Award this badge to the member?'):t('Bu rozeti üyeden kaldır?','Revoke this member’s badge?')))return;setBusy(true);setError('');try{const r=await setBadgeAwardAction(selected.id,id,award);if(!r.ok)throw Error();await refresh()}catch{setError('mutation')}finally{setBusy(false)}};
+ const addBadge=async(e:React.FormEvent)=>{e.preventDefault();if(readOnly||busy)return;setBusy(true);setError('');try{const r=await createBadgeAction(badgeForm);if(!r.ok)throw Error();setBadgeOpen(false);setBadgeForm({name:'',slug:'',description:'',icon:'award'});await refresh()}catch{setError('badge')}finally{setBusy(false)}};
+ return <div className="space-y-5">
+  <section className="ef-panel"><div className="ef-panel-heading"><div><h2 className="flex items-center gap-2"><Users size={21}/>{t('Üyeler, roller ve rozetler','Members, roles and badges')}</h2><p>{t('Doğrulama rozeti, özel başarı rozeti ve rol yetkisi birbirinden ayrıdır.','Verification, achievement badges and staff roles are separate.')}</p></div><button className="ef-secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>{t('Yenile','Refresh')}</button></div><dl className="ef-stat-grid"><div><dt>{t('Toplam üye','Total members')}</dt><dd>{total??'—'}</dd></div><div><dt>{t('Doğrulanmış (yüklenen)','Verified (loaded)')}</dt><dd>{members.filter(m=>m.is_verified).length}</dd></div><div><dt>{t('Rozet tanımı','Badge definitions')}</dt><dd>{badges.length}</dd></div><div><dt>{t('Rozetli üye','Members with badges')}</dt><dd>{new Set(awards.map(a=>a.user_id)).size}</dd></div></dl></section>
+  <section className="ef-panel"><div className="ef-panel-heading"><div><h2 className="flex items-center gap-2"><Award size={20}/>{t('Başarı rozetleri','Achievement badges')}</h2><p>{t('Özel rozet tanımlayın ve doğrulanmış katkılara göre elle verin. Rol yetkisi oluşturmaz.','Create custom badges and award them manually for verified contributions. Badges do not grant permissions.')}</p></div><button className="ef-primary" onClick={()=>{setError('');setBadgeOpen(true)}}><Plus size={17}/>{t('Rozet tanımla','Define badge')}</button></div>{badges.length?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{badges.map(b=><div className="ef-resource-article" key={b.id}><h3>{b.name}</h3><p>{b.description}</p><p>{awards.filter(a=>a.badge_id===b.id).length} {t('üyeye verildi','members awarded')}</p></div>)}</div>:<p className="ef-resource-notice">{t('Henüz özel rozet tanımlanmamış. Öneriler: yararlı yanıt, erişilebilirlik katkısı ve topluluk desteği. Bunlar örneklerdir; hiçbir üyeye otomatik verilmez.','No custom badges are defined yet. Suggestions: helpful answer, accessibility contribution and community support. These are examples; none are awarded automatically.')}</p>}</section>
+  <section className="ef-panel"><div className="ef-panel-heading"><h2>{t('Üye listesi','Member list')}</h2><span aria-live="polite">{visible.length} / {total??members.length}</span></div><div className="ef-filter-bar"><label className="ef-community-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} className="ef-field" aria-label={t('Üye ara','Search members')} placeholder={t('İsim veya kullanıcı adı','Name or username')}/></label><select value={role} onChange={e=>setRole(e.target.value)} aria-label={t('Rol filtresi','Role filter')} className="ef-field"><option value="all">{t('Tüm roller','All roles')}</option>{['user','moderator','admin'].map(r=><option key={r} value={r}>{roleText(r)}</option>)}</select><select value={verification} onChange={e=>setVerification(e.target.value)} aria-label={t('Doğrulama filtresi','Verification filter')} className="ef-field"><option value="all">{t('Tüm doğrulamalar','All verification')}</option><option value="verified">{t('Doğrulanmış','Verified')}</option><option value="unverified">{t('Doğrulanmamış','Unverified')}</option></select><select value={badgeFilter} onChange={e=>setBadgeFilter(e.target.value)} aria-label={t('Rozet filtresi','Badge filter')} className="ef-field"><option value="all">{t('Tüm rozetler','All badges')}</option><option value="with">{t('Rozetli','With badges')}</option><option value="without">{t('Rozetsiz','Without badges')}</option></select></div>
+  {loading?<p role="status" className="ef-state">{t('Üyeler yükleniyor…','Loading members…')}</p>:error==='load'?<p role="alert" className="ef-state">{t('Üye verileri alınamadı.','Could not load member records.')}</p>:visible.length?<ul className="ef-feed">{visible.map(m=><li className="ef-admin-record" key={m.id}><div className="ef-admin-record-main flex items-center gap-3"><UserAvatar src={m.avatar_url} name={m.full_name} username={m.username} size="md"/><div className="min-w-0"><strong className="break-words">@{m.username} {m.is_verified&&<CheckCircle2 className="inline text-indigo-400" aria-label={t('Doğrulanmış','Verified')} size={16}/>}</strong><p>{roleText(m.role)} · {m.account_status||'—'} · {badgeIds(m.id).length} {t('özel rozet','custom badges')}</p></div></div><button className="ef-secondary" onClick={()=>{setError('');setSelectedId(m.id)}}>{t('Üyeyi yönet','Manage member')}</button></li>)}</ul>:<p className="ef-state">{t('Filtreye uygun üye yok.','No members match the filters.')}</p>}</section>
+  <ModalSurface className="ef-admin-modal" open={!!selected} label={t('Üye yönetimi','Member management')} onClose={()=>setSelectedId(null)}>
+   {selected&&<div className="ef-admin-form"><h2 className="font-bold text-xl">@{selected.username}</h2><p>{selected.full_name||'—'}</p><dl className="ef-stat-grid"><div><dt>{t('İtibar','Reputation')}</dt><dd>{selected.reputation_points||0}</dd></div><div><dt>{t('Seviye','Level')}</dt><dd>{selected.level||1}</dd></div></dl><label>{t('Rol','Role')}<select className="ef-field" value={selected.role} disabled={readOnly||busy||selected.id===user?.id} onChange={e=>apply({role:e.target.value as Member['role']})}>{['user','moderator','admin'].map(r=><option key={r} value={r}>{roleText(r)}</option>)}</select></label><button className="ef-secondary" aria-pressed={Boolean(selected.is_verified)} disabled={readOnly||busy} onClick={()=>apply({is_verified:!selected.is_verified})}>{selected.is_verified?t('Doğrulamayı kaldır','Remove verification'):t('Doğrula','Verify member')}</button>
+   <p><strong>{t('Hesap durumu','Account status')}:</strong> {selected.account_status||'—'}</p><p className="text-sm text-fg-4">{t('Hesap kısıtlama işlemleri için tüm oturum ve veri politikalarının ayrıca doğrulanması gerekir.','Account restrictions require separate verification of all session and data-access policies.')}</p>
+   <h3 className="font-bold">{t('Özel rozetler','Custom badges')}</h3>{badges.length?badges.map(b=><button key={b.id} type="button" className="ef-secondary" aria-pressed={badgeIds(selected.id).includes(b.id)} disabled={readOnly||busy} onClick={()=>toggleBadge(b.id,!badgeIds(selected.id).includes(b.id))}><Award size={16}/>{b.name} · {badgeIds(selected.id).includes(b.id)?t('Verildi','Awarded'):t('Verilmedi','Not awarded')}</button>):<p>{t('Rozet tanımı yok.','No badge definitions.')}</p>}{error==='mutation'&&<p role="alert">{t('İşlem tamamlanamadı.','Could not complete the action.')}</p>}{readOnly&&<p className="ef-preview-note">{t('Önizleme salt okunur: yetki, doğrulama ve rozetler değiştirilemez.','Read-only preview: roles, verification and badges cannot change.')}</p>}<div className="flex flex-wrap gap-2"><button className="ef-secondary" onClick={()=>setSelectedId(null)}>{t('Kapat','Close')}</button><Link className="ef-text-link" href={'/profile/'+selected.id}><ExternalLink size={16}/>{t('Profil sayfası','Profile page')}</Link></div></div>}
+  </ModalSurface>
+  <ModalSurface className="ef-admin-modal" open={badgeOpen} label={t('Rozet tanımla','Define badge')} onClose={()=>setBadgeOpen(false)}><form className="ef-admin-form" onSubmit={addBadge}><h2 className="text-xl font-bold">{t('Yeni başarı rozeti','New achievement badge')}</h2><label>{t('Ad','Name')}<input className="ef-field" value={badgeForm.name} minLength={2} maxLength={80} required onChange={e=>setBadgeForm({...badgeForm,name:e.target.value})}/></label><label>Slug<input className="ef-field" value={badgeForm.slug} required pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={e=>setBadgeForm({...badgeForm,slug:e.target.value})}/></label><label>{t('Açıklama','Description')}<textarea className="ef-field" rows={3} value={badgeForm.description} maxLength={300} onChange={e=>setBadgeForm({...badgeForm,description:e.target.value})}/></label><label>{t('Simge','Icon')}<select className="ef-field" value={badgeForm.icon} onChange={e=>setBadgeForm({...badgeForm,icon:e.target.value})}>{['award','heart','star','shield','book'].map(i=><option key={i}>{i}</option>)}</select></label>{error==='badge'&&<p role="alert">{t('Rozet oluşturulamadı.','Could not create badge.')}</p>}{readOnly&&<p className="ef-preview-note">{t('Bu form önizleme sırasında kayıt yapmaz.','This preview form does not save changes.')}</p>}<div className="flex gap-2"><button type="button" className="ef-secondary" onClick={()=>setBadgeOpen(false)}>{t('Kapat','Close')}</button><button type="submit" className="ef-primary" disabled={readOnly||busy}>{t('Rozet oluştur','Create badge')}</button></div></form></ModalSurface>
+ </div>;
 }

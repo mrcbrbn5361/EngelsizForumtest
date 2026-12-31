@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -110,63 +111,20 @@ export default function OtvHesaplamaPage() {
   }, [listPrice, currentEngine]);
 
   return (
-    <div className="space-y-6">
-      
-      {/* 2026 Üst Limit Aşıldı Uyarısı */}
-      {calculation.isExceeded && (
-        <div className="bg-rose-950/20 light:bg-rose-50/20 border border-rose-800 p-5 rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-full bg-rose-900/50 light:bg-rose-100/50 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-6 h-6 text-rose-500" />
-            </div>
-            <div className="space-y-1.5">
-              <h2 className="font-bold text-lg text-rose-400 light:text-rose-700 tracking-tight">
-                {t('exceeded.title')}
-              </h2>
-              <p className="text-sm text-rose-200/80 light:text-rose-800/80 leading-relaxed">
-                {t.rich('exceeded.body', {
-                  price: formatCurrency(listPrice),
-                  limit: `${OTV_LIMIT_2026.toLocaleString(locale)} TL`,
-                  over: formatCurrency(listPrice - OTV_LIMIT_2026),
-                  strong: (chunks) => <strong className="text-rose-300 light:text-rose-700">{chunks}</strong>,
-                })}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Başlık ve Kontroller */}
-      <div className="bg-surface-raised rounded-xl border border-line p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-surface-hover text-indigo-400 light:text-indigo-700 flex items-center justify-center shadow-inner border border-line">
-              <Car className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                {t('header.title')}
-              </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <Info size={12} className="text-fg-5" />
-                <span className="text-xs text-fg-4 font-medium">
-                  {t('header.legal')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-xs font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-line shadow-sm">
-            {t('header.limitBadge', { limit: OTV_LIMIT_2026.toLocaleString(locale) })}
-          </div>
-        </div>
-
-        {/* Girdi Formu */}
+    <CalculatorDetail
+      title={t('header.title')}
+      subtitle={t('header.legal')}
+      icon={Car}
+      meta={t('header.limitBadge', { limit: OTV_LIMIT_2026.toLocaleString(locale) })}
+      onReset={() => { setListPrice(1850000); setSelectedEngine('ice_1600'); }}
+      summary={calculation.isExceeded ? t('results.invalid') : t('results.netPriceTitle') + ': ' + formatCurrency(calculation.engelliOdenecekTutar)}
+      controls={<>
+{/* Girdi Formu */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           
           {/* Fiyat Girdisi */}
           <div className="space-y-3">
-            <label className="block text-xs font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-otv-form-priceLabel" className="block text-xs font-black text-fg-4 uppercase tracking-widest">
               {t('form.priceLabel')}
             </label>
             <div className="relative group">
@@ -175,6 +133,7 @@ export default function OtvHesaplamaPage() {
               </div>
               <input
                 type="number"
+                id="calc-otv-form-priceLabel" aria-label={t('form.priceLabel')}
                 min="100000"
                 max="10000000"
                 step="5000"
@@ -200,6 +159,7 @@ export default function OtvHesaplamaPage() {
                   key={p}
                   type="button"
                   onClick={() => setListPrice(p)}
+                  aria-pressed={listPrice === p}
                   className={`text-[11px] px-2.5 py-1 rounded-md border font-bold transition-all cursor-pointer ${
                     listPrice === p 
                       ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm' 
@@ -243,9 +203,32 @@ export default function OtvHesaplamaPage() {
           </div>
 
         </div>
-      </div>
-
-      {/* SONUÇ KARTLARI */}
+      </>}
+      results={<>
+{/* 2026 Üst Limit Aşıldı Uyarısı */}
+      {calculation.isExceeded && (
+        <div className="bg-rose-950/20 light:bg-rose-50/20 border border-rose-800 p-5 rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 rounded-full bg-rose-900/50 light:bg-rose-100/50 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-6 h-6 text-rose-500" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-bold text-lg text-rose-400 light:text-rose-700 tracking-tight">
+                {t('exceeded.title')}
+              </h2>
+              <p className="text-sm text-rose-200/80 light:text-rose-800/80 leading-relaxed">
+                {t.rich('exceeded.body', {
+                  price: formatCurrency(listPrice),
+                  limit: `${OTV_LIMIT_2026.toLocaleString(locale)} TL`,
+                  over: formatCurrency(listPrice - OTV_LIMIT_2026),
+                  strong: (chunks) => <strong className="text-rose-300 light:text-rose-700">{chunks}</strong>,
+                })}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+{/* SONUÇ KARTLARI */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         {/* Sol Kart: Engelli Bireyin Ödeyeceği Tutar */}
@@ -316,8 +299,9 @@ export default function OtvHesaplamaPage() {
         </div>
 
       </div>
-
-      {/* DETAYLI VERGİ VE FİYAT DAĞILIM TABLOSU */}
+      </>}
+      details={<>
+{/* DETAYLI VERGİ VE FİYAT DAĞILIM TABLOSU */}
       <div className="bg-surface-raised rounded-xl border border-line overflow-hidden shadow-xl">
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
@@ -333,10 +317,10 @@ export default function OtvHesaplamaPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">{t('table.colItem')}</th>
-                <th className="p-4">{t('table.colLogic')}</th>
-                <th className="p-4 text-right">{t('table.colStandard')}</th>
-                <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">
+                <th scope="col" className="p-4">{t('table.colItem')}</th>
+                <th scope="col" className="p-4">{t('table.colLogic')}</th>
+                <th scope="col" className="p-4 text-right">{t('table.colStandard')}</th>
+                <th scope="col" className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">
                   {t('table.colDisabled')}
                 </th>
               </tr>
@@ -439,7 +423,7 @@ export default function OtvHesaplamaPage() {
         </div>
 
       </div>
-
-    </div>
+      </>}
+    />
   );
 }

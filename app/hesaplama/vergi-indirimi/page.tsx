@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -104,38 +105,19 @@ export default function VergiIndirimiPage() {
   }, [grossSalary, discountAmount, taxRate]);
 
   return (
-    <div className="space-y-6">
-      
-      {/* Üst Başlık & Mevzuat Dayanağı */}
-      <div className="bg-surface-raised rounded-xl border border-line p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-surface-hover text-indigo-400 light:text-indigo-700 flex items-center justify-center shadow-inner border border-line">
-              <Receipt className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                {t('header.title')}
-              </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <Info size={12} className="text-fg-5" />
-                <span className="text-xs text-fg-4 font-medium">
-                  {t('header.legal')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            {t(`degrees.d${degreeObj.degree}.short`)}
-          </div>
-        </div>
-
-        {/* Girdi Parametreleri */}
+    <CalculatorDetail
+      title={t('header.title')}
+      subtitle={t('header.legal')}
+      icon={Receipt}
+      meta={t(`degrees.d${degreeObj.degree}.short`)}
+      onReset={() => { setGrossSalary(45000); setSelectedDegree(2); setTaxRate(20); setCustomDiscount(''); }}
+      summary={t('cards.monthlyTitle') + ': ' + formatCurrency(calculation.aylikNetKazanc)}
+      controls={<>
+{/* Girdi Parametreleri */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-vergi-indirimi-form-grossLabel" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.grossLabel')}
             </label>
             <div className="relative">
@@ -143,7 +125,7 @@ export default function VergiIndirimiPage() {
                 type="number"
                 min="20000"
                 max="1000000"
-                step="500" aria-label={t('form.grossLabel')}
+                step="500" id="calc-vergi-indirimi-form-grossLabel" aria-label={t('form.grossLabel')}
                 value={grossSalary || ''}
                 onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -154,11 +136,11 @@ export default function VergiIndirimiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-vergi-indirimi-form-degreeLabel" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.degreeLabel')}
             </label>
             <div className="relative">
-              <select aria-label={t('form.degreeLabel')}
+              <select id="calc-vergi-indirimi-form-degreeLabel" aria-label={t('form.degreeLabel')}
                 value={selectedDegree}
                 onChange={(e) => setSelectedDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -177,11 +159,11 @@ export default function VergiIndirimiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-vergi-indirimi-form-bracketLabel" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.bracketLabel')}
             </label>
             <div className="relative">
-              <select aria-label={t('form.bracketLabel')}
+              <select id="calc-vergi-indirimi-form-bracketLabel" aria-label={t('form.bracketLabel')}
                 value={taxRate}
                 onChange={(e) => setTaxRate(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -214,9 +196,9 @@ export default function VergiIndirimiPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[11px] font-bold text-fg-5 uppercase tracking-wider">{t('form.customLabel')}</span>
+            <label htmlFor="calc-custom-discount" className="text-[11px] font-bold text-fg-5 tracking-wider">{t('form.customLabel')}</label>
             <input
-              type="number" aria-label={t('form.customLabel')}
+              type="number" id="calc-custom-discount" aria-label={t('form.customLabel')}
               value={customDiscount}
               onChange={(e) => setCustomDiscount(e.target.value)}
               placeholder={degreeObj.officialDiscount2026.toString()}
@@ -224,9 +206,9 @@ export default function VergiIndirimiPage() {
             />
           </div>
         </div>
-      </div>
-
-      {/* NET KAZANÇ VE AVANTAJ KARTLARI */}
+      </>}
+      results={<>
+{/* NET KAZANÇ VE AVANTAJ KARTLARI */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         <div className="p-6 rounded-xl border border-emerald-900/50 light:border-emerald-200/50 bg-emerald-950/10 light:bg-emerald-50/10 shadow-xl animate-in zoom-in-95 duration-300">
@@ -278,8 +260,9 @@ export default function VergiIndirimiPage() {
         </div>
 
       </div>
-
-      {/* KARŞILAŞTIRMALI BOR DRO VE VERGİ MATRAHI TABLOSU */}
+      </>}
+      details={<>
+{/* KARŞILAŞTIRMALI BOR DRO VE VERGİ MATRAHI TABLOSU */}
       <div className="bg-surface-raised rounded-xl border border-line overflow-hidden shadow-xl">
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
@@ -295,10 +278,10 @@ export default function VergiIndirimiPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">{t('table.colItem')}</th>
-                <th className="p-4">{t('table.colBasis')}</th>
-                <th className="p-4 text-right">{t('table.colStandard')}</th>
-                <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">
+                <th scope="col" className="p-4">{t('table.colItem')}</th>
+                <th scope="col" className="p-4">{t('table.colBasis')}</th>
+                <th scope="col" className="p-4 text-right">{t('table.colStandard')}</th>
+                <th scope="col" className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">
                   {t('table.colDisabled')}
                 </th>
               </tr>
@@ -385,7 +368,7 @@ export default function VergiIndirimiPage() {
           </div>
         </div>
       </div>
-
-    </div>
+      </>}
+    />
   );
 }

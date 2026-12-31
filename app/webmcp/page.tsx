@@ -15,8 +15,12 @@ import { toast } from 'sonner';
 import { initWebMCPPolyfill, registerEngelsizForumWebMCPTools } from '@/lib/webmcp';
 import { MCPServerEntry, MCPCategoryInfo, EXHAUSTIVE_AI_AGENTS_CATALOG, AIAgentEntry, INITIAL_MCP_DIRECTORY } from '@/lib/mcp-directory';
 import { cn } from '@/lib/utils';
+import { useUiText } from '@/hooks/use-ui-text';
 
 export default function WebMCPPage() {
+  const ui=useUiText();
+  const [preview,setPreview]=useState(false);
+  useEffect(()=>setPreview(document.documentElement.dataset.preview==='true'),[]);
   const { user, loading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'tools' | 'directory' | 'configs' | 'webmcp' | 'sync' | 'guides'>('tools');
@@ -209,10 +213,10 @@ export default function WebMCPPage() {
       const toolsCount = (window as any).WebMCP?.getRegisteredTools?.()?.length || 0;
 
       setWebMCPStatus({
-        supported: true,
+        supported: docCtx || navCtx,
         hasDocContext: docCtx,
         hasNavContext: navCtx,
-        toolCount: toolsCount > 0 ? toolsCount : 26,
+        toolCount: toolsCount,
       });
     }
     fetchDirectory('all', 'all', '');
@@ -226,9 +230,12 @@ export default function WebMCPPage() {
       if (data.status === 'success') {
         setDirectoryServers(data.servers || []);
         setDirectoryCategories(data.categories || []);
+        return (data.servers || []).length;
       }
+      throw new Error('Directory unavailable');
     } catch {
-      toast.error('MCP sunucu dizini yüklenemedi.');
+      toast.error(ui('MCP sunucu dizini yüklenemedi.','Could not load the MCP server directory.'));
+      return null;
     } finally {
       setLoadingDirectory(false);
     }
@@ -280,12 +287,14 @@ export default function WebMCPPage() {
   }, [toolSearchFilter, toolCategoryFilter]);
 
   const handleExecuteTool = async () => {
+    if(!user||preview){toast.info(ui('Önizlemede veya oturum açmadan canlı çağrı yapılmaz.','Live calls are unavailable in preview or without sign-in.'));return;}
     setExecuting(true);
     setExecutionResult(null);
     let payloadArgs: Record<string, any> = {};
     if (useCustomJsonPayload) {
       try {
         payloadArgs = JSON.parse(customJsonText);
+        if(!payloadArgs || Array.isArray(payloadArgs) || typeof payloadArgs!=='object')throw Error('Expected a JSON object');
       } catch (err: any) {
         toast.error(`JSON Sözdizimi Hatası: ${err.message}`);
         setExecuting(false);
@@ -307,6 +316,7 @@ export default function WebMCPPage() {
         }),
       });
       const json = await res.json();
+      if (!res.ok || json.error || json.result?.isError)throw Error(json.error?.message||ui('Araç hata döndürdü.','Tool returned an error.'));
       if (json.result?.content?.[0]?.text) {
         setExecutionResult(json.result.content[0].text);
       } else {
@@ -330,29 +340,24 @@ export default function WebMCPPage() {
 
   const handleTriggerSync = async () => {
     setIsSyncing(true);
-    try {
-      // Simulate sync trigger since API endpoint might not be fully implemented or known
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      setLastSyncResult({ status: 'SUCCESS', syncedAt: new Date().toISOString(), serversSynced: 20 });
-      toast.success('Dizin başarıyla eşitlendi.');
-    } catch (err) {
-      toast.error('Eşitleme sırasında bir hata oluştu.');
-    } finally {
-      setIsSyncing(false);
-    }
+    try{
+      const count=await fetchDirectory('all','all','');
+      setLastSyncResult({status:count===null?'ERROR':'LOADED',loadedAt:new Date().toISOString(),entries:count});
+      if(count!==null)toast.success(ui('Dizin yeniden yüklendi.','Directory refreshed.'));
+    }finally{setIsSyncing(false);}
   };
 
   return (
-    <SiteLayout>
-      <div className="flex flex-col gap-6 text-fg-1">
+    <SiteLayout showQuickLinks={false}>
+      <div className="ef-workspace flex flex-col gap-6 text-fg-1">
         {/* Breadcrumb */}
         <nav className="bg-surface-raised border border-line rounded-md px-5 py-3 flex items-center gap-2.5 text-xs text-fg-4 shadow-xs" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 transition-colors font-medium">
             <Home size={14} />
-            <span>Ana Sayfa</span>
+            <span>{ui("Ana Sayfa","Home")}</span>
           </Link>
           <span className="text-fg-6">/</span>
-          <span className="text-fg-2 font-semibold uppercase tracking-wider text-[10px]">Ajanlar & WebMCP</span>
+          <span className="text-fg-2 font-semibold uppercase tracking-wider text-[10px]">{ui("Ajanlar & WebMCP","Agents & WebMCP")}</span>
         </nav>
 
         {/* Hero Section */}
@@ -360,21 +365,21 @@ export default function WebMCPPage() {
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 border border-indigo-800/40 text-[10px] font-bold uppercase tracking-[0.2em]">
               <Sparkles size={14} className="text-indigo-400 light:text-indigo-700" />
-              W3C Chrome WebMCP 1.1
+              WebMCP
             </span>
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-300 light:text-emerald-700 border border-emerald-800/40 text-[10px] font-bold uppercase tracking-[0.2em]">
               <CheckCircle2 size={14} />
-              26 Yerli Ajan Aracı
+              {webMCPStatus.toolCount} {ui("kayıtlı araç","registered tools")}
             </span>
           </div>
           
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-3xl space-y-2">
               <h1 className="text-2xl sm:text-3xl font-bold text-fg tracking-tight leading-tight font-heading">
-                Yapay Zeka Ajanları ve Evrensel MCP Modülü
+                {ui("Yapay Zeka Ajanları ve Evrensel MCP Modülü","AI agents and MCP tools")}
               </h1>
               <p className="text-sm text-fg-4 leading-relaxed font-normal">
-                Cursor, VS Code, Windsurf ve Claude Code için canlı mevzuat, Balthazard hesaplama ve erişilebilirlik entegrasyon hub&apos;ı.
+                {ui("Cursor, VS Code, Windsurf ve Claude Code için canlı mevzuat, Balthazard hesaplama ve erişilebilirlik entegrasyon hub'ı.","Integration tools for Cursor, VS Code, Windsurf and Claude Code. Verify informational results before relying on them.")}
               </p>
             </div>
             
@@ -385,7 +390,7 @@ export default function WebMCPPage() {
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest shadow-md transition-all disabled:opacity-50 cursor-pointer shrink-0 min-h-[44px]"
             >
               <RefreshCw className={cn("w-4 h-4", isSyncing && "animate-spin")} />
-              {isSyncing ? 'Eşleniyor...' : 'Dizini Eşle'}
+              {isSyncing ? ui("Eşleniyor...","Refreshing…") : ui("Dizini Eşle","Refresh directory")}
             </button>
           </div>
         </div>
@@ -398,8 +403,8 @@ export default function WebMCPPage() {
                 <Lock className="w-6 h-6 text-amber-400 light:text-amber-800" />
               </div>
               <div className="space-y-1">
-                <strong className="text-amber-100 block font-bold text-sm uppercase tracking-wider">Geliştirici Erişimi Gerekli</strong>
-                <p className="text-xs text-amber-300/80 light:text-amber-800/80 leading-relaxed">Canlı test konsolunu ve özel ajan konfigürasyonlarını kullanmak için oturum açın.</p>
+                <strong className="text-amber-100 block font-bold text-sm uppercase tracking-wider">{ui("Geliştirici Erişimi Gerekli","Developer sign-in required")}</strong>
+                <p className="text-xs text-amber-300/80 light:text-amber-800/80 leading-relaxed">{ui("Canlı test konsolunu ve özel ajan konfigürasyonlarını kullanmak için oturum açın.","Sign in to access live console features.")}</p>
               </div>
             </div>
             <Link
@@ -407,7 +412,7 @@ export default function WebMCPPage() {
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest transition-all shadow-md shrink-0 min-h-[44px]"
             >
               <LogIn className="w-4 h-4" />
-              <span>Giriş Yap / Kayıt Ol</span>
+              <span>{ui("Giriş Yap / Kayıt Ol","Sign in / register")}</span>
             </Link>
           </div>
         )}
@@ -415,19 +420,19 @@ export default function WebMCPPage() {
         {/* Primary Tabs */}
         <div className="flex border-b border-line overflow-x-auto gap-1 pb-px scrollbar-none">
           {[
-            { id: 'tools', label: 'MCP Konsolu', icon: <Zap size={14} /> },
-            { id: 'directory', label: 'Sunucu Dizini', icon: <Database size={14} /> },
-            { id: 'guides', label: 'Ajan Kılavuzları', icon: <FileCode size={14} /> },
-            { id: 'configs', label: 'Yapılandırmalar', icon: <Sliders size={14} /> },
+            { id: 'tools', label: ui("MCP Konsolu","MCP console"), icon: <Zap size={14} /> },
+            { id: 'directory', label: ui("Sunucu Dizini","Server directory"), icon: <Database size={14} /> },
+            { id: 'guides', label: ui("Ajan Kılavuzları","Agent guides"), icon: <FileCode size={14} /> },
+            { id: 'configs', label: ui("Yapılandırmalar","Configurations"), icon: <Sliders size={14} /> },
             { id: 'webmcp', label: 'WebMCP 1.1', icon: <Globe size={14} /> },
-            { id: 'sync', label: 'Sync Modülü', icon: <RefreshCw size={14} /> },
+            { id: 'sync', label: ui("Sync Modülü","Directory refresh"), icon: <RefreshCw size={14} /> },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id as any)}
+                aria-pressed={isActive} onClick={() => setActiveTab(tab.id as any)}
                 className={cn(
                   "flex items-center gap-2 px-5 py-3 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap cursor-pointer rounded-t-md transition-all min-h-[44px]",
                   isActive
@@ -450,7 +455,7 @@ export default function WebMCPPage() {
                 <div className="flex items-center justify-between border-b border-line pb-4">
                   <h3 className="font-bold text-fg uppercase tracking-[0.2em] text-[10px] flex items-center gap-3">
                     <Wrench size={16} className="text-indigo-400 light:text-indigo-700" />
-                    <span>Araç Seçimi</span>
+                    <span>{ui("Araç Seçimi","Select a tool")}</span>
                   </h3>
                   <span className="text-[10px] font-mono font-bold bg-surface text-indigo-400 light:text-indigo-700 px-2 py-0.5 rounded border border-line">
                     {filteredTools.length} AKTİF
@@ -464,18 +469,18 @@ export default function WebMCPPage() {
                       type="text"
                       value={toolSearchFilter}
                       onChange={(e) => setToolSearchFilter(e.target.value)}
-                      placeholder="Araç veya konu ara..."
+                      placeholder={ui("Araç veya konu ara...","Search tools or topics…")}
                       className="w-full pl-10 pr-4 py-3 rounded-md border border-line bg-surface text-xs font-bold text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all"
                     />
                   </div>
 
                   <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
                     {[
-                      { id: 'all', label: 'TÜMÜ' },
-                      { id: 'projects', label: 'PROJELER' },
-                      { id: 'news', label: 'HABER' },
-                      { id: 'rights_legislation', label: 'MEVZUAT' },
-                      { id: 'accessibility_health', label: 'SAĞLIK' },
+                      { id: 'all', label: ui("TÜMÜ","ALL") },
+                      { id: 'projects', label: ui("PROJELER","PROJECTS") },
+                      { id: 'news', label: ui("HABER","NEWS") },
+                      { id: 'rights_legislation', label: ui("MEVZUAT","LEGISLATION") },
+                      { id: 'accessibility_health', label: ui("SAĞLIK","HEALTH") },
                     ].map((cat) => (
                       <button
                         key={cat.id}
@@ -493,7 +498,7 @@ export default function WebMCPPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
+                <div tabIndex={0} className="space-y-2 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
                   {filteredTools.map((t) => {
                     const isSelected = selectedTool === t.id;
                     return (
@@ -527,7 +532,7 @@ export default function WebMCPPage() {
               <div className="bg-surface-raised border border-line rounded-md p-6 space-y-8 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-line pb-6">
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 light:text-indigo-700">Yürütme Birimi</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 light:text-indigo-700">{ui("Yürütme Birimi","Execution")}</span>
                     <h3 className="text-lg font-mono font-bold text-fg break-all">{selectedTool}</h3>
                   </div>
                   <div className="flex items-center gap-3">
@@ -540,16 +545,16 @@ export default function WebMCPPage() {
                           : "bg-surface-hover border-line text-fg-4 hover:text-fg"
                       )}
                     >
-                      {useCustomJsonPayload ? 'FORM MODU' : 'JSON MODU'}
+                      {useCustomJsonPayload ? ui("FORM MODU","FORM MODE") : ui("JSON MODU","JSON MODE")}
                     </button>
 
                     <button
                       onClick={handleExecuteTool}
-                      disabled={executing}
+                      disabled={executing||!user||preview}
                       className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest shadow-md transition-all disabled:opacity-50 cursor-pointer min-h-[44px]"
                     >
                       {executing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play size={16} fill="currentColor" />}
-                      <span>{executing ? 'ÇAĞRILIYOR' : 'ÇALIŞTIR'}</span>
+                      <span>{executing ? ui("ÇAĞRILIYOR","RUNNING") : ui("ÇALIŞTIR","RUN")}</span>
                     </button>
                   </div>
                 </div>
@@ -557,13 +562,13 @@ export default function WebMCPPage() {
                 <div className="space-y-6">
                   <div className="flex items-center gap-3">
                     <div className="h-px flex-1 bg-line"></div>
-                    <span className="text-[10px] font-bold text-fg-5 uppercase tracking-[0.2em]">Parametreler</span>
+                    <span className="text-[10px] font-bold text-fg-5 uppercase tracking-[0.2em]">{ui("Parametreler","Parameters")}</span>
                     <div className="h-px flex-1 bg-line"></div>
                   </div>
 
                   {useCustomJsonPayload ? (
                     <textarea
-                      rows={8}
+                      rows={8} aria-label={ui("JSON parametreleri","JSON parameters")}
                       value={customJsonText}
                       onChange={(e) => setCustomJsonText(e.target.value)}
                       className="w-full p-5 rounded-md border border-line bg-surface font-mono text-xs text-indigo-300 light:text-indigo-700 outline-none focus:border-indigo-500 shadow-inner leading-relaxed"
@@ -572,13 +577,13 @@ export default function WebMCPPage() {
                   ) : (
                     <div className="space-y-5">
                       <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-fg-5 uppercase tracking-widest block">Sorgu / Konu</label>
+                        <label className="text-[10px] font-bold text-fg-5 uppercase tracking-widest block">{ui("Sorgu / Konu","Query / topic")}</label>
                         <input
-                          type="text"
+                          type="text" aria-label={ui("Sorgu","Query")}
                           value={toolParams.query || toolParams.topic}
                           onChange={(e) => setToolParams({ ...toolParams, query: e.target.value })}
                           className="w-full px-4 py-3 rounded-md border border-line bg-surface text-sm font-medium text-fg placeholder:text-slate-700 focus:border-indigo-500 transition-all outline-none"
-                          placeholder="İşlenecek anahtar kelimeler..."
+                          placeholder={ui("İşlenecek anahtar kelimeler...","Keywords to process…")}
                         />
                       </div>
                     </div>
@@ -588,10 +593,10 @@ export default function WebMCPPage() {
                 <div className="space-y-4 pt-4">
                   <div className="flex items-center gap-3 text-[10px] font-bold text-fg-5 uppercase tracking-[0.2em]">
                     <ShieldCheck size={14} className="text-emerald-500" />
-                    <span>Canlı Çıktı Penceresi</span>
+                    <span>{ui("Canlı Çıktı Penceresi","Live output")}</span>
                   </div>
                   <div className="bg-surface border border-line text-emerald-400 light:text-emerald-700 p-6 rounded-md font-mono text-xs min-h-[300px] max-h-[500px] overflow-y-auto whitespace-pre-wrap leading-relaxed shadow-inner">
-                    {executionResult ? executionResult : '// MCP Sunucusu hazır. Lütfen bir araç çalıştırın.'}
+                    {executionResult ? executionResult : ui("// MCP Sunucusu hazır. Lütfen bir araç çalıştırın.","// Select a tool to view output.")}
                   </div>
                 </div>
               </div>
@@ -610,9 +615,9 @@ export default function WebMCPPage() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 light:bg-emerald-700 animate-ping"></span>
-                    <span className="font-bold text-emerald-400 light:text-emerald-700 text-sm uppercase tracking-widest">Canlı MCP Dizini</span>
+                    <span className="font-bold text-emerald-400 light:text-emerald-700 text-sm uppercase tracking-widest">{ui("Canlı MCP Dizini","MCP directory")}</span>
                   </div>
-                  <p className="text-xs text-emerald-300/70 light:text-emerald-700/70 font-medium">Doğrulanmış 30+ gerçek dünya MCP sunucusu aktif ve eşitlenmiş durumda.</p>
+                  <p className="text-xs text-emerald-300/70 light:text-emerald-700/70 font-medium">{ui("Dizindeki kayıtlı sunucuları inceleyin; bağlantı durumları ayrı doğrulama gerektirir.","Browse listed servers; availability requires separate verification.")}</p>
                 </div>
               </div>
               <button
@@ -621,7 +626,7 @@ export default function WebMCPPage() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-widest shadow-md transition-all disabled:opacity-50 cursor-pointer min-h-[44px]"
               >
                 <RefreshCw className={cn("w-4 h-4", loadingDirectory && "animate-spin")} />
-                <span>CANLI YENİLE</span>
+                <span>{ui("CANLI YENİLE","Refresh directory")}</span>
               </button>
             </div>
 
@@ -633,7 +638,7 @@ export default function WebMCPPage() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Sunucu veya yetenek ara (Postgres, Git, WCAG)..."
+                    placeholder={ui("Sunucu veya yetenek ara (Postgres, Git, WCAG)...","Search servers or capabilities (Postgres, Git, WCAG)…")}
                     className="w-full pl-11 pr-4 py-3 rounded-md border border-line bg-surface text-xs font-bold text-fg placeholder:text-fg-6 focus:border-indigo-500 outline-none transition-all"
                   />
                 </div>
@@ -643,7 +648,7 @@ export default function WebMCPPage() {
                     onChange={(e) => setSelectedCategory(e.target.value)}
                     className="px-4 py-3 rounded-md border border-line bg-surface text-xs font-bold text-fg outline-none cursor-pointer focus:border-indigo-500 min-h-[44px]"
                   >
-                    <option value="all">TÜM KATEGORİLER</option>
+                    <option value="all">{ui("TÜM KATEGORİLER","ALL CATEGORIES")}</option>
                     {directoryCategories.map(c => <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>)}
                   </select>
                 </div>
@@ -652,7 +657,7 @@ export default function WebMCPPage() {
               {loadingDirectory ? (
                 <div className="py-20 text-center space-y-4">
                   <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mx-auto" />
-                  <p className="text-xs text-fg-5 font-bold uppercase tracking-[0.2em]">Dizin Verileri Çekiliyor...</p>
+                  <p className="text-xs text-fg-5 font-bold uppercase tracking-[0.2em]">{ui("Dizin Verileri Çekiliyor...","Loading directory…")}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -662,13 +667,13 @@ export default function WebMCPPage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="px-2 py-0.5 rounded bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-400 light:text-indigo-700 border border-indigo-800/40 text-[9px] font-black uppercase tracking-wider">{server.category}</span>
                           {server.isEngelsizForumNative && (
-                            <span className="px-2 py-0.5 rounded bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 text-[9px] font-black uppercase tracking-wider">YERLİ HUB</span>
+                            <span className="px-2 py-0.5 rounded bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 text-[9px] font-black uppercase tracking-wider">{ui("YERLİ HUB","LOCAL HUB")}</span>
                           )}
                         </div>
                         <h3 className="font-bold text-fg text-base group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">{server.name}</h3>
                         <p className="text-xs text-fg-4 leading-relaxed line-clamp-3 font-normal">{server.description}</p>
                         <div className="space-y-2">
-                          <div className="text-[10px] font-bold text-fg-5 uppercase tracking-widest">Yetenekler</div>
+                          <div className="text-[10px] font-bold text-fg-5 uppercase tracking-widest">{ui("Yetenekler","Capabilities")}</div>
                           <div className="flex flex-wrap gap-1.5">
                             {server.tools?.slice(0, 4).map((t, i) => (
                               <span key={i} className="px-2 py-1 rounded bg-surface border border-line text-[10px] font-mono text-fg-4">{t.name}</span>
@@ -703,8 +708,8 @@ export default function WebMCPPage() {
                   <FileCode size={32} />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xl font-bold text-fg tracking-tight uppercase tracking-widest">Ajan Kullanım & Prompt Rehberi</h3>
-                  <p className="text-sm text-fg-4 font-normal">Sistemin tüm gücünü doğal dil komutlarıyla nasıl kullanacağınızı keşfedin.</p>
+                  <h3 className="text-xl font-bold text-fg tracking-tight uppercase tracking-widest">{ui("Ajan Kullanım & Prompt Rehberi","Agent and prompt guide")}</h3>
+                  <p className="text-sm text-fg-4 font-normal">{ui("Sistemin tüm gücünü doğal dil komutlarıyla nasıl kullanacağınızı keşfedin.","Explore natural-language prompts and integration guidance.")}</p>
                 </div>
               </div>
               
@@ -749,7 +754,7 @@ export default function WebMCPPage() {
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest shadow-md transition-all cursor-pointer min-h-[44px]"
                   >
                     {copiedKey === `preset-${selectedJsonFormat}` ? <Check size={16} /> : <Copy size={16} />}
-                    <span>KOPYALA</span>
+                    <span>{ui("KOPYALA","COPY")}</span>
                   </button>
 
                   <button
@@ -805,15 +810,15 @@ export default function WebMCPPage() {
                 <Globe className="w-6 h-6 text-indigo-400 light:text-indigo-700" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-fg uppercase tracking-widest font-heading">Chrome WebMCP 1.1 W3C Denetçi</h3>
-                <p className="text-xs text-fg-4 font-normal mt-1 leading-relaxed">Google Chrome 146+ yerleşik tarayıcı yapay zeka yapısı ve W3C Web ML Community Group standardı.</p>
+                <h3 className="text-xl font-bold text-fg uppercase tracking-widest font-heading">{ui("Chrome WebMCP 1.1 W3C Denetçi","WebMCP capability inspector")}</h3>
+                <p className="text-xs text-fg-4 font-normal mt-1 leading-relaxed">{ui("Google Chrome 146+ yerleşik tarayıcı yapay zeka yapısı ve W3C Web ML Community Group standardı.","Shows the available browser context and registered tools. A compatibility layer may be present; this is not a native-support certification.")}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              <StatusCard label="Polyfill Durumu" value="W3C 1.1 AKTİF" valueColor="text-emerald-400 light:text-emerald-700" />
-              <StatusCard label="document.modelContext" value={webMCPStatus.hasDocContext ? 'ALGILANDI' : 'POLYFILL AKTİF'} valueColor="text-fg" />
-              <StatusCard label="Kayıtlı Araç" value={`${webMCPStatus.toolCount} ARAÇ`} valueColor="text-indigo-400 light:text-indigo-700" />
+              <StatusCard label={ui("Polyfill Durumu","Context status")} value={webMCPStatus.supported?ui("KULLANILABİLİR","AVAILABLE"):ui("ALGILANMADI","NOT DETECTED")} valueColor="text-emerald-400 light:text-emerald-700" />
+              <StatusCard label="document.modelContext" value={webMCPStatus.hasDocContext ? ui("ALGILANDI","DETECTED") : ui("YOK","UNAVAILABLE")} valueColor="text-fg" />
+              <StatusCard label={ui("Kayıtlı Araç","Registered tools")} value={`${webMCPStatus.toolCount}`} valueColor="text-indigo-400 light:text-indigo-700" />
             </div>
 
             <div className="p-6 rounded-md bg-surface border border-line font-mono text-xs space-y-4 shadow-inner">
@@ -838,8 +843,8 @@ export default function WebMCPPage() {
                   <RefreshCw className={cn("w-6 h-6 text-emerald-400 light:text-emerald-700", isSyncing && "animate-spin")} />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xl font-bold text-fg uppercase tracking-widest font-heading">Otomatik Senkronizasyon (Auto-Sync)</h3>
-                  <p className="text-xs text-fg-4 font-normal leading-relaxed">mcpservers.org ve T.C. mevzuat değişiklikleri her 6 saatte bir taranır.</p>
+                  <h3 className="text-xl font-bold text-fg uppercase tracking-widest font-heading">{ui("Otomatik Senkronizasyon (Auto-Sync)","Directory refresh")}</h3>
+                  <p className="text-xs text-fg-4 font-normal leading-relaxed">{ui("Kayıtlı dizin verilerini yeniden yükleyin. Yetkili sunucu eşitlemeleri zamanlanmış görevler üzerinden çalışır.","Refresh directory records. Authorized server synchronization runs through scheduled jobs.")}</p>
                 </div>
               </div>
 
@@ -848,7 +853,7 @@ export default function WebMCPPage() {
                 disabled={isSyncing}
                 className="px-8 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest shadow-md transition-all cursor-pointer disabled:opacity-50 min-h-[44px]"
               >
-                {isSyncing ? 'Eşitleniyor...' : 'Manuel Eşitlemeyi Başlat'}
+                {isSyncing ? ui("Eşitleniyor...","Refreshing…") : ui("Manuel Eşitlemeyi Başlat","Refresh directory")}
               </button>
             </div>
 
@@ -856,7 +861,7 @@ export default function WebMCPPage() {
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-[10px] font-bold text-indigo-400 light:text-indigo-700 uppercase tracking-[0.2em]">
                   <ShieldCheck size={14} />
-                  <span>Son Eşitleme Raporu</span>
+                  <span>{ui("Son Eşitleme Raporu","Last directory refresh")}</span>
                 </div>
                 <div className="p-6 rounded-md bg-surface border border-line overflow-hidden shadow-inner">
                   <pre className="text-fg-4 font-mono text-[11px] overflow-x-auto custom-scrollbar leading-relaxed">
@@ -867,8 +872,8 @@ export default function WebMCPPage() {
             )}
             
             <div className="p-5 rounded-md bg-indigo-950/20 light:bg-indigo-50/20 border border-indigo-800/20 text-[11px] text-indigo-300 light:text-indigo-700 leading-relaxed font-medium">
-              <span className="font-black text-indigo-400 light:text-indigo-700 mr-2 uppercase tracking-widest">BİLGİ:</span>
-              Dizin verileri mcpservers.org üzerinden REST API ile otonom olarak çekilmektedir. Yerel değişikliklerin yansıması için manuel tetikleme kullanılabilir.
+              <span className="font-black text-indigo-400 light:text-indigo-700 mr-2 uppercase tracking-widest">{ui("BİLGİ:","INFORMATION:")}</span>
+              {ui("Bu ekran yalnızca mevcut dizini yeniden okur; arka uç eşitlemesi yapıldığını iddia etmez.","This screen reads the current directory; it does not claim to run a backend sync.")}
             </div>
           </div>
         )}

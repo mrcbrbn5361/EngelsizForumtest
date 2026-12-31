@@ -46,7 +46,7 @@
       "disabilityAllowance": "2022 Disability Allowance Criteria",
       "profile": "My Profile & Topics",
       "messages": "My Private Messages (DM)",
-      "settings": "Profile & Accessibility Settings",
+      "settings": "Account preferences",
       "developerPortal": "Developer Portal (OAuth & API)",
       "adminPanel": "Admin Control Panel (ACP)",
       "visitorStats": "Live Visitor Statistics",
@@ -55,7 +55,14 @@
       "about": "About us",
       "help": "Help & Frequently Asked Questions",
       "terms": "Terms of Use",
-      "privacy": "Privacy Policy"
+      "privacy": "Privacy Policy",
+      "homeCare": "Home care allowance",
+      "severance": "Severance and notice pay",
+      "accessibilitySettings": "Accessibility settings",
+      "accessibilityStatement": "Accessibility statement",
+      "security": "Security",
+      "webmcp": "WebMCP and agents",
+      "editProfile": "Edit profile"
     },
     "badges": {
       "officialAnnex": "Official Annex-2",
@@ -104,7 +111,11 @@
       "preferences": "Preferences",
       "developerPortal": "Developer portal",
       "adminPanel": "Admin panel (ACP)",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "editProfile": "Edit profile",
+      "roleAdmin": "Administrator",
+      "roleModerator": "Moderator",
+      "roleMember": "Member"
     },
     "login": "Sign in",
     "register": "Sign up"

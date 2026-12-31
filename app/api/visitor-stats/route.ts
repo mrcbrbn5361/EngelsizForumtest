@@ -35,6 +35,7 @@ export async function GET(req: Request) {
 
   try {
     const stats = await getVisitorStats();
+    if(!stats.available)return NextResponse.json({error:"stats_unavailable"},{status:503,headers:{...corsHeaders,"Cache-Control":"no-store"}});
     return NextResponse.json(stats, {
       headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
     });

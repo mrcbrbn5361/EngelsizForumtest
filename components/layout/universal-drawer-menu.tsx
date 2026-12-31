@@ -237,6 +237,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
           </div>
 
+<Link href="/hesaplama/evde-bakim" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.homeCare')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/hesaplama/kidem-ihbar" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Receipt size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.severance')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
           {/* 3. Kullanıcı Yetkisi / Özel Alanlar (Üye Girişi Yapıldıysa) */}
           {isLoggedIn && (
             <div className="space-y-1.5 pt-2 border-t border-line">
@@ -269,7 +270,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/profile"
+                href="/tercihler"
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-raised hover:text-fg transition-colors"
               >
@@ -415,6 +416,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
           </div>
 
+<Link href="/accessibility-settings" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><SlidersHorizontal size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.accessibilitySettings')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/accessibility" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><ShieldCheck size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.accessibilityStatement')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/security" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Shield size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.security')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/webmcp" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Activity size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.webmcp')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
           {/* 6. Sponsorluk & Destekçiler */}
           <div className="p-3 rounded-md bg-surface-raised border border-line space-y-2">
             <div className="flex items-center justify-between text-[11px] font-bold text-fg">

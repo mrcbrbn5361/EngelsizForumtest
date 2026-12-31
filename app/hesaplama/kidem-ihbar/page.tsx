@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -113,9 +114,15 @@ export default function KidemIhbarPage() {
   }, [years, months, days, grossSalary, regularPerks, includeIhbar, isHealthResignation]);
 
   return (
-    <div className="space-y-6">
-      
-      {/* Engelli Çalışan İçin 24/I-a Bilgilendirme Kutusu */}
+    <CalculatorDetail
+      title={t('header.title')}
+      subtitle={t('header.subtitle')}
+      icon={Briefcase}
+      meta={t('header.ceilingBadge', {amount: formatCurrency(KIDEM_TAVANI_2026)})}
+      onReset={() => { setYears(4); setMonths(6); setDays(15); setGrossSalary(38000); setRegularPerks(4500); setIncludeIhbar(true); setIsHealthResignation(false); }}
+      summary={t('cards.total.label') + ': ' + formatCurrency(calculation.toplamNetEleGecen)}
+      notice={<>
+{/* Engelli Çalışan İçin 24/I-a Bilgilendirme Kutusu */}
       <div className="bg-indigo-950/20 light:bg-indigo-50/20 border border-indigo-800 p-5 rounded-lg shadow-lg">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-full bg-indigo-900/50 light:bg-indigo-100/50 flex items-center justify-center shrink-0">
@@ -131,78 +138,54 @@ export default function KidemIhbarPage() {
           </div>
         </div>
       </div>
-
-      {/* Başlık ve Girdi Formu */}
-      <div className="bg-surface-raised rounded-xl border border-line p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-surface-hover text-indigo-400 light:text-indigo-700 flex items-center justify-center shadow-inner border border-line">
-              <Briefcase className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                {t('header.title')}
-              </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <Info size={12} className="text-fg-5" />
-                <span className="text-xs text-fg-4 font-medium">
-                  {t('header.subtitle')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            {t('header.ceilingBadge', { amount: formatCurrency(KIDEM_TAVANI_2026) })}
-          </div>
-        </div>
-
-        {/* Hizmet Süresi */}
-        <div className="space-y-3 mb-6">
-          <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+      </>}
+      controls={<>
+{/* Hizmet Süresi */}
+        <fieldset className="space-y-3 mb-6 min-w-0">
+          <legend className="block text-[11px] font-semibold text-fg-2">
             {t('form.serviceDuration.label')}
-          </label>
+          </legend>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1">
               <input
                 type="number"
                 min="0"
-                max="50" aria-label={t('form.serviceDuration.years')}
+                max="50" id="calc-service-years" aria-label={t('form.serviceDuration.years')}
                 value={years || ''}
                 onChange={(e) => setYears(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.years')}</span>
+              <label htmlFor="calc-service-years" className="block text-center">{t('form.serviceDuration.years')}</label>
             </div>
             <div className="space-y-1">
               <input
                 type="number"
                 min="0"
-                max="11" aria-label={t('form.serviceDuration.months')}
+                max="11" id="calc-service-months" aria-label={t('form.serviceDuration.months')}
                 value={months || ''}
                 onChange={(e) => setMonths(Math.min(11, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.months')}</span>
+              <label htmlFor="calc-service-months" className="block text-center">{t('form.serviceDuration.months')}</label>
             </div>
             <div className="space-y-1">
               <input
                 type="number"
                 min="0"
-                max="29" aria-label={t('form.serviceDuration.days')}
+                max="29" id="calc-service-days" aria-label={t('form.serviceDuration.days')}
                 value={days || ''}
                 onChange={(e) => setDays(Math.min(29, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.days')}</span>
+              <label htmlFor="calc-service-days" className="block text-center">{t('form.serviceDuration.days')}</label>
             </div>
           </div>
-        </div>
+        </fieldset>
 
         {/* Maaş ve Yan Haklar */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-kidem-ihbar-form-grossSalary-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.grossSalary.label')}
             </label>
             <div className="relative">
@@ -210,7 +193,7 @@ export default function KidemIhbarPage() {
                 type="number"
                 min="20000"
                 max="1000000"
-                step="500" aria-label={t('form.grossSalary.label')}
+                step="500" id="calc-kidem-ihbar-form-grossSalary-label" aria-label={t('form.grossSalary.label')}
                 value={grossSalary || ''}
                 onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -221,7 +204,7 @@ export default function KidemIhbarPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-kidem-ihbar-form-perks-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.perks.label')}
             </label>
             <div className="relative">
@@ -229,7 +212,7 @@ export default function KidemIhbarPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="100" aria-label={t('form.perks.label')}
+                step="100" id="calc-kidem-ihbar-form-perks-label" aria-label={t('form.perks.label')}
                 value={regularPerks || ''}
                 onChange={(e) => setRegularPerks(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -282,9 +265,9 @@ export default function KidemIhbarPage() {
             </label>
           )}
         </div>
-      </div>
-
-      {/* TAVAN UYARISI */}
+      </>}
+      results={<>
+{/* TAVAN UYARISI */}
       {calculation.isTavanAsildi && (
         <div className="bg-amber-950/20 light:bg-amber-50/20 border border-amber-800/50 p-4 rounded-lg flex items-start gap-3 animate-in slide-in-from-top-1">
           <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
@@ -337,8 +320,9 @@ export default function KidemIhbarPage() {
         </div>
 
       </div>
-
-      {/* DETAYLI KALEM VE KESİNTİ DÖKÜM TABLOSU */}
+      </>}
+      details={<>
+{/* DETAYLI KALEM VE KESİNTİ DÖKÜM TABLOSU */}
       <div className="bg-surface-raised rounded-xl border border-line overflow-hidden shadow-xl">
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
@@ -354,12 +338,12 @@ export default function KidemIhbarPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">{t('table.columns.item')}</th>
-                <th className="p-4">{t('table.columns.baseSalary')}</th>
-                <th className="p-4 text-right">{t('table.columns.gross')}</th>
-                <th className="p-4 text-right text-rose-400 light:text-rose-700">{t('table.columns.incomeTax')}</th>
-                <th className="p-4 text-right text-rose-400 light:text-rose-700">{t('table.columns.stampTax')}</th>
-                <th className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">{t('table.columns.net')}</th>
+                <th scope="col" className="p-4">{t('table.columns.item')}</th>
+                <th scope="col" className="p-4">{t('table.columns.baseSalary')}</th>
+                <th scope="col" className="p-4 text-right">{t('table.columns.gross')}</th>
+                <th scope="col" className="p-4 text-right text-rose-400 light:text-rose-700">{t('table.columns.incomeTax')}</th>
+                <th scope="col" className="p-4 text-right text-rose-400 light:text-rose-700">{t('table.columns.stampTax')}</th>
+                <th scope="col" className="p-4 text-right text-emerald-400 light:text-emerald-700 bg-emerald-950/20 light:bg-emerald-50/20 font-black">{t('table.columns.net')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-fg-3">
@@ -392,7 +376,7 @@ export default function KidemIhbarPage() {
           </table>
         </div>
       </div>
-
-    </div>
+      </>}
+    />
   );
 }

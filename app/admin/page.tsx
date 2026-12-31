@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getLocale } from 'next-intl/server';
 import { getStaffAccess } from '@/lib/admin-access';
 import { createClient } from '@/lib/supabase/server';
+import { supabaseServer } from '@/lib/supabase-server';
 import { Users, MessageSquare, FolderTree, Accessibility, Code2, ShieldCheck, ArrowRight } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +17,12 @@ export default async function AdminPage() {
     try { const { count, error } = await client.from(table).select('id',{head:true,count:'exact'}); return error ? null : count; }
     catch { return null; }
   }));
-  const metrics = [[t('Üyeler','Members'),counts[0]], [t('Konular','Topics'),counts[1]], [t('Yorumlar','Comments'),counts[2]], [t('Kategoriler','Categories'),counts[3]]] as const;
+  const moderationMetrics=process.env.SUPABASE_SERVICE_ROLE_KEY?await Promise.all([supabaseServer.from('reports').select('id',{count:'exact',head:true}).eq('status','pending'),supabaseServer.from('profiles').select('id',{count:'exact',head:true}).eq('is_verified',true),supabaseServer.from('badges').select('id',{count:'exact',head:true})]):[];
+  const metrics = [[t('Üyeler','Members'),counts[0]], [t('Konular','Topics'),counts[1]], [t('Yorumlar','Comments'),counts[2]], [t('Kategoriler','Categories'),counts[3]], [t('Bekleyen ihbarlar','Pending reports'),moderationMetrics[0]?.count??null],...(staff.role==='admin'?[[t('Doğrulanan üyeler','Verified members'),moderationMetrics[1]?.count??null] as const,[t('Rozet tanımları','Badge definitions'),moderationMetrics[2]?.count??null] as const]:[])] as const;
   const entries = [
     {href:'/admin/content', Icon:MessageSquare, label:t('İçerik moderasyonu','Content moderation'), desc:t('Konular, durum filtreleri ve bildirim kuyruğu.','Review topics, status filters and the report queue.')},
     ...(staff.role === 'admin' ? [
-      {href:'/admin/users', Icon:Users, label:t('Üye ve rol yönetimi','Member and role management'), desc:t('Yetkileri ve doğrulama durumunu denetle.','Review permissions and verification status.')},
+      {href:'/admin/users', Icon:Users, label:t('Üye, rol ve rozet yönetimi','Member, role and badge management'), desc:t('Yetkileri ve doğrulama durumunu denetle.','Review permissions and verification status.')},
       {href:'/admin/categories', Icon:FolderTree, label:t('Kategori yönetimi','Category management'),desc:t('Topluluk taksonomisini düzenle.','Manage the community taxonomy.')},
     ] : []),
     {href:'/developers', Icon:Code2,label:t('Geliştirici merkezi','Developer centre'),desc:t('OAuth, API, widget ve WebMCP.','OAuth, API, widgets and WebMCP.')},

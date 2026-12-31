@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -64,45 +65,26 @@ export default function EvdeBakimPage() {
   }, [householdSize, totalIncome, isTamBagimli, hasReport, kisiBasiGelirSiniri]);
 
   return (
-    <div className="space-y-6">
-      
-      {/* Üst Başlık & Mevzuat Dayanağı */}
-      <div className="bg-surface-raised rounded-xl border border-line p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-surface-hover text-indigo-400 light:text-indigo-700 flex items-center justify-center shadow-inner border border-line">
-              <Home className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                {t('title')}
-              </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <Info size={12} className="text-fg-5" />
-                <span className="text-xs text-fg-4 font-medium">
-                  {t('subtitle')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            {t('limitBadge', { amount: formatCurrency(kisiBasiGelirSiniri) })}
-          </div>
-        </div>
-
-        {/* Girdi Formu */}
+    <CalculatorDetail
+      title={t('title')}
+      subtitle={t('subtitle')}
+      icon={Home}
+      meta={t('limitBadge', {amount: formatCurrency(kisiBasiGelirSiniri)})}
+      onReset={() => { setHouseholdSize(4); setTotalIncome(45000); setIsTamBagimli(true); setHasReport(true); }}
+      summary={t('stats.perCapitaIncome') + ': ' + formatCurrency(calculation.kisiBasiDusenGelir) + ' · ' + (calculation.isFullyApproved ? t('result.approvedTitle') : t('result.deniedTitle'))}
+      controls={<>
+{/* Girdi Formu */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-evde-bakim-form-householdSize" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.householdSize')}
             </label>
             <div className="relative">
               <input
                 type="number"
                 min="1"
-                max="20" aria-label={t('form.householdSize')}
+                max="20" id="calc-evde-bakim-form-householdSize" aria-label={t('form.householdSize')}
                 value={householdSize || ''}
                 onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -113,7 +95,7 @@ export default function EvdeBakimPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-evde-bakim-form-totalIncome" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.totalIncome')}
             </label>
             <div className="relative">
@@ -121,7 +103,7 @@ export default function EvdeBakimPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="500" aria-label={t('form.totalIncome')}
+                step="500" id="calc-evde-bakim-form-totalIncome" aria-label={t('form.totalIncome')}
                 value={totalIncome || ''}
                 onChange={(e) => setTotalIncome(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -173,9 +155,9 @@ export default function EvdeBakimPage() {
             </div>
           </label>
         </div>
-      </div>
-
-      {/* SONUÇ VE DEĞERLENDİRME KARTI */}
+      </>}
+      results={<>
+{/* SONUÇ VE DEĞERLENDİRME KARTI */}
       <div className={`rounded-xl border p-6 shadow-xl animate-in zoom-in-95 duration-300 ${
         calculation.isFullyApproved 
           ? 'bg-emerald-950/10 light:bg-emerald-50/10 border-emerald-900/50 light:border-emerald-200/50' 
@@ -272,8 +254,9 @@ export default function EvdeBakimPage() {
           </div>
         </div>
       </div>
-
-      {/* BAŞVURU ŞARTLARI VE KİMLER BAKICI OLABİLİR? */}
+      </>}
+      details={<>
+{/* BAŞVURU ŞARTLARI VE KİMLER BAKICI OLABİLİR? */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         <div className="bg-surface-raised rounded-xl border border-line p-5 shadow-lg group hover:border-indigo-500/50 transition-colors">
@@ -306,7 +289,7 @@ export default function EvdeBakimPage() {
         </div>
 
       </div>
-
-    </div>
+      </>}
+    />
   );
 }

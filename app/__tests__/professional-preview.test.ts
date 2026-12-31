@@ -5,7 +5,7 @@ import { categoryLabel } from '@/lib/category-labels';
 const mocks=vi.hoisted(()=>({staff:vi.fn(),from:vi.fn(),update:vi.fn()}));
 vi.mock('@/lib/admin-access',()=>({getStaffAccess:mocks.staff}));
 vi.mock('@/lib/supabase-server',()=>({getSupabaseServer:()=>({from:mocks.from})}));
-import { updateMemberAction, updateReportAction, listReportsAction } from '@/app/admin/actions';
+import { updateMemberAction, updateReportAction, listReportsAction, createBadgeAction, setBadgeAwardAction, saveCategoryAction, updateTopicModerationAction, listMemberDashboardAction } from '@/app/admin/actions';
 const admin='00000000-0000-0000-0000-000000000001';
 const target='00000000-0000-0000-0000-000000000002';
 describe('Professional preview safety',()=>{
@@ -14,6 +14,26 @@ describe('Professional preview safety',()=>{
  it('rejects anonymous role assignment and reports',async()=>{mocks.staff.mockResolvedValue(null);expect((await updateMemberAction(target,{role:'admin'})).ok).toBe(false);expect((await listReportsAction()).ok).toBe(false);expect(mocks.from).not.toHaveBeenCalled();});
  it('rejects moderator role assignment',async()=>{mocks.staff.mockResolvedValue({id:admin,role:'moderator'});expect((await updateMemberAction(target,{role:'admin'})).ok).toBe(false);expect(mocks.from).not.toHaveBeenCalled();});
  it('keeps preview member and report changes read-only',async()=>{vi.stubEnv('VERCEL_ENV','preview');expect((await updateMemberAction(target,{role:'moderator'})).error).toBe('PREVIEW_READ_ONLY');expect((await updateReportAction(target,'resolved')).error).toBe('PREVIEW_READ_ONLY');expect(mocks.from).not.toHaveBeenCalled();});
+ it('blocks badge, category and topic flag mutations in the shared-data preview',async()=>{
+   vi.stubEnv('VERCEL_ENV','preview');
+   const badge={name:'Synthetic badge',slug:'synthetic-badge',description:'Fixture',icon:'award'};
+   const category={name:'Synthetic category',slug:'synthetic-category',description:'Fixture',icon:'FolderTree',sort_order:1,parent_id:null};
+   expect((await createBadgeAction(badge)).error).toBe('PREVIEW_READ_ONLY');
+   expect((await setBadgeAwardAction(target,target,true)).error).toBe('PREVIEW_READ_ONLY');
+   expect((await saveCategoryAction(category)).error).toBe('PREVIEW_READ_ONLY');
+   expect((await updateTopicModerationAction(target,{is_locked:true})).error).toBe('PREVIEW_READ_ONLY');
+   expect(mocks.from).not.toHaveBeenCalled();
+ });
+ it('rejects unauthorized admin data and badge operations',async()=>{
+   mocks.staff.mockResolvedValue({id:target,role:'moderator'});
+   expect((await listMemberDashboardAction()).ok).toBe(false);
+   expect((await setBadgeAwardAction(target,target,true)).ok).toBe(false);
+   expect(mocks.from).not.toHaveBeenCalled();
+ });
+ it('validates topic moderation flags',async()=>{
+   expect((await updateTopicModerationAction(target,{is_locked:'true'} as any)).ok).toBe(false);
+   expect(mocks.from).not.toHaveBeenCalled();
+ });
  it('allows a verified administrator to assign an allowed role',async()=>{expect((await updateMemberAction(target,{role:'moderator'})).ok).toBe(true);expect(mocks.update).toHaveBeenCalledWith({role:'moderator'});});
  it('rejects self role changes and unexpected data',async()=>{expect((await updateMemberAction(admin,{role:'user'})).ok).toBe(false);expect((await updateMemberAction(target,{role:'user',xp:100} as any)).ok).toBe(false);expect(mocks.from).not.toHaveBeenCalled();});
  it('validates the report state before update',async()=>{expect((await updateReportAction(target,'pending' as any)).ok).toBe(false);expect(mocks.from).not.toHaveBeenCalled();});

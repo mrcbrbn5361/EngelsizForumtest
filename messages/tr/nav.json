@@ -46,7 +46,7 @@
       "disabilityAllowance": "2022 Engelli Maaşı Kriteri",
       "profile": "Kullanıcı Profilim & Konularım",
       "messages": "Özel Mesajlarım (DM)",
-      "settings": "Profil & Erişilebilirlik Ayarları",
+      "settings": "Hesap tercihleri",
       "developerPortal": "Geliştirici Portalı (OAuth & API)",
       "adminPanel": "Yönetim Kontrol Paneli (ACP)",
       "visitorStats": "Canlı Ziyaretçi İstatistikleri",
@@ -55,7 +55,14 @@
       "about": "Hakkımızda",
       "help": "Yardım & Sıkça Sorulan Sorular",
       "terms": "Kullanım Kuralları",
-      "privacy": "Gizlilik Politikası"
+      "privacy": "Gizlilik Politikası",
+      "homeCare": "Evde bakım yardımı",
+      "severance": "Kıdem ve ihbar tazminatı",
+      "accessibilitySettings": "Erişilebilirlik ayarları",
+      "accessibilityStatement": "Erişilebilirlik beyanı",
+      "security": "Güvenlik",
+      "webmcp": "WebMCP ve ajanlar",
+      "editProfile": "Profili düzenle"
     },
     "badges": {
       "officialAnnex": "Resmî Ek-2",
@@ -104,7 +111,11 @@
       "preferences": "Tercihler",
       "developerPortal": "Geliştirici Portalı",
       "adminPanel": "Yönetim Paneli (ACP)",
-      "signOut": "Çıkış Yap"
+      "signOut": "Çıkış Yap",
+      "editProfile": "Profili düzenle",
+      "roleAdmin": "Yönetici",
+      "roleModerator": "Moderatör",
+      "roleMember": "Üye"
     },
     "login": "Giriş",
     "register": "Kayıt Ol"

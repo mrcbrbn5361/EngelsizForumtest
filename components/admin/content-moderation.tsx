@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useUiText } from '@/hooks/use-ui-text';
 import { deleteTopicAction } from '@/app/actions';
+import { updateTopicModerationAction } from '@/app/admin/actions';
 
 export function ContentModerationView({ readOnly = false }: { readOnly?: boolean }) {
   const tr = useUiText();
@@ -66,14 +67,8 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
    */
   const updateTopicFlag = async (threadId: string, patch: { is_pinned?: boolean; is_locked?: boolean }) => {
     if (readOnly || !isSupabaseConfigured) throw new Error(tr('Önizleme salt okunur.','Preview is read-only.'));
-    const primary = await supabase.from('topics').update(patch).eq('id', threadId).select('id');
-    if (!primary.error) {
-      if (!primary.data || primary.data.length === 0) throw new Error('Yetkiniz yok veya konu bulunamadı.');
-      return;
-    }
-    const fallback = await supabase.from('threads').update(patch).eq('id', threadId).select('id');
-    if (fallback.error) throw fallback.error;
-    if (!fallback.data || fallback.data.length === 0) throw new Error('Yetkiniz yok veya konu bulunamadı.');
+    const result=await updateTopicModerationAction(threadId,patch);
+    if(!result.ok)throw new Error(tr('İşlem tamamlanamadı.','Could not complete the moderation action.'));
   };
 
   const handleTogglePin = async (threadId: string, currentPinned: boolean) => {
@@ -177,7 +172,7 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
             Aramaya uygun konu bulunamadı.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Moderasyon tablosu","Moderation table")}>
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
@@ -227,7 +222,7 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
                           disabled={readOnly}
                           onClick={() => handleTogglePin(t.id, !!t.is_pinned)}
                           aria-pressed={!!t.is_pinned}
-                          aria-label={`${t.title} konusunu ${t.is_pinned ? 'sabitlemeyi kaldır' : 'sabitle'}`}
+                          aria-label={tr("Sabitleme durumunu değiştir","Change pinned status")+" "+t.title}
                           className={cn(
                             "p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
                             t.is_pinned ? "bg-amber-950/40 light:bg-amber-50/40 text-amber-400 light:text-amber-800 border-amber-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
@@ -241,7 +236,7 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
                           disabled={readOnly}
                           onClick={() => handleToggleLock(t.id, !!t.is_locked)}
                           aria-pressed={!!t.is_locked}
-                          aria-label={`${t.title} konusunun kilidini ${t.is_locked ? 'aç' : 'kilitle'}`}
+                          aria-label={tr("Kilit durumunu değiştir","Change locked status")+" "+t.title}
                           className={cn(
                             "p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
                             t.is_locked ? "bg-rose-950/40 light:bg-rose-50/40 text-rose-400 light:text-rose-700 border-rose-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"

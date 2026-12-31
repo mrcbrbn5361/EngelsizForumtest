@@ -483,8 +483,8 @@ export async function reportContentAction(reportData: {
       reporter_id: user.id,
       target_id: reportData.targetId,
       target_type: reportData.targetType,
-      reason: reportData.reason,
-      description: reportData.description || null,
+      reason: [reportData.reason?.trim(),reportData.description?.trim()].filter(Boolean).join(' — ').slice(0,1500),
+      ...(reportData.targetType==='topic'?{topic_id:reportData.targetId}:reportData.targetType==='comment'?{comment_id:reportData.targetId}:{}),
       status: 'pending',
       created_at: new Date().toISOString()
     });
@@ -520,11 +520,12 @@ export async function getVisitorStats() {
     }
     
     return { 
-      total_visitors: totalCount || 0, 
-      active_visitors: activeCount || 0 
+      total_visitors: totalCount || 0,
+      active_visitors: activeCount || 0,
+      available: !totalError && !activeError && typeof totalCount === 'number' && typeof activeCount === 'number'
     };
   } catch (err) {
-    return { total_visitors: 0, active_visitors: 0 };
+    return { total_visitors: 0, active_visitors: 0, available: false };
   }
 }
 
@@ -708,10 +709,7 @@ function isValidVoicePath(path: string, conversationId: string): boolean {
   const match = cleanPath.match(/^voice_([^_]+)_(\d+)\.(webm|ogg|mp4|mpeg|wav|mp3|m4a)$/);
   if (!match) return false;
   const fileConvId = match[1];
-  if (!fileConvId) {
-    return false;
-  }
-  return true;
+  return fileConvId === conversationId;
 }
 
 /**
@@ -1032,7 +1030,7 @@ export async function createOrGetConversationAction(targetUserId: string) {
     return { success: false, error: 'Sohbet katılımcısı eklenemedi.' };
   }
 
-  return { success: true, conversationId: newConvId, otherUser: otherProfile, isNew: true };
+  return { success: true, conversationId: newConvId, otherUser: {id:otherProfile.id,username:otherProfile.username,full_name:otherProfile.full_name,avatar_url:otherProfile.avatar_url,last_seen_at:otherProfile.last_seen_at}, isNew: true };
 }
 
 /**
@@ -1067,7 +1065,7 @@ export async function getConversationMessagesAction(conversationId: string) {
 
     const { data: messages, error: fetchErr } = await serviceClient
       .from('messages')
-      .select('*')
+      .select('id,conversation_id,sender_id,content,read_at,created_at')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
 
@@ -1083,19 +1081,17 @@ export async function getConversationMessagesAction(conversationId: string) {
     if (messageIds.length > 0) {
       const { data: voiceRows } = await serviceClient
         .from('voice_messages')
-        .select('*')
+        .select('id,user_id,conversation_id,audio_url,duration,file_size,mime_type,created_at')
+        .eq('conversation_id',conversationId)
         .in('id', messageIds);
 
       if (voiceRows) {
         for (const vm of voiceRows) {
           if (vm.conversation_id !== conversationId) continue;
           const resolvedAudioUrl = await resolveServerAudioUrl(vm.audio_url, serviceClient, conversationId);
-          if (resolvedAudioUrl) {
-            voiceMap.set(vm.id, {
-              ...vm,
-              audio_url: resolvedAudioUrl,
-            });
-          }
+          voiceMap.set(vm.id, {
+            ...vm, audio_url: resolvedAudioUrl || null,
+          });
         }
       }
     }
@@ -1108,7 +1104,7 @@ export async function getConversationMessagesAction(conversationId: string) {
           ...m,
           audio_url: resolvedAudioUrl,
           media_url: resolvedAudioUrl,
-          duration: vm.duration || m.duration || 1,
+          duration: vm.duration || 1,
           is_voice_message: true,
           voice: {
             ...vm,
@@ -1160,14 +1156,16 @@ export async function getUserConversationsAction() {
     const { data: convData, error: convErr } = await serviceClient
       .from('conversations')
       .select(`
-        *,
+        id,created_at,updated_at,
         members:conversation_members(
           user_id,
-          user:profiles(*)
+          user:profiles(id,username,full_name,avatar_url,last_seen_at)
         ),
-        messages:messages(*)
+        messages:messages(id,content,created_at,sender_id,read_at)
       `)
       .in('id', convIds)
+      .order('created_at',{ascending:false,referencedTable:'messages'})
+      .limit(1,{referencedTable:'messages'})
       .order('updated_at', { ascending: false });
 
     if (convErr) {
@@ -1176,7 +1174,6 @@ export async function getUserConversationsAction() {
     }
 
     const processed = (convData || [])
-      .filter(conv => (conv.messages || []).length > 0)
       .map(conv => {
         const otherMember = conv.members?.find((m: any) => m?.user_id !== user.id);
         const messagesList = conv.messages || [];
@@ -1188,7 +1185,7 @@ export async function getUserConversationsAction() {
           id: conv.id,
           created_at: conv.created_at,
           updated_at: conv.updated_at,
-          other_user: otherMember?.user || null,
+          other_user: (Array.isArray(otherMember?.user)?otherMember.user[0]:otherMember?.user)||null,
           last_message: lastMsg,
           unread_count: 0
         };
@@ -1207,6 +1204,7 @@ export async function getUserConversationsAction() {
 export async function sendVoiceMessageAction(params: {
   conversationId: string;
   audioBase64: string;
+  mimeType?: string;
   duration?: number;
   messageId?: string;
 }) {
@@ -1245,19 +1243,19 @@ export async function sendVoiceMessageAction(params: {
 
   // 2. Decode base64 and upload using serviceClient (bypassing RLS)
   try {
-    const fileName = `voice_${conversationId}_${Date.now()}.webm`;
-    const base64Data = audioBase64.includes('base64,') ? audioBase64.split('base64,')[1] : audioBase64;
-    const buffer = Buffer.from(base64Data, 'base64');
+    const formats:Record<string,string>={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'mp4','audio/mpeg':'mpeg','audio/wav':'wav'};
+    const mimeType=(params.mimeType||audioBase64.match(/^data:([^;,]+)[;,]/)?.[1]||'audio/webm').split(';')[0];
+    const extension=formats[mimeType];
+    if(!extension||typeof duration!=='number'||!Number.isFinite(duration)||duration<0||duration>600||audioBase64.length>14000000)return {success:false,error:'Unsupported or oversized audio.'};
+    const fileName = `voice_${conversationId}_${Date.now()}.${extension}`;
+    const base64Data=audioBase64.includes('base64,')?audioBase64.split('base64,')[1]:audioBase64;
+    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(base64Data))return {success:false,error:'Invalid audio encoding.'};
+    const buffer=Buffer.from(base64Data,'base64');
+    if(!buffer.length||buffer.length>10485760)return {success:false,error:'Audio must be less than 10 MB.'};
+    const {data:bucket,error:bucketError}=await serviceClient.storage.getBucket('voice-messages');
+    if(bucketError||!bucket||bucket.public)return {success:false,error:'Voice storage requires a private bucket.'};
 
-    await serviceClient.storage.createBucket('voice-messages', { public: true }).catch(() => {});
-
-    const { error: uploadErr } = await serviceClient.storage
-      .from('voice-messages')
-      .upload(fileName, buffer, {
-        contentType: 'audio/webm',
-        upsert: true,
-      });
-
+    const {error:uploadErr}=await serviceClient.storage.from('voice-messages').upload(fileName,buffer,{contentType:mimeType,upsert:false});
     if (uploadErr) {
       console.error('Server storage upload error:', uploadErr);
       return { success: false, error: 'Ses dosyası sunucuya yüklenemedi: ' + uploadErr.message };
@@ -1289,7 +1287,7 @@ export async function sendVoiceMessageAction(params: {
         audio_url: fileName,
         duration,
         file_size: buffer.length,
-        mime_type: 'audio/webm',
+        mime_type: mimeType,
         created_at: now,
       })
       .select('*')
@@ -1307,10 +1305,10 @@ export async function sendVoiceMessageAction(params: {
       id: vmInserted?.id || id,
       user_id: user.id,
       conversation_id: conversationId,
-      audio_url: resolvedUrl || `https://${process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).hostname : ''}/storage/v1/object/public/voice-messages/${fileName}`,
+      audio_url: resolvedUrl || null,
       duration,
       file_size: buffer.length,
-      mime_type: 'audio/webm',
+      mime_type: mimeType,
       created_at: now,
     };
 

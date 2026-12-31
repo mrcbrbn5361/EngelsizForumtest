@@ -7,7 +7,7 @@ import { ProfileViewClient } from '@/components/profile/profile-view-client';
 import { createClient } from '@/lib/supabase/server';
 import { canViewFullProfile, normalizePrivacyPrefs } from '@/lib/preferences';
 
-const PUBLIC_PROFILE_FIELDS = ['id', 'username', 'full_name', 'avatar_url', 'bio', 'role', 'created_at', 'xp', 'level', 'is_banned', 'reputation_points'] as const;
+const PUBLIC_PROFILE_FIELDS = ['id', 'username', 'full_name', 'avatar_url', 'bio', 'role', 'is_verified', 'created_at', 'xp', 'level', 'is_banned', 'reputation_points'] as const;
 
 /**
  * Keeps only the columns the public profile page renders, so preference and other private
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const en=(await getLocale())==='en';
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   
-  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,created_at,xp,level,reputation_points,privacy_prefs');
+  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,is_verified,created_at,xp,level,reputation_points,privacy_prefs');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -75,7 +75,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
   // Try to fetch profile by UUID or username
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   
-  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,created_at,xp,level,reputation_points,privacy_prefs');
+  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,is_verified,created_at,xp,level,reputation_points,privacy_prefs');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -126,13 +126,15 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
     .order('created_at', { ascending: false })
     .limit(10);
 
+  const {data:awardRows}=await supabaseServer.from('user_badges').select('badge:badges(name,description,icon)').eq('user_id',profile.id);
+  const badges=(awardRows||[]).map(row=>Array.isArray(row.badge)?row.badge[0]:row.badge).filter(Boolean) as {name:string;description?:string|null;icon?:string|null}[];
   let initialFollowing=false;
   if(viewer && viewer.id!==profile.id){
     const {data:follow}=await viewerClient.from('follows').select('id').eq('follower_id',viewer.id).eq('following_id',profile.id).maybeSingle();
     initialFollowing=Boolean(follow);
   }
   return (
-    <ProfileViewClient initialFollowing={initialFollowing}
+    <ProfileViewClient initialFollowing={initialFollowing} badges={badges}
       targetProfile={publicProfile(profile)}
       stats={{
         topicCount: topicCount || 0,

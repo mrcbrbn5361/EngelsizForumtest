@@ -1,148 +1,165 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { 
-  ChevronUp, 
-  Accessibility, 
-  Heart,
-  ExternalLink,
-  Sparkles
-} from 'lucide-react';
+import { Accessibility, ArrowUp, ExternalLink, Heart, Settings2 } from 'lucide-react';
+import { useUiText } from '@/hooks/use-ui-text';
+
+type FooterLink = { href: string; label: string };
+
+const linkClass = 'flex min-h-11 w-full items-center rounded-md py-1.5 text-sm leading-relaxed text-fg-3 hover:text-fg hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500';
 
 export function Footer() {
   const t = useTranslations('nav.footer');
-  const currentYear = new Date().getFullYear();
+  const ui = useUiText();
+  const pathname = usePathname();
+  // UTC avoids a year difference caused only by the server and browser time zones.
+  const year = new Date().getUTCFullYear();
 
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
+  const groups: { id: string; label: string; links: FooterLink[] }[] = [
+    {
+      id: 'community',
+      label: ui('Topluluk', 'Community'),
+      links: [
+        { href: '/', label: ui('Forum', 'Forum home') },
+        { href: '/discussions', label: t('links.discussions') },
+        { href: '/communities', label: t('links.communities') },
+        { href: '/discussions/new', label: ui('Yeni konu aç', 'Start a discussion') },
+        { href: '/messages', label: ui('Özel mesajlar', 'Private messages') },
+        { href: '/profile', label: ui('Hesabım', 'My account') },
+      ],
+    },
+    {
+      id: 'calculators',
+      label: ui('Hesaplama araçları', 'Calculators'),
+      links: [
+        { href: '/hesaplama', label: ui('Tüm hesaplamalar', 'All calculators') },
+        { href: '/hesaplama/balthazard', label: ui('Balthazard oranı', 'Combined disability rating') },
+        { href: '/hesaplama/otv', label: ui('ÖTV muafiyetli araç', 'Vehicle tax exemption (ÖTV)') },
+        { href: '/hesaplama/erken-emeklilik', label: ui('Engelli erken emeklilik', 'Early retirement') },
+        { href: '/hesaplama/vergi-indirimi', label: ui('Gelir vergisi indirimi', 'Income tax relief') },
+        { href: '/hesaplama/engelli-ayligi', label: ui('Engelli aylığı', 'Disability allowance') },
+        { href: '/hesaplama/evde-bakim', label: ui('Evde bakım yardımı', 'Home care allowance') },
+        { href: '/hesaplama/kidem-ihbar', label: ui('Kıdem ve ihbar tazminatı', 'Severance and notice pay') },
+      ],
+    },
+    {
+      id: 'support',
+      label: ui('Yardım ve erişilebilirlik', 'Help & accessibility'),
+      links: [
+        { href: '/help', label: t('links.help') },
+        { href: '/accessibility-settings', label: ui('Erişilebilirlik tercihleri', 'Accessibility settings') },
+        { href: '/accessibility', label: ui('Erişilebilirlik beyanı', 'Accessibility statement') },
+        { href: '/security', label: ui('Güvenlik ve gizlilik', 'Security and privacy') },
+        { href: '/tercihler', label: ui('Hesap tercihleri', 'Account preferences') },
+        { href: '/terms', label: t('links.terms') },
+        { href: '/privacy', label: t('links.privacy') },
+      ],
+    },
+    {
+      id: 'platform',
+      label: ui('Platform ve geliştiriciler', 'Platform & developers'),
+      links: [
+        { href: '/about', label: t('links.about') },
+        { href: '/developers', label: ui('Geliştirici merkezi', 'Developer centre') },
+        { href: '/webmcp', label: ui('WebMCP ve ajan araçları', 'WebMCP and agent tools') },
+        { href: '/widgets', label: ui('Widget ve entegrasyonlar', 'Widgets and integrations') },
+        { href: '/tools', label: ui('Dijital araçlar', 'Digital tools') },
+        { href: '/brand', label: ui('Marka varlıkları', 'Brand assets') },
+      ],
+    },
+  ];
+
+  function scrollToTop() {
+    // Keep keyboard users at the top of the page too, rather than leaving focus in the footer.
+    const topLink = document.querySelector<HTMLElement>('header.ef-global-nav a[href="/"]');
+    topLink?.focus({ preventScroll: true });
+    const reducedMotion =
+      document.documentElement.classList.contains('reduced-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
+  }
 
   return (
-    <footer id="site-footer" className="w-full bg-surface border-t border-line text-fg-3 mt-16 pb-20 sm:pb-0 text-xs" role="contentinfo">
-      
-      {/* 1. Destekçiler Şeridi (Footer Üstü) */}
-      <div className="bg-surface-raised border-b border-line py-3.5 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <Heart size={14} className="text-rose-400 light:text-rose-700 fill-rose-400 light:fill-rose-700 shrink-0" />
-            <span className="font-semibold text-fg-2 uppercase text-[11px] tracking-wider font-heading">
-              {t('sponsors.label')}
-            </span>
+    <footer id="site-footer" className="mt-12 w-full border-t border-line bg-surface-raised text-fg-3 pb-24 xl:pb-12">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        {/* A clear identity and access route precede the secondary navigation. */}
+        <div className="flex flex-col gap-5 border-b border-line py-7 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 max-w-2xl">
+            <Link href="/" className="inline-flex min-h-11 items-center gap-3 rounded-md text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                <Accessibility size={22} strokeWidth={2.3} aria-hidden="true" />
+              </span>
+              <span className="break-words font-heading text-lg font-extrabold tracking-tight">ENGELSİZ <span className="text-indigo-400 light:text-indigo-700">FORUM</span></span>
+            </Link>
+            <p className="mt-2 text-sm leading-relaxed text-fg-3">{t('tagline')}</p>
           </div>
+          <Link href="/accessibility-settings" className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-fg hover:border-indigo-500/70 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+            <Settings2 className="shrink-0 text-indigo-400 light:text-indigo-700" size={17} aria-hidden="true" />
+            <span>{ui('Erişilebilirliği kişiselleştir', 'Personalise accessibility')}</span>
+          </Link>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <a 
-              href="https://yeterly.ai" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-surface-hover hover:bg-line hover:border-indigo-500/60 text-fg-2 font-medium border border-line transition-colors"
-            >
-              <Sparkles size={12} className="text-amber-400 light:text-amber-800" />
-              <span>yeterly.ai</span>
-              <ExternalLink size={10} className="text-fg-4" />
-            </a>
+        {/* Each group has its own heading and a logical keyboard order at every breakpoint. */}
+        <nav aria-label={ui('Alt bilgi bağlantıları', 'Footer navigation')} className="grid grid-cols-1 gap-6 py-8 min-[390px]:grid-cols-2 xl:grid-cols-4">
+          {groups.map((group) => (
+            <section key={group.id} aria-labelledby={`footer-${group.id}`} className="min-w-0">
+              <h2 id={`footer-${group.id}`} className="mb-2 border-b border-line pb-2 text-sm font-bold text-fg font-heading">
+                {group.label}
+              </h2>
+              <ul className="space-y-0.5">
+                {group.links.map(({ href, label }) => (
+                  <li key={href} className="min-w-0">
+                    <Link href={href} aria-current={pathname === href ? 'page' : undefined} className={linkClass}>
+                      <span className="min-w-0 break-words">{label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
 
-            <a 
-              href="https://goldhost.com.tr" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-surface-hover hover:bg-line hover:border-indigo-500/60 text-fg-2 font-medium border border-line transition-colors"
-            >
-              <span>goldhost.com.tr</span>
-              <ExternalLink size={10} className="text-fg-4" />
+        {/* Preserve the existing project supporters without competing with core navigation. */}
+        <div className="flex flex-col gap-3 border-t border-line py-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg">
+            <Heart size={17} className="shrink-0 text-rose-400 light:text-rose-700" aria-hidden="true" />
+            <span>{ui('Proje destekçileri', 'Project supporters')}</span>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {[
+              { href:'https://yeterly.ai', label:'yeterly.ai' },
+              { href:'https://goldhost.com.tr', label:'goldhost.com.tr' },
+            ].map(({ href, label }) => (
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-3 hover:border-indigo-500/60 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+                <span className="min-w-0 break-words">{label}</span>
+                <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
+                <span className="sr-only"> ({ui('yeni sekmede açılır', 'opens in a new tab')})</span>
+              </a>
+            ))}
+            <a href="mailto:miracbirben@engelsizforum.com" className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-indigo-400 underline decoration-transparent underline-offset-4 hover:decoration-current light:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+              {ui('Destekçi olun', 'Become a supporter')}
             </a>
+          </div>
+        </div>
 
-            <a
-              href="mailto:miracbirben@engelsizforum.com"
-              className="text-[11px] text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 hover:underline font-medium"
-            >
-              {t('sponsors.becomeSponsor')}
-            </a>
+        <div className="flex flex-col gap-4 border-t border-line py-5 text-xs leading-relaxed text-fg-4 md:flex-row md:items-center md:justify-between">
+          <div className="min-w-0 space-y-1">
+            <p suppressHydrationWarning>{t('copyright', { year })}</p>
+            <p>MiracBirben · TEKNOFEST 2027</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-cookie-settings'))} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 py-2 text-sm font-medium text-fg-3 hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+              {t('links.cookies')}
+            </button>
+            <button type="button" onClick={scrollToTop} aria-label={t('backToTopAria')} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-fg-3 hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+              <ArrowUp size={16} aria-hidden="true" />
+              <span>{t('backToTop')}</span>
+            </button>
           </div>
         </div>
       </div>
-
-      {/* 2. Sayfa Linkleri & Başa Dön */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 border-b border-line flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-2 min-w-0 text-xs sm:text-sm font-medium text-fg-4">
-          <Link href="/hesaplama" className="hover:text-fg transition-colors">
-            {t('links.calculators')}
-          </Link>
-          <Link href="/discussions" className="hover:text-fg transition-colors">
-            {t('links.discussions')}
-          </Link>
-          <Link href="/communities" className="hover:text-fg transition-colors">
-            {t('links.communities')}
-          </Link>
-          <Link href="/about" className="hover:text-fg transition-colors">
-            {t('links.about')}
-          </Link>
-          <Link href="/terms" className="hover:text-fg transition-colors">
-            {t('links.terms')}
-          </Link>
-          <Link href="/privacy" className="hover:text-fg transition-colors">
-            {t('links.privacy')}
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('open-cookie-settings'));
-              }
-            }}
-            className="hover:text-fg transition-colors cursor-pointer text-left text-xs sm:text-sm font-medium text-fg-4"
-          >
-            {t('links.cookies')}
-          </button>
-          <Link href="/help" className="hover:text-fg transition-colors">
-            {t('links.help')}
-          </Link>
-        </div>
-
-        <button
-          type="button"
-          onClick={scrollToTop}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-hover border border-line hover:bg-line hover:text-fg text-fg-3 transition-colors cursor-pointer text-xs font-medium"
-          aria-label={t('backToTopAria')}
-        >
-          <span>{t('backToTop')}</span>
-          <ChevronUp size={14} />
-        </button>
-      </div>
-
-      {/* 3. Marka & Durum */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        
-        <div className="space-y-1.5 max-w-xl">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
-              <Accessibility size={15} strokeWidth={2.5} />
-            </div>
-            <span className="font-bold text-fg text-sm font-heading tracking-tight">
-              ENGELSİZ FORUM
-            </span>
-            <span className="text-[11px] font-mono font-medium text-indigo-400 light:text-indigo-700 uppercase bg-indigo-950/60 light:bg-indigo-50/60 border border-indigo-800/60 px-1.5 py-0.5 rounded">
-              {t('accessibilityLabel')}
-            </span>
-          </div>
-          <p className="text-xs text-fg-4 leading-relaxed font-normal">
-            {t('tagline')}
-          </p>
-        </div>
-
-        <div className="text-left md:text-right space-y-1 text-xs text-fg-4 font-mono">
-          <div className="font-normal text-fg-3">{t('copyright', { year: currentYear })}</div>
-          <div className="text-[11px] text-fg-4">
-            MiracBirben &bull; TEKNOFEST 2027
-          </div>
-        </div>
-
-      </div>
-
     </footer>
   );
 }

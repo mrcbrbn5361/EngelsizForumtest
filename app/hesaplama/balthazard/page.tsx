@@ -1,15 +1,13 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
 import { 
   Percent, 
   Plus, 
-  Trash2, 
-  RotateCcw
+  Trash2
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import ClassicSidebar from '@/components/forum/classic-sidebar';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 
 interface CalculationStep {
   step: number;
@@ -20,7 +18,6 @@ interface CalculationStep {
 }
 
 export default function BalthazardPage() {
-  const tBreadcrumb = useTranslations('calcBalthazard.breadcrumb');
   const tHeader = useTranslations('calcBalthazard.header');
   const tForm = useTranslations('calcBalthazard.form');
   const tResult = useTranslations('calcBalthazard.result');
@@ -119,57 +116,27 @@ export default function BalthazardPage() {
   }, [rates, isOver65]);
 
   return (
-    <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-fg-4 font-mono">
-        <Link href="/" className="hover:text-fg transition-colors">
-          {tBreadcrumb('forum')}
-        </Link>
-        <span>/</span>
-        <Link href="/hesaplama" className="hover:text-fg transition-colors">
-          {tBreadcrumb('calculators')}
-        </Link>
-        <span>/</span>
-        <span className="text-fg font-semibold">{tBreadcrumb('current')}</span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Tool */}
-        <div className="lg:col-span-8 space-y-8">
-          
-          <div className="pb-4 border-b border-line">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-fg-0 flex items-center gap-2.5">
-              <Percent size={24} className="text-indigo-400 light:text-indigo-700" />
-              <span>{tHeader('title')}</span>
-            </h1>
-            <p className="text-sm text-fg-3 mt-1 font-medium">
-              {tHeader('subtitle')}
-            </p>
-          </div>
-
-          {/* Form & Input Section */}
+    <CalculatorDetail title={tHeader('title')} subtitle={tHeader('subtitle')} icon={Percent}
+      onReset={resetForm} summary={tResult('finalLabel') + ': ' + calculation.finalScore + '%'}
+      controls={<>
+{/* Form & Input Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold uppercase tracking-wider text-fg text-xs">
                 {tForm('ratesLabel')}
               </span>
-              <button
-                type="button"
-                onClick={resetForm}
-                className="text-xs text-fg-4 hover:text-fg font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <RotateCcw size={13} /> {tForm('reset')}
-              </button>
+
             </div>
 
             <div className="space-y-2.5">
               {rates.map((rate, idx) => (
                 <div key={idx} className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-fg-4 w-20 shrink-0">
+                  <label htmlFor={`calc-balthazard-rate-${idx}`} className="text-xs font-bold text-fg-4 w-20 shrink-0">
                     {tForm('branch', { number: idx + 1 })}
-                  </span>
-                  <div className="relative flex-1 max-w-xs">
+                  </label>
+                  <div className="relative flex-1 max-w-xs min-w-0">
                     <input
+                      id={`calc-balthazard-rate-${idx}`}
                       type="number"
                       min={0}
                       max={99}
@@ -186,7 +153,7 @@ export default function BalthazardPage() {
                       onClick={() => removeRate(idx)}
                       className="p-2 text-fg-4 hover:text-rose-400 light:hover:text-rose-700 transition-colors cursor-pointer"
                       title={tForm('deleteTitle')}
-                      aria-label={tForm('deleteAria')}
+                      aria-label={tForm('deleteAria') + ' ' + tForm('branch', {number: idx + 1})}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -217,8 +184,9 @@ export default function BalthazardPage() {
               </label>
             </div>
           </div>
-
-          {/* Result Output - Large, High-Contrast */}
+      </>}
+      results={<>
+{/* Result Output - Large, High-Contrast */}
           <div className="p-6 bg-surface-raised border-2 border-line rounded-xl space-y-4 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-line">
               <div>
@@ -270,23 +238,16 @@ export default function BalthazardPage() {
               </div>
             </div>
           </div>
-
-          {/* Legal Notes */}
+      </>}
+      details={<>
+{/* Legal Notes */}
           <div className="text-xs text-fg-3 space-y-2 leading-relaxed bg-surface-raised p-4 rounded-md border border-line">
             <div className="font-bold text-fg">{tNotes('title')}</div>
             <p>
               {tNotes('body')}
             </p>
           </div>
-
-
-        </div>
-
-        {/* Sidebar */}
-        <div className="lg:col-span-4">
-          <ClassicSidebar />
-        </div>
-      </div>
-    </div>
+      </>}
+    />
   );
 }

@@ -1,212 +1,27 @@
 'use client';
-
-import React, { useState, useEffect, useCallback } from 'react';
-import { FolderTree, Plus, Save, RefreshCw, Loader2 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { Category } from '@/types/database';
-import { useUiText } from '@/hooks/use-ui-text';
-import { toast } from 'sonner';
-
-export function CategoryManagementView({ readOnly = false }: { readOnly?: boolean }) {
-  const t=useUiText();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [newCatName, setNewCatName] = useState('');
-  const [newCatSlug, setNewCatSlug] = useState('');
-  const [newCatDesc, setNewCatDesc] = useState('');
-  const [newCatIcon, setNewCatIcon] = useState('MessageSquare');
-  const [addingCategory, setAddingCategory] = useState(false);
-
-  const fetchCategories = useCallback(async () => {
-    setLoading(true);
-    try {
-      if (isSupabaseConfigured) {
-        const { data, error } = await supabase
-          .from('categories')
-          .select('*')
-          .order('name', { ascending: true });
-
-        if (!error && data) {
-          setCategories(data as Category[]);
-        } else {
-          setCategories([]);
-        }
-      } else {
-        setCategories([]);
-      }
-    } catch (err) {
-      console.error('Categories load error:', err);
-      setCategories([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
-
-  const handleAddCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (readOnly) return;
-    if (!newCatName.trim() || !newCatSlug.trim()) {
-      toast.error('Kategori adı ve URL uzantısı zorunludur');
-      return;
-    }
-    setAddingCategory(true);
-    try {
-      const newCat = {
-        name: newCatName.trim(),
-        slug: newCatSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-        description: newCatDesc.trim(),
-        icon: newCatIcon,
-        sort_order: categories.length + 1
-      };
-
-      if (isSupabaseConfigured) {
-        const { error } = await supabase.from('categories').insert([newCat]);
-        if (error) throw error;
-      }
-
-      await fetchCategories();
-      setNewCatName('');
-      setNewCatSlug('');
-      setNewCatDesc('');
-      toast.success('Yeni kategori foruma eklendi!');
-    } catch (err: any) {
-      toast.error('Kategori eklenemedi: ' + (err?.message || 'Hata'));
-    } finally {
-      setAddingCategory(false);
-    }
-  };
-
-  return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-surface-raised border border-line rounded-md shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-md bg-indigo-600/20 text-indigo-400 light:text-indigo-700 border border-indigo-500/30">
-            <FolderTree size={20} />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">{t('Kategori Yönetimi','Category management')}</h1>
-            <p className="text-xs text-fg-4">{t('Forum başlık kategorileri ve sıralama','Forum category structure and ordering')}</p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => fetchCategories()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-xs font-bold transition-all cursor-pointer min-h-[38px] self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-400 light:text-indigo-700' : ''} />
-          <span>{t('Yenile','Refresh')}</span>
-        </button>
-      </div>
-
-      {/* Add Form */}
-      <div className="p-6 bg-surface-raised border border-line rounded-md space-y-6 shadow-xs">
-        <h2 className="text-sm font-bold text-fg uppercase tracking-widest flex items-center gap-3">
-          <Plus size={18} className="text-emerald-400 light:text-emerald-700" />
-          <span>{t('Yeni Kategori Ekle','Add category')}</span>
-        </h2>
-        <form onSubmit={handleAddCategory} className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="space-y-2">
-            <label htmlFor="category-name" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">{t('Kategori Adı','Category name')}</label>
-            <input
-              type="text"
-              id="category-name" disabled={readOnly} value={newCatName}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCatName(e.target.value)}
-              placeholder={t("Örn: Yapay zeka ve WebMCP","e.g. AI and WebMCP")}
-              required
-              className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 font-medium transition-all min-h-[44px]"
-            />
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="category-slug" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">Slug (URL)</label>
-            <input
-              type="text"
-              id="category-slug" disabled={readOnly} value={newCatSlug}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCatSlug(e.target.value)}
-              placeholder="yazilim-ai"
-              required
-              className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 font-medium transition-all min-h-[44px]"
-            />
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="category-icon" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">{t('İkon','Icon')}</label>
-            <select
-              id="category-icon" disabled={readOnly} value={newCatIcon}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setNewCatIcon(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs focus:outline-none focus:border-indigo-500 font-bold min-h-[44px]"
-            >
-              <option value="Cpu">Cpu (Yazılım/AI)</option>
-              <option value="Scale">Scale (Hukuk/Mevzuat)</option>
-              <option value="Monitor">Monitor (Donanım/Sistem)</option>
-              <option value="Briefcase">Briefcase (Kariyer/İş)</option>
-              <option value="MessageSquare">MessageSquare (Sohbet)</option>
-            </select>
-          </div>
-          <div className="md:col-span-3 space-y-2">
-            <label htmlFor="category-desc" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">{t('Açıklama','Description')}</label>
-            <input
-              type="text"
-              id="category-desc" disabled={readOnly} value={newCatDesc}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCatDesc(e.target.value)}
-              placeholder={t("Kısa kategori açıklaması…","A brief category description…")}
-              className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 font-medium transition-all min-h-[44px]"
-            />
-          </div>
-          <div className="md:col-span-3">
-            <button
-              type="submit"
-              disabled={readOnly || addingCategory}
-              className="px-8 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest transition-all cursor-pointer shadow-md flex items-center gap-2 min-h-[44px]"
-            >
-              {addingCategory ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>{t('Kategoriyi Foruma Ekle','Create forum category')}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* Table */}
-      <div className="bg-surface-raised border border-line rounded-md overflow-hidden shadow-xl">
-        {loading ? (
-          <div className="p-12 text-center text-fg-4 space-y-3">
-            <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-            <p className="text-xs font-bold uppercase tracking-widest">{t('Kategoriler Yükleniyor...','Loading categories…')}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                  <th className="px-5 py-4 w-16">{t('Sıra','Order')}</th>
-                  <th className="px-5 py-4">{t('Kategori','Category')}</th>
-                  <th className="px-5 py-4">Slug (URL)</th>
-                  <th className="px-5 py-4">{t('Açıklama','Description')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/70">
-                {categories.map((c, idx) => (
-                  <tr key={c.id || idx} className="hover:bg-surface-hover/40 transition-colors group">
-                    <td className="px-5 py-4 font-mono font-bold text-fg-5">{idx + 1}</td>
-                    <td className="px-5 py-4 font-bold text-fg flex items-center gap-3">
-                      <div className="p-2 rounded bg-indigo-950/40 light:bg-indigo-50/40 border border-indigo-800/40 text-indigo-400 light:text-indigo-700">
-                        <FolderTree size={14} />
-                      </div>
-                      <span className="group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors">{c.name}</span>
-                    </td>
-                    <td className="px-5 py-4 font-mono text-indigo-400 light:text-indigo-700 font-semibold">/{c.slug}</td>
-                    <td className="px-5 py-4 text-fg-4 font-normal leading-relaxed">{c.description || '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+import React,{useEffect,useState,useCallback} from 'react';
+import Link from 'next/link';
+import {useUiText} from '@/hooks/use-ui-text';
+import {listCategoriesAdminAction,saveCategoryAction} from '@/app/admin/actions';
+import {ModalSurface} from '@/components/layout/modal-surface';
+import {FolderTree,Plus,Search,RefreshCw,Edit,ArrowRight} from 'lucide-react';
+type Row={id:string;name:string;slug:string;description?:string|null;icon?:string|null;sort_order?:number|null;parent_id?:string|null;is_private?:boolean|null};
+const empty={name:'',slug:'',description:'',icon:'MessageSquare',sort_order:0,parent_id:null as string|null};
+export function CategoryManagementView({readOnly=false}:{readOnly?:boolean}){
+ const t=useUiText(),[rows,setRows]=useState<Row[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[query,setQuery]=useState(''),[editing,setEditing]=useState<Row|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[form,setForm]=useState(empty);
+ const refresh=useCallback(async()=>{setLoading(true);setError('');try{const result=await listCategoriesAdminAction();if(!result.ok)throw Error();setRows(result.categories);}catch{setError('load')}finally{setLoading(false)}},[]);
+ useEffect(()=>{refresh()},[refresh]);
+ const start=(row?:Row)=>{setEditing(row||null);setForm(row?{name:row.name,slug:row.slug,description:row.description||'',icon:row.icon||'MessageSquare',sort_order:row.sort_order||0,parent_id:row.parent_id||null}:{...empty,sort_order:rows.length+1});setError('');setOpen(true)};
+ const save=async(e:React.FormEvent)=>{e.preventDefault();if(readOnly||busy)return;setBusy(true);try{const r=await saveCategoryAction({...form,id:editing?.id});if(!r.ok){setError(r.error||'save');return;}setOpen(false);await refresh()}catch{setError('save')}finally{setBusy(false)}};
+ const filtered=rows.filter(r=>[r.name,r.slug,r.description||''].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const byId=new Map(rows.map(r=>[r.id,r]));
+ return <div className="space-y-5"><section className="ef-panel"><div className="ef-panel-heading"><div><h2 className="flex gap-2 items-center"><FolderTree size={21}/>{t('Kategori yönetimi','Category management')}</h2><p>{t('Hiyerarşi, sıra ve URL adreslerini düzenleyin.','Manage hierarchy, ordering and URL paths.')}</p></div><div className="flex flex-wrap gap-2"><button className="ef-secondary" disabled={loading} onClick={refresh}><RefreshCw size={16}/>{t('Yenile','Refresh')}</button><button className="ef-primary" onClick={()=>start()}><Plus size={17}/>{t('Yeni kategori','New category')}</button></div></div>
+ <div className="ef-filter-bar"><label className="ef-community-search"><Search size={17}/><input className="ef-field" value={query} onChange={e=>setQuery(e.target.value)} aria-label={t('Kategori ara','Search categories')} placeholder={t('İsim veya adres ara','Search name or path')}/></label><span aria-live="polite">{filtered.length} / {rows.length}</span></div>
+ {loading?<p role="status" className="ef-state">{t('Kategoriler yükleniyor…','Loading categories…')}</p>:error==='load'?<p role="alert" className="ef-state">{t('Kategori listesi alınamadı.','Could not load categories.')}</p>:filtered.length?<ul className="ef-feed">{filtered.map(row=><li key={row.id} className="ef-admin-record"><div className="ef-admin-record-main"><strong>{row.name}</strong><p>/{row.slug}</p><p>{t('Üst kategori','Parent')}: {row.parent_id?byId.get(row.parent_id)?.name||'—':t('Ana kategori','Root category')} · {t('Sıra','Order')}: {row.sort_order||0} {row.is_private?'· '+t('Özel','Private'):''}</p></div><div className="ef-admin-record-actions"><button className="ef-secondary" onClick={()=>start(row)}><Edit size={16}/>{readOnly?t('İncele','Review'):t('Düzenle','Edit')}</button>{!row.is_private&&<Link className="ef-text-link" href={'/category/'+row.slug}>{t('Aç','Open')}<ArrowRight size={15}/></Link>}</div></li>)}</ul>:<p className="ef-state">{t('Kategori bulunamadı.','No categories found.')}</p>}</section>
+ <ModalSurface className="ef-admin-modal" open={open} onClose={()=>setOpen(false)} label={editing?t('Kategori ayrıntıları','Category details'):t('Yeni kategori','New category')}>
+  <form className="ef-admin-form" onSubmit={save}><h2 className="font-bold text-xl">{editing?editing.name:t('Yeni kategori','New category')}</h2><label>{t('Ad','Name')}<input className="ef-field" value={form.name} required maxLength={120} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Slug / URL<input className="ef-field" value={form.slug} required pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={e=>setForm({...form,slug:e.target.value})}/></label><label>{t('Açıklama','Description')}<textarea className="ef-field" value={form.description} rows={3} maxLength={1200} onChange={e=>setForm({...form,description:e.target.value})}/></label>
+  <label>{t('Üst kategori','Parent category')}<select className="ef-field" value={form.parent_id||''} onChange={e=>setForm({...form,parent_id:e.target.value||null})}><option value="">{t('Ana kategori','Root category')}</option>{rows.filter(r=>r.id!==editing?.id&&!r.is_private).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+  <label>{t('Görüntüleme sırası','Display order')}<input className="ef-field" type="number" min={0} max={10000} value={form.sort_order} onChange={e=>setForm({...form,sort_order:Number(e.target.value)})}/></label><label>{t('Simge','Icon')}<select className="ef-field" value={form.icon} onChange={e=>setForm({...form,icon:e.target.value})}>{Array.from(new Set([form.icon,'MessageSquare','FolderTree','Cpu','Scale','Monitor','Briefcase'])).map(i=><option key={i}>{i}</option>)}</select></label>
+  {error&&error!=='load'&&<p role="alert">{t('Kaydedilemedi. Adres benzersiz olmalı ve üst kategori döngü oluşturmamalı.','Could not save. The URL must be unique and parent categories must not form a cycle.')}</p>}{readOnly&&<p className="ef-preview-note">{t('Bu form önizlemede kayıt yapmaz.','This preview form does not save changes.')}</p>}<div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setOpen(false)} className="ef-secondary">{t('Kapat','Close')}</button><button type="submit" disabled={readOnly||busy} className="ef-primary">{t('Kaydet','Save')}</button></div></form>
+ </ModalSurface></div>;
 }

@@ -1,0 +1,56 @@
+/** Read-only client calculation UI checks; no production writes or external requests. */
+const {chromium}=require('playwright');
+const base=process.env.BASE_URL||'http://127.0.0.1:3010';
+const tools={
+ balthazard:{input:'input[type=number]',edit:'25'},
+ otv:{input:'input[type=number]',edit:'1450000'},
+ 'erken-emeklilik':{input:'input[type=date]',edit:'1985-04-15'},
+ 'vergi-indirimi':{input:'select[id*="degreeLabel"]',edit:'1'},
+ 'engelli-ayligi':{input:'input[type=number]',edit:'5'},
+ 'evde-bakim':{input:'input[type=number]',edit:'6'},
+ 'kidem-ihbar':{input:'input[type=number]',edit:'8'},
+};
+const rows=[];
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+ try{
+  for(const locale of ['tr','en']){
+   const ctx=await browser.newContext({locale:locale==='tr'?'tr-TR':'en-US'});
+   await ctx.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);
+   await ctx.addInitScript(()=>localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true})));
+   const page=await ctx.newPage();
+   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+   for(const [slug,sample] of Object.entries(tools)){
+    await page.setViewportSize({width:960,height:900});
+    await page.goto(base+'/hesaplama/'+slug,{waitUntil:'domcontentloaded'});
+    await page.locator('.ef-calc-detail').waitFor();
+    const field=page.locator('.ef-calc-fields '+sample.input).first();
+    await field.waitFor();
+    const original=await field.inputValue();
+    const live=page.locator('[aria-live="polite"].sr-only');
+    const before=await live.textContent();
+    if(sample.input.startsWith('select'))await field.selectOption(sample.edit);
+    else await field.fill(sample.edit);
+    await page.waitForTimeout(150);
+    const after=await live.textContent();
+    if(before===after)throw Error(locale+'/'+slug+' does not update the accessible result');
+    await page.locator('.ef-calc-reset').click();
+    if(await field.inputValue()!==original)throw Error(locale+'/'+slug+' reset failed');
+    for(const width of [320,960,1920]){
+      await page.setViewportSize({width,height:900});
+      const result=await page.evaluate(()=>{
+       const root=document.documentElement;
+       const bad=Array.from(document.querySelectorAll('.ef-calc-fields input,.ef-calc-fields select')).filter(el=>!el.getAttribute('aria-label')&&!el.labels?.length);
+       const region=document.querySelector('.ef-calc-detail');
+       return {width:root.clientWidth,scroll:root.scrollWidth,workspaceWidth:region.clientWidth,workspaceScroll:region.scrollWidth,unlabelledInputs:bad.length};
+      });
+      if(result.scroll>result.width+2||result.workspaceScroll>result.workspaceWidth+2||result.unlabelledInputs)throw Error(locale+'/'+slug+' '+width+': '+JSON.stringify(result));
+      rows.push({locale,slug,width,updated:true,reset:true,labels:true});
+    }
+   }
+   if(errors.length)throw Error(errors.join('; '));
+   await ctx.close();
+  }
+ }finally{await browser.close();}
+ console.log(JSON.stringify({passed:rows.length,rows},null,2));
+})().catch(e=>{console.error(e.message);console.error(JSON.stringify(rows));process.exit(1)});

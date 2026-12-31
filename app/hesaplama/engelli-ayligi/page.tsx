@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
+import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -91,45 +92,26 @@ export default function EngelliAyligiPage() {
   }, [householdSize, totalIncome, disabilityRate, hasSgk, receivesEvdeBakim, kisiBasiSinir]);
 
   return (
-    <div className="space-y-6">
-      
-      {/* Üst Başlık & Mevzuat Dayanağı */}
-      <div className="bg-surface-raised rounded-xl border border-line p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-surface-hover text-indigo-400 light:text-indigo-700 flex items-center justify-center shadow-inner border border-line">
-              <Users className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg-0 tracking-tight">
-                {t('title')}
-              </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <Info size={12} className="text-fg-5" />
-                <span className="text-xs text-fg-4 font-medium">
-                  {t('subtitle')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md bg-surface text-indigo-300 light:text-indigo-700 border border-indigo-800/50 shadow-sm uppercase tracking-wider">
-            {t('limitBadge', { amount: formatCurrency(kisiBasiSinir) })}
-          </div>
-        </div>
-
-        {/* Girdi Formu */}
+    <CalculatorDetail
+      title={t('title')}
+      subtitle={t('subtitle')}
+      icon={Users}
+      meta={t('limitBadge', {amount: formatCurrency(kisiBasiSinir) })}
+      onReset={() => { setHouseholdSize(3); setTotalIncome(18000); setDisabilityRate(55); setHasSgk(false); setReceivesEvdeBakim(false); }}
+      summary={t('stats.perCapitaIncome') + ': ' + formatCurrency(calculation.kisiBasiGelir) + ' · ' + (calculation.isApproved ? t('result.approvedTitle') : t('result.deniedTitle'))}
+      controls={<>
+{/* Girdi Formu */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-engelli-ayligi-form-householdSize" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.householdSize')}
             </label>
             <div className="relative">
               <input
                 type="number"
                 min="1"
-                max="20" aria-label={t('form.householdSize')}
+                max="20" id="calc-engelli-ayligi-form-householdSize" aria-label={t('form.householdSize')}
                 value={householdSize || ''}
                 onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -139,7 +121,7 @@ export default function EngelliAyligiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-engelli-ayligi-form-householdIncome" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.householdIncome')}
             </label>
             <div className="relative">
@@ -147,7 +129,7 @@ export default function EngelliAyligiPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="500" aria-label={t('form.householdIncome')}
+                step="500" id="calc-engelli-ayligi-form-householdIncome" aria-label={t('form.householdIncome')}
                 value={totalIncome || ''}
                 onChange={(e) => setTotalIncome(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -157,14 +139,14 @@ export default function EngelliAyligiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="calc-engelli-ayligi-form-disabilityRate" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.disabilityRate')}
             </label>
             <div className="relative">
               <input
                 type="number"
                 min="0"
-                max="100" aria-label={t('form.disabilityRate')}
+                max="100" id="calc-engelli-ayligi-form-disabilityRate" aria-label={t('form.disabilityRate')}
                 value={disabilityRate || ''}
                 onChange={(e) => setDisabilityRate(Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -217,9 +199,9 @@ export default function EngelliAyligiPage() {
           </label>
 
         </div>
-      </div>
-
-      {/* SONUÇ KARTLARI */}
+      </>}
+      results={<>
+{/* SONUÇ KARTLARI */}
       <div className={`rounded-xl border p-6 shadow-xl animate-in zoom-in-95 duration-300 ${
         calculation.isApproved 
           ? 'bg-emerald-950/10 light:bg-emerald-50/10 border-emerald-900/50 light:border-emerald-200/50' 
@@ -323,8 +305,9 @@ export default function EngelliAyligiPage() {
           </div>
         </div>
       </div>
-
-      {/* 2026 KADEMELİ AY LIK TUTARLARI TABLOSU */}
+      </>}
+      details={<>
+{/* 2026 KADEMELİ AY LIK TUTARLARI TABLOSU */}
       <div className="bg-surface-raised rounded-xl border border-line overflow-hidden shadow-xl">
         <div className="bg-surface-hover text-fg px-5 py-3.5 flex items-center justify-between border-b border-line">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm uppercase tracking-wider">
@@ -340,10 +323,10 @@ export default function EngelliAyligiPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                <th className="p-4">{t('table.colType')}</th>
-                <th className="p-4">{t('table.colScope')}</th>
-                <th className="p-4">{t('table.colIncome')}</th>
-                <th className="p-4 text-right">{t('table.colAmount')}</th>
+                <th scope="col" className="p-4">{t('table.colType')}</th>
+                <th scope="col" className="p-4">{t('table.colScope')}</th>
+                <th scope="col" className="p-4">{t('table.colIncome')}</th>
+                <th scope="col" className="p-4 text-right">{t('table.colAmount')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-fg-3">
@@ -375,7 +358,7 @@ export default function EngelliAyligiPage() {
           </table>
         </div>
       </div>
-
-    </div>
+      </>}
+    />
   );
 }

@@ -7,8 +7,10 @@ import { isUserOnline } from '@/lib/presence';
 import { formatDistanceToNow } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useDateLocale } from '@/hooks/use-locale-format';
+import { useUiText } from '@/hooks/use-ui-text';
 import { MessageSquare, Search, Plus } from 'lucide-react';
-import { cn } from '@/lib/utils';
+
+export type ConversationMember = Pick<Profile, 'id'|'username'|'full_name'|'avatar_url'> & Partial<Pick<Profile,'last_seen_at'>>;
 
 export interface ConversationItem {
   id: string;
@@ -17,8 +19,10 @@ export interface ConversationItem {
     content: string;
     created_at: string;
     sender_id?: string;
-  };
-  other_user: Profile;
+    message_type?: string;
+    is_voice_message?: boolean;
+  } | null;
+  other_user: ConversationMember | null;
   unread_count: number;
 }
 
@@ -28,140 +32,63 @@ interface ConversationListProps {
   onSelect: (id: string) => void;
   loading: boolean;
   onStartNewChat?: () => void;
+  unavailable?: boolean;
+  readOnly?: boolean;
 }
 
-export function ConversationList({ conversations, selectedId, onSelect, loading, onStartNewChat }: ConversationListProps) {
+export function ConversationList({ conversations, selectedId, onSelect, loading, onStartNewChat, unavailable, readOnly }: ConversationListProps) {
   const t = useTranslations('cookie.messages.list');
+  const ui = useUiText();
   const dateLocale = useDateLocale();
   const [searchQuery, setSearchQuery] = useState('');
-
+  const q = searchQuery.trim().toLocaleLowerCase();
   const filteredConversations = conversations.filter(conv => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase().trim();
-    const name = (conv.other_user?.full_name || '').toLowerCase();
-    const username = (conv.other_user?.username || '').toLowerCase();
-    const lastMsg = (conv.last_message?.content || '').toLowerCase();
-    return name.includes(q) || username.includes(q) || lastMsg.includes(q);
+    if (!q) return true;
+    return [conv.other_user?.full_name, conv.other_user?.username, conv.last_message?.content]
+      .some(value => (value || '').toLocaleLowerCase().includes(q));
   });
-
-  if (loading) {
-    return (
-      <div className="space-y-2 p-3" role="status" aria-label={t('loadingLabel')}>
-        {[...Array(5)].map((_, i) => (
-          <div key={i} className="flex items-center gap-3 animate-pulse p-3 rounded-md bg-surface-hover border border-line">
-            <div className="w-10 h-10 rounded-md bg-surface-raised shrink-0" />
-            <div className="flex-1 space-y-2 min-w-0">
-              <div className="h-3 w-1/3 bg-surface-raised rounded" />
-              <div className="h-2.5 w-2/3 bg-surface-raised rounded" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+  if (loading && conversations.length === 0) {
+    return <div className="space-y-3 p-3" role="status" aria-label={t('loadingLabel')}>
+      {[...Array(4)].map((_, i) => <div key={i} aria-hidden="true" className="flex items-center gap-3 motion-safe:animate-pulse p-3 rounded-lg bg-surface-hover border border-line">
+        <div className="size-10 rounded-full bg-surface-raised shrink-0"/>
+        <div className="flex-1 space-y-2"><div className="h-3 w-1/3 bg-surface-raised rounded"/><div className="h-3 w-2/3 bg-surface-raised rounded"/></div>
+      </div>)}
+    </div>;
   }
-
-  return (
-    <div className="flex flex-col h-full bg-surface-raised">
-      {/* Search & Actions Bar */}
-      <div className="p-3 border-b border-line bg-surface-hover flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-4 w-3.5 h-3.5" aria-hidden="true" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="w-full bg-surface-raised border border-line rounded-md pl-8 pr-3 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors font-medium"
-            aria-label={t('searchLabel')}
-          />
-        </div>
-        {onStartNewChat && (
-          <button
-            onClick={onStartNewChat}
-            className="p-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer transition-colors shrink-0 shadow-sm"
-            title={t('newMessage')}
-            aria-label={t('newMessage')}
-          >
-            <Plus size={16} />
-          </button>
-        )}
-      </div>
-
-      {conversations.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-8 text-center text-fg-4 flex-1">
-          <div className="w-12 h-12 rounded-md bg-surface-hover border border-line flex items-center justify-center mb-3 text-indigo-400 light:text-indigo-700">
-            <MessageSquare size={22} aria-hidden="true" />
-          </div>
-          <p className="text-xs font-semibold text-fg-2">{t('emptyTitle')}</p>
-          <p className="text-[11px] mt-1 text-fg-4 max-w-[200px] leading-relaxed mb-4">
-            {t('emptyDescription')}
-          </p>
-          {onStartNewChat && (
-            <button
-              onClick={onStartNewChat}
-              className="px-3.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus size={13} /> {t('startChat')}
-            </button>
-          )}
-        </div>
-      ) : filteredConversations.length === 0 ? (
-        <div className="p-6 text-center text-fg-4 text-xs flex-1">
-          {t('noResults')}
-        </div>
-      ) : (
-        <div className="divide-y divide-line overflow-y-auto flex-1" role="listbox" aria-label={t('listLabel')}>
-          {filteredConversations.map((conv) => {
-            const isSelected = selectedId === conv.id;
-            const displayName = conv.other_user?.full_name || conv.other_user?.username || t('deletedUser');
-            
-            return (
-              <button
-                key={conv.id}
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => onSelect(conv.id)}
-                className={cn(
-                  "w-full flex items-center gap-3 p-3 transition-colors text-left relative cursor-pointer outline-none",
-                  isSelected 
-                    ? "bg-surface-hover border-l-2 border-l-indigo-400 text-fg" 
-                    : "hover:bg-surface-hover/60 border-l-2 border-l-transparent text-fg-3"
-                )}
-              >
-                <div className="relative shrink-0">
-                  <UserAvatar 
-                    src={conv.other_user?.avatar_url}
-                    username={conv.other_user?.username}
-                    name={displayName}
-                    size="md"
-                    isOnline={isUserOnline(conv.other_user?.last_seen_at)}
-                  />
-                </div>
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <span className="font-semibold text-xs text-fg-1 truncate">
-                      {displayName}
-                    </span>
-                    <span className="text-[10px] text-fg-4 font-mono whitespace-nowrap shrink-0">
-                      {conv.updated_at ? formatDistanceToNow(new Date(conv.updated_at), { addSuffix: true, locale: dateLocale }) : ''}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-fg-4 truncate leading-tight font-normal">
-                    {conv.last_message?.content || t('chatStarted')}
-                  </p>
-                </div>
-
-                {conv.unread_count > 0 && (
-                  <span className="min-w-4 h-4 px-1 bg-indigo-600 rounded flex items-center justify-center text-[9px] font-mono font-bold text-white shrink-0">
-                    {conv.unread_count > 99 ? '99+' : conv.unread_count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+  return <div className="msp-list-content">
+    <div className="flex items-center gap-2 p-3 border-b border-line shrink-0">
+      <label className="msp-search">
+        <Search size={16} aria-hidden="true"/>
+        <input type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}
+          placeholder={t('searchPlaceholder')} aria-label={t('searchLabel')}/>
+      </label>
     </div>
-  );
+    {unavailable ? <p className="msp-list-empty">{ui('Yenileyerek tekrar deneyebilirsiniz.', 'Refresh to try again.')}</p> : conversations.length === 0 ?
+      <div className="msp-state"><MessageSquare size={27} aria-hidden="true"/><h2>{t('emptyTitle')}</h2>
+        <p>{readOnly ? ui('Bu hesapta görüntülenecek mevcut bir sohbet yok.', 'This account has no existing conversations to view.') : t('emptyDescription')}</p>
+        {onStartNewChat && <button type="button" className="msp-primary" onClick={onStartNewChat}><Plus size={16} aria-hidden="true"/>{t('startChat')}</button>}
+      </div> : filteredConversations.length === 0 ? <p className="msp-list-empty" role="status">{t('noResults')}</p> :
+      <ul className="msp-list-scroll" aria-label={t('listLabel')}>
+        {filteredConversations.map(conv => {
+          const displayName = conv.other_user?.full_name || conv.other_user?.username || t('deletedUser');
+          const date = conv.updated_at ? new Date(conv.updated_at) : null;
+          const time = date && !isNaN(date.getTime()) ? formatDistanceToNow(date,{addSuffix:true,locale:dateLocale}) : '';
+          const last = conv.last_message;
+          const voice = last?.is_voice_message || last?.message_type === 'audio' || last?.message_type === 'voice' || last?.content === '🎤 Sesli Mesaj' || last?.content === 'Sesli Mesaj';
+          return <li key={conv.id}>
+            <button type="button" className="msp-conversation" aria-pressed={selectedId===conv.id} onClick={()=>onSelect(conv.id)}>
+              <UserAvatar src={conv.other_user?.avatar_url} username={conv.other_user?.username} name={displayName}
+                size="md" isOnline={isUserOnline(conv.other_user?.last_seen_at)}/>
+              <div className="msp-conversation-details">
+                <strong>{displayName}</strong>
+                <p>{voice ? ui('Sesli mesaj', 'Voice message') : last?.content || t('chatStarted')}</p>
+                {time && <time dateTime={date?.toISOString()}>{time}</time>}
+              </div>
+              {conv.unread_count > 0 && <span className="min-w-5 px-1.5 py-0.5 bg-indigo-700 rounded-full text-white text-xs"
+                aria-label={ui(`${conv.unread_count} okunmamış mesaj`,`${conv.unread_count} unread messages`)}>{conv.unread_count>99?'99+':conv.unread_count}</span>}
+            </button>
+          </li>;
+        })}
+      </ul>}
+  </div>;
 }

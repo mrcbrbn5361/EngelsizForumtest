@@ -46,6 +46,7 @@ export default function ClassicNavbar() {
   useEffect(() => { setIsDrawerOpen(false); setIsAccessibilityOpen(false); setIsProfileOpen(false); }, [pathname]);
 
   const profileRef = useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(!isProfileOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){setIsProfileOpen(false);profileRef.current?.querySelector('button')?.focus();}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[isProfileOpen]);
 
   // Global hotkeys for barrier-free access
   useKeyboardShortcuts([
@@ -299,7 +300,7 @@ export default function ClassicNavbar() {
                       {profile?.username}
                     </div>
                     <div className="text-[10px] text-fg-4 capitalize">
-                      {profile?.role || t('account.fallbackRole')}
+                      {profile?.role==='admin'?t('account.roleAdmin'):profile?.role==='moderator'?t('account.roleModerator'):t('account.roleMember')}
                     </div>
                   </div>
 
@@ -312,6 +313,7 @@ export default function ClassicNavbar() {
                     <span>{t('account.profile')}</span>
                   </Link>
 
+                  <Link href="/profile" onClick={()=>setIsProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-fg-2 hover:bg-surface-hover hover:text-fg"><User size={14}/><span>{t('account.editProfile')}</span></Link>
                   <Link
                     href="/messages"
                     onClick={() => setIsProfileOpen(false)}
