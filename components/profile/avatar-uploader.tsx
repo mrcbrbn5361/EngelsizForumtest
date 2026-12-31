@@ -7,6 +7,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { AVATAR_ACCEPTED_TYPES, AVATAR_BUCKET, avatarObjectPath, validateAvatarFile } from '@/lib/avatar';
 import { processAvatarImage } from '@/lib/avatar-image';
 import { updateAvatarAction } from '@/app/actions';
+import { useUiText } from '@/hooks/use-ui-text';
 
 interface AvatarUploaderProps {
   userId: string;
@@ -14,6 +15,7 @@ interface AvatarUploaderProps {
   name?: string | null;
   username?: string | null;
   onChanged: () => Promise<void> | void;
+  readOnly?: boolean;
 }
 
 type Status = { type: 'progress' | 'success' | 'error'; text: string } | null;
@@ -22,7 +24,8 @@ type Status = { type: 'progress' | 'success' | 'error'; text: string } | null;
  * Lets the user upload, replace or remove their profile picture. The photo is cropped,
  * resized and stripped of metadata in the browser, then stored in the "avatars" bucket.
  */
-export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }: AvatarUploaderProps) {
+export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, readOnly=false }: AvatarUploaderProps) {
+  const t=useUiText();
   const inputId = useId();
   const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -39,34 +42,35 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }:
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file||readOnly) return;
     const problem = validateAvatarFile(file);
     if (problem) return setStatus({ type: 'error', text: problem });
 
     try {
-      setStatus({ type: 'progress', text: 'Fotoğraf hazırlanıyor...' });
+      setStatus({ type: 'progress', text: t("Fotoğraf hazırlanıyor...","Preparing image…") });
       const { blob, extension } = await processAvatarImage(file);
-      setStatus({ type: 'progress', text: 'Fotoğraf yükleniyor...' });
+      setStatus({ type: 'progress', text: t("Fotoğraf yükleniyor...","Uploading image…") });
       const path = avatarObjectPath(userId, extension);
       const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, blob, {
         contentType: blob.type,
         cacheControl: '31536000',
         upsert: false,
       });
-      if (error) throw new Error('Fotoğraf yüklenemedi. Lütfen tekrar deneyin.');
+      if (error) throw new Error(t("Fotoğraf yüklenemedi. Lütfen tekrar deneyin.","Could not upload the image. Please try again."));
       const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
-      await save(data.publicUrl, 'Profil resminiz güncellendi.');
+      await save(data.publicUrl, t("Profil resminiz güncellendi.","Profile picture updated."));
     } catch (err) {
-      setStatus({ type: 'error', text: err instanceof Error ? err.message : 'Fotoğraf yüklenemedi.' });
+      setStatus({ type: 'error', text: err instanceof Error ? err.message : t("Fotoğraf yüklenemedi.","Image upload failed.") });
     }
   };
 
   const handleRemove = async () => {
+    if(readOnly)return;
     try {
-      setStatus({ type: 'progress', text: 'Profil resmi kaldırılıyor...' });
-      await save(null, 'Profil resminiz kaldırıldı.');
+      setStatus({ type: 'progress', text: t("Profil resmi kaldırılıyor...","Removing profile picture…") });
+      await save(null, t("Profil resminiz kaldırıldı.","Profile picture removed."));
     } catch (err) {
-      setStatus({ type: 'error', text: err instanceof Error ? err.message : 'Profil resmi kaldırılamadı.' });
+      setStatus({ type: 'error', text: err instanceof Error ? err.message : t("Profil resmi kaldırılamadı.","Could not remove the profile picture.") });
     }
   };
 
@@ -75,7 +79,7 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }:
 
   return (
     <div className="sm:col-span-2 space-y-3">
-      <span id={`${inputId}-label`} className="text-xs font-bold text-fg-3 block">Profil Resmi</span>
+      <span id={`${inputId}-label`} className="text-xs font-bold text-fg-3 block">{t("Profil resmi","Profile picture")}</span>
       <div className="flex flex-wrap items-center gap-4">
         <UserAvatar src={avatarUrl} name={name} username={username} size="2xl" />
         <div className="flex flex-wrap gap-2">
@@ -92,24 +96,24 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }:
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            disabled={busy}
+            disabled={busy||readOnly}
             aria-describedby={`${inputId}-hint ${statusId}`}
             className={`${buttonClass} bg-indigo-600 hover:bg-indigo-500 text-white`}
           >
             {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Camera size={15} aria-hidden="true" />}
-            {avatarUrl ? 'Fotoğrafı değiştir' : 'Fotoğraf yükle'}
+            {avatarUrl ? t("Fotoğrafı değiştir","Change picture") : t("Fotoğraf yükle","Upload picture")}
           </button>
           {avatarUrl && (
-            <button type="button" onClick={handleRemove} disabled={busy} className={`${buttonClass} border border-line bg-surface-hover hover:bg-surface-active text-fg`}>
+            <button type="button" onClick={handleRemove} disabled={busy||readOnly} className={`${buttonClass} border border-line bg-surface-hover hover:bg-surface-active text-fg`}>
               <Trash2 size={15} aria-hidden="true" />
-              Kaldır
+              {t("Kaldır","Remove")}
             </button>
           )}
         </div>
       </div>
+      {readOnly&&<p className="ef-preview-note">{t('Önizlemede profil fotoğrafı değişmez.','Profile images cannot be changed in preview.')}</p>}
       <p id={`${inputId}-hint`} className="text-[11px] text-fg-4">
-        JPG, PNG veya WebP, en fazla 10 MB. Fotoğraf kare olarak kırpılır; konum gibi gizli bilgiler silinir.
-        Resim yüklemezseniz adınızın baş harfleri gösterilir.
+        {t("JPG, PNG veya WebP, en fazla 10 MB. Fotoğraf kare olarak kırpılır; metadata kaldırılır. Fotoğraf yüklemezseniz baş harfleriniz gösterilir.","JPG, PNG or WebP, up to 10 MB. Images are cropped to a square and metadata is removed. Without a picture, your initials are shown.")}
       </p>
       <p
         id={statusId}

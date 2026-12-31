@@ -27,7 +27,7 @@ const rows=[];
     const field=page.locator('.ef-calc-fields '+sample.input).first();
     await field.waitFor();
     const original=await field.inputValue();
-    const live=page.locator('[aria-live="polite"].sr-only');
+    const live=page.locator('.ef-calc-detail [aria-live="polite"].sr-only').last();
     const before=await live.textContent();
     if(sample.input.startsWith('select'))await field.selectOption(sample.edit);
     else await field.fill(sample.edit);

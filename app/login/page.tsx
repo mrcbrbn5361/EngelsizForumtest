@@ -34,7 +34,7 @@ function LoginForm() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const destination = sanitizeRedirectPath(searchParams?.get('redirect') || searchParams?.get('redirectTo'), '/');
+  const destination = sanitizeRedirectPath(searchParams?.get('returnTo') || searchParams?.get('redirect') || searchParams?.get('redirectTo'), '/');
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,7 +81,7 @@ function LoginForm() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,
         },
       });
       if (error) throw error;

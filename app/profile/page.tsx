@@ -44,6 +44,8 @@ import { useUiText } from '@/hooks/use-ui-text';
 
 export default function ProfileManagementPage() {
   const t=useUiText();
+  const [readOnly,setReadOnly]=useState(false);
+  useEffect(()=>setReadOnly(document.documentElement.dataset.preview==="true"),[]);
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
   const accessibility = useAccessibility();
   const { 
@@ -100,6 +102,7 @@ export default function ProfileManagementPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(readOnly)return;
     if (!user || isSubmitting) return;
 
     setFormError(null);
@@ -313,7 +316,7 @@ export default function ProfileManagementPage() {
                     avatarUrl={avatarUrl || null}
                     name={fullName || profile?.full_name}
                     username={username || profile?.username}
-                    onChanged={refreshProfile}
+                    onChanged={refreshProfile} readOnly={readOnly}
                   />
                 )}
 
@@ -345,6 +348,7 @@ export default function ProfileManagementPage() {
             </div>
 
             {/* Action Bar */}
+            {readOnly&&<p className="ef-preview-note">{t("Önizlemede profil bilgileri kaydedilmez.","This preview does not save profile changes.")}</p>}
             <div className="flex flex-wrap items-center justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -368,7 +372,7 @@ export default function ProfileManagementPage() {
 
               <Button
                 type="submit"
-                disabled={isSubmitting || !hasUnsavedChanges}
+                disabled={readOnly || isSubmitting || !hasUnsavedChanges}
                 variant="primary"
                 size="default"
                 className="gap-2 font-bold px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md min-h-[44px]"
@@ -379,7 +383,7 @@ export default function ProfileManagementPage() {
             </div>
           </form>
 
-          {user && <ChangePasswordCard user={user} />}
+          {user && <ChangePasswordCard user={user} readOnly={readOnly} />}
 
         </div>
 

@@ -29,6 +29,8 @@ describe('sanitizeRedirectPath', () => {
   it('keeps same-site paths', () => {
     expect(sanitizeRedirectPath('/auth/reset-password')).toBe('/auth/reset-password');
     expect(sanitizeRedirectPath('/discussions?page=2')).toBe('/discussions?page=2');
+    const nested='/oauth/authorize?redirect_uri=https%3A%2F%2Fexample.com%2Fcallback%3Fx%3D1%26y%3D2&state=a%26b';
+    expect(sanitizeRedirectPath(nested)).toBe(nested);
   });
 
   it('blocks open redirects', () => {

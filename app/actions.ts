@@ -469,6 +469,7 @@ export async function reportContentAction(reportData: {
   description?: string;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
+  if (!reportData || !['topic','comment','user'].includes(reportData.targetType) || typeof reportData.targetId!=='string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reportData.targetId) || typeof reportData.reason!=='string' || !reportData.reason.trim()) return {success:false,error:'Geçersiz bildirim / Invalid report.'};
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -491,7 +492,7 @@ export async function reportContentAction(reportData: {
 
   if (error) {
     console.error('Error submitting report:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Bildirim kaydedilemedi / Could not submit report.' };
   }
 
   return { success: true };
@@ -750,7 +751,9 @@ export async function sendMessageAction(params: {
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const { conversationId, content, messageType = 'text', audioUrl, duration, messageId } = params;
-  if (!conversationId || (!content && !audioUrl)) {
+  // Upload voice through the dedicated server action only; never let a caller reference or delete another audio object.
+  if (audioUrl || messageType !== 'text') return {success:false,error:'Use the dedicated private voice action.'};
+  if (!conversationId || typeof content !== 'string' || !content.trim() || content.length>20000) {
     return { success: false, error: 'Mesaj içeriği boş olamaz.' };
   }
 
@@ -797,7 +800,7 @@ export async function sendMessageAction(params: {
     id,
     conversation_id: conversationId,
     sender_id: user.id,
-    content: content || (messageType === 'audio' ? '🎤 Sesli Mesaj' : ''),
+    content: content.trim(),
     created_at: now,
   };
 
@@ -810,64 +813,6 @@ export async function sendMessageAction(params: {
   if (insertError) {
     console.error('Error inserting message via server action:', insertError);
     return { success: false, error: insertError.message || 'Mesaj iletilemedi.' };
-  }
-
-  let voiceRecord: any = null;
-  // 2.1. If audioUrl is present, record in voice_messages table using exact schema columns and strict conversation-bound path validation
-  if (audioUrl) {
-    const cleanAudioUrl = audioUrl.trim();
-    if (!isValidVoicePath(cleanAudioUrl, conversationId)) {
-      await serviceClient.from('messages').delete().eq('id', id);
-      return { success: false, error: 'Geçersiz ses dosyası yolu.' };
-    }
-    try {
-      const voiceId = id;
-      const { data: vmInserted, error: vmErr } = await serviceClient
-        .from('voice_messages')
-        .insert({
-          id: voiceId,
-          user_id: user.id,
-          conversation_id: conversationId,
-          audio_url: audioUrl,
-          duration: duration || 1,
-          file_size: 0,
-          mime_type: 'audio/webm',
-          created_at: now,
-        })
-        .select('*')
-        .maybeSingle();
-
-      if (vmErr) {
-        console.error('Error inserting voice_messages:', vmErr);
-        await serviceClient.from('messages').delete().eq('id', id);
-        await serviceClient.storage.from('voice-messages').remove([cleanAudioUrl]).catch(() => {});
-        return { success: false, error: 'Sesli mesaj kaydedilemedi: ' + vmErr.message };
-      }
-
-      const resolvedUrl = await resolveServerAudioUrl(audioUrl, serviceClient, conversationId);
-      if (!resolvedUrl) {
-        await serviceClient.from('voice_messages').delete().eq('id', voiceId);
-        await serviceClient.from('messages').delete().eq('id', id);
-        await serviceClient.storage.from('voice-messages').remove([cleanAudioUrl]).catch(() => {});
-        return { success: false, error: 'Sesli mesaj için güvenli erişim URL\'si oluşturulamadı.' };
-      }
-
-      voiceRecord = {
-        id: vmInserted?.id || voiceId,
-        user_id: user.id,
-        conversation_id: conversationId,
-        audio_url: resolvedUrl,
-        duration: duration || 1,
-        file_size: 0,
-        mime_type: 'audio/webm',
-        created_at: now,
-      };
-    } catch (vmErr: any) {
-      console.error('voice_messages table sync error:', vmErr);
-      await serviceClient.from('messages').delete().eq('id', id);
-      await serviceClient.storage.from('voice-messages').remove([cleanAudioUrl]).catch(() => {});
-      return { success: false, error: 'Sesli mesaj kaydı sırasında hata oluştu.' };
-    }
   }
 
   // 3. Update conversation updated_at
@@ -903,8 +848,8 @@ export async function sendMessageAction(params: {
           sender_id: user.id,
           type: 'message',
           title: 'Yeni Doğrudan Mesaj',
-          body: `${senderName}: ${content.slice(0, 70)}`,
-          content: `${senderName}: ${content.slice(0, 70)}`,
+          body: `${senderName} size bir mesaj gönderdi.`,
+          content: `${senderName} size bir mesaj gönderdi.`,
           data: { conversation_id: conversationId, link: `/messages?userId=${user.id}` },
           created_at: now,
         });
@@ -914,17 +859,7 @@ export async function sendMessageAction(params: {
     console.warn('Could not generate message notification:', notifErr);
   }
 
-  const resolvedAudioUrl = voiceRecord ? voiceRecord.audio_url : (audioUrl ? await resolveServerAudioUrl(audioUrl, serviceClient, conversationId) : null);
-  const enrichedMessage = {
-    ...(inserted || fullPayload),
-    audio_url: resolvedAudioUrl,
-    media_url: resolvedAudioUrl,
-    duration: duration || null,
-    is_voice_message: Boolean(audioUrl),
-    voice: voiceRecord,
-  };
-
-  return { success: true, message: enrichedMessage };
+  return { success:true,message:{...(inserted||fullPayload),message_type:'text',is_voice_message:false} };
 }
 
 /**
@@ -947,7 +882,7 @@ export async function createOrGetConversationAction(targetUserId: string) {
 
   // Resolve target user
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId);
-  let profQuery = serviceClient.from('profiles').select('*');
+  let profQuery = serviceClient.from('profiles').select('id,username,full_name,avatar_url,last_seen_at,account_status');
   if (isUUID) {
     profQuery = profQuery.eq('id', targetUserId);
   } else {
@@ -956,12 +891,12 @@ export async function createOrGetConversationAction(targetUserId: string) {
 
   let { data: otherProfile } = await profQuery.maybeSingle();
   if (!otherProfile && isUUID) {
-    const { data: byUser } = await serviceClient.from('profiles').select('*').eq('username', targetUserId).maybeSingle();
+    const { data: byUser } = await serviceClient.from('profiles').select('id,username,full_name,avatar_url,last_seen_at,account_status').eq('username', targetUserId).maybeSingle();
     if (byUser) otherProfile = byUser;
   }
 
-  if (!otherProfile) {
-    return { success: false, error: 'Kullanıcı profili bulunamadı.' };
+  if (!otherProfile || otherProfile.account_status && otherProfile.account_status!=='active') {
+    return { success: false, error: 'Kullanıcı profili bulunamadı veya aktif değil.' };
   }
 
   const resolvedTargetId = otherProfile.id;
@@ -986,7 +921,7 @@ export async function createOrGetConversationAction(targetUserId: string) {
 
       if (commonMembers && commonMembers.length > 0) {
         const existingConvId = commonMembers[0].conversation_id;
-        return { success: true, conversationId: existingConvId, otherUser: otherProfile, isNew: false };
+        return { success: true, conversationId: existingConvId, otherUser: {id:otherProfile.id,username:otherProfile.username,full_name:otherProfile.full_name,avatar_url:otherProfile.avatar_url,last_seen_at:otherProfile.last_seen_at}, isNew: false };
       }
     }
   } catch (err) {
@@ -1016,6 +951,7 @@ export async function createOrGetConversationAction(targetUserId: string) {
 
   if (memErr1 && memErr1.code !== '23505') {
     console.error('Error inserting sender member:', memErr1);
+    await serviceClient.from('conversations').delete().eq('id',newConvId);
     return { success: false, error: 'Sohbet katılımcısı eklenemedi.' };
   }
 
@@ -1027,6 +963,8 @@ export async function createOrGetConversationAction(targetUserId: string) {
 
   if (memErr2 && memErr2.code !== '23505') {
     console.error('Error inserting target member:', memErr2);
+    await serviceClient.from('conversation_members').delete().eq('conversation_id',newConvId).eq('user_id',user.id);
+    await serviceClient.from('conversations').delete().eq('id',newConvId);
     return { success: false, error: 'Sohbet katılımcısı eklenemedi.' };
   }
 

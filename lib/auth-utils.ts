@@ -45,7 +45,9 @@ export function sanitizeRedirectPath(value: string | null | undefined, fallback 
   if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.includes('\\') || /[\u0000-\u001f]/.test(decoded)) {
     return fallback;
   }
-  return decoded;
+  // URLSearchParams already decodes the outer redirect parameter. Keep nested
+  // query encodings intact (e.g. OAuth state and registered callback URIs).
+  return value.startsWith('/') ? value : decoded;
 }
 
 /** Email link types that /auth/confirm can verify with a token hash. */

@@ -819,3 +819,7 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
  .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-options{flex-wrap:wrap;justify-content:flex-start;}
  .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-reset{margin-left:0;}
 }
+/* Long code samples must not set the intrinsic width of information pages. */
+.ef-resource{grid-template-columns:minmax(0,1fr);}
+.ef-resource>* , .ef-resource-section>* , .ef-resource-article{min-width:0;max-width:100%;}
+.ef-monitor-code{display:block;min-width:0;width:100%;}
