@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 import { categoryLabel } from '@/lib/category-labels';
+import {pageMeta} from '@/lib/site-seo';
 import ClassicThreadRow from '@/components/forum/classic-thread-row';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import Link from 'next/link';
@@ -17,9 +18,9 @@ async function publicCategory(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const [{slug},locale] = await Promise.all([params,getLocale()]);
   const {category} = await publicCategory(slug);
-  if (!category) return {title:locale==='en'?'Category not found':'Kategori bulunamadı'};
+  if(!category)return pageMeta(locale,locale==='en'?'Category not found':'Kategori bulunamadı',locale==='en'?'This category is unavailable.':'Bu kategori görüntülenemiyor.','/category/'+encodeURIComponent(slug),{indexable:false});
   const label=categoryLabel(category,locale);
-  return {title:label.name,description:label.description||label.name,alternates:{canonical:`https://engelsizforum.com/category/${slug}`}};
+  return pageMeta(locale,label.name,label.description||label.name,'/category/'+encodeURIComponent(category.slug));
 }
 
 export default async function CategoryPage({params}:{params:Promise<{slug:string}>}) {

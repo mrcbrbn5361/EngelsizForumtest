@@ -3,8 +3,11 @@ import Link from 'next/link';
 import { getLocale } from 'next-intl/server';
 import { getStaffAccess } from '@/lib/admin-access';
 import { ShieldCheck, ArrowLeft } from 'lucide-react';
+import {routeMeta} from '@/lib/site-seo';
 import {StaffNavigation} from '@/components/admin/staff-navigation';
 import './staff-workspace.css';
+
+export async function generateMetadata(){return routeMeta("/admin",await getLocale(),{indexable:false})}
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const [staff, locale] = await Promise.all([getStaffAccess(), getLocale()]);

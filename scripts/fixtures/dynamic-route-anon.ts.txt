@@ -1,0 +1,4 @@
+import {mockDatabase} from '@/lib/dynamic-route-db';
+export async function createClient(){return mockDatabase(true)}
+export async function getServerUser(){return null}
+export async function getServerProfile(){return null}

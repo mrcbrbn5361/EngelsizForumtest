@@ -2,20 +2,18 @@ import type { Metadata } from 'next';
 import { supabaseServer } from '@/lib/supabase-server';
 import { notFound } from 'next/navigation';
 import DiscussionDetailClient from './DiscussionDetailClient';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import {pageMeta} from '@/lib/site-seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const t = await getTranslations('discussions.metadata.topic');
+  const t=await getTranslations('discussions.metadata.topic'),locale=await getLocale();
   if (!id) {
-    return {
-      title: t('defaultTitle'),
-      description: t('defaultDescription'),
-    };
+    return pageMeta(locale,t('defaultTitle'),t('defaultDescription'),'/discussions',{indexable:false});
   }
 
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-  let query = supabaseServer.from('topics').select('title, content, created_at, community_id, category:categories(name,is_private)');
+  let query = supabaseServer.from('topics').select('id,title,content,created_at,community_id,category:categories(name,is_private)');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -24,43 +22,21 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const { data: topic } = await query.maybeSingle();
 
-  if (!topic || (Array.isArray(topic.category)?topic.category[0]:topic.category)?.is_private) {
-    return {
-      title: t('notFoundTitle'),
-      description: t('notFoundDescription'),
-    };
-  }
+  const category=topic?(Array.isArray(topic.category)?topic.category[0]:topic.category):null;
+  if(!topic||!category||category.is_private===true)return pageMeta(locale,t('notFoundTitle'),t('notFoundDescription'),'/discussions/'+encodeURIComponent(id),{indexable:false});
 
   if (topic.community_id) {
     const {data:group,error}=await supabaseServer.from('communities').select('id,is_private').eq('id',topic.community_id).maybeSingle();
-    if(error||!group||group.is_private)return {title:t('notFoundTitle'),description:t('notFoundDescription')};
+    if(error||!group||group.is_private)return pageMeta(locale,t('notFoundTitle'),t('notFoundDescription'),'/discussions/'+encodeURIComponent(id),{indexable:false});
   }
   const rawDesc = (topic.content || '')
     .replace(/[#*`_~\[\]()]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   const description = rawDesc.length > 155 ? `${rawDesc.substring(0, 152)}...` : (rawDesc || t('descriptionFallback', { title: topic.title }));
-  const title = `${topic.title} | Engelsiz Forum`;
+  const meta=pageMeta(locale,topic.title,description,'/discussions/'+encodeURIComponent(topic.id));
+  return {...meta,openGraph:{...meta.openGraph,type:'article',publishedTime:topic.created_at||undefined}};
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `https://engelsizforum.com/discussions/${id}`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `https://engelsizforum.com/discussions/${id}`,
-      type: 'article',
-      publishedTime: topic.created_at,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
-  };
 }
 
 export default async function DiscussionDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -90,7 +66,8 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
 
     const { data: topic, error: topicError } = await query.maybeSingle();
 
-    if (topicError || !topic || (Array.isArray(topic.category)?topic.category[0]:topic.category)?.is_private) {
+    const topicCategory=topic?(Array.isArray(topic.category)?topic.category[0]:topic.category):null;
+    if(topicError||!topic||!topicCategory||topicCategory.is_private===true){
       notFound();
     }
 

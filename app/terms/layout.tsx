@@ -1,19 +1,5 @@
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'Kullanım Şartları ve Topluluk Kuralları | Engelsiz Forum',
-  description: 'Engelsiz Forum hizmet şartları, nefret söylemine sıfır tolerans ilkeleri ve üyelik sözleşmesi.',
-  alternates: {
-    canonical: 'https://engelsizforum.com/terms',
-  },
-  openGraph: {
-    title: 'Kullanım Şartları ve Topluluk Kuralları | Engelsiz Forum',
-    description: 'Engelsiz Forum hizmet şartları ve topluluk kuralları.',
-    url: 'https://engelsizforum.com/terms',
-    type: 'website',
-  },
-};
-
-export default function TermsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
-}
+import { getLocale } from 'next-intl/server';
+import {routeMeta} from '@/lib/site-seo';
+import type {ReactNode} from 'react';
+export async function generateMetadata(){return routeMeta('/terms',await getLocale(),{indexable:true})}
+export default function Layout({children}:{children:ReactNode}){return children;}

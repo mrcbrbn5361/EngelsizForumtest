@@ -172,3 +172,75 @@ Veriler exact V17 derlemesinden; ilk 82 route state ve son altı EN Chromium kay
 - Visitor monitoring previously initialized preview=false until effect, swallowed fullscreen/clipboard errors, read and heartbeat were coupled, refresh continued in background. Uses synchronous preview read-only context, abort/sequence, pauses hidden document, optional device signal cannot write in preview, invalid counts fail closed while last successful observations remain. Separate signal/read errors; fullscreen/voice supported controls and accessible copy feedback.
 - Widget portal had dormant position state, gradient styling, non-existing MCP tool name, Turkish-only copy messages and script injected into live forum (overwriting its host preferences). Real tool name/schema (Balthazard rates), explicit isolated demo sandbox, copy plus download for each snippet, bilingual help and neutral palette. Embed client rebuilt with scoped styles, readable controls, keyboard/Escape/focus, pressed state, language from host, reset truly clears link highlighting and restores original font. No absolute WCAG claim, no backend settings changed. Resource and widget behavior fixture pending.
 - V20 exact build completed and 135/135 unit passed; four admin anonymous routes × two languages × eight widths **64/64**; zero HTTP, JS, overflow or axe failures. Total **412** checks (135 unit + 84 admin preview + 42 moderator preview + 87 mock local + 64 anonymous reflow). Signed-in and anonymous tests are distinct.
+
+## V21 derin sayfa taraması: TR, koyu tema, 390 ve 1366 px (01:54)
+44 statik rota (88 ekran gözlemi): 0 ölçülen yatay taşma, 0 beklenmedik HTTP/JS/axe, 0 aynı sayfa bozuk hash, 0 görünür gradient. /auth istemci yönlendirmesi ilk testte yarıştı; yeni yöntemle ayrı tekrar başarılı. Küçük hedef ve küçük metin gözlemleri bağlama göre yorumlanmalı. Önceki 704 responsive testinden ayrı.
+
+| Rota | Görünür başlık (ilk) | Kontrol sayısı M/D | Bağlantı M/D | Bulgular |
+|---|---|---:|---:|---|
+| / | H1 EngelsizForum | 9/9 | 23/23 | Topluluk (10px) |
+| /about | H1 Bilgiye ve topluluğa eşit erişim | 0/0 | 8/8 | Ölçülen kritik bulgu yok |
+| /accessibility | H1 Erişilebilirlik beyanımız | 0/0 | 7/7 | Ölçülen kritik bulgu yok |
+| /accessibility-settings | H1 Erişilebilirlik merkezi | 35/35 | 3/3 | Yazı boyutunu küçült (29×44 px); Yazı boyutunu büyüt (32×44 px) |
+| /admin | H1 Yönetim alanı | 0/0 | 2/2 | Ölçülen kritik bulgu yok |
+| /admin/categories | H1 Yönetim alanı | 0/0 | 2/2 | Ölçülen kritik bulgu yok |
+| /admin/content | H1 Yönetim alanı | 0/0 | 2/2 | Ölçülen kritik bulgu yok |
+| /admin/users | H1 Yönetim alanı | 0/0 | 2/2 | Ölçülen kritik bulgu yok |
+| /auth | H1 Üye Girişi | 6/6 | 3/3 | Ölçülen kritik bulgu yok |
+| /auth/callback | H1 Giriş doğrulanıyor, lütfen bekleyin... | 0/0 | 1/1 | Ölçülen kritik bulgu yok |
+| /auth/forgot-password | H1 Şifremi Unuttum | 2/2 | 2/2 | Ölçülen kritik bulgu yok |
+| /auth/reset-password | H1 Geçersiz Bağlantı | 0/0 | 3/3 | Ölçülen kritik bulgu yok |
+| /brand | H1 Engelsiz Forum görsel kimliği | 0/0 | 11/11 | Ölçülen kritik bulgu yok |
+| /communities | H1 Topluluklar ve ilgi alanları | 2/2 | 34/34 | Ölçülen kritik bulgu yok |
+| /developer | H1 Uygulamalar ve entegrasyonlar | 7/7 | 3/3 | Ölçülen kritik bulgu yok |
+| /developers | H1 Uygulamalar ve entegrasyonlar | 7/7 | 3/3 | Ölçülen kritik bulgu yok |
+| /discussions | H1 Topluluk Tartışmaları | 8/8 | 7/7 | Ölçülen kritik bulgu yok |
+| /discussions/new | H1 Giriş Yapılması Gerekiyor | 0/0 | 1/1 | Ölçülen kritik bulgu yok |
+| /hakkimizda | H1 Bilgiye ve topluluğa eşit erişim | 0/0 | 8/8 | Ölçülen kritik bulgu yok |
+| /help | H1 Nasıl yardımcı olabiliriz? | 0/0 | 9/9 | Ölçülen kritik bulgu yok |
+| /hesaplama | H1 Hesaplama merkezi | 0/0 | 10/10 | Ölçülen kritik bulgu yok |
+| /hesaplama/balthazard | H1 Balthazard Oran Birleştirme Robotu | 7/7 | 14/14 | Oranı sil Branş 1: (32×44 px); Oranı sil Branş 2: (32×44 px) |
+| /hesaplama/engelli-ayligi | H1 2022 Engelli Aylığı Muhtaçlık Testi (2026) | 6/6 | 14/14 | Ölçülen kritik bulgu yok |
+| /hesaplama/erken-emeklilik | H1 Engelli Erken Emeklilik Şartları Hesaplama | 5/5 | 14/14 | Ölçülen kritik bulgu yok |
+| /hesaplama/evde-bakim | H1 Evde Bakım Maaşı Gelir Testi (2026) | 5/5 | 14/14 | Ölçülen kritik bulgu yok |
+| /hesaplama/kidem-ihbar | H1 Kıdem ve İhbar Tazminatı Hesaplama (2026) | 8/8 | 14/14 | Ölçülen kritik bulgu yok |
+| /hesaplama/otv | H1 Engelli ÖTV İndirimli Araç Hesaplama (2026) | 7/7 | 14/14 | Ölçülen kritik bulgu yok |
+| /hesaplama/vergi-indirimi | H1 Engelli Gelir Vergisi İndirimi Hesaplama (2026) | 5/5 | 14/14 | Ölçülen kritik bulgu yok |
+| /login | H1 Üye Girişi | 6/6 | 3/3 | Ölçülen kritik bulgu yok |
+| /messages | H1 Özel Mesajlar (DM) | 0/0 | 1/1 | Ölçülen kritik bulgu yok |
+| /oauth/authorize | H1 Eksik OAuth parametreleri | 0/0 | 1/1 | Ölçülen kritik bulgu yok |
+| /privacy | H1 Gizlilik politikası ve KVKK | 0/0 | 8/8 | Ölçülen kritik bulgu yok |
+| /profile | H1 Profil ve tercihler | 0/0 | 1/1 | Ölçülen kritik bulgu yok |
+| /register | H1 Topluluğa Katıl | 6/6 | 4/4 | Ölçülen kritik bulgu yok |
+| /search | H1 Forumda ara | 4/4 | 8/8 | Ölçülen kritik bulgu yok |
+| /security | H1 Güvenli bir dayanışma ortamı | 0/0 | 5/5 | Ölçülen kritik bulgu yok |
+| /tercihler | H1 Tercihler | 3/3 | 3/3 | Açık (48×28 px); Kapalı (48×28 px) |
+| /terms | H1 Kullanım kuralları ve topluluk ilkeleri | 0/0 | 9/9 | Ölçülen kritik bulgu yok |
+| /tools | H1 Erişilebilirlik ve hesaplama araçları | 0/0 | 9/9 | Ölçülen kritik bulgu yok |
+| /visitor-stats | H1 Ziyaretçi istatistikleri | 6/6 | 1/1 | Ölçülen kritik bulgu yok |
+| /webmcp | H1 MCP & WebMCP | 43/43 | 3/3 | Ölçülen kritik bulgu yok |
+| /widgets | H1 Erişilebilirlik ve WebMCP widget’ı | 4/4 | 0/0 | Ölçülen kritik bulgu yok |
+| /yardim | H1 Nasıl yardımcı olabiliriz? | 0/0 | 9/9 | Ölçülen kritik bulgu yok |
+| /yardim/erisilebilirlik | H1 Erişilebilirlik beyanımız | 0/0 | 7/7 | Ölçülen kritik bulgu yok |
+
+Düzeltme sırası: V22 sponsor etiket 10→12+ px, erişilebilirlik A−/A+ gerçek 44×44, tercih switch 48×44 hedef; V23 Balthazard sil düğmeleri 44×44. V22 ve V23 üzerinde tekrar ölçülmeli. Anonim gate arkasındaki özel sayfalar ayrı fixture ile doğrulanır.
+
+## V21 statik SEO doğrulaması (01:54)
+44 rota × TR/EN ham SSR Googlebot HTML **88/88** doğru title/description, locale, canonical ve preview noindex. robots.txt preview tüm crawler engelli, sitemap.xml preview boş (2 ek kontrol). 141/141 unit dahil exact V21 build başarılı. Canonical aliaslar /developer→/developers, /hakkimizda→/about, /yardim→/help, /yardim/erisilebilirlik→/accessibility; /auth sunucu/istemci yönlendirmesi hesap erişimi olarak noindex. Her dinamik şablon aşağıdaki sentetik fixture ile ayrı kontrol edilecek.
+
+### Dynamic page privacy gates and HTTP status
+All four actual dynamic templates rendered with synthetic data, 64/64 normal responsive observations TR/EN; no private or missing fixture secrets appeared in the gate HTML/visible text. Initial test expected HTTP 404 for every unavailable route. Next.js 15's documented streaming not-found behavior returns 200 after streaming has begun; the correct validation is unavailable UI and noindex with no leaked content (404 when non-streamed). Reference: https://nextjs.org/docs/15/app/api-reference/file-conventions/not-found. Gate-only regression repeats those assertions; V22 also replaces the old Turkish-only nested-button fallback with a bilingual themed not-found page and direct semantic links.
+
+## V23 detailed calculator input source findings (01:53–01:58)
+The seven existing client calculation formulas remain unchanged; 2026 monetary/legislative model values are displayed as recorded estimates, not verified 2027 eligibility. Exact legal values need independent official-source assessment before any future data revision.
+| Page | Specific input/presentation findings | V23 frontend change (test pending) |
+|---|---|---|
+| /hesaplama/balthazard | Empty field treated as 0; zero shown as blank; >99 silently clamped; 32px remove target; shifting dynamic indices could keep stale drafts | Explicit invalid draft, required 0–99, zero visibly 0, 44px delete, remount when row count changes; existing combine formula retained |
+| /hesaplama/otv | Empty/negative converted to zero and a false-looking estimate; step=5000 excluded ordinary whole lira values; purple preset badges | Draft validity, min positive, integer input, selected preset marked and neutral, 2026 model/eligibility note; price threshold logic unchanged |
+| /hesaplama/erken-emeklilik | Empty date null result, future date could produce misleading requirement; payment-day out-of-bounds value accepted | Date bounds and required state, payment days validation, clear pending state instead of stale result; existing insurance/degree choices untouched |
+| /hesaplama/vergi-indirimi | Empty salary became 0; irregular salary stepped in 500; invalid custom entry silently fell back to default discount | Valid positive salary, ordinary lira accepted; optional custom decimal value validates only when filled; reset clears draft; 2026 note |
+| /hesaplama/engelli-ayligi | Blank household count converted to 1; zero income/rate displayed blank; out-of-range household count | Explicit count/income/rate bounds, zero not blank, distinct incomplete display; existing switches and model kept |
+| /hesaplama/evde-bakim | Household count silently defaulted; income 0 blank vs empty; no current-year model note | Required count and nonnegative income, visible 0, invalid draft prevents misleading conclusion, model year clear; report and dependency toggles unchanged |
+| /hesaplama/kidem-ihbar | Years/months/days silently normalized, blank split period; salary/perks steps excluded ordinary amounts; mixed saturated panels | Explicit years/months/days bounds + zero, salary and perks valid integer values, neutral status panels, 2026 date caveat, original calculation retained |
+Shared CalculatorDetail: visible invalid field message associated by aria-describedby; no stale result or live summary while draft invalid; reset reconstructs default input even if committed value did not change. Scoped compact panels, consistent neutral accent, min 44px controls, larger text. Tests planned: all seven, TR/EN and three normal themes, empty/invalid/zero, valid changed result, reset, mobile reflow and axe.
+- Dynamic gate retry **14/14** confirmed all signed-out gates: private/missing category/discussion/community 404 view/noindex (streamed HTTP 200), members-only profile generic metadata and gated visible content, no fixture names/content leaked. Combined public template reflow 64/64 + 14 gate checks = 78. V21 exact 141 unit + 90 metadata + 88 detailed static screen observations + 78 dynamic = **397** scope checks successful. Dynamic test is an isolated mock, not evidence of real account or live RLS behavior.

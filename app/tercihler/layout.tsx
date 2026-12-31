@@ -1,14 +1,5 @@
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'Tercihler | Engelsiz Forum',
-  description: 'Bildirim, gizlilik ve çerez tercihlerinizi yönetin.',
-  robots: { index: false, follow: false },
-};
-
-/**
- * Layout for the preferences page (metadata only).
- */
-export default function TercihlerLayout({ children }: { children: React.ReactNode }) {
-  return children;
-}
+import { getLocale } from 'next-intl/server';
+import {routeMeta} from '@/lib/site-seo';
+import type {ReactNode} from 'react';
+export async function generateMetadata(){return routeMeta('/tercihler',await getLocale(),{indexable:false})}
+export default function Layout({children}:{children:ReactNode}){return children;}

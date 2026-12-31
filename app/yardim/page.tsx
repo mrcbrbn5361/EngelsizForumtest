@@ -1,14 +1,5 @@
 import HelpPage from '@/app/help/page';
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'Yardım ve Sıkça Sorulan Sorular | EngelsizForum',
-  description: 'Erişilebilirlik ayarları, hesaplama robotları, topluluk kuralları ve destek masası hakkında kapsamlı yardım rehberi.',
-  alternates: {
-    canonical: 'https://engelsizforum.com/help',
-  },
-};
-
-export default function YardimPage() {
-  return <HelpPage />;
-}
+import {getLocale} from 'next-intl/server';
+import {routeMeta} from '@/lib/site-seo';
+export async function generateMetadata(){return routeMeta('/help',await getLocale(),{indexable:false})}
+export default function YardimPage(){return <HelpPage/>}

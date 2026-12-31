@@ -1,0 +1,4 @@
+import {mockDatabase} from '@/lib/dynamic-route-db';
+export const supabaseServer=mockDatabase(false);
+export function getSupabaseServer(){return supabaseServer}
+export async function verifyUserRole(){return null}

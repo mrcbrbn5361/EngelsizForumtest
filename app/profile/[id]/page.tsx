@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ProfileViewClient } from '@/components/profile/profile-view-client';
 import { createClient } from '@/lib/supabase/server';
 import { canViewFullProfile, normalizePrivacyPrefs } from '@/lib/preferences';
+import {pageMeta} from '@/lib/site-seo';
 
 const PUBLIC_PROFILE_FIELDS = ['id', 'username', 'full_name', 'avatar_url', 'bio', 'role', 'is_verified', 'created_at', 'xp', 'level', 'is_banned', 'reputation_points'] as const;
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const en=(await getLocale())==='en';
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   
-  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,is_verified,created_at,xp,level,reputation_points,privacy_prefs');
+  let query = supabaseServer.from('profiles').select('id,username,full_name,privacy_prefs');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -31,41 +32,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const { data: profile } = await query.maybeSingle();
 
-  if (!profile) {
-    return {
-      title:en?'Profile not found | Engelsiz Forum':'Profil Bulunamadı | Engelsiz Forum',
-      description:en?'The requested profile was not found.':'Aradığınız kullanıcı profili bulunamadı.',
-    };
-  }
+  const locale=en?'en':'tr';
+  if(!profile||normalizePrivacyPrefs(profile.privacy_prefs).profileVisibility==='members')return pageMeta(locale,en?'Member profile':'Üye profili',en?'Member profile on EngelsizForum.':'EngelsizForum üye profili.','/profile/'+encodeURIComponent(id),{indexable:false});
+  return pageMeta(locale,profile.full_name||profile.username,en?'Public member profile on EngelsizForum.':'EngelsizForum herkese açık üye profili.','/profile/'+encodeURIComponent(profile.username||profile.id),{indexable:false});
 
-  if (normalizePrivacyPrefs(profile.privacy_prefs).profileVisibility === 'members') {
-    return {
-      title: `@${profile.username} | Engelsiz Forum`,
-      description:en?'This profile is visible to members only.':'Bu üyenin profili yalnızca Engelsiz Forum üyelerine açıktır.',
-      robots: { index: false, follow: false },
-    };
-  }
-
-  const title = `${profile.full_name || profile.username} (@${profile.username}) | Engelsiz Forum`;
-  const description = profile.bio 
-    ? `${profile.bio.substring(0, 150)} - Engelsiz Forum Topluluk Üyesi Profili.`
-    : `${profile.username} üyesinin Engelsiz Forum üzerindeki paylaşımları ve etkinlikleri.`;
-
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      type: 'profile',
-      url: `https://engelsizforum.com/profile/${id}`,
-    },
-    twitter: {
-      card: 'summary',
-      title,
-      description,
-    }
-  };
 }
 
 export default async function UserProfilePage({ params }: { params: Promise<{ id: string }> }) {
