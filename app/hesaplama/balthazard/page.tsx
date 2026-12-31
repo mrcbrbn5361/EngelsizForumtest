@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 
 interface CalculationStep {
   step: number;
@@ -130,18 +131,18 @@ export default function BalthazardPage() {
 
             <div className="space-y-2.5">
               {rates.map((rate, idx) => (
-                <div key={idx} className="flex items-center gap-3">
+                <div key={rates.length+'-'+idx} className="flex items-center gap-3">
                   <label htmlFor={`calc-balthazard-rate-${idx}`} className="text-xs font-bold text-fg-4 w-20 shrink-0">
                     {tForm('branch', { number: idx + 1 })}
                   </label>
                   <div className="relative flex-1 max-w-xs min-w-0">
-                    <input
+                    <CalculatorInput
                       id={`calc-balthazard-rate-${idx}`}
-                      type="number"
+                      type="number" aria-label={tForm('branch', {number: idx + 1})}
                       min={0}
                       max={99}
-                      value={rate === 0 ? '' : rate}
-                      onChange={(e) => updateRate(idx, parseInt(e.target.value) || 0)}
+                      value={rate}
+                      onChange={(e) => updateRate(idx, Number(e.target.value) || 0)}
                       placeholder="0"
                       className="w-full h-10 pl-3.5 pr-8 bg-surface-hover border border-line rounded-md text-base font-mono font-bold text-fg focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
                     />
@@ -151,7 +152,7 @@ export default function BalthazardPage() {
                     <button
                       type="button"
                       onClick={() => removeRate(idx)}
-                      className="p-2 text-fg-4 hover:text-rose-400 light:hover:text-rose-700 transition-colors cursor-pointer"
+                      className="ef-calc-remove-rate p-2 text-fg-4 hover:text-rose-400 light:hover:text-rose-700 transition-colors cursor-pointer"
                       title={tForm('deleteTitle')}
                       aria-label={tForm('deleteAria') + ' ' + tForm('branch', {number: idx + 1})}
                     >

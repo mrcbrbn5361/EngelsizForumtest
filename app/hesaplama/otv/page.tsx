@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -112,6 +113,7 @@ export default function OtvHesaplamaPage() {
 
   return (
     <CalculatorDetail
+      modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.legal')}
       icon={Car}
@@ -131,14 +133,14 @@ export default function OtvHesaplamaPage() {
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-fg-5 group-focus-within:text-indigo-400 light:group-focus-within:text-indigo-700 transition-colors">
                 <Receipt size={18} />
               </div>
-              <input
+              <CalculatorInput
                 type="number"
                 id="calc-otv-form-priceLabel" aria-label={t('form.priceLabel')}
-                min="100000"
+                min="1"
                 max="10000000"
-                step="5000"
-                value={listPrice || ''}
-                onChange={(e) => setListPrice(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                step="1"
+                value={listPrice}
+                onChange={(e) => setListPrice(Math.max(0, Number(e.target.value) || 0))}
                 placeholder={t('form.pricePlaceholder')}
                 className={`w-full pl-11 pr-12 py-3 rounded-lg border text-lg font-bold transition-all outline-hidden focus:ring-2 focus:ring-indigo-500/30 ${
                   calculation.isExceeded 

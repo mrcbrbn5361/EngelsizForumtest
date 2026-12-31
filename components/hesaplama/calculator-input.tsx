@@ -1,0 +1,29 @@
+'use client';
+import {createContext,useContext,useEffect,useId,useState,type InputHTMLAttributes,type ChangeEvent} from 'react';
+import {useUiText} from '@/hooks/use-ui-text';
+
+export type CalcFieldIssue={id:string;label:string;message:string};
+export const CalcValidationContext=createContext<{revision:number;report:(key:string,issue:CalcFieldIssue|null)=>void}>({revision:0,report:()=>{}});
+
+/** Keep incomplete and invalid drafts visible without feeding them into a calculation. */
+export function CalculatorInput({value,onChange,id,required=true,type='number',min,max,step,...props}:InputHTMLAttributes<HTMLInputElement>){
+ const t=useUiText(),{revision,report}=useContext(CalcValidationContext),key=useId(),fieldId=id||key;
+ const [draft,setDraft]=useState(String(value??'')),[issue,setIssue]=useState<string|null>(null);
+ const label=String(props['aria-label']||t('Girdi','Input'));
+ useEffect(()=>{setDraft(String(value??''));setIssue(null);report(key,null)},[value,revision,key,report]);
+ useEffect(()=>()=>report(key,null),[key,report]);
+ const change=(event:ChangeEvent<HTMLInputElement>)=>{
+  const input=event.currentTarget,raw=input.value,valid=input.validity;
+  setDraft(raw);
+  let error:string|null=null;
+  if(valid.badInput)error=t('Geçerli bir değer girin.','Enter a valid value.');
+  else if(required&&!raw)error=t('Bu alanı doldurun.','Fill in this field.');
+  else if(valid.rangeUnderflow)error=t('En düşük değer: ','Minimum value: ')+String(min);
+  else if(valid.rangeOverflow)error=t('En yüksek değer: ','Maximum value: ')+String(max);
+  else if(valid.stepMismatch)error=t('Geçerli bir tam sayı girin.','Enter a valid whole number.');
+  else if(raw&&type==='number'&&!Number.isFinite(input.valueAsNumber))error=t('Geçerli bir sayı girin.','Enter a valid number.');
+  setIssue(error);report(key,error?{id:fieldId+'-issue',label,message:error}:null);
+  if(!error)onChange?.(event);
+ };
+ return <input {...props} id={fieldId} type={type} min={min} max={max} step={type==='number'?(step??1):step} required={required} value={draft} onChange={change} aria-invalid={issue?true:undefined} aria-describedby={[props['aria-describedby'],issue?fieldId+'-issue':''].filter(Boolean).join(' ')||undefined}/>;
+}

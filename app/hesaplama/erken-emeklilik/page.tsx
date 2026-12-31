@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -163,6 +164,7 @@ export default function ErkenEmeklilikPage() {
 
   return (
     <CalculatorDetail
+      modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.subtitle')}
       icon={Calendar}
@@ -195,8 +197,8 @@ export default function ErkenEmeklilikPage() {
             <label htmlFor="calc-erken-emeklilik-form-startDate-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.startDate.label')}
             </label>
-            <input
-              type="date" id="calc-erken-emeklilik-form-startDate-label" aria-label={t('form.startDate.label')}
+            <CalculatorInput
+              type="date" min="1900-01-01" max={new Date().toISOString().slice(0,10)} id="calc-erken-emeklilik-form-startDate-label" aria-label={t('form.startDate.label')}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -250,12 +252,12 @@ export default function ErkenEmeklilikPage() {
             <label htmlFor="calc-erken-emeklilik-form-paidDays-label" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.paidDays.label')}
             </label>
-            <input
+            <CalculatorInput
               type="number"
               min="0"
               max="15000" id="calc-erken-emeklilik-form-paidDays-label" aria-label={t('form.paidDays.label')}
-              value={currentPaidDays || ''}
-              onChange={(e) => setCurrentPaidDays(Math.max(0, parseInt(e.target.value, 10) || 0))}
+              value={currentPaidDays}
+              onChange={(e) => setCurrentPaidDays(Math.max(0, Number(e.target.value) || 0))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
             />
             <span className="text-[10px] text-fg-5 italic block">{t('form.paidDays.hint')}</span>

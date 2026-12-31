@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -115,6 +116,7 @@ export default function KidemIhbarPage() {
 
   return (
     <CalculatorDetail
+      modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.subtitle')}
       icon={Briefcase}
@@ -147,34 +149,34 @@ export default function KidemIhbarPage() {
           </legend>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1">
-              <input
+              <CalculatorInput
                 type="number"
                 min="0"
                 max="50" id="calc-service-years" aria-label={t('form.serviceDuration.years')}
-                value={years || ''}
-                onChange={(e) => setYears(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                value={years}
+                onChange={(e) => setYears(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
               <label htmlFor="calc-service-years" className="block text-center">{t('form.serviceDuration.years')}</label>
             </div>
             <div className="space-y-1">
-              <input
+              <CalculatorInput
                 type="number"
                 min="0"
                 max="11" id="calc-service-months" aria-label={t('form.serviceDuration.months')}
-                value={months || ''}
-                onChange={(e) => setMonths(Math.min(11, Math.max(0, parseInt(e.target.value, 10) || 0)))}
+                value={months}
+                onChange={(e) => setMonths(Math.min(11, Math.max(0, Number(e.target.value) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
               <label htmlFor="calc-service-months" className="block text-center">{t('form.serviceDuration.months')}</label>
             </div>
             <div className="space-y-1">
-              <input
+              <CalculatorInput
                 type="number"
                 min="0"
                 max="29" id="calc-service-days" aria-label={t('form.serviceDuration.days')}
-                value={days || ''}
-                onChange={(e) => setDays(Math.min(29, Math.max(0, parseInt(e.target.value, 10) || 0)))}
+                value={days}
+                onChange={(e) => setDays(Math.min(29, Math.max(0, Number(e.target.value) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
               <label htmlFor="calc-service-days" className="block text-center">{t('form.serviceDuration.days')}</label>
@@ -189,13 +191,13 @@ export default function KidemIhbarPage() {
               {t('form.grossSalary.label')}
             </label>
             <div className="relative">
-              <input
+              <CalculatorInput
                 type="number"
-                min="20000"
+                min="1"
                 max="1000000"
-                step="500" id="calc-kidem-ihbar-form-grossSalary-label" aria-label={t('form.grossSalary.label')}
-                value={grossSalary || ''}
-                onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                step="1" id="calc-kidem-ihbar-form-grossSalary-label" aria-label={t('form.grossSalary.label')}
+                value={grossSalary}
+                onChange={(e) => setGrossSalary(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
@@ -208,13 +210,13 @@ export default function KidemIhbarPage() {
               {t('form.perks.label')}
             </label>
             <div className="relative">
-              <input
+              <CalculatorInput
                 type="number"
                 min="0"
                 max="500000"
-                step="100" id="calc-kidem-ihbar-form-perks-label" aria-label={t('form.perks.label')}
-                value={regularPerks || ''}
-                onChange={(e) => setRegularPerks(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                step="1" id="calc-kidem-ihbar-form-perks-label" aria-label={t('form.perks.label')}
+                value={regularPerks}
+                onChange={(e) => setRegularPerks(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>

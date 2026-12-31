@@ -23,18 +23,19 @@ const rows=[];
    for(const [slug,sample] of Object.entries(tools)){
     await page.setViewportSize({width:960,height:900});
     await page.goto(base+'/hesaplama/'+slug,{waitUntil:'domcontentloaded'});
-    await page.locator('.ef-calc-detail').waitFor();
-    const field=page.locator('.ef-calc-fields '+sample.input).first();
+    await page.locator('.ef-calc-detail:visible').first().waitFor();
+    const field=page.locator('.ef-calc-detail:visible .ef-calc-fields '+sample.input+':visible').first();
     await field.waitFor();
     const original=await field.inputValue();
-    const live=page.locator('.ef-calc-detail [aria-live="polite"].sr-only').last();
+    const live=page.locator('.ef-calc-detail:visible [aria-live="polite"].sr-only').first();
     const before=await live.textContent();
     if(sample.input.startsWith('select'))await field.selectOption(sample.edit);
     else await field.fill(sample.edit);
     await page.waitForTimeout(150);
     const after=await live.textContent();
     if(before===after)throw Error(locale+'/'+slug+' does not update the accessible result');
-    await page.locator('.ef-calc-reset').click();
+    await page.locator('.ef-calc-detail:visible .ef-calc-reset').first().click();
+    await page.waitForTimeout(120);
     if(await field.inputValue()!==original)throw Error(locale+'/'+slug+' reset failed');
     for(const width of [320,960,1920]){
       await page.setViewportSize({width,height:900});

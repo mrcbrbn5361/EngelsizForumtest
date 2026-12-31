@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -93,6 +94,7 @@ export default function EngelliAyligiPage() {
 
   return (
     <CalculatorDetail
+      modelYear={2026}
       title={t('title')}
       subtitle={t('subtitle')}
       icon={Users}
@@ -108,12 +110,12 @@ export default function EngelliAyligiPage() {
               {t('form.householdSize')}
             </label>
             <div className="relative">
-              <input
+              <CalculatorInput
                 type="number"
                 min="1"
                 max="20" id="calc-engelli-ayligi-form-householdSize" aria-label={t('form.householdSize')}
-                value={householdSize || ''}
-                onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                value={householdSize}
+                onChange={(e) => setHouseholdSize(Math.max(1, Number(e.target.value) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">{t('form.persons')}</span>
@@ -125,13 +127,13 @@ export default function EngelliAyligiPage() {
               {t('form.householdIncome')}
             </label>
             <div className="relative">
-              <input
+              <CalculatorInput
                 type="number"
                 min="0"
                 max="500000"
-                step="500" id="calc-engelli-ayligi-form-householdIncome" aria-label={t('form.householdIncome')}
-                value={totalIncome || ''}
-                onChange={(e) => setTotalIncome(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                step="1" id="calc-engelli-ayligi-form-householdIncome" aria-label={t('form.householdIncome')}
+                value={totalIncome}
+                onChange={(e) => setTotalIncome(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
@@ -143,12 +145,12 @@ export default function EngelliAyligiPage() {
               {t('form.disabilityRate')}
             </label>
             <div className="relative">
-              <input
+              <CalculatorInput
                 type="number"
                 min="0"
                 max="100" id="calc-engelli-ayligi-form-disabilityRate" aria-label={t('form.disabilityRate')}
-                value={disabilityRate || ''}
-                onChange={(e) => setDisabilityRate(Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)))}
+                value={disabilityRate}
+                onChange={(e) => setDisabilityRate(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-sm">%</span>

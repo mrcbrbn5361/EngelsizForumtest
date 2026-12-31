@@ -1,6 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import {useCallback,useState,type ReactNode} from 'react';
+import {CalcValidationContext,type CalcFieldIssue} from './calculator-input';
 import Link from 'next/link';
 import { ArrowLeft, ArrowDown, Info, RotateCcw, type LucideIcon } from 'lucide-react';
 import { useUiText } from '@/hooks/use-ui-text';
@@ -17,13 +18,18 @@ interface CalculatorDetailProps {
   details?: ReactNode;
   summary?: string;
   onReset?: () => void;
+  modelYear?: number;
 }
 
 /** A consistent, accessible workspace for all seven client-side calculators. */
 export function CalculatorDetail({
-  title, subtitle, icon: Icon, meta, notice, controls, results, details, summary, onReset,
+  title, subtitle, icon: Icon, meta, notice, controls, results, details, summary, onReset, modelYear,
 }: CalculatorDetailProps) {
   const text = useUiText();
+  const [revision,setRevision]=useState(0),[issues,setIssues]=useState<Record<string,CalcFieldIssue>>({});
+  const report=useCallback((key:string,issue:CalcFieldIssue|null)=>setIssues(current=>{if(!issue){if(!current[key])return current;const next={...current};delete next[key];return next}if(current[key]?.message===issue.message&&current[key]?.label===issue.label)return current;return {...current,[key]:issue}}),[]);
+  const invalid=Object.values(issues);
+  const reset=()=>{onReset?.();setIssues({});setRevision(v=>v+1)};
   const inputsTitle = text('Hesaplama bilgileri', 'Calculation inputs');
   const resultsTitle = text('Hesaplama sonucu', 'Calculation result');
   return (
@@ -42,6 +48,7 @@ export function CalculatorDetail({
           </div>
         </div>
         {meta && <div className="ef-calc-meta">{meta}</div>}
+        {modelYear&&<p className="ef-calc-year">{text('Hesaplama modeli ve kayıtlı tutarlar: ','Calculation model and recorded amounts: ')}{modelYear}. {text('Daha sonraki düzenlemeler doğrulanmamıştır.','Later changes have not been verified.')}</p>}
         <p className="ef-calc-disclaimer" role="note">
           <Info size={19} aria-hidden="true" />
           <span>{text('Sonuçlar tahmin ve bilgilendirme amaçlıdır. Kullanılan değerler güncel olmayabilir; başvuru veya hak sahipliği için ilgili resmî kurumdan doğrulayın.', 'Results are informational estimates. Modelled values may not be current; verify eligibility and application requirements with the relevant public authority.')}</span>
@@ -52,19 +59,20 @@ export function CalculatorDetail({
         <section className="ef-calc-input-panel" aria-labelledby="ef-calc-input-heading">
           <div className="ef-calc-section-heading">
             <div><span className="ef-calc-step" aria-hidden="true">01</span><h2 id="ef-calc-input-heading">{inputsTitle}</h2></div>
-            {onReset && <button type="button" className="ef-calc-reset" onClick={onReset}><RotateCcw size={16} aria-hidden="true" />{text('Sıfırla','Reset')}</button>}
+            {onReset && <button type="button" className="ef-calc-reset" onClick={reset}><RotateCcw size={16} aria-hidden="true" />{text('Sıfırla','Reset')}</button>}
           </div>
           <p className="ef-calc-hint">{text('Bilgileri değiştirin; sonuçlar otomatik olarak güncellenir.', 'Change the values and the results update automatically.')}</p>
-          <div className="ef-calc-fields">{controls}</div>
+          <CalcValidationContext.Provider value={{revision,report}}><div className="ef-calc-fields">{controls}</div></CalcValidationContext.Provider>
+          {invalid.length>0&&<div className="ef-calc-field-issues" role="status"><p>{text('Hesaplamadan önce aşağıdaki alanları düzeltin.','Correct the following fields before calculating.')}</p><ul>{invalid.map(field=><li key={field.id} id={field.id}>{field.label}: {field.message}</li>)}</ul></div>}
           <a href="#ef-calc-output" className="ef-calc-jump">{text('Sonucu görüntüle', 'View result')} <ArrowDown size={15} aria-hidden="true" /></a>
         </section>
         <section id="ef-calc-output" className="ef-calc-result-panel" aria-labelledby="ef-calc-results-heading">
           <div className="ef-calc-section-heading"><div><span className="ef-calc-step" aria-hidden="true">02</span><h2 id="ef-calc-results-heading">{resultsTitle}</h2></div><span className="ef-calc-live">{text('Canlı hesaplama','Live calculation')}</span></div>
-          {summary && <p className="sr-only" aria-live="polite" aria-atomic="true">{summary}</p>}
-          <div className="ef-calc-result-content">{results}</div>
+          {!invalid.length&&summary && <p className="sr-only" aria-live="polite" aria-atomic="true">{summary}</p>}
+          <div className="ef-calc-result-content">{invalid.length?<p className="ef-calc-pending">{text('Geçerli değerleri girdiğinizde sonuç burada görünecek.','The result will appear here when valid values are entered.')}</p>:results}</div>
         </section>
       </div>
-      {details && <section className="ef-calc-detail-more" aria-labelledby="ef-calc-more-heading">
+      {!invalid.length&&details && <section className="ef-calc-detail-more" aria-labelledby="ef-calc-more-heading">
         <div className="ef-calc-section-heading"><div><span className="ef-calc-step" aria-hidden="true">03</span><h2 id="ef-calc-more-heading">{text('Hesap ayrıntıları ve açıklamalar','Breakdown and guidance')}</h2></div></div>
         {details}
       </section>}

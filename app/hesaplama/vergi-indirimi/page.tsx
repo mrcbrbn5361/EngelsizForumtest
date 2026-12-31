@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
@@ -106,6 +107,7 @@ export default function VergiIndirimiPage() {
 
   return (
     <CalculatorDetail
+      modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.legal')}
       icon={Receipt}
@@ -121,13 +123,13 @@ export default function VergiIndirimiPage() {
               {t('form.grossLabel')}
             </label>
             <div className="relative">
-              <input
+              <CalculatorInput
                 type="number"
-                min="20000"
+                min="1"
                 max="1000000"
-                step="500" id="calc-vergi-indirimi-form-grossLabel" aria-label={t('form.grossLabel')}
-                value={grossSalary || ''}
-                onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                step="1" id="calc-vergi-indirimi-form-grossLabel" aria-label={t('form.grossLabel')}
+                value={grossSalary}
+                onChange={(e) => setGrossSalary(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold               text-[10px]">{t('form.currencyUnit')}</span>
@@ -197,8 +199,8 @@ export default function VergiIndirimiPage() {
 
           <div className="flex items-center gap-3">
             <label htmlFor="calc-custom-discount" className="text-[11px] font-bold text-fg-5 tracking-wider">{t('form.customLabel')}</label>
-            <input
-              type="number" id="calc-custom-discount" aria-label={t('form.customLabel')}
+            <CalculatorInput
+              type="number" min="0.01" step="0.01" required={false} id="calc-custom-discount" aria-label={t('form.customLabel')}
               value={customDiscount}
               onChange={(e) => setCustomDiscount(e.target.value)}
               placeholder={degreeObj.officialDiscount2026.toString()}
