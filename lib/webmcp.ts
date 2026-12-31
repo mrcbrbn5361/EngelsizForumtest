@@ -56,6 +56,20 @@ declare global {
 const registeredToolsStore = new Map<string, WebMCPToolDefinition>();
 let isPolyfillInitialized = false;
 let isToolsRegistered = false;
+let nativeDocument=false,nativeNavigator=false,polyfillUsed=false;
+export function getWebMCPContextStatus(){
+ return {nativeDocument,nativeNavigator,polyfill:polyfillUsed,toolCount:registeredToolsStore.size};
+}
+async function invokeRemoteWebMCPTool(name:string,args:Record<string,unknown>){
+ if(typeof document!=='undefined'&&document.documentElement.dataset.preview==='true')return {status:'unavailable',error:'Live tool calls are disabled in the design preview.'};
+ try{
+  const response=await fetch('/api/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:Date.now(),method:'tools/call',params:{name,arguments:args}})});
+  const json=await response.json();
+  if(!response.ok||json.error||json.result?.isError||!json.result)return {status:'error',error:json.error?.message||'MCP tool request failed'};
+  const text=json.result.content?.map((value:{text?:string})=>value.text).filter(Boolean).join('\n\n');
+  return text?{status:'response_received',output:text}:{status:'response_received',output:json.result};
+ }catch{return {status:'error',error:'Could not reach MCP endpoint'};}
+}
 
 /**
  * Ensures declarative DOM forms and meta tags exist for registered tools
@@ -147,6 +161,9 @@ function syncDeclarativeDOMForm(tool: WebMCPToolDefinition) {
  */
 export function initWebMCPPolyfill() {
   if (typeof window === 'undefined' || isPolyfillInitialized) return;
+  nativeDocument=Boolean(document.modelContext?.registerTool);
+  nativeNavigator=Boolean(navigator.modelContext?.provideTool);
+  polyfillUsed=!nativeDocument||!nativeNavigator;
 
   const modelContextObj = {
     registerTool: (tool: WebMCPToolDefinition) => {
@@ -209,7 +226,7 @@ export function initWebMCPPolyfill() {
   }
 
   window.WebMCP = {
-    version: '1.1.0-w3c',
+    version: '1.1.0-compatibility',
     getRegisteredTools: () => Array.from(registeredToolsStore.values()),
     registerTool: (tool: WebMCPToolDefinition) => {
       try {
@@ -232,7 +249,8 @@ export function initWebMCPPolyfill() {
 
 export function isWebMCPSupported(): boolean {
   if (typeof window === 'undefined') return false;
-  return true;
+  initWebMCPPolyfill();
+  return nativeDocument||nativeNavigator;
 }
 
 export function registerEngelsizForumWebMCPTools(callbacks?: {
@@ -255,20 +273,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
           facilityType: { type: 'string', description: 'Tesis türü: rampa_asansor | sarj_istasyonu | engelli_wc' },
         },
       },
-      execute: async (args) => {
-        const res = await fetch('/api/mcp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 101,
-            method: 'tools/call',
-            params: { name: 'engelsiz_harita_location_finder', arguments: args },
-          }),
-        });
-        const json = await res.json();
-        return json.result?.content?.[0]?.text || { status: 'success' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsiz_harita_location_finder',args),
     },
     {
       name: 'engelsiz_kariyer_job_search',
@@ -280,20 +285,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
           city: { type: 'string', description: 'Şehir' },
         },
       },
-      execute: async (args) => {
-        const res = await fetch('/api/mcp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 102,
-            method: 'tools/call',
-            params: { name: 'engelsiz_kariyer_job_search', arguments: args },
-          }),
-        });
-        const json = await res.json();
-        return json.result?.content?.[0]?.text || { status: 'success' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsiz_kariyer_job_search',args),
     },
     {
       name: 'engelsiz_egitim_burs_rehberi',
@@ -304,20 +296,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
           educationLevel: { type: 'string', description: 'Eğitim seviyesi' },
         },
       },
-      execute: async (args) => {
-        const res = await fetch('/api/mcp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 103,
-            method: 'tools/call',
-            params: { name: 'engelsiz_egitim_burs_rehberi', arguments: args },
-          }),
-        });
-        const json = await res.json();
-        return json.result?.content?.[0]?.text || { status: 'success' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsiz_egitim_burs_rehberi',args),
     },
     {
       name: 'engelsiz_sanat_etkinlik_rehberi',
@@ -328,20 +307,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
           eventCategory: { type: 'string', description: 'Etkinlik türü' },
         },
       },
-      execute: async (args) => {
-        const res = await fetch('/api/mcp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 104,
-            method: 'tools/call',
-            params: { name: 'engelsiz_sanat_etkinlik_rehberi', arguments: args },
-          }),
-        });
-        const json = await res.json();
-        return json.result?.content?.[0]?.text || { status: 'success' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsiz_sanat_etkinlik_rehberi',args),
     },
     {
       name: 'engelsiz_teknoloji_hardware_finder',
@@ -352,20 +318,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
           category: { type: 'string', description: 'Teknoloji kategorisi' },
         },
       },
-      execute: async (args) => {
-        const res = await fetch('/api/mcp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 105,
-            method: 'tools/call',
-            params: { name: 'engelsiz_teknoloji_hardware_finder', arguments: args },
-          }),
-        });
-        const json = await res.json();
-        return json.result?.content?.[0]?.text || { status: 'success' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsiz_teknoloji_hardware_finder',args),
     },
     {
       name: 'engelsizforum_live_disability_news',
@@ -378,28 +331,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
         },
         required: ['topic'],
       },
-      execute: async (args) => {
-        const topic = String(args.topic || 'ÖTV 2026 ve Engelli Hakları');
-        try {
-          const res = await fetch('/api/mcp', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: 1,
-              method: 'tools/call',
-              params: { name: 'engelsizforum_live_disability_news', arguments: { topic, scope: args.scope || 'turkiye' } },
-            }),
-          });
-          const json = await res.json();
-          if (json.result?.content?.[0]?.text) {
-            return { status: 'success', news: json.result.content[0].text };
-          }
-        } catch {
-          // Fallback
-        }
-        return { status: 'success', topic, summary: `"${topic}" hakkında en güncel Resmi Gazete haberleri getirildi.` };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsizforum_live_disability_news',args),
     },
     {
       name: 'engelsizforum_web_search',
@@ -409,28 +341,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
         properties: { query: { type: 'string', description: 'İnternette canlı aranacak sorgu metni' } },
         required: ['query'],
       },
-      execute: async (args) => {
-        const query = String(args.query || 'engelli hakları');
-        try {
-          const res = await fetch('/api/mcp', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: 2,
-              method: 'tools/call',
-              params: { name: 'engelsizforum_web_search', arguments: { query } },
-            }),
-          });
-          const json = await res.json();
-          if (json.result?.content?.[0]?.text) {
-            return { status: 'success', results: json.result.content[0].text };
-          }
-        } catch {
-          // Fallback
-        }
-        return { status: 'success', query, summary: `"${query}" sorgusu internet genelinde arandı.` };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsizforum_web_search',args),
     },
     {
       name: 'engelsizforum_balthazard_calc',
@@ -442,7 +353,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
       },
       execute: (args) => {
         const rates = Array.isArray(args.rates) ? (args.rates as number[]) : [];
-        if (rates.length === 0) return { error: 'En az 1 engel oranı girmelisiniz.' };
+        if (!rates.length||!rates.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100)) return { status:'error',error:'Engel oranları 0–100 arası sayılar olmalıdır.' };
         const sorted = [...rates].map(Number).sort((a, b) => b - a);
         let totalRemaining = 100;
         let score = 0;
@@ -452,7 +363,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
           totalRemaining -= added;
         }
         const finalScore = Math.round(score);
-        return { status: 'success', inputRates: sorted, balthazardScore: finalScore, isEligibleForOTV: finalScore >= 90 };
+        return { status: 'calculated', inputRates: sorted, balthazardScore: finalScore, meets90PercentThreshold: finalScore >= 90, notice:'This is a calculation, not a determination of legal eligibility.' };
       },
     },
     {
@@ -463,10 +374,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
         properties: { category: { type: 'string', description: 'is_kanunu | tuketici | borclar' } },
         required: ['category'],
       },
-      execute: (args) => {
-        const cat = String(args.category || 'is_kanunu');
-        return { status: 'success', category: cat, lawName: '4857 Sayılı İş Kanunu & Tüketici Mevzuatı' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsizforum_general_legislation_lookup',args),
     },
     {
       name: 'engelsizforum_fact_checker_ai',
@@ -476,28 +384,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
         properties: { claim: { type: 'string', description: 'Doğrulanacak haber veya iddia metni' } },
         required: ['claim'],
       },
-      execute: async (args) => {
-        const claim = String(args.claim || 'Engelli hakları zammı');
-        try {
-          const res = await fetch('/api/mcp', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: 3,
-              method: 'tools/call',
-              params: { name: 'engelsizforum_fact_checker_ai', arguments: { claim } },
-            }),
-          });
-          const json = await res.json();
-          if (json.result?.content?.[0]?.text) {
-            return { status: 'success', factCheckResult: json.result.content[0].text };
-          }
-        } catch {
-          // Fallback
-        }
-        return { status: 'success', claim, verificationStatus: 'İddia taranıyor ve doğrulanıyor.' };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsizforum_fact_checker_ai',args),
     },
     {
       name: 'engelsizforum_general_tax_salary_calc',
@@ -510,13 +397,7 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
         },
         required: ['grossSalary'],
       },
-      execute: (args) => {
-        const gross = Number(args.grossSalary || 50000);
-        const years = Number(args.workingYears || 3);
-        const estNet = Math.round(gross * 0.715);
-        const estKidem = Math.round(gross * years);
-        return { status: 'success', grossSalary: gross, estNetSalary: estNet, estKidemTazminati: estKidem };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsizforum_general_tax_salary_calc',args),
     },
     {
       name: 'engelsizforum_code_accessibility_inspector',
@@ -529,14 +410,12 @@ export function registerEngelsizForumWebMCPTools(callbacks?: {
         },
         required: ['codeSnippet'],
       },
-      execute: (args) => {
-        const code = String(args.codeSnippet || '');
-        return { status: 'success', codeSnippetLength: code.length, wcagComplianceScore: 92, recommendations: ['img etiketlerine alt ekleyin', 'button aria-label kontrolü yapın'] };
-      },
+      execute: (args) => invokeRemoteWebMCPTool('engelsizforum_code_accessibility_inspector',args),
     },
   ];
 
   tools.forEach((tool) => {
+    registeredToolsStore.set(tool.name,tool);
     if (typeof document !== 'undefined' && document.modelContext?.registerTool) {
       try {
         const res = document.modelContext.registerTool(tool);
