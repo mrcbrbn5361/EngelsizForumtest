@@ -10,7 +10,7 @@ export function ResourcePage({ locale, title, description, eyebrow, children }: 
   <nav className="ef-resource-breadcrumb" aria-label={locale==='en'?'Breadcrumb':'Sayfa yolu'}>
    <Link href="/">{locale==='en'?'Forum':'Forum'}</Link><ChevronRight aria-hidden="true" size={16}/><span aria-current="page">{title}</span>
   </nav>
-  <section className="ef-resource-hero"><div>{eyebrow && <p className="ef-eyebrow">{eyebrow}</p>}<h1>{title}</h1><p>{description}</p></div></section>
+  <header className="ef-resource-hero"><div>{eyebrow && <p className="ef-eyebrow">{eyebrow}</p>}<h1>{title}</h1><p>{description}</p></div></header>
   {children}
  </div>;
 }

@@ -1,46 +1,69 @@
 'use client';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { useLocale } from 'next-intl';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useUiText } from '@/hooks/use-ui-text';
 import { ResourcePage,ResourceSection } from '@/components/layout/resource-page';
 import { RefreshCw,Maximize2,Volume2,VolumeX,Copy,Check,Activity,Radio } from 'lucide-react';
 
 type Counts={total_visitors:number;active_visitors:number};
 export default function VisitorStatsPage(){
- const locale=useLocale(),t=useUiText(), [counts,setCounts]=useState<Counts|null>(null),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[updated,setUpdated]=useState<Date|null>(null),[voice,setVoice]=useState(false),[heartbeat,setHeartbeat]=useState(false),[preview,setPreview]=useState(false),[deviceLabel,setDeviceLabel]=useState('Kiosk'),[copied,setCopied]=useState(false);
- const prior=useRef<Counts|null>(null),id=useRef(''),lastHeartbeat=useRef(0),busy=useRef(false);
- useEffect(()=>{setPreview(document.documentElement.dataset.preview==='true'||location.hostname.endsWith('.vercel.app')&&location.hostname.includes('preview'));setDeviceLabel(localStorage.getItem('ef_monitor_device_label')||'Kiosk');},[]);
+ const locale=useLocale(),t=useUiText(),{readOnly:preview}=useAuth();
+ const [counts,setCounts]=useState<Counts|null>(null),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[updated,setUpdated]=useState<Date|null>(null),[voice,setVoice]=useState(false),[heartbeat,setHeartbeat]=useState(false),[deviceLabel,setDeviceLabel]=useState('Kiosk'),[copied,setCopied]=useState(false),[copyFailed,setCopyFailed]=useState(false),[fullscreen,setFullscreen]=useState(false),[fullscreenFailed,setFullscreenFailed]=useState(false),[voiceSupported,setVoiceSupported]=useState(false),[heartbeatFailed,setHeartbeatFailed]=useState(false);
+ const prior=useRef<Counts|null>(null),lastHeartbeat=useRef(0),request=useRef<AbortController|null>(null),copyTimer=useRef<ReturnType<typeof setTimeout>|null>(null),spoken=useRef<SpeechSynthesisUtterance|null>(null);
+ useEffect(()=>{
+  try{setDeviceLabel(localStorage.getItem('ef_monitor_device_label')||'Kiosk')}catch{}
+  setVoiceSupported('speechSynthesis' in window);
+  const changed=()=>setFullscreen(Boolean(document.fullscreenElement));
+  document.addEventListener('fullscreenchange',changed);changed();
+  return()=>{document.removeEventListener('fullscreenchange',changed);if(copyTimer.current)clearTimeout(copyTimer.current);if(spoken.current&&'speechSynthesis' in window)window.speechSynthesis.cancel()}
+ },[]);
  const refresh=useCallback(async()=>{
-  if(busy.current)return;busy.current=true;setLoading(true);
+  if(request.current||document.visibilityState==='hidden')return;
+  const controller=new AbortController();request.current=controller;setLoading(true);
+  const active=()=>request.current===controller&&!controller.signal.aborted;
   try{
-   if(heartbeat&&!preview&&Date.now()-lastHeartbeat.current>29000){
-    let device=localStorage.getItem('ef_monitor_device_id');
-    if(!device){device=crypto.randomUUID();localStorage.setItem('ef_monitor_device_id',device);}
-    id.current=device;
-    const response=await fetch('/api/visitor-stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:device})});
-    if(response.ok)lastHeartbeat.current=Date.now();
+   // Fail closed in preview, including before hydration. Only explicit production opt-in.
+   if(heartbeat&&!preview&&document.documentElement.dataset.preview!=='true'&&Date.now()-lastHeartbeat.current>29000){
+    try{
+     let device=localStorage.getItem('ef_monitor_device_id');
+     if(!device){device=crypto.randomUUID();localStorage.setItem('ef_monitor_device_id',device);}
+     const response=await fetch('/api/visitor-stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:device}),signal:controller.signal});
+     if(active()){setHeartbeatFailed(!response.ok);if(response.ok)lastHeartbeat.current=Date.now()}
+    }catch{if(active())setHeartbeatFailed(true)}
    }
-   const response=await fetch('/api/visitor-stats',{cache:'no-store'});
+   const response=await fetch('/api/visitor-stats',{cache:'no-store',signal:controller.signal});
    if(!response.ok)throw Error('Stats unavailable');
    const data=await response.json();
-   if(typeof data.active_visitors!=='number'||typeof data.total_visitors!=='number'||data.available===false)throw Error('Invalid counts');
+   if(!Number.isSafeInteger(data.active_visitors)||!Number.isSafeInteger(data.total_visitors)||data.active_visitors<0||data.total_visitors<0||data.available===false)throw Error('Invalid counts');
+   if(!active())return;
    const current={total_visitors:data.total_visitors,active_visitors:data.active_visitors};
    if(voice&&prior.current&&current.active_visitors!==prior.current.active_visitors&&'speechSynthesis' in window){
     const utterance=new SpeechSynthesisUtterance(locale==='en'?`Active devices: ${current.active_visitors}`:`Aktif cihaz: ${current.active_visitors}`);
-    utterance.lang=locale==='en'?'en-US':'tr-TR';window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+    utterance.lang=locale==='en'?'en-US':'tr-TR';spoken.current=utterance;
+    utterance.onend=utterance.onerror=()=>{if(spoken.current===utterance)spoken.current=null};
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
    }
    prior.current=current;setCounts(current);setUpdated(new Date());setFailed(false);
-  }catch{setFailed(true)}finally{setLoading(false);busy.current=false}
+  }catch{if(active())setFailed(true)}finally{if(active()){setLoading(false);request.current=null}}
  },[heartbeat,preview,voice,locale]);
- useEffect(()=>{refresh();const timer=setInterval(refresh,10000);return()=>clearInterval(timer);},[refresh]);
+ useEffect(()=>{
+  void refresh();const timer=setInterval(refresh,10000);
+  const visibility=()=>{if(document.visibilityState==='visible')void refresh()};
+  document.addEventListener('visibilitychange',visibility);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',visibility);request.current?.abort();request.current=null}
+ },[refresh]);
+ const changeLabel=(value:string)=>{setDeviceLabel(value);try{localStorage.setItem('ef_monitor_device_label',value)}catch{}};
+ const toggleFullscreen=async()=>{setFullscreenFailed(false);try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{setFullscreenFailed(true)}};
  const endpoint='https://engelsizforum.com/api/visitor-stats';
  const code=`import requests\nimport time\n\nAPI_URL = "${endpoint}"\n\nwhile True:\n    response = requests.get(API_URL, timeout=15)\n    response.raise_for_status()\n    print(response.json())\n    time.sleep(10)`;
  const format=(n:number)=>new Intl.NumberFormat(locale==='en'?'en-GB':'tr-TR').format(n);
  return <ResourcePage locale={locale} eyebrow={t('Platform izleme','Platform monitoring')} title={t('Ziyaretçi istatistikleri','Visitor statistics')} description={t('Gerçek cihaz sayıları, bağlantı durumu ve Raspberry Pi gibi kiosk cihazları için okuma entegrasyonu.','Actual device counts, connection status and a read-only integration for Raspberry Pi and other kiosks.')}>
-  <div className="ef-resource-actions ef-panel ef-filter-bar"><span role="status" className="inline-flex items-center gap-2"><Activity size={18}/>{failed?t('Bağlantı sorunu','Connection issue'):loading?t('Güncelleniyor…','Refreshing…'):t('Bağlı','Connected')}</span><button type="button" className="ef-profile-secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>{t('Yenile','Refresh')}</button><button type="button" className="ef-profile-secondary" aria-pressed={voice} onClick={()=>{if(voice&&'speechSynthesis' in window)window.speechSynthesis.cancel();setVoice(!voice)}}>{voice?<Volume2 size={16}/>:<VolumeX size={16}/>} {t('Sesli anons','Voice announcements')}</button><button type="button" className="ef-profile-secondary" onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}}}><Maximize2 size={16}/>{t('Tam ekran','Fullscreen')}</button></div>
+  <div className="ef-resource-actions ef-panel ef-filter-bar"><span role="status" className="inline-flex items-center gap-2"><Activity size={18}/>{failed?t('Bağlantı sorunu','Connection issue'):loading?t('Güncelleniyor…','Refreshing…'):t('Bağlı','Connected')}</span><button type="button" className="ef-profile-secondary" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={16}/>{t('Yenile','Refresh')}</button><button type="button" className="ef-profile-secondary" aria-pressed={voice} disabled={!voiceSupported} onClick={()=>{if(voice&&spoken.current&&'speechSynthesis' in window)window.speechSynthesis.cancel();setVoice(!voice)}}>{voice?<Volume2 size={16}/>:<VolumeX size={16}/>} {t('Sesli anons','Voice announcements')}</button><button type="button" className="ef-profile-secondary" aria-pressed={fullscreen} onClick={toggleFullscreen}><Maximize2 size={16}/>{fullscreen?t('Tam ekrandan çık','Exit fullscreen'):t('Tam ekran','Fullscreen')}</button></div>
+  {fullscreenFailed&&<p role="alert" className="ef-resource-notice">{t('Tarayıcı tam ekranı açamadı.','The browser could not open fullscreen.')}</p>}
   <div className="ef-resource-two"><article className="ef-resource-article"><h2>{t('Toplam cihaz','Total devices')}</h2><p className="ef-monitor-value">{counts?format(counts.total_visitors):'—'}</p><p>{t('Kaydı bulunan anonim cihaz kimlikleri.','Recorded anonymous device identifiers.')}</p></article><article className="ef-resource-article"><h2>{t('Son 5 dakikada aktif','Active in the last 5 minutes')}</h2><p className="ef-monitor-value">{counts?format(counts.active_visitors):'—'}</p><p>{t('Yakın zamanda etkinlik bildirimi yapan cihazlar.','Devices that recently reported activity.')}</p></article></div>
   <p role={failed?'alert':'status'} className="ef-resource-notice">{failed?t('Son güncel veri alınamadı. Varsa son başarılı değerler gösteriliyor.','Could not fetch current data. Last successful values are shown if available.'):updated?t('Son güncelleme: ','Last updated: ')+updated.toLocaleTimeString(locale==='en'?'en-GB':'tr-TR'):t('Veriler bekleniyor.','Waiting for data.')}</p>
-  <ResourceSection title={t('Kiosk ayarları','Kiosk settings')}><div className="ef-resource-article space-y-3"><label className="flex flex-wrap items-center gap-2">{t('Cihaz etiketi','Device label')}<input className="ef-field" maxLength={60} value={deviceLabel} onChange={e=>{setDeviceLabel(e.target.value);localStorage.setItem('ef_monitor_device_label',e.target.value)}}/></label><button type="button" className="ef-profile-secondary" role="switch" aria-checked={heartbeat} disabled={preview} onClick={()=>setHeartbeat(!heartbeat)}><Radio size={16}/>{heartbeat?t('Cihaz sinyali açık','Device heartbeat on'):t('Cihaz sinyali kapalı','Device heartbeat off')}</button><p>{preview?t('Önizleme cihaz sinyali göndermez.','The preview never sends a device heartbeat.'):t('Bu seçenek yalnızca açıkken rastgele oluşturulmuş cihaz kimliğiyle etkinlik bildirimi gönderilir.','Only when enabled, activity is reported using a random device identifier.')}</p></div></ResourceSection>
-  <ResourceSection title={t('Python ile veri okuma','Read data with Python')}><div className="ef-resource-article"><p>{t('Mevcut istatistikleri değiştirmeden okuyun.','Read current statistics without changing them.')}</p><pre className="ef-monitor-code" tabIndex={0}>{code}</pre><button type="button" className="ef-profile-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(code);setCopied(true);setTimeout(()=>setCopied(false),1500)}catch{setCopied(false)}}}>{copied?<Check size={16}/>:<Copy size={16}/>} {copied?t('Kopyalandı','Copied'):t('Kopyala','Copy')}</button></div></ResourceSection>
+  <ResourceSection title={t('Kiosk ayarları','Kiosk settings')}><div className="ef-resource-article space-y-3"><label className="flex flex-wrap items-center gap-2">{t('Cihaz etiketi','Device label')}<input className="ef-field" maxLength={60} value={deviceLabel} onChange={e=>changeLabel(e.target.value)}/></label><button type="button" className="ef-profile-secondary" role="switch" aria-checked={heartbeat} disabled={preview} onClick={()=>{setHeartbeatFailed(false);setHeartbeat(!heartbeat)}}><Radio size={16}/>{heartbeat?t('Cihaz sinyali açık','Device heartbeat on'):t('Cihaz sinyali kapalı','Device heartbeat off')}</button><p>{preview?t('Önizleme cihaz sinyali göndermez.','The preview never sends a device heartbeat.'):t('Bu seçenek yalnızca açıkken rastgele oluşturulmuş cihaz kimliğiyle etkinlik bildirimi gönderilir.','Only when enabled, activity is reported using a random device identifier.')}</p>{heartbeatFailed&&heartbeat&&!preview&&<p role="alert">{t('Cihaz sinyali gönderilemedi; mevcut sayılar ayrı olarak okunur.','Could not send the device heartbeat; counts can still be read separately.')}</p>}</div></ResourceSection>
+  <ResourceSection title={t('Python ile veri okuma','Read data with Python')}><div className="ef-resource-article"><p>{t('Mevcut istatistikleri değiştirmeden okuyun.','Read current statistics without changing them.')}</p><pre className="ef-monitor-code" tabIndex={0} role="region" aria-label={t('Python örneği','Python example')}>{code}</pre><button type="button" className="ef-profile-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(code);setCopyFailed(false);setCopied(true);if(copyTimer.current)clearTimeout(copyTimer.current);copyTimer.current=setTimeout(()=>setCopied(false),1500)}catch{setCopied(false);setCopyFailed(true)}}}>{copied?<Check size={16}/>:<Copy size={16}/>} {copied?t('Kopyalandı','Copied'):t('Kopyala','Copy')}</button><p role="status">{copyFailed?t('Kopyalanamadı. Kodu seçerek kopyalayabilirsiniz.','Could not copy. Select the code to copy it manually.'):copied?t('Kod panoya kopyalandı.','Code copied to clipboard.'):''}</p></div></ResourceSection>
  </ResourcePage>;
 }

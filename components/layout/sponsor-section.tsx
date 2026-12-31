@@ -17,12 +17,12 @@ export function SponsorSection({ compact = false }: SponsorSectionProps) {
       className="w-full bg-surface-raised border border-line rounded-lg p-4 sm:p-5 my-6 text-fg-1"
     >
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-line">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Heart size={16} className="text-rose-500 fill-rose-500 shrink-0" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-fg-2 font-heading">
             {t('title')}
           </h2>
-          <span className="text-[10px] font-mono font-medium bg-surface-hover border border-line text-indigo-400 light:text-indigo-700 px-2 py-0.5 rounded">
+          <span className="text-xs font-medium bg-surface-hover border border-line text-fg-3 px-2 py-0.5 rounded">
             {t('badge')}
           </span>
         </div>
