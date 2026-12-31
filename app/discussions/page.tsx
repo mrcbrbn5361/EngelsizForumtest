@@ -202,6 +202,7 @@ function DiscussionsContent() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label={t('searchAria')}
                   placeholder={t('searchPlaceholder')}
                   className="w-full h-9 pl-8 pr-2.5 text-xs bg-surface-raised border border-line rounded-md text-fg-1 placeholder-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
                 />

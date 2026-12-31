@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultAnnouncement, useSpokenAmount } from '@/components/hesaplama/result-announcement';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Users, 
@@ -28,6 +29,8 @@ const MAAS_18_YAS_ALTI = 3750; // 18 Yaş Altı Engelli Yakını Aylığı
 
 export default function EngelliAyligiPage() {
   const t = useTranslations('calcAylik.disabilityPension');
+  const tAnnouncement = useTranslations('calcAylik.announcement');
+  const spokenAmount = useSpokenAmount();
   const intlLocale = useIntlLocale();
   const [householdSize, setHouseholdSize] = useState<number>(3);
   const [totalIncome, setTotalIncome] = useState<number>(18000);
@@ -90,6 +93,14 @@ export default function EngelliAyligiPage() {
     };
   }, [householdSize, totalIncome, disabilityRate, hasSgk, receivesEvdeBakim, kisiBasiSinir]);
 
+  const announcement = [
+    calculation.isApproved && tAnnouncement('pension', { amount: spokenAmount(calculation.aylikTutar) }),
+    !calculation.isSgkEligible && tAnnouncement('insurance'),
+    !calculation.isIncomeEligible && tAnnouncement('income'),
+    !calculation.isRateEligible && tAnnouncement('rate'),
+    `${t('stats.perCapitaIncome')} ${spokenAmount(calculation.kisiBasiGelir)}.`,
+  ].filter(Boolean).join(' ');
+
   return (
     <div className="space-y-6">
       
@@ -122,11 +133,12 @@ export default function EngelliAyligiPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="engelli-ayligi-household-size" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.householdSize')}
             </label>
             <div className="relative">
               <input
+                id="engelli-ayligi-household-size"
                 type="number"
                 min="1"
                 max="20"
@@ -139,11 +151,12 @@ export default function EngelliAyligiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="engelli-ayligi-household-income" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.householdIncome')}
             </label>
             <div className="relative">
               <input
+                id="engelli-ayligi-household-income"
                 type="number"
                 min="0"
                 max="500000"
@@ -157,11 +170,12 @@ export default function EngelliAyligiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="engelli-ayligi-disability-rate" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.disabilityRate')}
             </label>
             <div className="relative">
               <input
+                id="engelli-ayligi-disability-rate"
                 type="number"
                 min="0"
                 max="100"
@@ -220,6 +234,7 @@ export default function EngelliAyligiPage() {
       </div>
 
       {/* SONUÇ KARTLARI */}
+      <ResultAnnouncement message={announcement} />
       <div className={`rounded-xl border p-6 shadow-xl animate-in zoom-in-95 duration-300 ${
         calculation.isApproved 
           ? 'bg-emerald-950/10 light:bg-emerald-50/10 border-emerald-900/50 light:border-emerald-200/50' 

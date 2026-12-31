@@ -77,8 +77,8 @@
     "defaultAuthor": "Topluluk",
     "newDate": "Yeni",
     "noTopicsShort": "Henüz konu yok",
-    "topicsAbbr": "k",
-    "repliesAbbr": "m"
+    "topicCount": "{count, number} konu",
+    "postCount": "{count, number} mesaj"
   },
   "feed": {
     "title": "Son Tartışmalar",

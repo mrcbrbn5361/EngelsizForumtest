@@ -1,4 +1,12 @@
 {
+  "announcement": {
+    "pension": "Conditions met. Estimated monthly disability pension is {amount}.",
+    "care": "Conditions met. Estimated monthly home care allowance is {amount}.",
+    "insurance": "The social security requirement is not met.",
+    "income": "The income requirement is not met.",
+    "rate": "The disability rating is too low.",
+    "report": "The medical report requirement is not met."
+  },
   "disabilityPension": {
     "result": {
       "approvedTitle": "INCOME CRITERION MET: Pension Can Be Granted",

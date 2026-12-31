@@ -111,6 +111,7 @@
       "login": "Log in",
       "newChatTitle": "Start a new chat",
       "close": "Close",
+      "memberSearchLabel": "Search by member name or username",
       "memberSearchPlaceholder": "Search by member name or username...",
       "searching": "Searching...",
       "noMembers": "No members found.",

@@ -6,6 +6,7 @@ import {
   CornerDownLeft, Shield, Accessibility, HelpCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { getScrollBehavior } from '@/lib/motion-preference';
 import { toast } from 'sonner';
 import { base64ToBlobUrl } from '@/lib/utils';
 
@@ -38,7 +39,7 @@ export function EngelsizAI() {
   // Auto scroll to bottom
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView({ behavior: getScrollBehavior() });
     }
   }, [messages, isOpen]);
 

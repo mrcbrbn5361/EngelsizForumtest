@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { MotionGlobalConfig } from 'motion/react';
+import { REDUCED_MOTION_QUERY } from '@/lib/motion-preference';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from './auth-provider';
 import { RouteAnnouncer } from './route-announcer';
@@ -123,6 +125,20 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
   }, [settings.theme]);
+
+  React.useLayoutEffect(() => {
+    const media = window.matchMedia(REDUCED_MOTION_QUERY);
+    const previous = MotionGlobalConfig.skipAnimations;
+    const apply = () => {
+      MotionGlobalConfig.skipAnimations = settings.reducedMotion || media.matches;
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => {
+      media.removeEventListener('change', apply);
+      MotionGlobalConfig.skipAnimations = previous;
+    };
+  }, [settings.reducedMotion]);
 
   // Apply settings to DOM and persist locally & cloud
   useEffect(() => {

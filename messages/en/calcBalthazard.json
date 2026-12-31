@@ -24,6 +24,7 @@
     "over65": "Aged 65 or Over (Add +10% Age Supplement)"
   },
   "result": {
+    "announcement": "Combined disability rating is {score} percent.",
     "finalLabel": "Final Medical Board Report Rate",
     "raw": "Raw calculated value: %{value}",
     "degree": "Degree {degree} disability",

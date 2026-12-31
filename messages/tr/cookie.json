@@ -111,6 +111,7 @@
       "login": "Giriş Yap",
       "newChatTitle": "Yeni Sohbet Başlat",
       "close": "Kapat",
+      "memberSearchLabel": "Üye adı veya kullanıcı adı ara",
       "memberSearchPlaceholder": "Üye adı veya kullanıcı adı ara...",
       "searching": "Aranıyor...",
       "noMembers": "Üye bulunamadı.",

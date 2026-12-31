@@ -19,6 +19,7 @@
       }
     },
     "result": {
+      "announcement": "Gerekli sigortalılık süresi {date} tarihinde {completed, select, true {doldu} other {dolacak}}. {days, plural, =0 {Prim günü şartı sağlandı.} other {# prim günü kaldı.}} Vergi indirimi belgesi {taxDiscount, select, true {gerekli} other {gerekmiyor}}.",
       "readyTitle": "TEBRİKLER: Emeklilik Şartlarını Eksiksiz Tamamladınız!",
       "pendingTitle": "EMEKLİLİK İÇİN GEREKLİ ŞARTLAR VE KALAN SÜRE",
       "badgeReady": "Hak Kazanıldı",

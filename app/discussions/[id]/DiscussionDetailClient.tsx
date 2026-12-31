@@ -1,5 +1,6 @@
 'use client';
 
+import { parseForumQuotes, quoteSpeech, type QuotePart } from '@/lib/forum-quotes';
 import { BionicText } from '@/components/ui/bionic-text';
 import { TopicReaders } from '@/components/forum/topic-readers';
 import { useTopicReaders } from '@/hooks/use-topic-readers';
@@ -97,9 +98,10 @@ interface TopicData {
 interface DiscussionDetailClientProps {
   initialTopic: TopicData;
   initialComments: CommentData[];
+  children?: React.ReactNode;
 }
 
-export default function DiscussionDetailClient({ initialTopic, initialComments }: DiscussionDetailClientProps) {
+export default function DiscussionDetailClient({ initialTopic, initialComments, children }: DiscussionDetailClientProps) {
   const t = useTranslations('discussions.detail');
   const tCommon = useTranslations('discussions.common');
   const dateLocale = useDateLocale();
@@ -305,6 +307,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   };
   
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
+  const loginLinkRef = useRef<HTMLAnchorElement>(null);
 
   // Load user likes status and additional comments likes meta
   useEffect(() => {
@@ -502,14 +505,26 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
     }
   };
 
-  // Quote post content
+  const quoteBy = (author: string) => t('quoteBy', { author: author || tCommon('anonymous') });
+
+  const listenToPost = (id: string, content: string) =>
+    handleTTS(id, quoteSpeech(content, quoteBy, t('audio.voiceMessage'), t('quoteEnd')));
+
   const handleQuote = (authorName: string, quoteText: string) => {
+    if (!user) {
+      loginLinkRef.current?.focus();
+      return;
+    }
+    if (submitting) return;
     const formattedQuote = `[QUOTE="${authorName}"]${quoteText}[/QUOTE]\n`;
     setReplyContent(prev => prev + formattedQuote);
-    if (replyInputRef.current) {
-      replyInputRef.current.focus();
-      replyInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    requestAnimationFrame(() => {
+      const input = replyInputRef.current;
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      input.scrollIntoView({ block: 'center' });
+    });
   };
 
   // Mark Comment as Solution
@@ -570,11 +585,8 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
     // Preprocess legacy HTML audio tags with base64 data URIs to safe [AUDIO] tags
     const processedText = text.replace(/<audio[^>]+src=["'](data:audio\/[^"']+)["'][^>]*>(?:<\/audio>)?/g, '\n\n[AUDIO]$1[/AUDIO]\n\n');
 
-    // Regex for BBCode quotes [QUOTE="Username"]content[/QUOTE]
-    const quoteRegex = /\[QUOTE="([^"]*)"\]([\s\S]*?)\[\/QUOTE\]/g;
-
     const formatTextChunk = (chunk: string) => {
-      return chunk.split('\n').map((line, lineIdx) => {
+      return chunk.split(/\n|(?=\[AUDIO\]data:)|(?<=\[\/AUDIO\])/).map((line, lineIdx) => {
         // Audio Message Player
         if (line.includes('[AUDIO]') && line.includes('[/AUDIO]')) {
           const audioMatch = /\[AUDIO\](data:[^\]]+)\[\/AUDIO\]/.exec(line);
@@ -658,45 +670,34 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       });
     };
 
-    const parts: React.ReactNode[] = [];
-    let lastIndex = 0;
-    let match;
+    const renderParts = (parts: QuotePart[]): React.ReactNode =>
+      parts.map((part, index) => {
+        if (typeof part === 'string') {
+          return <React.Fragment key={index}>{formatTextChunk(part)}</React.Fragment>;
+        }
 
-    while ((match = quoteRegex.exec(processedText)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(
-          <React.Fragment key={`text-${lastIndex}`}>
-            {formatTextChunk(processedText.substring(lastIndex, match.index))}
-          </React.Fragment>
+        if ('end' in part) return <p key={index} className="italic text-fg-2">{t('quoteEnd')}</p>;
+        const label = quoteBy(part.author);
+        if (!part.children) return <p key={index} className="font-semibold text-fg">{label}</p>;
+
+        return (
+          <figure key={index} className="my-3 rounded-md border border-line bg-surface-hover p-2 sm:p-3">
+            <figcaption className="mb-1.5 flex items-start gap-1.5 font-semibold text-fg-1">
+              <Quote size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>{label}</span>
+            </figcaption>
+            <blockquote className="m-0 space-y-1.5 border-s-2 border-line ps-2">
+              {renderParts(part.children)}
+            </blockquote>
+          </figure>
         );
-      }
+      });
 
-      const author = match[1];
-      const quoteBody = match[2];
-
-      parts.push(
-        <div key={`quote-${match.index}`} className="bg-surface-hover border border-line p-3.5 my-3 rounded-md text-xs text-fg-3 select-text">
-          <div className="font-semibold text-indigo-400 light:text-indigo-700 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide text-[10px]">
-            <Quote size={11} className="text-indigo-400 light:text-indigo-700" /> {t('quoteBy', { author })}
-          </div>
-          <div className="text-fg-3 leading-relaxed pl-1">
-            {renderPostContent(quoteBody)}
-          </div>
-        </div>
-      );
-
-      lastIndex = quoteRegex.lastIndex;
-    }
-
-    if (lastIndex < processedText.length) {
-      parts.push(
-        <React.Fragment key={`text-${lastIndex}`}>
-          {formatTextChunk(processedText.substring(lastIndex))}
-        </React.Fragment>
-      );
-    }
-
-    return <div className="space-y-1.5 select-text">{parts}</div>;
+    return (
+      <div className="space-y-1.5 select-text [overflow-wrap:anywhere]">
+        {renderParts(parseForumQuotes(processedText))}
+      </div>
+    );
   };
 
   return (
@@ -840,7 +841,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
             </div>
 
             {/* Content Column */}
-            <div className="flex-1 p-4 sm:p-5 flex flex-col bg-surface-raised">
+            <div className="min-w-0 flex-1 p-4 sm:p-5 flex flex-col bg-surface-raised">
               <div className="flex items-center justify-between pb-2 mb-4 border-b border-line text-[11px] text-fg-4 font-medium">
                 <time suppressHydrationWarning>{formatDistanceToNow(new Date(topic.created_at), { addSuffix: true, locale: dateLocale })}</time>
                 <span className="font-mono text-fg-4">#1</span>
@@ -850,7 +851,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 {renderPostContent(topic.content)}
               </div>
 
-              <div className="mt-6 pt-4 flex items-center justify-between border-t border-line">
+              <div className="mt-6 pt-4 flex flex-wrap items-center justify-between gap-y-2 border-t border-line">
                 <button 
                   onClick={handleLikeTopic}
                   className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded transition-all border ${
@@ -863,9 +864,9 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   {t('actions.like')} {topic.likes_count > 0 && `(${topic.likes_count})`}
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <button 
-                    onClick={() => handleTTS(topic.id, topic.content)}
+                    onClick={() => listenToPost(topic.id, topic.content)}
                     className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
                       currentlyPlayingId === topic.id 
                         ? 'text-rose-400 light:text-rose-700 font-semibold bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/60 px-2.5 py-1.5 rounded' 
@@ -966,7 +967,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   </div>
 
                   {/* Comment Body */}
-                  <div className="flex-1 p-4 sm:p-5 flex flex-col bg-surface-raised">
+                  <div className="min-w-0 flex-1 p-4 sm:p-5 flex flex-col bg-surface-raised">
                     <div className="flex items-center justify-between pb-2 mb-4 border-b border-line text-[11px] text-fg-4 font-medium">
                       <div className="flex items-center gap-2">
                         <time suppressHydrationWarning>{formatDistanceToNow(new Date(comment.created_at), { addSuffix: true, locale: dateLocale })}</time>
@@ -983,7 +984,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                       {renderPostContent(comment.content)}
                     </div>
 
-                    <div className="mt-6 pt-4 flex items-center justify-between border-t border-line">
+                    <div className="mt-6 pt-4 flex flex-wrap items-center justify-between gap-y-2 border-t border-line">
                       <div className="flex items-center gap-3">
                         {isOpOrAdmin && (
                           <button 
@@ -1000,9 +1001,9 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <button 
-                          onClick={() => handleTTS(comment.id, comment.content)}
+                          onClick={() => listenToPost(comment.id, comment.content)}
                           className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
                             currentlyPlayingId === comment.id 
                               ? 'text-rose-400 light:text-rose-700 font-semibold bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/60 px-2.5 py-1.5 rounded' 
@@ -1030,7 +1031,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
           {/* Quick Reply Form */}
           <div className="border border-line bg-surface-raised rounded-md shadow-sm mt-6 overflow-hidden">
-            <h2 className="bg-surface-hover border-b border-line text-indigo-400 light:text-indigo-700 font-semibold uppercase text-xs tracking-wider py-2.5 px-4 m-0 font-heading">
+            <h2 id="quick-reply-heading" className="bg-surface-hover border-b border-line text-indigo-400 light:text-indigo-700 font-semibold uppercase text-xs tracking-wider py-2.5 px-4 m-0 font-heading">
               {t('reply.heading')}
             </h2>
             <div className="p-4 bg-surface-raised">
@@ -1059,7 +1060,9 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                     </div>
                   </div>
 
-                  <textarea 
+                  <textarea
+                    ref={replyInputRef}
+                    aria-labelledby="quick-reply-heading"
                     value={replyContent}
                     onChange={(e) => setReplyContent(e.target.value)}
                     className="w-full bg-surface-hover border border-line rounded-md p-3 min-h-[140px] text-xs sm:text-sm focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 text-fg-1 placeholder:text-fg-4 mb-3 leading-relaxed"
@@ -1089,7 +1092,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
               ) : (
                 <div className="text-center py-6">
                   <p className="text-fg-4 text-xs sm:text-sm mb-3">{t('reply.loginRequired')}</p>
-                  <Link href="/login" className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-md text-xs font-semibold transition-colors inline-block">
+                  <Link ref={loginLinkRef} href="/login" className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-md text-xs font-semibold transition-colors inline-block">
                     {t('reply.loginLink')}
                   </Link>
                 </div>
@@ -1116,6 +1119,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           </div>
 
           <TopicReaders summary={readers} />
+          {children}
 
         </div>
 

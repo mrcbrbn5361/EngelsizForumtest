@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
+import { ResultAnnouncement, useSpokenAmount } from '@/components/hesaplama/result-announcement';
 import { 
   Car, 
   AlertTriangle, 
@@ -37,6 +38,7 @@ const ENGINE_OPTIONS: EngineOption[] = [
 
 export default function OtvHesaplamaPage() {
   const t = useTranslations('calcVergi.otv');
+  const spokenAmount = useSpokenAmount();
   const locale = useIntlLocale();
   const [listPrice, setListPrice] = useState<number>(1850000);
   const [selectedEngine, setSelectedEngine] = useState<string>('ice_1600');
@@ -166,7 +168,7 @@ export default function OtvHesaplamaPage() {
           
           {/* Fiyat Girdisi */}
           <div className="space-y-3">
-            <label className="block text-xs font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="otv-list-price" className="block text-xs font-black text-fg-4 uppercase tracking-widest">
               {t('form.priceLabel')}
             </label>
             <div className="relative group">
@@ -174,6 +176,7 @@ export default function OtvHesaplamaPage() {
                 <Receipt size={18} />
               </div>
               <input
+                id="otv-list-price"
                 type="number"
                 min="100000"
                 max="10000000"
@@ -193,8 +196,8 @@ export default function OtvHesaplamaPage() {
             </div>
 
             {/* Hızlı Seçim Butonları */}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <span className="text-[10px] font-bold text-fg-5 uppercase self-center tracking-wider mr-1">{t('form.presets')}</span>
+            <div role="group" aria-labelledby="otv-presets" className="flex flex-wrap gap-2 pt-1">
+              <span id="otv-presets" className="text-[10px] font-bold text-fg-5 uppercase self-center tracking-wider mr-1">{t('form.presets')}</span>
               {[1400000, 1850000, 2100000, OTV_LIMIT_2026].map((p) => (
                 <button
                   key={p}
@@ -246,6 +249,11 @@ export default function OtvHesaplamaPage() {
       </div>
 
       {/* SONUÇ KARTLARI */}
+      <ResultAnnouncement
+        message={calculation.isExceeded
+          ? t('results.exceededNote')
+          : `${t('results.netPriceTitle')} ${spokenAmount(calculation.engelliOdenecekTutar)}. ${t('results.savingsTitle')} ${spokenAmount(calculation.toplamVergiAvantaji)}.`}
+      />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         {/* Sol Kart: Engelli Bireyin Ödeyeceği Tutar */}

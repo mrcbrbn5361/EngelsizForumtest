@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useDateLocale } from '@/hooks/use-locale-format';
 import { toast } from 'sonner';
 import { generateUUID } from '@/lib/utils';
+import { getScrollBehavior } from '@/lib/motion-preference';
 import { sendMessageAction, getConversationMessagesAction, sendVoiceMessageAction } from '@/app/actions';
 import { AudioMessagePlayer } from './audio-message-player';
 
@@ -149,7 +150,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const scrollToBottom = useCallback((smooth = true) => {
-    messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+    messagesEndRef.current?.scrollIntoView({ behavior: smooth ? getScrollBehavior() : 'auto' });
   }, []);
 
   const fetchMessages = useCallback(async () => {
