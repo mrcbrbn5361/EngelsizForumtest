@@ -330,18 +330,20 @@ export async function updateProfileServerAction(profileData: {
   };
 
   if (profileData.username !== undefined && profileData.username !== null) {
-    const cleanUsername = profileData.username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-    if (cleanUsername.length < 3) {
-      return { success: false, error: 'Kullanıcı adı en az 3 karakter olmalıdır.' };
+    const cleanUsername = profileData.username.trim();
+    if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
+      return { success: false, error: 'Kullanıcı adı 3–30 küçük harf, rakam veya alt çizgi olmalıdır / Use 3–30 lowercase letters, digits or underscores.' };
     }
     updates.username = cleanUsername;
   }
 
   if (profileData.fullName !== undefined) {
+    if ((profileData.fullName?.trim().length||0)>70) return {success:false,error:'Ad soyad en fazla 70 karakter / Full name must be at most 70 characters.'};
     updates.full_name = profileData.fullName?.trim() || null;
   }
 
   if (profileData.bio !== undefined) {
+    if ((profileData.bio?.trim().length||0)>300) return {success:false,error:'Biyografi en fazla 300 karakter / Biography must be at most 300 characters.'};
     updates.bio = profileData.bio?.trim() || null;
   }
 
@@ -362,14 +364,14 @@ export async function updateProfileServerAction(profileData: {
     updates.notification_prefs = profileData.notificationPrefs;
   }
 
-  const { error: updateError } = await supabase
+  const { data: updatedProfile, error: updateError } = await supabase
     .from('profiles')
     .update(updates)
-    .eq('id', user.id);
+    .eq('id', user.id).select('id').maybeSingle();
 
-  if (updateError) {
+  if (updateError || !updatedProfile) {
     console.error('Error updating profile in server action:', updateError);
-    return { success: false, error: updateError.message || 'Profil güncellenemedi.' };
+    return { success: false, error: updateError?.message || 'Profil güncellenemedi.' };
   }
 
   revalidatePath('/profile');

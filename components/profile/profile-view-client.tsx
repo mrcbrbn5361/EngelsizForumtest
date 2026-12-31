@@ -19,7 +19,7 @@ interface ProfileViewClientProps {
 }
 
 export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollowing=false,badges=[]}:ProfileViewClientProps){
- const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile}=useAuth();
+ const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile,readOnly}=useAuth();
  const [following,setFollowing]=useState(initialFollowing),[busy,setBusy]=useState(false);
  const own=user?.id===targetProfile.id;
  const moderator=profile?.role==='admin'||profile?.role==='moderator';
@@ -28,7 +28,7 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const signIn=()=>router.push('/login?returnTo='+encodeURIComponent('/profile/'+targetProfile.id));
  const toggle=async()=>{
   if(!user){signIn();return;}
-  if(own||busy)return;
+  if(own||busy||readOnly)return;
   setBusy(true);
   try{
    const result=await toggleFollowAction(targetProfile.id);
@@ -44,9 +44,10 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
     <div><span className="ef-profile-role">{label}{targetProfile.is_verified&&<span className="inline-flex items-center gap-1 ml-2"><CheckCircle2 size={16}/>{t("Doğrulanmış","Verified")}</span>}</span><h1>{targetProfile.full_name||targetProfile.username}</h1><p>@{targetProfile.username}</p><p><Calendar size={15} aria-hidden="true"/> {t('Katılım','Joined')}: {formatDate(targetProfile.created_at)}</p></div>
    </div>
    <div className="ef-profile-actions">
-    {own?<><Link className="ef-resource-action" href="/profile"><Settings size={16}/>{t('Profili düzenle','Edit profile')}</Link><Link className="ef-profile-secondary" href="/messages"><MessageSquare size={16}/>{t('Mesajlarım','My messages')}</Link></>:<><button className="ef-resource-action" onClick={()=>user?router.push('/messages?userId='+targetProfile.id):signIn()}><MessageSquare size={16}/>{t('Mesaj gönder','Message')}</button><button className="ef-profile-secondary" aria-pressed={following} disabled={busy} onClick={toggle}>{following?<UserCheck size={16}/>:<UserPlus size={16}/>} {following?t('Takip ediliyor','Following'):t('Takip et','Follow')}</button></>}
+    {own?<><Link className="ef-resource-action" href="/profile"><Settings size={16}/>{t('Profili düzenle','Edit profile')}</Link><Link className="ef-profile-secondary" href="/messages"><MessageSquare size={16}/>{t('Mesajlarım','My messages')}</Link></>:<><button className="ef-resource-action" onClick={()=>user?router.push('/messages?userId='+targetProfile.id):signIn()}><MessageSquare size={16}/>{t('Mesaj gönder','Message')}</button><button className="ef-profile-secondary" aria-pressed={following} disabled={busy||Boolean(user&&readOnly)} onClick={toggle}>{following?<UserCheck size={16}/>:<UserPlus size={16}/>} {following?t('Takip ediliyor','Following'):t('Takip et','Follow')}</button></>}
    </div>
   </section>
+  {user&&readOnly&&!own&&<p className="ef-preview-note">{t("Önizlemede takip durumunu değiştiremezsiniz.","Follow status cannot be changed in preview.")}</p>}
   <div className="ef-profile-grid">
    <aside className="ef-resource-article"><h2>{t('Hakkında','About')}</h2><p>{targetProfile.bio||t('Henüz biyografi eklenmemiş.','No biography has been added yet.')}</p><dl className="ef-stat-grid">
     <div><dt>{t('Konular','Topics')}</dt><dd>{stats.topicCount}</dd></div><div><dt>{t('Yanıtlar','Replies')}</dt><dd>{stats.commentCount}</dd></div><div><dt>{t('Seviye','Level')}</dt><dd>{targetProfile.level||1}</dd></div><div><dt>XP</dt><dd>{targetProfile.xp||0}</dd></div>

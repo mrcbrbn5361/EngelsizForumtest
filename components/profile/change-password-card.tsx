@@ -4,7 +4,9 @@ import React, { useId, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { KeyRound, Loader2, CheckCircle2, AlertCircle, Circle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { formatAuthError, PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
+import { PasswordField } from '@/components/auth/password-field';
+import { useFormatAuthError } from '@/components/auth/use-auth-error';
+import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
 import { useUiText } from '@/hooks/use-ui-text';
 
 type Status = { type: 'success' | 'error'; text: string } | null;
@@ -37,6 +39,7 @@ function Rule({ ok, children }: { ok: boolean; children: React.ReactNode }) {
  */
 export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnly?:boolean }) {
   const t=useUiText();
+  const formatAuthError=useFormatAuthError();
   const ids = { current: useId(), next: useId(), confirm: useId(), rules: useId() };
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -50,10 +53,10 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
 
   const handleChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(readOnly)return;
+    if(readOnly||busy)return;
     setStatus(null);
     if (!current) return setStatus({ type: 'error', text: t("Lütfen mevcut şifrenizi girin.","Enter your current password.") });
-    if (!isValid) return setStatus({ type: 'error', text: validatePasswordStrength(next).errors.join(' ') });
+    if (!isValid) return setStatus({ type: 'error', text: t('Yeni şifre belirtilen kuralları karşılamıyor.','Your new password does not meet the listed requirements.') });
     if (!isMatching) return setStatus({ type: 'error', text: t("Yeni şifreler birbiriyle eşleşmiyor.","The new passwords do not match.") });
     if (next === current) return setStatus({ type: 'error', text: t("Yeni şifre mevcut şifrenizle aynı olamaz.","The new password must differ from your current one.") });
 
@@ -66,11 +69,11 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
       }
       const { error } = await supabase.auth.updateUser({ password: next });
       if (error) throw error;
-      await supabase.auth.signOut({ scope: 'others' });
+      const {error:otherSessionsError}=await supabase.auth.signOut({ scope: 'others' });
       setCurrent('');
       setNext('');
       setConfirm('');
-      setStatus({ type: 'success', text: t("Şifreniz değiştirildi. Diğer cihazlardaki oturumlarınız kapatıldı.","Your password was changed and other sessions were signed out.") });
+      setStatus({ type: 'success', text: otherSessionsError?t("Şifreniz değişti. Diğer cihazların oturumu kapatılamadı; güvenlik ayarlarını kontrol edin.","Your password changed, but other sessions could not be signed out. Review your security settings."):t("Şifreniz değiştirildi. Diğer cihazlardaki oturumlarınız kapatıldı.","Your password was changed and other sessions were signed out.") });
     } catch (err) {
       setStatus({ type: 'error', text: formatAuthError(err, t("Şifre değiştirilemedi. Lütfen tekrar deneyin.","Could not change password. Please try again.")) });
     } finally {
@@ -79,7 +82,7 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
   };
 
   const handleSendSetupLink = async () => {
-    if(readOnly)return;
+    if(readOnly||busy)return;
     setStatus(null);
     setBusy(true);
     try {
@@ -87,7 +90,7 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
         redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
       });
       if (error) throw error;
-      setStatus({ type: 'success', text: `Şifre belirleme bağlantısı ${user.email} adresine gönderildi.` });
+      setStatus({ type: 'success', text: t(`Şifre belirleme bağlantısı ${user.email} adresine gönderildi.`,`A password setup link was sent to ${user.email}.`) });
     } catch (err) {
       setStatus({ type: 'error', text: formatAuthError(err, t("Bağlantı gönderilemedi. Lütfen biraz sonra tekrar deneyin.","Could not send link. Please try again.")) });
     } finally {
@@ -95,12 +98,10 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
     }
   };
 
-  const inputClass =
-    'w-full h-11 px-3.5 text-sm bg-surface-hover border border-line rounded-md text-fg focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700';
 
   return (
     <section aria-labelledby={`${ids.current}-title`} className="bg-surface-raised border border-line rounded-md p-6 sm:p-8 shadow-xs space-y-6">
-      <h2 id={`${ids.current}-title`} className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-400 light:text-indigo-700 border-b border-line pb-4">
+      <h2 id={`${ids.current}-title`} className="flex items-center gap-3 text-xl font-bold text-fg border-b border-line pb-4">
         <KeyRound size={16} aria-hidden="true" />
         {t("Şifre değiştir","Change password")}
       </h2>
@@ -124,26 +125,26 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
         <form onSubmit={handleChange} className="space-y-5" noValidate>
           <div className="space-y-2">
             <label htmlFor={ids.current} className="text-xs font-bold text-fg-3">{t("Mevcut şifre","Current password")}</label>
-            <input id={ids.current} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} required />
+            <PasswordField id={ids.current} autoComplete="current-password" value={current} onChange={setCurrent} disabled={busy}/>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="space-y-2">
               <label htmlFor={ids.next} className="text-xs font-bold text-fg-3">{t("Yeni şifre","New password")}</label>
-              <input id={ids.next} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} aria-describedby={ids.rules} required />
+              <PasswordField id={ids.next} autoComplete="new-password" value={next} onChange={setNext} describedBy={ids.rules} invalid={next.length>0&&!isValid} disabled={busy}/>
             </div>
             <div className="space-y-2">
               <label htmlFor={ids.confirm} className="text-xs font-bold text-fg-3">{t("Yeni şifre (tekrar)","Confirm new password")}</label>
-              <input id={ids.confirm} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} aria-invalid={confirm.length > 0 && !isMatching} required />
+              <PasswordField id={ids.confirm} autoComplete="new-password" value={confirm} onChange={setConfirm} invalid={confirm.length>0&&!isMatching} disabled={busy}/>
             </div>
           </div>
-          <ul id={ids.rules} className="space-y-1.5 text-xs">
+          <ul id={ids.rules} className="ef-auth-rules">
             <Rule ok={hasLength}>{t("En az","At least")} {PASSWORD_MIN_LENGTH} {t("karakter","characters")}</Rule>
             <Rule ok={hasNumberOrSpecial}>{t("En az bir rakam veya özel karakter","At least one number or special character")}</Rule>
             <Rule ok={isMatching}>{t("İki şifre aynı","Passwords match")}</Rule>
           </ul>
           <button
             type="submit"
-            disabled={busy||readOnly}
+            disabled={busy||readOnly||!current||!isValid||!isMatching}
             className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold disabled:opacity-60 cursor-pointer"
           >
             {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}

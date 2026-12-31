@@ -1,398 +1,81 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
-import React, { useState, useEffect, useId } from 'react';
-import { useRouter } from 'next/navigation';
+export const dynamic='force-dynamic';
+import React,{useState,useEffect,useRef,useId} from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/components/providers/auth-provider';
-import { useAccessibility } from '@/components/providers/accessibility-provider';
-import { updateProfileServerAction } from '@/app/actions';
-import { UserAvatar } from '@/components/ui/user-avatar';
-import { ChangePasswordCard } from '@/components/profile/change-password-card';
-import { AvatarUploader } from '@/components/profile/avatar-uploader';
-import { UserRoleBadge } from '@/components/ui/user-badge';
-import { 
-  User, 
-  Settings, 
-  Save, 
-  Loader2, 
-  AlertCircle, 
-  CheckCircle2, 
-  Accessibility, 
-  Bell, 
-  Shield, 
-  Sparkles,
-  RotateCcw,
-  Eye,
-  Type,
-  MoveHorizontal,
-  Contrast,
-  Target,
-  ExternalLink,
-  Home,
-  MessageSquare,
-  ShieldCheck,
-  Check
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import {useRouter} from 'next/navigation';
+import {useAuth} from '@/components/providers/auth-provider';
+import {updateProfileServerAction} from '@/app/actions';
+import {UserAvatar} from '@/components/ui/user-avatar';
+import {UserRoleBadge} from '@/components/ui/user-badge';
+import {AvatarUploader} from '@/components/profile/avatar-uploader';
+import {ChangePasswordCard} from '@/components/profile/change-password-card';
+import {useUiText} from '@/hooks/use-ui-text';
+import {useConfirmAction} from '@/components/layout/confirm-action';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
-import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import { useUiText } from '@/hooks/use-ui-text';
+import {emptyProfileDraft,profileDraftPatch,sameProfileDraft,type ProfileDraft} from '@/lib/profile-draft';
+import {User,Settings,Save,Loader2,AlertCircle,CheckCircle2,RotateCcw,ExternalLink,MessageSquare,RefreshCw,ShieldCheck} from 'lucide-react';
 
-export default function ProfileManagementPage() {
-  const t=useUiText();
-  const [readOnly,setReadOnly]=useState(false);
-  useEffect(()=>setReadOnly(document.documentElement.dataset.preview==="true"),[]);
-  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
-  const accessibility = useAccessibility();
-  const { 
-    fontSize, 
-    highContrast, 
-    dyslexicFont, 
-    reducedMotion, 
-    bionicReading, 
-    focusMode,
-    updateSettings 
-  } = accessibility;
-  const router = useRouter();
-
-  // Form State
-  const [username, setUsername] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [bio, setBio] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
-
-  // Notification & Accessibility preferences local state
-
-  // Form UI state
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [formSuccess, setFormSuccess] = useState<string | null>(null);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-
-  // Accessible IDs
-  const usernameId = useId();
-  const fullNameId = useId();
-  const bioId = useId();
-  const alertId = useId();
-
-  // Populate form from authenticated profile
-  useEffect(() => {
-    if (profile) {
-      setUsername(profile.username || '');
-      setFullName(profile.full_name || '');
-      setBio(profile.bio || '');
-      setAvatarUrl(profile.avatar_url || '');
-
-
-      setHasUnsavedChanges(false);
-    }
-  }, [profile]);
-
-  // Unsaved changes tracker
-  const handleFieldChange = (setter: React.Dispatch<React.SetStateAction<any>>, value: any) => {
-    setter(value);
-    setHasUnsavedChanges(true);
-    setFormSuccess(null);
-    setFormError(null);
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if(readOnly)return;
-    if (!user || isSubmitting) return;
-
-    setFormError(null);
-    setFormSuccess(null);
-
-    // Validation
-    const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-    if (!cleanUsername || cleanUsername.length < 3) {
-      setFormError(t("Kullanıcı adı en az 3 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi içermelidir.","Username must be at least 3 characters and contain only lowercase letters, numbers or underscores."));
-      return;
-    }
-    if (cleanUsername.length > 30) {
-      setFormError(t("Kullanıcı adı en fazla 30 karakter olabilir.","Username may contain at most 30 characters."));
-      return;
-    }
-    if (fullName.trim().length > 70) {
-      setFormError(t("Ad soyad alanı 70 karakterden uzun olamaz.","Full name may contain at most 70 characters."));
-      return;
-    }
-    if (bio.trim().length > 300) {
-      setFormError(t('Biyografi 300 karakterden uzun olamaz.','Biography may contain at most 300 characters.'));
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const { updateSettings: _update, resetSettings: _reset, triggerVisualAlert: _alert, ...accessPrefs } = accessibility;
-
-      const result = await updateProfileServerAction({
-        username: cleanUsername,
-        fullName: fullName.trim() || null,
-        bio: bio.trim() || null,
-        accessibilityPrefs: accessPrefs,
-      });
-
-      if (!result.success) {
-        setFormError(result.error || t("Profil güncellenirken bir hata oluştu.","There was an error updating your profile."));
-        toast.error(result.error || t("Profil güncellenemedi.","Could not update the profile."));
-      } else {
-        setFormSuccess(t("Profiliniz ve tercihleriniz başarıyla güncellendi.","Your profile and preferences were updated."));
-        setHasUnsavedChanges(false);
-        toast.success(t("Profil değişiklikleriniz kaydedildi.","Your profile changes were saved."));
-        await refreshProfile();
-      }
-    } catch (err: any) {
-      setFormError(err.message || t("Beklenmeyen bir hata oluştu.","An unexpected error occurred."));
-      toast.error(t("İşlem başarısız.","The operation failed."));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  if (authLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 min-h-[400px]">
-        <Loader2 className="animate-spin text-indigo-500 size-10 mb-3" aria-hidden="true" />
-        <p className="text-xs text-fg-4 font-medium uppercase tracking-wider">{t("Profil bilgileri yükleniyor...","Loading your profile…")}</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center max-w-md mx-auto min-h-[400px]">
-        <div className="w-20 h-20 rounded-3xl bg-surface-raised border border-line text-indigo-400 light:text-indigo-700 flex items-center justify-center mb-6 mx-auto shadow-sm">
-          <User size={40} />
-        </div>
-        <h1 className="text-2xl font-bold text-fg mb-3">{t("Profil ve Tercih Yönetimi","Profile and preferences")}</h1>
-        <p className="text-sm text-fg-4 mb-8 leading-relaxed">
-          {t("Profil bilgilerinizi, erişilebilirlik ayarlarınızı ve bildirim tercihlerinizi düzenleyebilmek için lütfen oturum açın.","Sign in to edit your profile, accessibility settings and notification preferences.")}
-        </p>
-        <Link
-          href="/login?redirect=/profile"
-          className="px-8 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-all shadow-md min-h-[44px] flex items-center justify-center"
-        >
-          {t("Giriş Yap","Sign in")}
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full text-fg-1">
-      {/* Breadcrumbs */}
-      <nav className="bg-surface-raised px-5 py-3 flex items-center gap-2.5 text-xs text-fg-4 border border-line rounded-md shadow-xs" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 transition-colors font-medium">
-          <Home size={14} />
-          <span>{t("Ana Sayfa","Home")}</span>
-        </Link>
-        <span className="text-fg-6">/</span>
-        <span className="text-fg-3 font-semibold uppercase tracking-wider text-[10px]">{t("Profil & Ayarlar","Profile & settings")}</span>
-      </nav>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* Main Content Form */}
-        <div className="lg:col-span-8 space-y-8">
-          
-          {/* Header summary banner */}
-          <div className="bg-surface-raised border border-line rounded-md p-6 sm:p-8 shadow-xs">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-              <div className="flex items-center gap-5">
-                <div className="relative group">
-                  <UserAvatar
-                    src={avatarUrl || profile?.avatar_url}
-                    username={username || profile?.username}
-                    name={fullName || profile?.full_name}
-                    size="xl"
-                    className="ring-2 ring-indigo-500/20 rounded-md shadow-sm transition-all group-hover:ring-indigo-500/40"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h1 className="text-xl font-bold text-fg tracking-tight truncate">
-                      {fullName || profile?.full_name || username || t("Kullanıcı Profili","User profile")}
-                    </h1>
-                    <UserRoleBadge role={profile?.role} size="xs" />
-                  </div>
-                  <p className="text-xs text-indigo-400 light:text-indigo-700 font-mono mt-1 font-semibold">@{username || profile?.username}</p>
-                  <p className="text-[11px] text-fg-5 mt-1 truncate max-w-xs sm:max-w-md">{user?.email}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                {user?.id && (
-                  <Link href={`/profile/${user.id}`} className="flex-1 sm:flex-none">
-                    <Button variant="outline" size="sm" className="w-full gap-2 font-bold text-[11px] uppercase tracking-wider border-line hover:bg-surface-hover">
-                      <ExternalLink size={14} />
-                      <span>{t("Herkese Açık Profil","Public profile")}</span>
-                    </Button>
-                  </Link>
-                )}
-                <Link href="/messages" className="flex-1 sm:flex-none">
-                  <Button variant="primary" size="sm" className="w-full gap-2 font-bold text-[11px] uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500">
-                    <MessageSquare size={14} />
-                    <span>{t("Özel Mesajlar","Direct messages")}</span>
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Status Announcements */}
-          {formError && (
-            <div 
-              id={alertId}
-              role="alert"
-              className="flex items-start gap-3 p-5 rounded-md bg-rose-500/10 text-rose-400 light:text-rose-700 border border-rose-500/20 font-bold text-xs leading-relaxed animate-in fade-in slide-in-from-top-1"
-            >
-              <AlertCircle size={18} className="shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {formSuccess && (
-            <div 
-              role="status"
-              className="flex items-start gap-3 p-5 rounded-md bg-emerald-500/10 text-emerald-400 light:text-emerald-700 border border-emerald-500/20 font-bold text-xs leading-relaxed animate-in fade-in slide-in-from-top-1"
-            >
-              <CheckCircle2 size={18} className="shrink-0" />
-              <span>{formSuccess}</span>
-            </div>
-          )}
-
-          {/* Profile Settings Form */}
-          <form onSubmit={handleSave} className="space-y-8" noValidate>
-            
-            {/* Card 1: Temel Bilgiler */}
-            <div className="bg-surface-raised border border-line rounded-md p-6 sm:p-8 shadow-xs space-y-6">
-              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-400 light:text-indigo-700 border-b border-line pb-4">
-                <User size={16} />
-                <span>{t("Temel Profil Bilgileri","Profile information")}</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label htmlFor={usernameId} className="text-xs font-bold text-fg-3">
-                    {t("Kullanıcı Adı","Username")} <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    id={usernameId}
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => handleFieldChange(setUsername, e.target.value)}
-                    className="w-full h-11 px-4 text-xs font-medium rounded-md border border-line bg-surface text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all"
-                    placeholder={t("ornek_kullanici","example_user")}
-                    maxLength={30}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor={fullNameId} className="text-xs font-bold text-fg-3">
-                    {t("Ad Soyad","Full name")}
-                  </label>
-                  <input
-                    id={fullNameId}
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => handleFieldChange(setFullName, e.target.value)}
-                    className="w-full h-11 px-4 text-xs font-medium rounded-md border border-line bg-surface text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all"
-                    placeholder={t("Adınız Soyadınız","Your full name")}
-                    maxLength={70}
-                  />
-                </div>
-
-                {user && (
-                  <AvatarUploader
-                    userId={user.id}
-                    avatarUrl={avatarUrl || null}
-                    name={fullName || profile?.full_name}
-                    username={username || profile?.username}
-                    onChanged={refreshProfile} readOnly={readOnly}
-                  />
-                )}
-
-                <div className="sm:col-span-2 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <label htmlFor={bioId} className="text-xs font-bold text-fg-3">
-                      {t("Biyografi · Kendinizden Bahsedin","Biography · Tell us about yourself")}
-                    </label>
-                    <span className="text-[10px] text-fg-5 font-mono">{bio.length}/300</span>
-                  </div>
-                  <textarea
-                    id={bioId}
-                    rows={4}
-                    value={bio}
-                    onChange={(e) => handleFieldChange(setBio, e.target.value)}
-                    className="w-full p-4 text-xs font-medium rounded-md border border-line bg-surface text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all resize-none leading-relaxed"
-                    placeholder={t("Deneyimleriniz, ilgi duyduğunuz mevzuatlar veya engelsiz yaşam tecrübeleriniz...","Your experiences, interests or accessible living tips…")}
-                    maxLength={300}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-surface-raised border border-line rounded-md p-5 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-fg-3">{t("Bildirim, gizlilik, çerez ve erişilebilirlik ayarlarınız artık ayrı bir sayfada.","Manage notifications, privacy, cookies and accessibility in preferences.")}</p>
-              <Link href="/tercihler" className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-surface-hover hover:bg-surface-active text-fg text-xs font-bold">
-                <Settings size={15} aria-hidden="true" /> {t("Tercihlere git","Open preferences")}
-              </Link>
-            </div>
-
-            {/* Action Bar */}
-            {readOnly&&<p className="ef-preview-note">{t("Önizlemede profil bilgileri kaydedilmez.","This preview does not save profile changes.")}</p>}
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  if (profile) {
-                    setUsername(profile.username || '');
-                    setFullName(profile.full_name || '');
-                    setBio(profile.bio || '');
-                    setAvatarUrl(profile.avatar_url || '');
-                    setHasUnsavedChanges(false);
-                    setFormError(null);
-                    setFormSuccess(null);
-                  }
-                }}
-                disabled={!hasUnsavedChanges || isSubmitting}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md border border-line bg-surface-hover hover:bg-line text-fg-3 hover:text-fg text-xs font-bold transition-all disabled:opacity-40 cursor-pointer min-h-[44px]"
-              >
-                <RotateCcw size={16} /> 
-                <span>{t("Vazgeç","Cancel")}</span>
-              </button>
-
-              <Button
-                type="submit"
-                disabled={readOnly || isSubmitting || !hasUnsavedChanges}
-                variant="primary"
-                size="default"
-                className="gap-2 font-bold px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md min-h-[44px]"
-              >
-                {isSubmitting ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
-                <span>{isSubmitting ? t("Kaydediliyor...","Saving…") : t("Değişiklikleri Kaydet","Save changes")}</span>
-              </Button>
-            </div>
-          </form>
-
-          {user && <ChangePasswordCard user={user} readOnly={readOnly} />}
-
-        </div>
-
-        {/* Sidebar */}
-        <div className="lg:col-span-4">
-          <ClassicSidebar />
-        </div>
-
-      </div>
-    </div>
-  );
+export default function ProfileManagementPage(){
+ const t=useUiText(),router=useRouter(),{user,profile,loading:authLoading,refreshProfile,readOnly}=useAuth();
+ const [draft,setDraft]=useState<ProfileDraft>(emptyProfileDraft),[baseline,setBaseline]=useState<ProfileDraft>(emptyProfileDraft),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[error,setError]=useState<{field?:keyof ProfileDraft;text:string}|null>(null),[success,setSuccess]=useState('');
+ const identity=useRef<string|null>(null),baselineRef=useRef<ProfileDraft>(emptyProfileDraft),saving=useRef(false);
+ const {confirmAction,confirmationDialog}=useConfirmAction();
+ const usernameId=useId(),fullNameId=useId(),bioId=useId(),errorId=useId();
+ const dirty=!sameProfileDraft(draft,baseline);
+ useEffect(()=>{
+  if(!profile||profile.id!==user?.id){setReady(false);return;}
+  const next={username:profile.username||'',fullName:profile.full_name||'',bio:profile.bio||''};
+  const old=baselineRef.current,changedAccount=identity.current!==profile.id;
+  setDraft(previous=>changedAccount||sameProfileDraft(previous,old)?next:previous);
+  baselineRef.current=next;setBaseline(next);identity.current=profile.id;setReady(true);
+ },[user?.id,profile?.id,profile?.username,profile?.full_name,profile?.bio]);
+ useEffect(()=>{
+  if(!dirty||readOnly)return;
+  const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
+  window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
+ },[dirty,readOnly]);
+ const change=(key:keyof ProfileDraft,value:string)=>{setDraft(previous=>({...previous,[key]:value}));setError(null);setSuccess('');};
+ const messages={usernameFormat:t('Kullanıcı adı 3–30 karakter, küçük İngilizce harf, rakam veya alt çizgi olmalı.','Use 3–30 lowercase English letters, numbers or underscores.'),nameLength:t('Ad soyad 70 karakterden uzun olamaz.','Full name may contain up to 70 characters.'),bioLength:t('Biyografi 300 karakterden uzun olamaz.','Biography may contain up to 300 characters.')};
+ const save=async(e:React.FormEvent)=>{
+  e.preventDefault();if(readOnly||!ready||!user||saving.current)return;
+  setError(null);setSuccess('');const outcome=profileDraftPatch(draft,baseline);
+  if(!outcome.ok){setError({field:outcome.field,text:messages[outcome.code as keyof typeof messages]||messages.usernameFormat});return;}
+  if(!Object.keys(outcome.patch).length){setDraft(outcome.normalized);return;}
+  saving.current=true;setBusy(true);
+  try{const result=await updateProfileServerAction(outcome.patch);if(!result.success)throw Error();baselineRef.current=outcome.normalized;setBaseline(outcome.normalized);setDraft(outcome.normalized);setSuccess(t('Profil değişiklikleri kaydedildi.','Profile changes saved.'));await refreshProfile();}
+  catch{setError({text:t('Profil kaydedilemedi. Değişiklikleriniz korunuyor.','Could not save your profile. Your changes are still here.')});}
+  finally{saving.current=false;setBusy(false);}
+ };
+ const discard=async()=>{if(!dirty||busy)return;if(!await confirmAction({title:t('Değişiklikleri geri al?','Discard changes?'),description:t('Son kaydedilen profil bilgileri geri yüklenecek.','Your last saved profile details will be restored.'),actionLabel:t('Değişiklikleri geri al','Discard changes'),destructive:true}))return;setDraft(baseline);setError(null);setSuccess('');};
+ const go=async(e:React.MouseEvent<HTMLAnchorElement>,href:string)=>{if(!dirty||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(await confirmAction({title:t('Kaydedilmemiş değişiklikler','Unsaved changes'),description:t('Bu sayfadan ayrılırsanız kaydedilmemiş profil düzenlemeleri kaybolur.','Leaving this page will discard unsaved profile edits.'),actionLabel:t('Sayfadan ayrıl','Leave page'),destructive:true}))router.push(href);};
+ const refresh=async()=>{if(refreshing)return;setRefreshing(true);try{await refreshProfile();}finally{setRefreshing(false);}};
+ if(authLoading)return <div className="ef-state" role="status"><Loader2 size={23} className="animate-spin" aria-hidden="true"/>{t('Profil yükleniyor…','Loading your profile…')}</div>;
+ if(!user)return <section className="ef-panel max-w-lg mx-auto ef-auth-body space-y-4"><User size={30} aria-hidden="true"/><h1 className="text-2xl font-bold font-heading">{t('Profil ve tercihler','Profile and preferences')}</h1><p className="text-fg-3">{t('Hesabınızı ve tercihlerinizi düzenlemek için giriş yapın.','Sign in to edit your account and preferences.')}</p><Link href="/login?returnTo=%2Fprofile" className="ef-primary">{t('Giriş yap','Sign in')}</Link></section>;
+ if(!profile||!ready)return <section className="ef-panel max-w-lg mx-auto ef-auth-body space-y-4"><h1 className="text-2xl font-bold">{t('Profil bilgileri','Profile details')}</h1><p role="status">{t('Profil bilgileri şu anda alınamıyor. Tekrar deneyebilirsiniz.','Your profile details are temporarily unavailable. You can retry.')}</p><button className="ef-secondary" type="button" disabled={refreshing} onClick={refresh}><RefreshCw size={17} aria-hidden="true"/>{t('Tekrar dene','Try again')}</button></section>;
+ return <div className="ef-discussion-workspace space-y-6">
+  <nav aria-label={t('Sayfa yolu','Breadcrumb')} className="ef-breadcrumb"><Link href="/">{t('Ana sayfa','Home')}</Link><span aria-hidden="true">/</span><span aria-current="page">{t('Profil ve ayarlar','Profile & settings')}</span></nav>
+  <section className="ef-profile-hero">
+   <div className="ef-profile-identity"><UserAvatar src={profile.avatar_url} username={draft.username} name={draft.fullName||profile.full_name} size="xl" decorative/><div className="min-w-0"><UserRoleBadge role={profile.role}/><h1 className="break-words">{draft.fullName||draft.username||t('Kullanıcı profili','User profile')}</h1><p className="break-all">@{draft.username}</p><p className="break-all">{user.email||''}</p></div></div>
+   <div className="ef-profile-actions"><Link href={'/profile/'+user.id} onClick={e=>go(e,'/profile/'+user.id)} className="ef-secondary"><ExternalLink size={17} aria-hidden="true"/>{t('Herkese açık profil','Public profile')}</Link><Link href="/messages" onClick={e=>go(e,'/messages')} className="ef-primary"><MessageSquare size={17} aria-hidden="true"/>{t('Özel mesajlar','Direct messages')}</Link></div>
+  </section>
+  <div className="ef-forum-layout"><div className="min-w-0 space-y-5">
+   <section className="ef-panel" aria-labelledby="profile-details"><div className="ef-panel-heading"><div><h2 id="profile-details">{t('Profil bilgileri','Profile information')}</h2><p>{t('Toplulukta nasıl görüneceğinizi düzenleyin.','Choose how you appear in the community.')}</p></div>{dirty&&<span className="ef-profile-role">{t('Kaydedilmemiş taslak','Unsaved draft')}</span>}</div>
+    <form noValidate onSubmit={save} aria-busy={busy} className="ef-topic-compose">
+     {readOnly&&<p className="ef-preview-note">{t('Önizlemede profil değişiklikleri kaydedilmez; alanları inceleyebilirsiniz.','Profile changes are not saved in preview; you can inspect the fields.')}</p>}
+     {error&&<div id={errorId} role="alert" className="ef-resource-notice flex gap-2"><AlertCircle size={18} aria-hidden="true"/>{error.text}</div>}
+     {success&&<p role="status" className="ef-resource-notice flex gap-2"><CheckCircle2 size={18} aria-hidden="true"/>{success}</p>}
+     <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-2"><label htmlFor={usernameId} className="ef-form-label">{t('Kullanıcı adı','Username')}</label><input id={usernameId} className="ef-field w-full" autoComplete="username" required maxLength={30} value={draft.username} onChange={e=>change('username',e.target.value)} aria-invalid={error?.field==='username'||undefined} aria-describedby={error?.field==='username'?errorId:usernameId+'-hint'} disabled={busy}/><p id={usernameId+'-hint'} className="ef-subtle">{messages.usernameFormat}</p></div>
+      <div className="space-y-2"><label htmlFor={fullNameId} className="ef-form-label">{t('Ad soyad','Full name')}</label><input id={fullNameId} className="ef-field w-full" autoComplete="name" maxLength={70} value={draft.fullName} onChange={e=>change('fullName',e.target.value)} aria-invalid={error?.field==='fullName'||undefined} aria-describedby={error?.field==='fullName'?errorId:undefined} disabled={busy}/></div>
+     </div>
+     <div className="space-y-2"><div className="flex flex-wrap justify-between gap-2"><label htmlFor={bioId} className="ef-form-label">{t('Biyografi','Biography')}</label><span className="ef-subtle" id={bioId+'-hint'}>{draft.bio.length}/300</span></div><textarea id={bioId} className="ef-field w-full min-h-[8rem]" value={draft.bio} onChange={e=>change('bio',e.target.value)} maxLength={300} disabled={busy} aria-invalid={error?.field==='bio'||undefined} aria-describedby={error?.field==='bio'?errorId:bioId+'-hint'}/><p className="ef-subtle">{t('Bu bilgiler herkese açık profilinizde görünebilir; hassas kişisel bilgileri paylaşmayın.','These details may appear on your public profile; do not share sensitive personal information.')}</p></div>
+     <div className="ef-confirm-actions"><button className="ef-secondary" type="button" disabled={!dirty||busy} onClick={discard}><RotateCcw size={17} aria-hidden="true"/>{t('Değişiklikleri geri al','Discard edits')}</button><button className="ef-primary" type="submit" disabled={readOnly||!dirty||busy}>{busy?<Loader2 size={17} className="animate-spin" aria-hidden="true"/>:<Save size={17} aria-hidden="true"/>}{busy?t('Kaydediliyor…','Saving…'):t('Değişiklikleri kaydet','Save changes')}</button></div>
+    </form>
+   </section>
+   <section className="ef-panel ef-auth-body" aria-label={t('Profil fotoğrafı','Profile picture')}><AvatarUploader userId={user.id} avatarUrl={profile.avatar_url||null} name={profile.full_name} username={profile.username} onChanged={refreshProfile} readOnly={readOnly}/></section>
+   <section className="ef-panel"><div className="ef-panel-heading"><div><h2>{t('Tercihler ve erişilebilirlik','Preferences and accessibility')}</h2><p>{t('Bildirim, gizlilik ve erişilebilirlik tercihleri ayrı yönetilir.','Notifications, privacy and accessibility are handled separately.')}</p></div><Link href="/tercihler" onClick={e=>go(e,'/tercihler')} className="ef-secondary"><Settings size={17} aria-hidden="true"/>{t('Tercihlere git','Open preferences')}</Link></div></section>
+   <ChangePasswordCard user={user} readOnly={readOnly}/>
+  </div><div className="min-w-0"><ClassicSidebar/></div></div>{confirmationDialog}
+ </div>;
 }

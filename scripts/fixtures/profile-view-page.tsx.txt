@@ -1,0 +1,2 @@
+import {ProfileViewClient} from '@/components/profile/profile-view-client';
+export default function FixtureProfile(){return <ProfileViewClient targetProfile={{id:'00000000-0000-4000-8000-000000000099',username:'fixture_target',full_name:'Synthetic public profile',role:'moderator',created_at:'2026-01-01',is_verified:true}} stats={{topicCount:2,commentCount:4}} recentTopics={[{id:'synthetic-topic',title:'Synthetic visible topic',created_at:'2026-01-01'}]} badges={[{name:'Synthetic badge',description:'Fixture only',icon:'star'}]}/>;}

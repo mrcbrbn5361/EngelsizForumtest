@@ -7,6 +7,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { AVATAR_ACCEPTED_TYPES, AVATAR_BUCKET, avatarObjectPath, validateAvatarFile } from '@/lib/avatar';
 import { processAvatarImage } from '@/lib/avatar-image';
 import { updateAvatarAction } from '@/app/actions';
+import { useConfirmAction } from '@/components/layout/confirm-action';
 import { useUiText } from '@/hooks/use-ui-text';
 
 interface AvatarUploaderProps {
@@ -26,6 +27,8 @@ type Status = { type: 'progress' | 'success' | 'error'; text: string } | null;
  */
 export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, readOnly=false }: AvatarUploaderProps) {
   const t=useUiText();
+  const {confirmAction,confirmationDialog}=useConfirmAction();
+  const active=useRef(false);
   const inputId = useId();
   const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,9 +45,10 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file||readOnly) return;
+    if (!file||readOnly||active.current) return;
     const problem = validateAvatarFile(file);
-    if (problem) return setStatus({ type: 'error', text: problem });
+    if (problem) return setStatus({ type: 'error', text: file.size>10*1024*1024?t('Resim en fazla 10 MB olabilir.','The image must be 10 MB or smaller.'):t('Desteklenen bir resim dosyası seçin.','Choose a supported image file.') });
+    active.current=true;
 
     try {
       setStatus({ type: 'progress', text: t("Fotoğraf hazırlanıyor...","Preparing image…") });
@@ -60,18 +64,20 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
       const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
       await save(data.publicUrl, t("Profil resminiz güncellendi.","Profile picture updated."));
     } catch (err) {
-      setStatus({ type: 'error', text: err instanceof Error ? err.message : t("Fotoğraf yüklenemedi.","Image upload failed.") });
-    }
+      setStatus({ type: 'error', text: t("Fotoğraf yüklenemedi. Yeniden deneyin.","Could not upload the picture. Try again.") });
+    } finally {active.current=false;}
   };
 
   const handleRemove = async () => {
-    if(readOnly)return;
+    if(readOnly||active.current)return;
+    if(!await confirmAction({title:t('Profil resmini kaldır?','Remove profile picture?'),description:t('Profilinizde artık fotoğraf yerine baş harfleriniz gösterilir.','Your profile will show your initials instead of this picture.'),actionLabel:t('Profil resmini kaldır','Remove picture'),destructive:true}))return;
+    active.current=true;
     try {
       setStatus({ type: 'progress', text: t("Profil resmi kaldırılıyor...","Removing profile picture…") });
       await save(null, t("Profil resminiz kaldırıldı.","Profile picture removed."));
     } catch (err) {
-      setStatus({ type: 'error', text: err instanceof Error ? err.message : t("Profil resmi kaldırılamadı.","Could not remove the profile picture.") });
-    }
+      setStatus({ type: 'error', text: t("Profil resmi kaldırılamadı.","Could not remove the profile picture.") });
+    } finally {active.current=false;}
   };
 
   const buttonClass =
@@ -79,7 +85,7 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
 
   return (
     <div className="sm:col-span-2 space-y-3">
-      <span id={`${inputId}-label`} className="text-xs font-bold text-fg-3 block">{t("Profil resmi","Profile picture")}</span>
+      <h2 id={`${inputId}-label`} className="text-xl font-bold text-fg block">{t("Profil resmi","Profile picture")}</h2>
       <div className="flex flex-wrap items-center gap-4">
         <UserAvatar src={avatarUrl} name={name} username={username} size="2xl" />
         <div className="flex flex-wrap gap-2">
@@ -91,7 +97,7 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
             onChange={handleFile}
             className="sr-only"
             tabIndex={-1}
-            aria-hidden="true"
+            aria-hidden="true" disabled={busy||readOnly}
           />
           <button
             type="button"
@@ -125,6 +131,7 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
       >
         {status?.text}
       </p>
+      {confirmationDialog}
     </div>
   );
 }
