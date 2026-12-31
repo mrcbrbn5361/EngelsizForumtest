@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
+import { ModalSurface } from '@/components/layout/modal-surface';
+import { DisabilityQuickBar } from './disability-quick-bar';
 import Link from 'next/link';
-import { 
-  Type, 
-  Eye, 
-  Wind, 
-  Zap, 
+import {
+  Type,
+  Eye,
+  Wind,
+  Zap,
   RotateCcw,
   X,
   MousePointer2,
@@ -24,7 +26,6 @@ import {
   Monitor
 } from 'lucide-react';
 import { useAccessibility, type ThemePreference, type ReadingFont } from '@/components/providers/accessibility-provider';
-import { motion, AnimatePresence } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 const THEME_OPTIONS: { id: ThemePreference; Icon: typeof Moon }[] = [
@@ -50,7 +51,7 @@ interface AccessibilityMenuProps {
 /**
  * Universal Accessible Toolbar & Dialog (WCAG 2.1 AAA Compliant).
  * Enhanced for TEKNOFEST 2027 Engelsiz Yaşam Teknolojileri.
- * 
+ *
  * Supports:
  * - Visually Impaired: Font sizing, High Contrast, Color blindness simulation & correction, Screen reader TTS audio guide, Large cursor.
  * - Hearing Impaired: Visual alert flash indicators.
@@ -59,14 +60,14 @@ interface AccessibilityMenuProps {
  */
 export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
   const t = useTranslations('a11y.menu');
-  const { 
+  const {
     theme,
     readingFont,
-    fontSize, 
-    highContrast, 
-    dyslexicFont, 
-    reducedMotion, 
-    bionicReading, 
+    fontSize,
+    highContrast,
+    dyslexicFont,
+    reducedMotion,
+    bionicReading,
     focusMode,
     colorBlindness,
     largeCursor,
@@ -78,51 +79,9 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
     triggerVisualAlert
   } = useAccessibility();
 
-  // Prevent background scrolling when open
-  useEffect(() => {
-    if (!isOpen) return;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [isOpen]);
-
-  // Handle Escape key to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop for outside click & focus isolation (mobile & desktop) */}
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-2xs z-40"
-            onClick={onClose}
-            aria-hidden="true"
-          />
-
-          {/* Accessibility Menu Panel */}
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            id="accessibility-menu-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('dialogLabel')}
-            className="fixed inset-x-2 top-16 max-h-[calc(100dvh-5rem)] sm:inset-x-auto sm:right-4 sm:top-16 sm:w-[400px] sm:max-h-[min(680px,calc(100dvh-5rem))] z-50 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-800 dark:text-slate-100"
-          >
+    <ModalSurface open={isOpen} onClose={onClose} label={t('dialogLabel')} id="accessibility-menu-panel" className="ef-accessibility-modal">
+      <div className="ef-accessibility-panel">
             {/* Header */}
             <div className="flex items-center justify-between p-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 shrink-0">
               <div className="flex items-center gap-2">
@@ -143,7 +102,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 <button
                   type="button"
                   onClick={resetSettings}
-                  className="min-h-[36px] min-w-[36px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
                   title={t('resetTitle')}
                   aria-label={t('resetAria')}
                 >
@@ -152,7 +111,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[36px] min-w-[36px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
                   title={t('closeTitle')}
                   aria-label={t('closeAria')}
                 >
@@ -162,24 +121,19 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-4 space-y-4 divide-y divide-slate-200 dark:divide-slate-800">
-              
-              {/* Profiller */}
-              <section className="space-y-2">
-                <label className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('quickProfiles.title')}</label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button onClick={() => { updateSettings({ reducedMotion: true, visualAlerts: false }); }} className="text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border">{t('quickProfiles.seizureSafe')}</button>
-                  <button onClick={() => { updateSettings({ fontSize: 'xl', highContrast: true }); }} className="text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border">{t('quickProfiles.visionImpaired')}</button>
-                </div>
-              </section>
+            <div className="ef-a11y-body flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-5 divide-y divide-line">
 
+              <section className="space-y-2">
+                <h3 className="text-sm font-bold">{t('quickProfiles.title')}</h3>
+                <DisabilityQuickBar inPanel />
+              </section>
               <section className="space-y-2 pt-3.5">
                 <span id="theme-picker-label" className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                   <Palette size={15} className="text-sky-700 dark:text-sky-400" />
                   {t('theme.title')}
                 </span>
                 <div
-                  role="radiogroup"
+                  role="group"
                   aria-labelledby="theme-picker-label"
                   className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700"
                 >
@@ -187,8 +141,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                     <button
                       key={id}
                       type="button"
-                      role="radio"
-                      aria-checked={theme === id}
+                      aria-pressed={theme === id}
                       onClick={() => updateSettings({ theme: id })}
                       title={t(`theme.options.${id}.hint`)}
                       className={`min-h-[44px] px-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
@@ -215,13 +168,13 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                     {fontSize.toUpperCase()}
                   </span>
                 </label>
-                <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
                   {(['sm', 'md', 'lg', 'xl'] as const).map((size) => (
                     <button
                       key={size}
                       type="button"
                       onClick={() => updateSettings({ fontSize: size })}
-                      className={`min-h-[38px] text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center ${
+                      className={`min-h-[44px] text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center ${
                         fontSize === size
                           ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
                           : 'text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700'
@@ -251,7 +204,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={highContrast}
+                    aria-label={t('vision.highContrast.label')} aria-checked={highContrast}
                     onClick={() => updateSettings({ highContrast: !highContrast })}
                     className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                       highContrast ? 'bg-amber-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -277,7 +230,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={audioGuide}
+                    aria-label={t('vision.audioGuide.label')} aria-checked={audioGuide}
                     onClick={() => updateSettings({ audioGuide: !audioGuide })}
                     className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                       audioGuide ? 'bg-sky-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -303,7 +256,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={largeCursor}
+                    aria-label={t('vision.largeCursor.label')} aria-checked={largeCursor}
                     onClick={() => updateSettings({ largeCursor: !largeCursor })}
                     className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                       largeCursor ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -332,7 +285,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                       key={filter}
                       type="button"
                       onClick={() => updateSettings({ colorBlindness: filter })}
-                      className={`min-h-[38px] px-2.5 py-1.5 text-xs font-bold rounded-lg border text-left transition-all cursor-pointer ${
+                      className={`min-h-[44px] px-2.5 py-1.5 text-xs font-bold rounded-lg border text-left transition-all cursor-pointer ${
                         colorBlindness === filter
                           ? 'bg-rose-700 text-white border-rose-800 shadow-xs'
                           : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
@@ -355,13 +308,13 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                     <BookOpen size={15} className="text-teal-600 dark:text-teal-400" />
                     {t('neuro.readingFont.title')}
                   </span>
-                  <div role="radiogroup" aria-labelledby="reading-font-label" className="space-y-1.5">
+                  <div role="group" aria-labelledby="reading-font-label" className="space-y-1.5">
                     {READING_FONT_OPTIONS.map(({ id, fontFamily }) => (
                       <button
                         key={id}
                         type="button"
-                        role="radio"
-                        aria-checked={readingFont === id}
+
+                        aria-pressed={readingFont === id}
                         onClick={() => updateSettings({ readingFont: id })}
                         className={`w-full min-h-[44px] text-left px-3 py-2 rounded-xl border transition-colors cursor-pointer ${
                           readingFont === id
@@ -390,7 +343,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                     type="button"
                     role="switch"
                     aria-labelledby="reading-spacing-label"
-                    aria-checked={dyslexicFont}
+                    aria-label={t('neuro.spacing.label')} aria-checked={dyslexicFont}
                     onClick={() => updateSettings({ dyslexicFont: !dyslexicFont })}
                     className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                       dyslexicFont ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -416,7 +369,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={readingRuler}
+                    aria-label={t('neuro.readingRuler.label')} aria-checked={readingRuler}
                     onClick={() => updateSettings({ readingRuler: !readingRuler })}
                     className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                       readingRuler ? 'bg-yellow-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -442,7 +395,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={bionicReading}
+                    aria-label={t('neuro.bionicReading.label')} aria-checked={bionicReading}
                     onClick={() => updateSettings({ bionicReading: !bionicReading })}
                     className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                       bionicReading ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -473,7 +426,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={visualAlerts}
+                    aria-label={t('hearing.visualAlerts.label')} aria-checked={visualAlerts}
                     onClick={() => {
                       updateSettings({ visualAlerts: !visualAlerts });
                       if (!visualAlerts) triggerVisualAlert('success');
@@ -491,6 +444,20 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 </div>
               </section>
 
+              <section className="pt-4 space-y-2.5">
+                <h3 className="text-sm font-bold">{t('motion.title')}</h3>
+                {([
+                  { key: 'reducedMotion', active: reducedMotion, label: t('motion.reduced'), description: t('motion.reducedDescription') },
+                  { key: 'focusMode', active: focusMode, label: t('motion.focus'), description: t('motion.focusDescription') },
+                ] as const).map(({key, active, label, description}) => (
+                  <button type="button" key={key} role="switch" aria-checked={active} aria-label={label}
+                    onClick={() => updateSettings({[key]: !active})}
+                    className="ef-a11y-row w-full flex items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3 text-left">
+                    <span><strong className="block text-sm">{label}</strong><span className="block text-xs text-fg-4">{description}</span></span>
+                    <span aria-hidden="true" className={`ef-switch-track ${active ? 'is-on' : ''}`}><span/></span>
+                  </button>
+                ))}
+              </section>
               {/* Kısayol Tuşları Bilgilendirmesi */}
               <section className="pt-3.5 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -509,7 +476,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
             {/* Footer */}
             <div className="p-3 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 text-center shrink-0">
               <Link
-                href="/about"
+                href="/accessibility-settings"
                 onClick={onClose}
                 className="text-xs font-bold text-sky-700 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
               >
@@ -517,9 +484,7 @@ export function AccessibilityMenu({ isOpen, onClose }: AccessibilityMenuProps) {
                 <ExternalLink size={12} />
               </Link>
             </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+      </div>
+    </ModalSurface>
   );
 }

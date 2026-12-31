@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
+import { ModalSurface } from './modal-surface';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -44,66 +45,17 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
   const pathname = usePathname();
   const t = useTranslations('nav.drawer');
   const { user, profile } = useAuth();
-  const drawerRef = useRef<HTMLDivElement>(null);
-
-  // Close on Escape key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  // Click outside listener
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (drawerRef.current && !drawerRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, onClose]);
-
-  // Prevent background scroll
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const role = (profile?.role || (user?.email === 'miracbirben@gmail.com' ? 'admin' : 'guest')) as string;
-  const isAdmin = role === 'admin' || user?.email === 'miracbirben@gmail.com';
+  const role: string = profile?.role || 'guest';
+  const isAdmin = role === 'admin';
   const isMod = role === 'moderator' || isAdmin;
   const isExpert = role === 'uzman' || isMod;
   const isLoggedIn = !!user;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label={t('dialogAria')}>
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" 
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Slide-over Drawer Panel */}
-      <div 
-        ref={drawerRef}
-        className="fixed inset-y-0 right-0 max-w-full w-full sm:w-[420px] bg-surface border-l border-line shadow-2xl flex flex-col z-50 text-fg-1"
-      >
+    <ModalSurface open={isOpen} onClose={onClose} label={t('dialogAria')} className="ef-drawer-modal">
+      <div className="ef-drawer-panel">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-line bg-surface-raised">
+        <div className="ef-drawer-header flex items-center justify-between gap-2 px-4 py-3.5 border-b border-line bg-surface-raised">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded bg-indigo-500 text-white flex items-center justify-center font-bold text-xs">
               EF
@@ -132,7 +84,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
         </div>
 
         {/* Scrollable Navigation Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-6 text-xs">
+        <div className="ef-drawer-body flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-6 text-sm">
           
           {/* Quick Action Button */}
           <Link
@@ -238,7 +190,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 <Car size={15} className="text-indigo-400 light:text-indigo-700" />
                 <span>{t('items.otv')}</span>
               </span>
-              <span className="text-[10px] font-mono text-emerald-400 light:text-emerald-700">2.87M ₺</span>
+              <span className="text-[10px] font-mono text-emerald-400 light:text-emerald-700">{t('badges.officialAnnex')}</span>
             </Link>
 
             <Link
@@ -497,7 +449,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
         </div>
 
         {/* Drawer Footer */}
-        <div className="p-3.5 border-t border-line bg-surface-raised flex items-center justify-between">
+        <div className="ef-drawer-footer p-3.5 border-t border-line bg-surface-raised flex items-center justify-between">
           {isLoggedIn ? (
             <div className="flex items-center justify-between w-full">
               <div className="text-xs text-fg-3 font-semibold truncate max-w-[180px]">
@@ -533,6 +485,6 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
         </div>
 
       </div>
-    </div>
+    </ModalSurface>
   );
 }

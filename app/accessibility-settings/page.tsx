@@ -5,12 +5,12 @@ export const dynamic = 'force-dynamic';
 import React from 'react';
 import { SiteLayout } from '@/components/layout/site-layout';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
-import { 
-  Accessibility as AccessibilityIcon, 
-  Type, 
-  Contrast, 
-  Zap, 
-  Eye, 
+import {
+  Accessibility as AccessibilityIcon,
+  Type,
+  Contrast,
+  Zap,
+  Eye,
   MousePointer2,
   Info,
   ChevronRight,
@@ -29,7 +29,7 @@ export default function AccessibilitySettingsPage() {
   return (
     <SiteLayout>
       <div className="flex-1 w-full bg-surface text-fg-1">
-        
+
         {/* --- HEADER --- */}
         <section className="relative py-10 md:py-14 border-b border-white/[0.08] bg-gradient-to-b from-sky-500/[0.04] via-transparent to-transparent">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
@@ -56,37 +56,37 @@ export default function AccessibilitySettingsPage() {
 
         {/* --- SETTINGS BODY --- */}
         <div className="container mx-auto px-4 py-8 md:py-12 max-w-4xl space-y-8">
-          
+
           {/* Visual Preferences Section */}
           <section className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-sky-400 light:text-sky-700">
               <Eye size={15} />
               <span>{t('visualSection')}</span>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <SettingsCard 
+              <SettingsCard
                 icon={<Contrast size={18} />}
                 title={t('cards.highContrast.title')}
                 description={t('cards.highContrast.description')}
                 active={a11y.highContrast}
                 onClick={() => updateSettings({ highContrast: !a11y.highContrast })}
               />
-              <SettingsCard 
+              <SettingsCard
                 icon={<Type size={18} />}
                 title={t('cards.dyslexicFont.title')}
                 description={t('cards.dyslexicFont.description')}
                 active={a11y.dyslexicFont}
                 onClick={() => updateSettings({ dyslexicFont: !a11y.dyslexicFont })}
               />
-              <SettingsCard 
+              <SettingsCard
                 icon={<Zap size={18} />}
                 title={t('cards.bionicReading.title')}
                 description={t('cards.bionicReading.description')}
                 active={a11y.bionicReading}
                 onClick={() => updateSettings({ bionicReading: !a11y.bionicReading })}
               />
-              <SettingsCard 
+              <SettingsCard
                 icon={<MousePointer2 size={18} />}
                 title={t('cards.reducedMotion.title')}
                 description={t('cards.reducedMotion.description')}
@@ -117,9 +117,9 @@ export default function AccessibilitySettingsPage() {
                         key={id}
                         onClick={() => updateSettings({ fontSize: id })}
                         className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
-                          isSelected 
-                            ? 'bg-sky-600 text-white border-sky-500 shadow-sm' 
-                            : 'bg-slate-900/60 border-white/[0.06] text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                          isSelected
+                            ? 'bg-sky-700 text-white border-sky-500 shadow-sm'
+                            : 'bg-surface border-line text-fg-3 hover:text-fg hover:bg-surface-hover'
                         }`}
                         aria-pressed={isSelected}
                       >
@@ -140,7 +140,7 @@ export default function AccessibilitySettingsPage() {
               <p className="text-xs font-normal text-fg-4 leading-relaxed">
                 {t.rich('compliance.body', {
                   strong: (chunks) => <strong className="text-sky-300 light:text-sky-700 font-semibold">{chunks}</strong>,
-                  link: (chunks) => <Link href="/accessibility" className="text-sky-400 light:text-sky-700 hover:underline">{chunks}</Link>,
+                  link: (chunks) => <Link href="/accessibility" className="text-sky-400 light:text-sky-700 underline hover:decoration-2">{chunks}</Link>,
                 })}
               </p>
             </div>
@@ -153,25 +153,25 @@ export default function AccessibilitySettingsPage() {
   );
 }
 
-function SettingsCard({ 
-  icon, 
-  title, 
-  description, 
-  active, 
-  onClick 
-}: { 
-  icon: React.ReactNode; 
-  title: string; 
-  description: string; 
-  active: boolean; 
-  onClick: () => void; 
+function SettingsCard({
+  icon,
+  title,
+  description,
+  active,
+  onClick
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  active: boolean;
+  onClick: () => void;
 }) {
   return (
-    <button 
+    <button
       onClick={onClick}
       className={`p-5 rounded-2xl text-left space-y-3 transition-all border cursor-pointer backdrop-blur-md ${
-        active 
-          ? 'border-sky-500/50 bg-surface-raised shadow-sm ring-1 ring-sky-500/30' 
+        active
+          ? 'border-sky-500/50 bg-surface-raised shadow-sm ring-1 ring-sky-500/30'
           : 'border-white/[0.08] bg-surface-raised/80 hover:border-sky-500/30 hover:bg-surface-raised'
       }`}
       aria-pressed={active}

@@ -60,10 +60,22 @@
     "theme": {
       "title": "Theme",
       "options": {
-        "dark": { "label": "Night", "hint": "Dark theme" },
-        "light": { "label": "Day", "hint": "Light theme" },
-        "sepia": { "label": "Eye comfort", "hint": "Warm, low blue-light paper tone" },
-        "system": { "label": "System", "hint": "Follows your device's light/dark setting" }
+        "dark": {
+          "label": "Night",
+          "hint": "Dark theme"
+        },
+        "light": {
+          "label": "Day",
+          "hint": "Light theme"
+        },
+        "sepia": {
+          "label": "Eye comfort",
+          "hint": "Warm, low blue-light paper tone"
+        },
+        "system": {
+          "label": "System",
+          "hint": "Follows your device's light/dark setting"
+        }
       }
     },
     "fontSize": {
@@ -79,7 +91,7 @@
       "title": "Vision & Perception Support",
       "highContrast": {
         "label": "High Contrast",
-        "description": "Deep black-and-white high contrast mode (AAA)"
+        "description": "Increases contrast between text and surfaces."
       },
       "audioGuide": {
         "label": "Screen Reader Audio Guide",
@@ -106,9 +118,18 @@
         "title": "Reading Font",
         "sample": "{label}: The quick brown fox jumps over the lazy dog",
         "options": {
-          "default": { "label": "Default", "hint": "Atkinson Hyperlegible: designed for readers with low vision" },
-          "lexend": { "label": "Lexend", "hint": "For reading fluency; dyslexia and ADHD" },
-          "opendyslexic": { "label": "OpenDyslexic", "hint": "Letters with weighted bottoms; helps prevent letters from appearing to rotate" }
+          "default": {
+            "label": "Default",
+            "hint": "Atkinson Hyperlegible: designed for readers with low vision"
+          },
+          "lexend": {
+            "label": "Lexend",
+            "hint": "For reading fluency; dyslexia and ADHD"
+          },
+          "opendyslexic": {
+            "label": "OpenDyslexic",
+            "hint": "Letters with weighted bottoms; helps prevent letters from appearing to rotate"
+          }
         }
       },
       "spacing": {
@@ -138,7 +159,14 @@
       "calculator": "Calculator",
       "newTopic": "New Topic"
     },
-    "footerLink": "EngelsizForum WCAG 2.1 AAA Accessibility Report"
+    "footerLink": "All accessibility settings",
+    "motion": {
+      "title": "Motion and focus",
+      "reduced": "Reduce motion",
+      "reducedDescription": "Limits animations and screen effects.",
+      "focus": "Focus mode",
+      "focusDescription": "Dims distracting elements around the reading area."
+    }
   },
   "settings": {
     "breadcrumbLabel": "Breadcrumb",
@@ -179,7 +207,7 @@
     },
     "compliance": {
       "title": "International Compliance Guidelines",
-      "body": "These preferences are designed with the <strong>W3C WCAG 2.2 Level AAA</strong> principles in mind. For questions or suggestions about screen reader shortcuts and keyboard navigation, see our <link>Accessibility Statement</link> page."
+      "body": "These preferences aim to support the <strong>WCAG 2.2 accessibility principles</strong>. Read our <link>Accessibility Statement</link> for details and feedback."
     }
   }
 }

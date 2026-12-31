@@ -60,10 +60,22 @@
     "theme": {
       "title": "Tema",
       "options": {
-        "dark": { "label": "Gece", "hint": "Koyu tema" },
-        "light": { "label": "Gündüz", "hint": "Açık tema" },
-        "sepia": { "label": "Göz yormama", "hint": "Sıcak, düşük mavi ışıklı kâğıt tonu" },
-        "system": { "label": "Sistem", "hint": "Cihazın açık/koyu ayarını izler" }
+        "dark": {
+          "label": "Gece",
+          "hint": "Koyu tema"
+        },
+        "light": {
+          "label": "Gündüz",
+          "hint": "Açık tema"
+        },
+        "sepia": {
+          "label": "Göz yormama",
+          "hint": "Sıcak, düşük mavi ışıklı kâğıt tonu"
+        },
+        "system": {
+          "label": "Sistem",
+          "hint": "Cihazın açık/koyu ayarını izler"
+        }
       }
     },
     "fontSize": {
@@ -79,7 +91,7 @@
       "title": "Görme & Algı Desteği",
       "highContrast": {
         "label": "Yüksek Kontrast",
-        "description": "Siyah-beyaz derin kontrast modu (AAA)"
+        "description": "Metin ve yüzeyler arasındaki kontrastı artırır."
       },
       "audioGuide": {
         "label": "Sesli Ekran Rehberi",
@@ -106,9 +118,18 @@
         "title": "Okuma Fontu",
         "sample": "{label}: Ağaç ışığı, şehir İzmir",
         "options": {
-          "default": { "label": "Varsayılan", "hint": "Atkinson Hyperlegible: az gören okurlar için tasarlandı" },
-          "lexend": { "label": "Lexend", "hint": "Okuma akıcılığı için; disleksi ve DEHB" },
-          "opendyslexic": { "label": "OpenDyslexic", "hint": "Alt kısmı ağırlıklı harfler; harflerin dönmesini önler" }
+          "default": {
+            "label": "Varsayılan",
+            "hint": "Atkinson Hyperlegible: az gören okurlar için tasarlandı"
+          },
+          "lexend": {
+            "label": "Lexend",
+            "hint": "Okuma akıcılığı için; disleksi ve DEHB"
+          },
+          "opendyslexic": {
+            "label": "OpenDyslexic",
+            "hint": "Alt kısmı ağırlıklı harfler; harflerin dönmesini önler"
+          }
         }
       },
       "spacing": {
@@ -138,7 +159,14 @@
       "calculator": "Hesaplayıcı",
       "newTopic": "Yeni Konu"
     },
-    "footerLink": "EngelsizForum WCAG 2.1 AAA Erişilebilirlik Raporu"
+    "footerLink": "Tüm erişilebilirlik ayarları",
+    "motion": {
+      "title": "Hareket ve odak",
+      "reduced": "Hareketi azalt",
+      "reducedDescription": "Animasyonları ve ekran efektlerini sınırlar.",
+      "focus": "Odak modu",
+      "focusDescription": "Okuma alanı çevresindeki dikkat dağıtıcı öğeleri soluklaştırır."
+    }
   },
   "settings": {
     "breadcrumbLabel": "Erişim yolu",
@@ -179,7 +207,7 @@
     },
     "compliance": {
       "title": "Uluslararası Uyumluluk Kılavuzu",
-      "body": "Bu tercihler <strong>W3C WCAG 2.2 Seviye AAA</strong> ilkeleri göz önünde bulundurularak hazırlanmıştır. Ekran okuyucu kısayolları ve klavye gezintisi konusunda soru veya önerileriniz için <link>Erişilebilirlik Beyannamesi</link> sayfamızı inceleyebilirsiniz."
+      "body": "Bu tercihler <strong>WCAG 2.2 erişilebilirlik ilkelerini</strong> desteklemeyi amaçlar. Ayrıntılar ve geri bildirim için <link>Erişilebilirlik Beyanı</link> sayfamızı inceleyin."
     }
   }
 }

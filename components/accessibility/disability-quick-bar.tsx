@@ -30,7 +30,7 @@ const PROFILES: DisabilityProfileOption[] = [
   { id: 'motor', icon: Activity },
 ];
 
-export function DisabilityQuickBar() {
+export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () => void; inPanel?: boolean }) {
   const t = useTranslations('a11y.quickBar');
   const { 
     highContrast, 
@@ -115,21 +115,22 @@ export function DisabilityQuickBar() {
 
   return (
     <div 
-      className="ef-quick-bar w-full bg-surface-raised border-b border-line px-3 sm:px-6 py-1.5 overflow-x-hidden"
+      className={`ef-quick-bar ${inPanel ? "ef-quick-bar-panel" : ""}`}
       role="region" 
       aria-label={t('regionLabel')}
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div className="ef-quick-bar-inner">
         
         {/* Left Label */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="ef-quick-label flex items-center gap-1.5 shrink-0">
           <span className="text-[11px] font-bold text-fg-2 tracking-wide">
             {t('label')}
           </span>
         </div>
 
         {/* Profiles Pill Buttons - High Contrast, Clear Text with horizontal scroll safety */}
-        <div className="flex items-center overflow-x-auto gap-1.5 py-0.5 min-w-0 flex-1 [&>*:first-child]:ml-auto">
+        <div className="ef-quick-options">
+          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={t('regionLabel')}><Sparkles size={15} aria-hidden="true" />{t(`profiles.${activeProfile}.title`)}</button>}
           {PROFILES.map((p) => {
             const Icon = p.icon;
             const isSelected = activeProfile === p.id;
@@ -138,7 +139,7 @@ export function DisabilityQuickBar() {
                 key={p.id}
                 type="button"
                 onClick={() => applyProfile(p.id)}
-                className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors shrink-0 cursor-pointer border ${
+                className={`ef-profile-choice flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors shrink-0 cursor-pointer border ${
                   isSelected 
                     ? 'bg-indigo-600 text-white border-indigo-500 font-bold shadow-xs' 
                     : 'bg-surface-hover text-fg-2 border-line-strong hover:bg-surface-active hover:text-fg'
@@ -154,13 +155,13 @@ export function DisabilityQuickBar() {
           })}
 
           {/* Quick Font Size Controls (A- / A+) */}
-          <div className="flex items-center gap-1 border-l border-line-strong pl-2 ml-1 shrink-0">
+          <div className="ef-font-controls flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={decreaseFont}
               className="px-1.5 py-0.5 bg-surface-hover hover:bg-surface-active text-fg-2 hover:text-fg border border-line-strong rounded-md text-[11px] font-bold transition-colors cursor-pointer"
               title={t('decreaseFontTitle')}
-              aria-label={t('decreaseFontAria')}
+              aria-label={t('decreaseFontAria')} disabled={fontSize === "sm"}
             >
               A-
             </button>
@@ -169,7 +170,7 @@ export function DisabilityQuickBar() {
               onClick={increaseFont}
               className="px-1.5 py-0.5 bg-surface-hover hover:bg-surface-active text-fg-2 hover:text-fg border border-line-strong rounded-md text-[11px] font-bold transition-colors cursor-pointer"
               title={t('increaseFontTitle')}
-              aria-label={t('increaseFontAria')}
+              aria-label={t('increaseFontAria')} disabled={fontSize === "xl"}
             >
               A+
             </button>
@@ -178,7 +179,7 @@ export function DisabilityQuickBar() {
           <button
             type="button"
             onClick={resetSettings}
-            className="flex items-center gap-1 px-2 py-0.5 text-[11px] text-fg-4 hover:text-fg-2 transition-colors ml-1 font-medium shrink-0 cursor-pointer"
+            className="ef-quick-reset flex items-center gap-1 px-2 py-0.5 text-[11px] text-fg-4 hover:text-fg-2 transition-colors ml-1 font-medium shrink-0 cursor-pointer"
             title={t('resetTitle')}
             aria-label={t('resetAria')}
           >

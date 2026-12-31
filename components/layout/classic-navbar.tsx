@@ -43,8 +43,9 @@ export default function ClassicNavbar() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  useEffect(() => { setIsDrawerOpen(false); setIsAccessibilityOpen(false); setIsProfileOpen(false); }, [pathname]);
+
   const profileRef = useRef<HTMLDivElement>(null);
-  const a11yRef = useRef<HTMLDivElement>(null);
 
   // Global hotkeys for barrier-free access
   useKeyboardShortcuts([
@@ -52,13 +53,13 @@ export default function ClassicNavbar() {
       key: 'm',
       alt: true,
       description: t('hotkeys.toggleMenu'),
-      action: () => setIsDrawerOpen((prev) => !prev),
+      action: () => { setIsAccessibilityOpen(false); setIsDrawerOpen((prev) => !prev); },
     },
     {
       key: 'a',
       alt: true,
       description: t('hotkeys.toggleAccessibility'),
-      action: () => setIsAccessibilityOpen((prev) => !prev),
+      action: () => { setIsDrawerOpen(false); setIsAccessibilityOpen((prev) => !prev); },
     },
     {
       key: 'h',
@@ -85,9 +86,7 @@ export default function ClassicNavbar() {
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
         setIsProfileOpen(false);
       }
-      if (a11yRef.current && !a11yRef.current.contains(event.target as Node)) {
-        setIsAccessibilityOpen(false);
-      }
+
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -111,7 +110,7 @@ export default function ClassicNavbar() {
     <header className="ef-global-nav w-full flex flex-col sticky top-0 z-40 bg-surface border-b border-line text-fg-1">
       
       {/* 1. Quick Disability Type Profile Selector */}
-      <DisabilityQuickBar />
+      <DisabilityQuickBar onOpen={() => { setIsDrawerOpen(false); setIsAccessibilityOpen(true); }} />
 
       {/* 2. Main Navigation Bar */}
       <div className="ef-navbar-main max-w-7xl mx-auto w-full px-3 sm:px-6">
@@ -120,7 +119,7 @@ export default function ClassicNavbar() {
         <div className="ef-nav-brand flex items-center gap-2 sm:gap-3 min-w-0">
           <button 
             type="button"
-            onClick={() => setIsDrawerOpen(true)}
+            onClick={() => { setIsAccessibilityOpen(false); setIsDrawerOpen(true); }}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line bg-surface-raised hover:bg-surface-hover text-fg-2 font-semibold text-xs transition-colors cursor-pointer" 
             aria-label={t('menuAria')}
             aria-expanded={isDrawerOpen}
@@ -145,7 +144,7 @@ export default function ClassicNavbar() {
         {/* Center Nav Links - High Contrast & Clean Navigation */}
         <nav className="ef-nav-links items-center gap-1 text-xs">
           <Link 
-            href="/" 
+            href="/" aria-current={pathname === '/' ? 'page' : undefined}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors",
               pathname === '/' 
@@ -157,7 +156,7 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/discussions" 
+            href="/discussions" aria-current={pathname === '/discussions' ? 'page' : undefined}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5",
               pathname === '/discussions' 
@@ -170,7 +169,7 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/hesaplama" 
+            href="/hesaplama" aria-current={pathname?.startsWith('/hesaplama') ? 'page' : undefined}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5",
               pathname?.startsWith('/hesaplama') 
@@ -195,7 +194,7 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/help" 
+            href="/help" aria-current={pathname === '/help' ? 'page' : undefined}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5",
               pathname === '/help' 
@@ -246,7 +245,7 @@ export default function ClassicNavbar() {
           {/* New Topic Button */}
           <Link 
             href="/discussions/new"
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+            aria-label={t('newTopic')} className="ef-nav-new hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
           >
             <Plus size={15} className="stroke-[2.5]" />
             <span>{t('newTopic')}</span>
@@ -255,16 +254,16 @@ export default function ClassicNavbar() {
           <LanguageSwitcher codeClassName="hidden sm:inline" />
 
           {/* Accessibility Settings Trigger */}
-          <div className="relative" ref={a11yRef}>
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setIsAccessibilityOpen(!isAccessibilityOpen)}
+              onClick={() => { setIsDrawerOpen(false); setIsAccessibilityOpen(!isAccessibilityOpen); }}
               className="h-9 px-2.5 sm:px-3 rounded-md border border-line bg-surface-raised text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-medium"
               aria-label={t('accessibilityAria')}
-              aria-expanded={isAccessibilityOpen}
+              aria-expanded={isAccessibilityOpen} aria-controls="accessibility-menu-panel"
             >
               <SlidersHorizontal size={14} className="text-indigo-400 light:text-indigo-700" />
-              <span className="hidden md:inline">{t('accessibility')}</span>
+              <span className="ef-a11y-label hidden md:inline">{t('accessibility')}</span>
             </button>
             <AccessibilityMenu 
               isOpen={isAccessibilityOpen} 
@@ -279,7 +278,7 @@ export default function ClassicNavbar() {
                 type="button"
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                 className="h-9 flex items-center gap-2 px-2.5 rounded-md border border-line bg-surface-raised hover:bg-surface-hover cursor-pointer text-xs"
-                aria-expanded={isProfileOpen}
+                aria-label={t('account.profile')} aria-expanded={isProfileOpen}
               >
                 <UserAvatar
                   src={profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) || null}
@@ -287,7 +286,7 @@ export default function ClassicNavbar() {
                   name={profile?.full_name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || profile?.username}
                   size="xs"
                 />
-                <span className="hidden sm:inline font-semibold text-fg-2 max-w-[90px] truncate">
+                <span className="ef-nav-username hidden sm:inline font-semibold text-fg-2 max-w-[90px] truncate">
                   {profile?.username || t('account.fallbackName')}
                 </span>
                 <ChevronDown size={14} className="text-fg-4" />
