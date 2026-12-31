@@ -329,7 +329,7 @@ export default function OtvHesaplamaPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.title')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">

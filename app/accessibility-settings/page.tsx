@@ -58,7 +58,7 @@ export default function AccessibilitySettingsPage() {
         <div className="container mx-auto px-4 py-8 md:py-12 max-w-4xl space-y-8">
 
           {/* Visual Preferences Section */}
-          <section className="space-y-4">
+          <section id="preferences" className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-sky-400 light:text-sky-700">
               <Eye size={15} />
               <span>{t('visualSection')}</span>
@@ -97,7 +97,7 @@ export default function AccessibilitySettingsPage() {
           </section>
 
           {/* Text Size Scaling */}
-          <section className="space-y-4">
+          <section id="text-size" className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-sky-400 light:text-sky-700">
               <Type size={15} />
               <span>{t('textSection')}</span>

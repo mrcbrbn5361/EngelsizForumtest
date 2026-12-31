@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const base = process.env.BASE_URL || 'http://127.0.0.1:3010';
-const widths = [320,390,768,1024,1366,1920];
+const widths = [320,390,768,960,1024,1250,1366,1920];
 const languages = (process.env.AUDIT_LANGS || 'tr,en').split(',');
 const axePath = require.resolve('axe-core/axe.min.js');
 function pages(dir, rel='') {
@@ -23,7 +23,7 @@ function pages(dir, rel='') {
  const browser=await chromium.launch({headless:true, ...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
  const audit=[];
  const staticRoutes=pages(path.join(process.cwd(),'app')).sort();
- const expectedGateRoutes=new Set(['/admin','/admin/users','/admin/content','/admin/categories','/messages','/profile','/discussions/new','/oauth/authorize','/auth/callback','/auth/reset-password']);
+ const expectedGateRoutes=new Set(['/auth','/admin','/admin/users','/admin/content','/admin/categories','/messages','/profile','/discussions/new','/oauth/authorize','/auth/callback','/auth/reset-password']);
  const extraRoutes=(process.env.AUDIT_ROUTES||'').split(',').filter(Boolean);
  for(const locale of languages){
   const context=await browser.newContext({locale:locale==='en'?'en-US':'tr-TR',viewport:{width:1366,height:900}});
@@ -48,6 +48,9 @@ function pages(dir, rel='') {
    try{
     const res=await p.goto(base+route,{waitUntil:'domcontentloaded',timeout:30000});result.status=res?.status();result.finalPath=new URL(p.url()).pathname;
     await p.waitForTimeout(500);
+    if(route==='/auth') await p.waitForURL(base+'/login',{timeout:15000}).catch(()=>{});
+    if(route==='/developer') await p.waitForURL(base+'/developers',{timeout:15000}).catch(()=>{});
+    result.finalPath=new URL(p.url()).pathname;
     if(route==='/'||route==='/discussions') await p.waitForTimeout(400);
     for(const w of widths) {
       await p.setViewportSize({width:w,height:900});await p.waitForTimeout(100);

@@ -67,15 +67,15 @@ export async function GET(req: NextRequest) {
     const userId = verification.payload.sub;
 
     // 3. Veritabanından İptal Kontrolü (Token Revocation Check)
-    const { data: tokenRecord } = await supabaseServer
+    const { data: tokenRecord, error: tokenError } = await supabaseServer
       .from('oauth_tokens')
-      .select('revoked')
+      .select('revoked,client_id,user_id,expires_at')
       .eq('access_token', token)
       .maybeSingle();
 
-    if (tokenRecord?.revoked) {
+    if (tokenError || !tokenRecord || tokenRecord.revoked || tokenRecord.user_id !== userId || tokenRecord.client_id !== verification.payload.client_id || !tokenRecord.expires_at || !Number.isFinite(Date.parse(tokenRecord.expires_at)) || Date.parse(tokenRecord.expires_at) <= Date.now()) {
       return NextResponse.json(
-        { error: 'invalid_token', error_description: 'This access token has been revoked.' },
+        { error: 'invalid_token', error_description: 'This access token is not active.' },
         {
           status: 401,
           headers: {

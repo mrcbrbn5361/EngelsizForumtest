@@ -167,7 +167,7 @@ export default function KidemIhbarPage() {
               <input
                 type="number"
                 min="0"
-                max="50"
+                max="50" aria-label={t('form.serviceDuration.years')}
                 value={years || ''}
                 onChange={(e) => setYears(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
@@ -178,7 +178,7 @@ export default function KidemIhbarPage() {
               <input
                 type="number"
                 min="0"
-                max="11"
+                max="11" aria-label={t('form.serviceDuration.months')}
                 value={months || ''}
                 onChange={(e) => setMonths(Math.min(11, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
@@ -189,7 +189,7 @@ export default function KidemIhbarPage() {
               <input
                 type="number"
                 min="0"
-                max="29"
+                max="29" aria-label={t('form.serviceDuration.days')}
                 value={days || ''}
                 onChange={(e) => setDays(Math.min(29, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
@@ -210,7 +210,7 @@ export default function KidemIhbarPage() {
                 type="number"
                 min="20000"
                 max="1000000"
-                step="500"
+                step="500" aria-label={t('form.grossSalary.label')}
                 value={grossSalary || ''}
                 onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -229,7 +229,7 @@ export default function KidemIhbarPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="100"
+                step="100" aria-label={t('form.perks.label')}
                 value={regularPerks || ''}
                 onChange={(e) => setRegularPerks(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -327,7 +327,7 @@ export default function KidemIhbarPage() {
         <div className="p-6 rounded-xl border border-emerald-900/50 light:border-emerald-200/50 bg-emerald-950/10 light:bg-emerald-50/10 shadow-xl animate-in zoom-in-95 duration-300 delay-150">
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs uppercase font-black text-emerald-400 light:text-emerald-700             tracking-widest">{t('cards.total.label')}</span>
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white shadow-sm uppercase">{t('cards.total.badge')}</span>
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-700 text-white shadow-sm uppercase">{t('cards.total.badge')}</span>
           </div>
           <div className="text-3xl font-black text-emerald-400 light:text-emerald-700 mb-2">{formatCurrency(calculation.toplamNetEleGecen)}</div>
           <p className="text-[11px] text-fg-5 font-medium flex items-center gap-1.5">
@@ -350,7 +350,7 @@ export default function KidemIhbarPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.title')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">

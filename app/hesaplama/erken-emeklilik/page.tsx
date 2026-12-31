@@ -213,7 +213,7 @@ export default function ErkenEmeklilikPage() {
               {t('form.startDate.label')}
             </label>
             <input
-              type="date"
+              type="date" aria-label={t('form.startDate.label')}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -226,7 +226,7 @@ export default function ErkenEmeklilikPage() {
               {t('form.insuranceType.label')}
             </label>
             <div className="relative">
-              <select
+              <select aria-label={t('form.insuranceType.label')}
                 value={insuranceType}
                 onChange={(e) => setInsuranceType(e.target.value as InsuranceType)}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -247,7 +247,7 @@ export default function ErkenEmeklilikPage() {
               {t('form.degree.label')}
             </label>
             <div className="relative">
-              <select
+              <select aria-label={t('form.degree.label')}
                 value={disabilityDegree}
                 onChange={(e) => setDisabilityDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -270,7 +270,7 @@ export default function ErkenEmeklilikPage() {
             <input
               type="number"
               min="0"
-              max="15000"
+              max="15000" aria-label={t('form.paidDays.label')}
               value={currentPaidDays || ''}
               onChange={(e) => setCurrentPaidDays(Math.max(0, parseInt(e.target.value, 10) || 0))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"

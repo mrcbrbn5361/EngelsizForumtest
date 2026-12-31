@@ -11,14 +11,14 @@ export interface OAuthTokenPayload {
 
 /**
  * Returns the secret key used for signing OAuth JWT access tokens.
- * Uses OAUTH_JWT_SECRET, SUPABASE_SERVICE_ROLE_KEY or a secure fallback.
+ * Uses a configured signing secret; fails closed when none is available.
  */
 export function getJwtSecret(): string {
   const secret =
     process.env.OAUTH_JWT_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.MASTODON_TOKEN_SECRET ||
-    'engelsizforum-oauth-identity-provider-secret-fallback-2026';
+    process.env.MASTODON_TOKEN_SECRET;
+  if (!secret) throw new Error('OAuth signing secret is not configured');
   return secret;
 }
 

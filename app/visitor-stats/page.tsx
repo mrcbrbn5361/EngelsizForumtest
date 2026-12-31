@@ -411,7 +411,7 @@ if __name__ == "__main__":
                 </div>
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 leading-none">Canlı Ziyaretçi</h3>
-                  <p className="text-[10px] text-slate-500 font-bold mt-1">Son 5 dakika içinde aktif olan cihazlar</p>
+                  <p className="text-[10px] text-slate-400 font-bold mt-1">Son 5 dakika içinde aktif olan cihazlar</p>
                 </div>
               </div>
 
@@ -429,7 +429,7 @@ if __name__ == "__main__":
 
             <div className="pt-6 border-t border-slate-800/60 flex items-center justify-between text-xs font-bold text-slate-400">
               <div className="flex items-center gap-2">
-                <Clock size={14} className="text-slate-500" />
+                <Clock size={14} className="text-slate-400" />
                 <span>YENİLENME SIKLIĞI: <span className="font-mono text-white">10sn</span></span>
               </div>
               <span className="text-[10px] bg-slate-800 text-slate-300 font-mono font-bold px-2.5 py-1 rounded-md border border-slate-700/50">
@@ -459,7 +459,7 @@ if __name__ == "__main__":
                 </div>
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 leading-none">Toplam Ziyaret</h3>
-                  <p className="text-[10px] text-slate-500 font-bold mt-1">Platform başlangıcından beri toplam tekil hit</p>
+                  <p className="text-[10px] text-slate-400 font-bold mt-1">Platform başlangıcından beri toplam tekil hit</p>
                 </div>
               </div>
 
@@ -476,7 +476,7 @@ if __name__ == "__main__":
 
             <div className="pt-6 border-t border-slate-800/60 flex items-center justify-between text-xs font-bold text-slate-400">
               <div className="flex items-center gap-2">
-                <Wifi size={14} className="text-slate-500" />
+                <Wifi size={14} className="text-slate-400" />
                 <span>SON VERİ ALIMI: <span className="font-mono text-white">{mounted && lastUpdated ? lastUpdated.toLocaleTimeString('tr-TR') : '--:--:--'}</span></span>
               </div>
               <span className="text-[10px] bg-slate-800 text-slate-300 font-mono font-bold px-2.5 py-1 rounded-md border border-slate-700/50">
@@ -497,7 +497,7 @@ if __name__ == "__main__":
                 <span className="size-2 bg-emerald-500 rounded-full animate-ping" />
                 Ağ & Bağlantı Radar Haritası
               </h4>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Cihaz sinyalleri ve canlı sunucu pingi</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Cihaz sinyalleri ve canlı sunucu pingi</p>
             </div>
 
             {/* Radar Visualizer Animation */}
@@ -528,12 +528,12 @@ if __name__ == "__main__":
                 {/* Floating elements indicating active users in orbit */}
                 <div className="absolute bottom-1/3 right-1/4 flex items-center gap-1 z-10 opacity-75">
                   <div className="size-2 bg-emerald-400 rounded-full" />
-                  <span className="text-[7px] font-mono text-slate-500 font-bold uppercase tracking-widest">USER_04</span>
+                  <span className="text-[7px] font-mono text-slate-400 font-bold uppercase tracking-widest">USER_04</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               <span>SİNYAL: OK</span>
               <span>PING: ~24MS</span>
               <span>PORT: 443 HTTPS</span>
@@ -551,13 +551,13 @@ if __name__ == "__main__":
             </div>
 
             {/* Logs Area */}
-            <div className="flex-1 overflow-y-auto font-mono text-[11px] leading-relaxed space-y-2.5 max-h-[220px] scrollbar-thin scrollbar-thumb-slate-800 px-1 text-slate-300">
+            <div tabIndex={0} className="flex-1 overflow-y-auto font-mono text-[11px] leading-relaxed space-y-2.5 max-h-[220px] scrollbar-thin scrollbar-thumb-slate-800 px-1 text-slate-300">
               {logs.length === 0 ? (
-                <div className="text-slate-500 italic text-center py-12">Yükleniyor veya henüz işlem kaydı yok...</div>
+                <div className="text-slate-400 italic text-center py-12">Yükleniyor veya henüz işlem kaydı yok...</div>
               ) : (
                 logs.map((log, idx) => (
                   <div key={idx} className="flex items-start gap-2 border-b border-slate-900/40 pb-1.5 last:border-0">
-                    <span className="text-slate-500 font-bold shrink-0">[{log.time}]</span>
+                    <span className="text-slate-400 font-bold shrink-0">[{log.time}]</span>
                     <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest shrink-0 ${
                       log.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
                       log.type === 'error' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
@@ -572,7 +572,7 @@ if __name__ == "__main__":
               )}
             </div>
 
-            <div className="pt-4 border-t border-slate-900 mt-4 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <div className="pt-4 border-t border-slate-900 mt-4 flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               <span>CIHAZ ID: {deviceId}</span>
               <span>DURUM: AKTİF DÖNGÜ</span>
             </div>
@@ -606,7 +606,7 @@ if __name__ == "__main__":
                 </button>
               </div>
               <div className="p-1 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden shadow-inner">
-                <pre className="p-5 font-mono text-xs overflow-x-auto text-emerald-400 leading-relaxed max-h-[350px]">
+                <pre tabIndex={0} className="p-5 font-mono text-xs overflow-x-auto text-emerald-400 leading-relaxed max-h-[350px]">
                   {pythonScript}
                 </pre>
               </div>
@@ -629,7 +629,7 @@ if __name__ == "__main__":
                   </button>
                 </div>
                 <div className="p-1 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden shadow-inner">
-                  <pre className="p-5 font-mono text-xs overflow-x-auto text-primary leading-relaxed">
+                  <pre tabIndex={0} className="p-5 font-mono text-xs overflow-x-auto text-primary leading-relaxed">
                     {curlCommand}
                   </pre>
                 </div>
@@ -665,7 +665,7 @@ if __name__ == "__main__":
       </main>
 
       {/* Elegant Footer */}
-      <footer className="border-t border-slate-800 bg-slate-950 py-8 text-center text-xs text-slate-500 font-bold uppercase tracking-widest">
+      <footer className="border-t border-slate-800 bg-slate-950 py-8 text-center text-xs text-slate-400 font-bold uppercase tracking-widest">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <span>ENGELSIZ FORUM © 2026 • TEKNOFEST STAND MONITOR</span>
           <span className="text-primary font-black">YETERLY ENGELSİZ YAŞAM TEKNOLOJİLERİ</span>

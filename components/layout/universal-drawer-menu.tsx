@@ -3,7 +3,7 @@
 import React from 'react';
 import { ModalSurface } from './modal-surface';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { 
   X,
@@ -43,8 +43,9 @@ interface UniversalDrawerMenuProps {
 
 export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const t = useTranslations('nav.drawer');
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const role: string = profile?.role || 'guest';
   const isAdmin = role === 'admin';
   const isMod = role === 'moderator' || isAdmin;
@@ -455,14 +456,13 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               <div className="text-xs text-fg-3 font-semibold truncate max-w-[180px]">
                 @{profile?.username}
               </div>
-              <Link
-                href="/auth/signout"
-                onClick={onClose}
+              <button type="button"
+                onClick={async () => { await signOut(); onClose(); router.refresh(); }}
                 className="text-xs font-semibold text-rose-400 light:text-rose-700 hover:text-rose-300 light:hover:text-rose-700 flex items-center gap-1"
               >
                 <LogOut size={13} />
                 <span>{t('signOut')}</span>
-              </Link>
+              </button>
             </div>
           ) : (
             <div className="flex items-center gap-2 w-full">

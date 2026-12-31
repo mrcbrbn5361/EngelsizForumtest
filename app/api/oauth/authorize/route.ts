@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { createClient } from '@/lib/supabase/server';
+import { isAllowedOAuthRedirect } from '@/lib/oauth/redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,8 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  if (scope !== 'read') return NextResponse.json({error:'invalid_scope'},{status:400});
 
   if (responseType !== 'code') {
     return NextResponse.json(
@@ -76,9 +79,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Güvenli URI Eşleşmesi: Kayıtlı olmayan redirect_uri'lere ASLA yönlendirme yapılmaz
-  const isAllowedUri = clientRecord.redirect_uris.some((allowed) => {
-    return allowed === redirectUri || (allowed.includes('urn:ietf:wg:oauth:2.0:oob') && redirectUri.includes('urn:ietf:wg:oauth:2.0:oob'));
-  });
+  const isAllowedUri = isAllowedOAuthRedirect(clientRecord.redirect_uris, redirectUri);
 
   if (!isAllowedUri) {
     return NextResponse.json(

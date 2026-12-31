@@ -143,7 +143,7 @@ export default function VergiIndirimiPage() {
                 type="number"
                 min="20000"
                 max="1000000"
-                step="500"
+                step="500" aria-label={t('form.grossLabel')}
                 value={grossSalary || ''}
                 onChange={(e) => setGrossSalary(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -158,7 +158,7 @@ export default function VergiIndirimiPage() {
               {t('form.degreeLabel')}
             </label>
             <div className="relative">
-              <select
+              <select aria-label={t('form.degreeLabel')}
                 value={selectedDegree}
                 onChange={(e) => setSelectedDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -181,7 +181,7 @@ export default function VergiIndirimiPage() {
               {t('form.bracketLabel')}
             </label>
             <div className="relative">
-              <select
+              <select aria-label={t('form.bracketLabel')}
                 value={taxRate}
                 onChange={(e) => setTaxRate(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -216,7 +216,7 @@ export default function VergiIndirimiPage() {
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-bold text-fg-5 uppercase tracking-wider">{t('form.customLabel')}</span>
             <input
-              type="number"
+              type="number" aria-label={t('form.customLabel')}
               value={customDiscount}
               onChange={(e) => setCustomDiscount(e.target.value)}
               placeholder={degreeObj.officialDiscount2026.toString()}
@@ -291,7 +291,7 @@ export default function VergiIndirimiPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.title')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
@@ -318,7 +318,7 @@ export default function VergiIndirimiPage() {
               </tr>
               <tr className="bg-surface-hover/50 transition-colors border-y border-indigo-500/20">
                 <td className="p-4 font-bold text-indigo-400                 light:text-indigo-700">{t('table.discountLabel')}</td>
-                                <td className="p-4 text-indigo-500 italic font-mono text-[10px]">{t('table.discountBasis')}</td>
+                                <td className="p-4 text-indigo-400 light:text-indigo-700 italic font-mono text-[10px]">{t('table.discountBasis')}</td>
                 <td className="p-4 text-right text-fg-6">0 ₺</td>
                 <td className="p-4 text-right font-black text-indigo-300 light:text-indigo-700">
                   -{formatCurrency(calculation.uygulananIndirim)}

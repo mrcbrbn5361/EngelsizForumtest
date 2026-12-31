@@ -102,7 +102,7 @@ export default function EvdeBakimPage() {
               <input
                 type="number"
                 min="1"
-                max="20"
+                max="20" aria-label={t('form.householdSize')}
                 value={householdSize || ''}
                 onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -121,7 +121,7 @@ export default function EvdeBakimPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="500"
+                step="500" aria-label={t('form.totalIncome')}
                 value={totalIncome || ''}
                 onChange={(e) => setTotalIncome(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"

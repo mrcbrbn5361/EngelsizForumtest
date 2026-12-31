@@ -1,260 +1,71 @@
-// app/oauth/authorize/page.tsx
-import React from 'react';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getLocale } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseServer as adminSupabase } from '@/lib/supabase-server';
 import { generateAuthorizationCode } from '@/lib/oauth/crypto';
-import { Shield, Check, X, Info, AlertTriangle, ExternalLink } from 'lucide-react';
-import { EngelsizForumLogo } from '@/components/ui/engelsizforum-brand';
+import { isAllowedOAuthRedirect, oauthCallbackUri, OOB_REDIRECT_URI } from '@/lib/oauth/redirect';
+import { AlertTriangle, Shield, Check, X, Info } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
-
-interface PageProps {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+const OOB_COOKIE='ef_oauth_oob';
+type Params={ [key:string]: string|string[]|undefined };
+const one=(value:string|string[]|undefined)=>typeof value==='string'?value.trim():'';
+async function findClient(id:string){
+ const {data}=await adminSupabase.from('oauth_clients').select('client_name,redirect_uris').eq('client_id',id).maybeSingle();
+ if(data) return {name:data.client_name,uris:(Array.isArray(data.redirect_uris)?data.redirect_uris:[data.redirect_uris]).filter((v):v is string=>typeof v==='string')};
+ const {data:legacy}=await adminSupabase.from('mastodon_apps').select('name,redirect_uri').eq('client_id',id).maybeSingle();
+ return legacy?{name:legacy.name,uris:[legacy.redirect_uri].filter((v):v is string=>typeof v==='string')}:null;
 }
-
-export default async function OAuthAuthorizePage({ searchParams }: PageProps) {
-  // 1. URL parametrelerini sunucu tarafında güvenle çözüyoruz
-  const resolvedParams = await searchParams;
-  const clientId = ((resolvedParams.client_id as string) || '').trim();
-  const redirectUri = ((resolvedParams.redirect_uri as string) || '').trim();
-  const scope = ((resolvedParams.scope as string) || 'read').trim();
-  const state = ((resolvedParams.state as string) || '').trim();
-
-  // 2. Zorunlu Parametre Doğrulaması
-  if (!clientId || !redirectUri) {
-    return (
-      <div className="min-h-screen bg-[#fcf8fb] flex items-center justify-center p-4">
-        <div className="bg-white border-2 border-rose-200 light:border-rose-800 rounded-3xl p-8 max-w-md w-full text-center shadow-xl">
-          <AlertTriangle className="w-16 h-16 text-rose-600 mx-auto mb-4" />
-          <h1 className="text-xl font-black mb-2 text-slate-800">Eksik OAuth Parametreleri</h1>
-          <p className="text-sm text-fg-6 mb-6">
-            Yetkilendirme isteğinde <code className="bg-slate-100 px-2 py-0.5 rounded text-rose-600 font-mono">client_id</code> ve <code className="bg-slate-100 px-2 py-0.5 rounded text-rose-600 font-mono">redirect_uri</code> parametreleri zorunludur.
-          </p>
-          <a href="/" className="inline-block px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-wider">
-            Ana Sayfaya Dön
-          </a>
-        </div>
-      </div>
-    );
+export default async function OAuthAuthorizePage({searchParams}:{searchParams:Promise<Params>}){
+ const locale=await getLocale(),en=locale==='en', t=(tr:string,english:string)=>en?english:tr;
+ const p=await searchParams;
+ const clientId=one(p.client_id),redirectUri=one(p.redirect_uri),scope=one(p.scope)||'read',state=one(p.state);
+ const preview=process.env.VERCEL_ENV==='preview';
+ const error=(title:string,description:string)=><section className="ef-oauth-wrap"><div className="ef-oauth-card"><AlertTriangle size={32} className="ef-oauth-warning" aria-hidden="true"/><h1>{title}</h1><p>{description}</p><Link href="/developers" className="ef-resource-action">{t('Geliştirici portalına dön','Back to developer portal')}</Link></div></section>;
+ if(p.error==='authorization_failed')return error(t('Yetkilendirme tamamlanamadı','Authorization could not be completed'),t('İsteği yeniden başlatın ve uygulama ayarlarını kontrol edin.','Restart the request and check the application settings.'));
+ if(p.oob==='1'){
+  const supabase=await createClient(),{data:{user}}=await supabase.auth.getUser();
+  const code=(await cookies()).get(OOB_COOKIE)?.value;
+  if(!user||!code||preview)return error(t('Kod kullanılamıyor','Code unavailable'),t('Yetkilendirme isteğini yeniden başlatın.','Restart the authorization request.'));
+  const {data:record}=await adminSupabase.from('oauth_codes').select('code').eq('code',code).eq('user_id',user.id).eq('redirect_uri',OOB_REDIRECT_URI).eq('used',false).gt('expires_at',new Date().toISOString()).maybeSingle();
+  if(!record)return error(t('Kod kullanılamıyor','Code unavailable'),t('Kod süresi dolmuş veya kullanılmış olabilir.','The code may have expired or already been used.'));
+  return <section className="ef-oauth-wrap"><div className="ef-oauth-card"><Check size={32} aria-hidden="true"/><h1>{t('Yetkilendirme kodunuz','Your authorization code')}</h1><p>{t('Bu tek kullanımlık kodu yalnızca bağlamak istediğiniz uygulamaya yapıştırın.','Paste this one-time code only into the app you intended to connect.')}</p><code className="ef-oauth-code">{record.code}</code></div></section>;
+ }
+ if(!clientId||!redirectUri)return error(t('Eksik OAuth parametreleri','Missing OAuth parameters'),t('Yetkilendirme isteği için client_id ve redirect_uri zorunludur.','The authorization request requires client_id and redirect_uri.'));
+ if(p.response_type && one(p.response_type)!=='code')return error(t('Desteklenmeyen yanıt türü','Unsupported response type'),t('Authorization Code Flow kullanın.','Use the Authorization Code Flow.'));
+ if(scope!=='read')return error(t('Desteklenmeyen izin','Unsupported permission'),t('Bu uygulama şu anda read iznini destekler.','This application currently supports the read permission.'));
+ const client=await findClient(clientId);
+ if(!client)return error(t('Kayıtlı uygulama bulunamadı','Registered app not found'),t('İstemci kimliğini geliştirici ayarlarından doğrulayın.','Verify the client ID in the developer settings.'));
+ if(!isAllowedOAuthRedirect(client.uris,redirectUri))return error(t('Geçersiz yönlendirme adresi','Invalid redirect address'),t('Bu adres uygulamanın kayıtlı yönlendirme adresiyle tam olarak eşleşmelidir.','This address must exactly match a registered redirect address for the application.'));
+ const supabase=await createClient(),{data:{user}}=await supabase.auth.getUser();
+ const returnTo='/oauth/authorize?'+new URLSearchParams({client_id:clientId,redirect_uri:redirectUri,scope,state,response_type:'code'});
+ if(!user)redirect('/login?returnTo='+encodeURIComponent(returnTo));
+ const userId=user.id;
+ async function consent(form:FormData){
+  'use server';
+  if(process.env.VERCEL_ENV==='preview')redirect('/oauth/authorize?error=authorization_failed');
+  const action=form.get('action');
+  if(action!=='allow'&&action!=='deny')redirect('/oauth/authorize?error=authorization_failed');
+  const fresh=await createClient(),{data:{user:current}}=await fresh.auth.getUser();
+  const record=await findClient(clientId);
+  if(!current||current.id!==userId||!record||!isAllowedOAuthRedirect(record.uris,redirectUri)||scope!=='read')redirect('/oauth/authorize?error=authorization_failed');
+  if(action==='deny')redirect(redirectUri===OOB_REDIRECT_URI?'/developers':oauthCallbackUri(redirectUri,{error:'access_denied',state}));
+  const code=generateAuthorizationCode();
+  const {error:dbError}=await adminSupabase.from('oauth_codes').insert({code,user_id:current.id,client_id:clientId,redirect_uri:redirectUri,scope,expires_at:new Date(Date.now()+300000).toISOString(),used:false});
+  if(dbError)redirect('/oauth/authorize?error=authorization_failed');
+  if(redirectUri===OOB_REDIRECT_URI){
+   (await cookies()).set(OOB_COOKIE,code,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',maxAge:300,path:'/oauth/authorize'});
+   redirect('/oauth/authorize?oob=1');
   }
-
-  // 3. İstemci (Client) Doğrulama & Open-Redirect Koruması
-  let appName = 'Harici Uygulama';
-  let allowedUris: string[] = [];
-  let isClientValid = false;
-
-  const { data: clientData } = await adminSupabase
-    .from('oauth_clients')
-    .select('client_id, client_name, redirect_uris')
-    .eq('client_id', clientId)
-    .maybeSingle();
-
-  if (clientData) {
-    appName = clientData.client_name;
-    allowedUris = Array.isArray(clientData.redirect_uris) ? clientData.redirect_uris : [clientData.redirect_uris];
-    isClientValid = true;
-  } else {
-    // Geriye dönük uyumluluk: mastodon_apps tablosu
-    const { data: legacyApp } = await adminSupabase
-      .from('mastodon_apps')
-      .select('name, redirect_uri')
-      .eq('client_id', clientId)
-      .maybeSingle();
-
-    if (legacyApp) {
-      appName = legacyApp.name;
-      allowedUris = [legacyApp.redirect_uri];
-      isClientValid = true;
-    }
-  }
-
-  if (!isClientValid) {
-    return (
-      <div className="min-h-screen bg-[#fcf8fb] flex items-center justify-center p-4">
-        <div className="bg-white border-2 border-rose-200 light:border-rose-800 rounded-3xl p-8 max-w-md w-full text-center shadow-xl">
-          <AlertTriangle className="w-16 h-16 text-rose-600 mx-auto mb-4" />
-          <h1 className="text-xl font-black mb-2 text-slate-800">Geçersiz İstemci (Client)</h1>
-          <p className="text-sm text-fg-6 mb-6">
-            <code className="font-mono text-xs bg-slate-100 p-1 rounded">{clientId}</code> kimliğine sahip kayıtlı bir OAuth istemcisi bulunamadı.
-          </p>
-          <a href="/" className="inline-block px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-wider">
-            Ana Sayfaya Dön
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  const isUriAllowed = allowedUris.some((uri) => uri === redirectUri || (uri.includes('urn:ietf:wg:oauth:2.0:oob') && redirectUri.includes('urn:ietf:wg:oauth:2.0:oob')));
-  if (!isUriAllowed) {
-    return (
-      <div className="min-h-screen bg-[#fcf8fb] flex items-center justify-center p-4">
-        <div className="bg-white border-2 border-rose-200 light:border-rose-800 rounded-3xl p-8 max-w-md w-full text-center shadow-xl">
-          <AlertTriangle className="w-16 h-16 text-rose-600 mx-auto mb-4" />
-          <h1 className="text-xl font-black mb-2 text-slate-800">Geçersiz Yönlendirme Adresi</h1>
-          <p className="text-sm text-fg-6 mb-6">
-            İstenen yönlendirme adresi (<code className="font-mono text-xs bg-slate-100 p-1 rounded break-all">{redirectUri}</code>) bu istemcinin kayıtlı izinli adresleri ile eşleşmiyor.
-          </p>
-          <a href="/" className="inline-block px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-wider">
-            Ana Sayfaya Dön
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  // 4. Kullanıcı oturumunu sunucuda kontrol ediyoruz (COOKIES!)
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    // Oturum yoksa, parametreleri kaybetmeden login sayfasına yönlendiriyoruz
-    const loginParams = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      scope: scope,
-      state: state,
-    });
-    redirect(`/login?returnTo=${encodeURIComponent(`/oauth/authorize?${loginParams.toString()}`)}`);
-  }
-
-  // 5. Form Onaylandığında Çalışacak Sunucu Aksiyonu (Server Action)
-  async function handleOAuthForm(formData: FormData) {
-    'use server';
-
-    const action = formData.get('action');
-    const targetRedirect = (formData.get('redirect_uri') as string) || '';
-    const currentClientId = (formData.get('client_id') as string) || '';
-    const currentScope = (formData.get('scope') as string) || 'read';
-    const currentState = (formData.get('state') as string) || '';
-
-    if (action === 'deny') {
-      if (!targetRedirect || targetRedirect.includes('urn:ietf:wg:oauth:2.0:oob')) {
-        redirect('/?error=access_denied');
-      }
-      redirect(`${targetRedirect}${targetRedirect.includes('?') ? '&' : '?'}error=access_denied&state=${encodeURIComponent(currentState)}`);
-    }
-
-    // Onaylandı: Kriptografik güvenli tek kullanımlık 5 dakika geçerli kod üretimi
-    const code = generateAuthorizationCode();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 dakika
-
-    const supabaseAction = await createClient();
-    const { data: { user: actionUser } } = await supabaseAction.auth.getUser();
-
-    if (!actionUser) {
-      redirect(`/login?returnTo=${encodeURIComponent(`/oauth/authorize?client_id=${currentClientId}&redirect_uri=${encodeURIComponent(targetRedirect)}&state=${currentState}`)}`);
-    }
-
-    // Yetki kodunu oauth_codes tablosuna kaydet
-    await adminSupabase.from('oauth_codes').insert({
-      code,
-      user_id: actionUser.id,
-      client_id: currentClientId,
-      redirect_uri: targetRedirect,
-      scope: currentScope,
-      expires_at: expiresAt,
-      used: false,
-    });
-
-    // Eğer Out-of-Band (OOB) ise ekranda göster
-    if (!targetRedirect || targetRedirect.includes('urn:ietf:wg:oauth:2.0:oob')) {
-      redirect(`/oauth/authorize?show_oob_code=${code}`);
-    }
-
-    // İstemci uygulamaya yönlendir (Authorization Code Flow)
-    const separator = targetRedirect.includes('?') ? '&' : '?';
-    const stateParam = currentState ? `&state=${encodeURIComponent(currentState)}` : '';
-    redirect(`${targetRedirect}${separator}code=${encodeURIComponent(code)}${stateParam}`);
-  }
-
-  // 6. Out-of-band kodu ekranı (Masaüstü/Terminal araçları için)
-  const oobCode = resolvedParams.show_oob_code as string;
-  if (oobCode) {
-    return (
-      <div className="min-h-screen bg-[#fcf8fb] flex items-center justify-center p-4">
-        <div className="bg-white border-2 border-[#bdc9c6] rounded-[2.5rem] p-8 max-w-md w-full text-center shadow-xl">
-          <Check className="w-16 h-16 text-[#005c55] mx-auto mb-4 stroke-[3]" />
-          <h1 className="text-2xl font-black mb-2 text-[#1c1b1d]">Yetkilendirme Başarılı!</h1>
-          <p className="text-sm text-[#3e4947] mb-6 font-semibold uppercase">Lütfen aşağıdaki kodu kopyalayıp uygulamanıza yapıştırın:</p>
-          <div className="bg-[#f0edf0] p-4 rounded-xl font-mono text-xs border border-[#bdc9c6] break-all select-all font-bold text-[#005c55]">
-            {oobCode}
-          </div>
-          <p className="text-[10px] text-fg-5 mt-4 font-bold">EngelsizForum Güvenli OAuth 2.0 Sağlayıcısı (5 dakika geçerlidir)</p>
-        </div>
-      </div>
-    );
-  }
-
-  // 7. Standart Onay / İzin Arayüzü (Consent Screen)
-  return (
-    <div className="min-h-screen bg-[#fcf8fb] flex items-center justify-center p-4 w-full">
-      <div className="bg-white border-2 border-[#bdc9c6] rounded-[2.5rem] max-w-lg w-full shadow-2xl overflow-hidden">
-        <div className="bg-[#185886] p-6 text-center border-b border-[#12466b] text-white">
-          <div className="flex justify-center mb-3">
-            <EngelsizForumLogo size="lg" showBackground={false} />
-          </div>
-          <h1 className="text-xl font-black text-fg tracking-tight">EngelsizForum ile Giriş Yap</h1>
-          <p className="text-xs text-sky-200 light:text-sky-800 font-semibold uppercase tracking-wider mt-1">
-            OAuth 2.0 Güvenli Kimlik Doğrulama
-          </p>
-        </div>
-
-        <div className="p-8 space-y-6">
-          <div className="text-center">
-            <h2 className="text-base sm:text-lg font-bold leading-relaxed text-[#1c1b1d]">
-              <span className="text-[#005c55] font-black">{appName}</span> uygulaması <br />
-              <span className="font-black">EngelsizForum</span> hesabınıza erişmek istiyor.
-            </h2>
-          </div>
-
-          <div className="text-xs text-[#3e4947] bg-[#f0edf0] p-4 rounded-2xl flex items-center gap-3 text-left border border-[#bdc9c6]/60 font-semibold">
-            <Info size={18} className="text-[#005c55] shrink-0" />
-            <span>Bu işlem sonucunda uygulama profil bilgilerinizi (kullanıcı adı, e-posta, kimlik) görebilecektir. Şifreniz asla paylaşılmaz.</span>
-          </div>
-
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#3e4947] block ml-1">Talep Edilen İzinler</span>
-            <div className="p-3 bg-white border border-[#bdc9c6] rounded-xl text-xs font-bold text-[#005c55] uppercase tracking-wider flex items-center gap-2">
-              <span>🔑</span>
-              <span>{scope}</span>
-              <span className="text-fg-4 text-[11px] font-normal lowercase">(profil kimlik ve okuma izni)</span>
-            </div>
-          </div>
-
-          {/* Form verileri tetiklendiğinde doğrudan sunucu aksiyonu devreye girer */}
-          <form action={handleOAuthForm} className="grid grid-cols-2 gap-4 pt-2">
-            <input type="hidden" name="client_id" value={clientId} />
-            <input type="hidden" name="redirect_uri" value={redirectUri} />
-            <input type="hidden" name="scope" value={scope} />
-            <input type="hidden" name="state" value={state} />
-
-            <button
-              type="submit"
-              name="action"
-              value="deny"
-              className="h-12 bg-[#f0edf0] hover:bg-[#bdc9c6]/40 text-[#1c1b1d] font-black text-xs uppercase tracking-widest rounded-xl border border-[#bdc9c6] transition-all cursor-pointer flex items-center justify-center gap-2"
-            >
-              <X size={16} /> REDDET
-            </button>
-            <button
-              type="submit"
-              name="action"
-              value="allow"
-              className="h-12 bg-[#005c55] hover:brightness-110 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-md shadow-[#005c55]/10 flex items-center justify-center gap-2"
-            >
-              <Check size={16} /> ONAYLA
-            </button>
-          </form>
-        </div>
-
-        <footer className="p-4 bg-[#f0edf0]/50 text-center border-t border-[#bdc9c6]">
-          <p className="text-[11px] text-[#3e4947] font-medium">
-            Giriş Yapan Hesap: <strong className="text-[#1c1b1d]">{user?.email}</strong>
-          </p>
-        </footer>
-      </div>
-    </div>
-  );
+  redirect(oauthCallbackUri(redirectUri,{code,state}));
+ }
+ return <section className="ef-oauth-wrap"><div className="ef-oauth-card">
+  <Shield size={32} aria-hidden="true"/><h1>{t('Uygulamaya erişim izni','Grant application access')}</h1>
+  <p><strong>{client.name}</strong> {t('Engelsiz Forum hesabınıza erişim istiyor.','is requesting access to your Engelsiz Forum account.')}</p>
+  <div className="ef-oauth-info"><Info size={18} aria-hidden="true"/><div><h2>{t('Paylaşılacak bilgiler','Information shared')}</h2><p>{t('Profil kimliği, kullanıcı adı, profil alanları ve e-posta adresi. Şifreniz paylaşılmaz.','Profile ID, username, profile fields and email address. Your password is not shared.')}</p></div></div>
+  <dl className="ef-oauth-details"><dt>{t('İzin','Permission')}</dt><dd>read</dd><dt>{t('Uygulamanın adresi','Application callback')}</dt><dd>{redirectUri}</dd><dt>{t('Hesap','Account')}</dt><dd>{user.email}</dd></dl>
+  {preview?<div role="note" className="ef-resource-notice">{t('Bu tasarım önizlemesinde yetki kodu oluşturulmaz.','This design preview does not issue authorization codes.')} <Link href="/developers" className="ef-text-link">{t('Geri dön','Go back')}</Link></div>:<form action={consent} className="ef-oauth-actions"><button type="submit" name="action" value="deny"><X size={16}/>{t('Reddet','Deny')}</button><button type="submit" name="action" value="allow"><Check size={16}/>{t('Onayla','Allow')}</button></form>}
+ </div></section>;
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { verifyClientSecret, generateAccessToken } from '@/lib/oauth/crypto';
+import { isAllowedOAuthRedirect } from '@/lib/oauth/redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
     Pragma: 'no-cache',
   };
 
+  if (process.env.VERCEL_ENV === 'preview') return NextResponse.json({error:'preview_read_only'},{status:403,headers:corsHeaders});
   try {
     let clientId = '';
     let clientSecret = '';
@@ -154,7 +156,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Redirect URI eşleşmesi
-    const uriMatched = clientRecord.redirect_uris.some((uri) => uri === redirectUri || (uri.includes('urn:ietf:wg:oauth:2.0:oob') && redirectUri.includes('urn:ietf:wg:oauth:2.0:oob')));
+    const uriMatched = isAllowedOAuthRedirect(clientRecord.redirect_uris,redirectUri);
     if (!uriMatched) {
       return NextResponse.json(
         { error: 'invalid_grant', error_description: 'redirect_uri does not match client configuration.' },
@@ -171,6 +173,7 @@ export async function POST(req: NextRequest) {
       .update({ used: true })
       .eq('code', code)
       .eq('client_id', clientId)
+      .eq('redirect_uri', redirectUri)
       .eq('used', false)
       .gt('expires_at', nowIso)
       .select('code, client_id, user_id, redirect_uri, scope, expires_at');
@@ -200,7 +203,7 @@ export async function POST(req: NextRequest) {
 
     // 6. Token'ı Veritabanında Kaydet (Denetim, iptal ve oturum takibi için)
     const tokenExpiresAt = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
-    await supabaseServer
+    const {error:tokenError} = await supabaseServer
       .from('oauth_tokens')
       .insert({
         access_token: tokenData.access_token,
@@ -211,6 +214,8 @@ export async function POST(req: NextRequest) {
       })
       .select('id')
       .maybeSingle();
+
+    if(tokenError) return NextResponse.json({error:'server_error'},{status:500,headers:corsHeaders});
 
     // 7. Standart OAuth 2.0 JSON Yanıtı
     return new NextResponse(

@@ -129,7 +129,7 @@ export default function EngelliAyligiPage() {
               <input
                 type="number"
                 min="1"
-                max="20"
+                max="20" aria-label={t('form.householdSize')}
                 value={householdSize || ''}
                 onChange={(e) => setHouseholdSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -147,7 +147,7 @@ export default function EngelliAyligiPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="500"
+                step="500" aria-label={t('form.householdIncome')}
                 value={totalIncome || ''}
                 onChange={(e) => setTotalIncome(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -164,7 +164,7 @@ export default function EngelliAyligiPage() {
               <input
                 type="number"
                 min="0"
-                max="100"
+                max="100" aria-label={t('form.disabilityRate')}
                 value={disabilityRate || ''}
                 onChange={(e) => setDisabilityRate(Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -336,7 +336,7 @@ export default function EngelliAyligiPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.heading')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
