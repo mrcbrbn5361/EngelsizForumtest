@@ -1,0 +1,52 @@
+{
+  "header": {
+    "title": "Preferences",
+    "description": "Manage your notifications, privacy and cookies here. Changes are saved immediately.",
+    "profileHint": "For your username, bio and photo, go to the <link>Profile</link> page."
+  },
+  "status": {
+    "saving": "Saving...",
+    "saved": "Your preference has been saved.",
+    "saveFailed": "Couldn't save the preference.",
+    "cookieSaved": "Your cookie preference has been saved."
+  },
+  "loginPrompt": {
+    "text": "Sign in to manage notification and privacy preferences. You can change your cookie preferences below without signing in.",
+    "button": "Sign in"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "When should you get a notification in your notification bell?",
+    "loading": "Loading",
+    "types": {
+      "comment": { "title": "When someone replies to my topic", "desc": "When someone replies to a topic you started" },
+      "like": { "title": "When my topic is liked", "desc": "When someone likes a topic you started" },
+      "follow": { "title": "When someone follows me", "desc": "When you get a new follower" },
+      "message": { "title": "When I receive a new private message", "desc": "When someone sends you a private message" }
+    }
+  },
+  "privacy": {
+    "title": "Privacy",
+    "visibilityLabel": "Who can see my profile?",
+    "visibility": {
+      "everyone": { "label": "Everyone", "desc": "Everyone can see your profile, including visitors who are not signed in." },
+      "members": { "label": "Members only", "desc": "Visitors only see your username; your bio, statistics and topics are hidden." }
+    },
+    "readingPresence": {
+      "title": "Show my name on topics I read",
+      "desc": "If turned off, the 'readers' list under topics shows 'hidden member' instead of your name."
+    }
+  },
+  "cookies": {
+    "title": "Cookies",
+    "intro": "Your cookie preference is stored only in this browser. See the <link>Privacy Policy</link> for details.",
+    "necessary": { "title": "Necessary cookies", "desc": "Required for signing in and security; cannot be turned off." },
+    "analytics": { "title": "Analytics cookies", "desc": "Help us anonymously measure which pages are used (Google Analytics)." },
+    "marketing": { "title": "Advertising cookies", "desc": "Used for personalized ads (Google)." }
+  },
+  "accessibility": {
+    "title": "Accessibility and appearance",
+    "description": "Theme (night, day, eye comfort), text size, reading font and contrast settings are in the <strong>Accessibility</strong> button in the top menu. If you are signed in, these settings are also saved to your account.",
+    "allSettings": "All accessibility settings"
+  }
+}

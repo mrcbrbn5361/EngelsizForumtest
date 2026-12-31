@@ -11,6 +11,7 @@ import {
   Briefcase, Cpu, Code, Smile, Shield, Settings, Megaphone, Car, Sparkles, Info, X, Check, ArrowUpRight
 } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { slugify, generateShortId } from '@/lib/utils';
 import { useAuth } from '@/components/providers/auth-provider';
@@ -28,108 +29,73 @@ interface Community {
 
 const COMMUNITY_META: Record<string, {
   focusGroups: string[];
-  tags: string[];
+  tagCount: number;
   featured?: boolean;
-  rules: string[];
+  ruleCount: number;
 }> = {
   'sgk': {
     focusGroups: ['haklar'],
-    tags: ['Emeklilik', 'Sağlık Kurulu', 'Mevzuat'],
+    tagCount: 3,
     featured: true,
-    rules: [
-      'Resmi evrak ve raporlarınızı paylaşırken kişisel verilerinizi (T.C. Kimlik No, adres vb.) mutlaka maskeleyin.',
-      'Sadece güncel mevzuat ve resmi kurum duyuruları üzerinden bilgi paylaşımı yapmaya özen gösterin.',
-      'Soru sorarken durumunuzu (engelli oranı, sigorta başlangıcı vb.) net ifade edin.'
-    ]
+    ruleCount: 3
   },
   'ekpss': {
     focusGroups: ['bilissel', 'haklar'],
-    tags: ['Sınav Hazırlığı', 'Kadro Atamaları', 'Çalışma Grupları'],
+    tagCount: 3,
     featured: true,
-    rules: [
-      'Telif hakkı içeren sınav dokümanlarını veya korsan kitap linklerini kesinlikle paylaşmayın.',
-      'Sınav stresi ve motivasyon dışı kırıcı, rekabetçi veya incitici tartışmalardan kaçının.',
-      'Öğretmenlik, mühendislik, memurluk gibi kadro özelindeki soruları ilgili konu başlıklarında toplayın.'
-    ]
+    ruleCount: 3
   },
   'otv': {
     focusGroups: ['ortopedik'],
-    tags: ['Araç Alımı', 'ÖTV Muafiyeti (2.873.972 TL)', 'Limit Takibi'],
+    tagCount: 3,
     featured: true,
-    rules: [
-      'Otomobil galerisi veya aracı takip firması reklamı/pazarlaması yapmak kesinlikle yasaktır.',
-      'Sadece resmi vergi dairesi özelgelerini, kendi tescil deneyimlerinizi ve yasal mevzuatı referans gösterin.',
-      'Alım-satım veya devir işlemlerinde ticari kâr amacı güden spekülatif yorumlar yapmayın.'
-    ]
+    ruleCount: 3
   },
   'saglik': {
     focusGroups: ['ortopedik', 'bilissel'],
-    tags: ['Rapor Derecesi', 'Tedavi Süreçleri', 'Hekim Tavsiyeleri'],
-    rules: [
-      'Tıbbi tanı koymak veya reçeteli ilaç tavsiyesinde bulunmak kesinlikle yasaktır.',
-      'Onaylanmamış alternatif tıp yöntemlerinin reklamını veya özendirmesini yapmayın.',
-      'Sağlık kurulu muayene süreçleri ve hastane deneyimlerinizde yapıcı olun.'
-    ]
+    tagCount: 3,
+    ruleCount: 3
   },
   'egitim': {
     focusGroups: ['bilissel'],
-    tags: ['Özel Eğitim', 'RAM Raporları', 'Kapsayıcı Okullar'],
-    rules: [
-      'Özel gereksinimli çocukların fotoğraflarını veya isimlerini açıkça içeren görseller paylaşmayın.',
-      'Öğretmenler, rehabilitasyon merkezleri ve veliler arasında saygılı, yapıcı bir dil kullanın.',
-      'Akademik burs, özel eğitim hakları gibi fırsatları doğrulanmış bağlantılarla paylaşın.'
-    ]
+    tagCount: 3,
+    ruleCount: 3
   },
   'istihdam': {
     focusGroups: ['haklar'],
-    tags: ['Kariyer', 'İş İlanları', 'Mülakat Teknikleri'],
+    tagCount: 3,
     featured: true,
-    rules: [
-      'Sadece engelli kadrosu barındıran veya uygun çalışma koşulları sunan gerçek ilanları paylaşın.',
-      'Kişisel özgeçmiş paylaşımlarında telefon veya açık adres gibi hassas verileri maskeleyin.',
-      'Çalışma hayatındaki erişilebilirlik engellerini ve mobbing durumlarını nesnel bir dille aktarın.'
-    ]
+    ruleCount: 3
   },
   'teknoloji': {
     focusGroups: ['gorme', 'isitme'],
-    tags: ['Ekran Okuyucular', 'Yardımcı Yazılımlar', 'Erişilebilirlik'],
+    tagCount: 3,
     featured: true,
-    rules: [
-      'Yazılımsal yardımlaşmalarda korsan yazılım veya virüslü bağlantı paylaşımı yasaktır.',
-      'Ekran okuyucu ses paketleri, NVDA eklentileri veya Jaws scriptleri paylaşırken güvenilir kaynakları seçin.',
-      'Donanım incelemelerinde (braille ekranlar, akıllı gözlükler) sponsorlu içerikleri açıkça belirtin.'
-    ]
+    ruleCount: 3
   },
   'yazilim': {
     focusGroups: ['gorme', 'isitme'],
-    tags: ['Erişilebilir Kod', 'A11y Standartları', 'Web Geliştirme'],
-    rules: [
-      'Kod paylaşırken Markdown formatını kullanarak kodun okunabilirliğini artırın.',
-      'WCAG standartlarına uygun örnekler paylaşmaya özen gösterin.',
-      'Erişilebilirlik kütüphaneleri ve test araçları hakkında tecrübelerinizi aktarın.'
-    ]
+    tagCount: 3,
+    ruleCount: 3
   },
   'gunluk-yasam': {
     focusGroups: ['gorme', 'isitme', 'ortopedik', 'bilissel'],
-    tags: ['Sohbet', 'Hobiler & Sanat', 'Engelsiz Seyahat'],
-    rules: [
-      'Kutuplaştırıcı ve incitici tartışmalardan kaçının.',
-      'Engelsiz seyahat ve mekan deneyimlerinizde rampa, asansör, sesli yönlendirme detaylarını belirtin.',
-      'Hobiler, kitap kulüpleri ve sanatsal faaliyetlerde kapsayıcı etkinlikleri duyurun.'
-    ]
+    tagCount: 3,
+    ruleCount: 3
   }
 };
 
-const FOCUS_GROUPS = [
-  { id: 'all', label: 'Tüm Topluluklar', icon: '🌐', desc: 'Platformdaki tüm alt forum ve uzmanlık grupları.' },
-  { id: 'gorme', label: 'Görme Engelliler', icon: '👁️', desc: 'Ekran okuyucular, kabartma ekranlar ve sesli kütüphaneler.' },
-  { id: 'isitme', label: 'İşitme Engelliler', icon: '👂', desc: 'Altyazı çözümleri, işaret dili destekleri ve cihaz ayarları.' },
-  { id: 'ortopedik', label: 'Ortopedik Engelliler', icon: '♿', desc: 'ÖTV araç alımları (2.873.972 TL tavan), protezler ve mekan erişilebilirliği.' },
-  { id: 'bilissel', label: 'Bilişsel & Nöroçeşitli', icon: '🧠', desc: 'Özel eğitim, otizm, disleksi ve dikkat destek süreçleri.' },
-  { id: 'haklar', label: 'Haklar & Mevzuat', icon: '⚖️', desc: 'Maaşlar, vergi muafiyetleri, yasal haklar ve SGK işlemleri.' },
+const FOCUS_GROUP_META = [
+  { id: 'all', icon: '🌐' },
+  { id: 'gorme', icon: '👁️' },
+  { id: 'isitme', icon: '👂' },
+  { id: 'ortopedik', icon: '♿' },
+  { id: 'bilissel', icon: '🧠' },
+  { id: 'haklar', icon: '⚖️' },
 ];
 
 export default function CommunitiesPage() {
+  const t = useTranslations('communities');
   const { user } = useAuth();
   const [communities, setCommunities] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
@@ -224,9 +190,9 @@ export default function CommunitiesPage() {
       setShowCreateForm(false);
       setNewCommunity({ name: '', description: '', icon: 'users' });
       await fetchCommunities();
-      toast.success('Yeni topluluk başarıyla oluşturuldu!');
+      toast.success(t('toasts.created'));
     } catch (err: any) {
-      toast.error('Topluluk oluşturulurken hata: ' + (err?.message || 'Bilinmeyen hata'));
+      toast.error(t('toasts.createError', { message: err?.message || t('toasts.unknownError') }));
     } finally {
       setCreating(false);
     }
@@ -239,15 +205,14 @@ export default function CommunitiesPage() {
   const getMeta = (slug: string) => {
     const normalized = slug?.toLowerCase() || '';
     if (COMMUNITY_META[normalized]) {
-      return COMMUNITY_META[normalized];
+      return { ...COMMUNITY_META[normalized], key: normalized };
     }
     return {
+      key: 'default',
       focusGroups: ['gorme', 'isitme', 'ortopedik', 'bilissel'],
-      tags: ['Topluluk', 'Yardımlaşma', 'Genel'],
-      rules: [
-        'Topluluk saygı çerçevesinde paylaşımlar yapmalıdır.',
-        'Kapsayıcı, erişilebilir ve hakaret içermeyen bir dil kullanılması zorunludur.'
-      ]
+      featured: false,
+      tagCount: 3,
+      ruleCount: 2
     };
   };
 
@@ -256,7 +221,7 @@ export default function CommunitiesPage() {
     event.stopPropagation();
     
     if (!user) {
-      toast.error('Topluluklara katılmak için giriş yapmalısınız.');
+      toast.error(t('toasts.loginToJoin'));
       return;
     }
 
@@ -273,13 +238,13 @@ export default function CommunitiesPage() {
           .eq('user_id', user.id);
         if (error) {
           setJoinedList(joinedList);
-          toast.error(`"${communityName}" topluluğundan ayrılma başarısız: ` + error.message);
+          toast.error(t('toasts.leaveFailed', { name: communityName, message: error.message }));
           return;
         }
-        toast.success(`"${communityName}" topluluğundan ayrıldınız.`);
+        toast.success(t('toasts.left', { name: communityName }));
       } catch {
         setJoinedList(joinedList);
-        toast.error(`"${communityName}" topluluğundan ayrılma sırasında hata oluştu.`);
+        toast.error(t('toasts.leaveError', { name: communityName }));
       }
     } else {
       updated = [...joinedList, communityId];
@@ -293,13 +258,13 @@ export default function CommunitiesPage() {
           });
         if (error) {
           setJoinedList(joinedList);
-          toast.error(`"${communityName}" topluluğuna katılamadı: ` + error.message);
+          toast.error(t('toasts.joinFailed', { name: communityName, message: error.message }));
           return;
         }
-        toast.success(`"${communityName}" topluluğuna katıldınız!`);
+        toast.success(t('toasts.joinedSuccess', { name: communityName }));
       } catch {
         setJoinedList(joinedList);
-        toast.error(`"${communityName}" topluluğuna katılma sırasında hata oluştu.`);
+        toast.error(t('toasts.joinError', { name: communityName }));
       }
     }
   };
@@ -365,10 +330,10 @@ export default function CommunitiesPage() {
       {/* Breadcrumb */}
       <div className="bg-surface-raised border border-line px-4 py-2.5 rounded-lg flex items-center gap-2 text-xs text-fg-4">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-semibold transition-colors">
-          Ana Sayfa
+          {t('breadcrumb.home')}
         </Link>
         <ChevronRight size={13} className="text-fg-6" />
-        <span className="font-semibold text-fg-2">Topluluklar ve Uzmanlık Grupları</span>
+        <span className="font-semibold text-fg-2">{t('breadcrumb.current')}</span>
       </div>
 
       {/* Header Banner */}
@@ -376,20 +341,20 @@ export default function CommunitiesPage() {
         <div className="space-y-1.5 max-w-3xl">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-indigo-950/60 light:bg-indigo-50/60 text-indigo-300 light:text-indigo-700 border border-indigo-800/60 text-[11px] font-mono font-medium uppercase">
             <Sparkles size={12} />
-            <span>Akran Dayanışması &amp; Tanı Grupları</span>
+            <span>{t('hero.badge')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-fg tracking-tight font-heading">
-            Topluluklar ve Forum Kategorileri
+            {t('hero.title')}
           </h1>
           <p className="text-xs sm:text-sm text-fg-3 leading-relaxed font-normal">
-            Engel türlerine, hukuki mevzuata ve yardımcı teknolojilere özel odaklanmış toplulukları keşfedin, akranlarınızla yardımlaşın.
+            {t('hero.description')}
           </p>
         </div>
 
         <button 
           onClick={() => {
             if (!user) {
-              toast.error('Topluluk kurmak için lütfen giriş yapın.');
+              toast.error(t('toasts.loginToCreate'));
               return;
             }
             setShowCreateForm(!showCreateForm);
@@ -397,7 +362,7 @@ export default function CommunitiesPage() {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer shrink-0 self-start md:self-auto"
         >
           <Plus size={14} className={showCreateForm ? 'rotate-45 transition-transform' : 'transition-transform'} />
-          <span>{showCreateForm ? 'İptal Et' : 'Yeni Topluluk Kur'}</span>
+          <span>{showCreateForm ? t('hero.cancel') : t('hero.create')}</span>
         </button>
       </div>
 
@@ -408,16 +373,16 @@ export default function CommunitiesPage() {
           className="bg-surface-raised border border-line rounded-lg p-5 space-y-4"
         >
           <div className="space-y-1">
-            <h2 className="text-sm font-bold text-fg font-heading">Yeni Bir Topluluk Kur</h2>
-            <p className="text-xs text-fg-4">Yeni uzmanlık veya dayanışma grubunuzu başlatın.</p>
+            <h2 className="text-sm font-bold text-fg font-heading">{t('form.title')}</h2>
+            <p className="text-xs text-fg-4">{t('form.subtitle')}</p>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label htmlFor="community-name" className="text-xs font-semibold text-fg-3">Topluluk Adı</label>
+              <label htmlFor="community-name" className="text-xs font-semibold text-fg-3">{t('form.nameLabel')}</label>
               <input 
                 id="community-name"
                 type="text" 
-                placeholder="Örn: Erişilebilir Oyunlar" 
+                placeholder={t('form.namePlaceholder')} 
                 value={newCommunity.name}
                 onChange={(e) => setNewCommunity({...newCommunity, name: e.target.value})}
                 required
@@ -425,28 +390,28 @@ export default function CommunitiesPage() {
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="community-icon" className="text-xs font-semibold text-fg-3">İkon</label>
+              <label htmlFor="community-icon" className="text-xs font-semibold text-fg-3">{t('form.iconLabel')}</label>
               <select 
                 id="community-icon"
                 className="w-full p-2.5 rounded-md border border-line bg-surface-hover text-fg text-xs outline-none focus:border-indigo-400 light:focus:border-indigo-700 cursor-pointer"
                 value={newCommunity.icon}
                 onChange={(e) => setNewCommunity({...newCommunity, icon: e.target.value})}
               >
-                <option value="users">Kullanıcılar (Varsayılan)</option>
-                <option value="message">Sohbet &amp; Tartışma</option>
-                <option value="handshake">Dayanışma</option>
-                <option value="cpu">Erişilebilir Teknoloji</option>
-                <option value="code">Yazılım &amp; Web</option>
-                <option value="smile">Sosyal Yaşam</option>
-                <option value="scale">Hukuk &amp; Haklar</option>
+                <option value="users">{t('form.icons.users')}</option>
+                <option value="message">{t('form.icons.message')}</option>
+                <option value="handshake">{t('form.icons.handshake')}</option>
+                <option value="cpu">{t('form.icons.cpu')}</option>
+                <option value="code">{t('form.icons.code')}</option>
+                <option value="smile">{t('form.icons.smile')}</option>
+                <option value="scale">{t('form.icons.scale')}</option>
               </select>
             </div>
           </div>
           <div className="space-y-1">
-            <label htmlFor="community-desc" className="text-xs font-semibold text-fg-3">Açıklama</label>
+            <label htmlFor="community-desc" className="text-xs font-semibold text-fg-3">{t('form.descLabel')}</label>
             <textarea 
               id="community-desc"
-              placeholder="Bu topluluğun amacını ve kimlere hitap ettiğini belirtin..." 
+              placeholder={t('form.descPlaceholder')} 
               value={newCommunity.description}
               onChange={(e) => setNewCommunity({...newCommunity, description: e.target.value})}
               required
@@ -459,7 +424,7 @@ export default function CommunitiesPage() {
               onClick={() => setShowCreateForm(false)}
               className="px-3.5 py-1.5 rounded-md text-xs font-medium text-fg-4 hover:text-fg transition-colors cursor-pointer"
             >
-              İptal
+              {t('form.cancel')}
             </button>
             <button 
               type="submit" 
@@ -467,7 +432,7 @@ export default function CommunitiesPage() {
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               {creating ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-              <span>{creating ? 'Oluşturuluyor...' : 'Topluluğu Başlat'}</span>
+              <span>{creating ? t('form.creating') : t('form.submit')}</span>
             </button>
           </div>
         </form>
@@ -477,7 +442,7 @@ export default function CommunitiesPage() {
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1">
-            {FOCUS_GROUPS.map((group) => (
+            {FOCUS_GROUP_META.map((group) => (
               <button
                 key={group.id}
                 onClick={() => setSelectedGroup(group.id)}
@@ -488,7 +453,7 @@ export default function CommunitiesPage() {
                 }`}
               >
                 <span>{group.icon}</span>
-                <span>{group.label}</span>
+                <span>{t(`groups.${group.id}.label`)}</span>
               </button>
             ))}
           </div>
@@ -497,7 +462,7 @@ export default function CommunitiesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-4" size={14} />
             <input 
               type="text" 
-              placeholder="Topluluklarda ara..." 
+              placeholder={t('list.searchPlaceholder')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3.5 py-1.5 rounded-md border border-line bg-surface-raised text-xs text-fg placeholder-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
@@ -506,21 +471,21 @@ export default function CommunitiesPage() {
         </div>
 
         <p className="text-xs text-fg-4">
-          {FOCUS_GROUPS.find(g => g.id === selectedGroup)?.desc}
+          {t(`groups.${selectedGroup}.desc`)}
         </p>
       </div>
 
       {/* Communities Grid */}
       {loading ? (
         <div className="py-12 text-center text-xs text-fg-4">
-          Topluluklar yükleniyor...
+          {t('list.loading')}
         </div>
       ) : filteredAndGroupedCommunities.length === 0 ? (
         <div className="text-center py-12 px-6 bg-surface-raised rounded-lg border border-dashed border-line max-w-md mx-auto space-y-2">
           <Users className="mx-auto text-fg-5" size={32} />
-          <h3 className="text-sm font-bold text-fg">Topluluk Bulunamadı</h3>
+          <h3 className="text-sm font-bold text-fg">{t('list.emptyTitle')}</h3>
           <p className="text-xs text-fg-4">
-            Arama kriterinize uygun grup bulunamadı. &quot;Yeni Topluluk Kur&quot; butonuyla siz başlatabilirsiniz.
+            {t('list.emptyDescription')}
           </p>
         </div>
       ) : (
@@ -543,7 +508,7 @@ export default function CommunitiesPage() {
                       <div>
                         {meta.featured && (
                           <span className="text-[10px] font-mono text-amber-400 light:text-amber-800 uppercase font-semibold">
-                            Öne Çıkan
+                            {t('list.featured')}
                           </span>
                         )}
                         <h3 className="text-sm font-bold text-fg hover:text-indigo-400 light:hover:text-indigo-700 transition-colors font-heading">
@@ -557,23 +522,23 @@ export default function CommunitiesPage() {
                     <button
                       onClick={() => setActiveRulesCommunity(community)}
                       className="p-1.5 text-fg-4 hover:text-fg rounded transition-colors cursor-pointer"
-                      title="Topluluk Kuralları"
+                      title={t('list.rulesTitle')}
                     >
                       <Info size={14} />
                     </button>
                   </div>
 
                   <p className="text-xs text-fg-3 leading-relaxed line-clamp-2 font-normal">
-                    {community.description || 'Açıklama belirtilmemiş.'}
+                    {community.description || t('list.noDescription')}
                   </p>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {meta.tags.map((tag, tIdx) => (
+                    {Array.from({ length: meta.tagCount }, (_, i) => (
                       <span 
-                        key={tIdx} 
+                        key={i} 
                         className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-hover text-fg-3 border border-line"
                       >
-                        {tag}
+                        {t(`items.${meta.key}.tag${i + 1}`)}
                       </span>
                     ))}
                   </div>
@@ -581,11 +546,11 @@ export default function CommunitiesPage() {
                   <div className="flex items-center gap-3 pt-1 text-[11px] text-fg-4 font-mono">
                     <div className="flex items-center gap-1">
                       <MessageSquare size={12} />
-                      <span>{(community as any).topic_count || 0} Tartışma</span>
+                      <span>{t('list.topics', { count: (community as any).topic_count || 0 })}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <Users size={12} />
-                      <span>{community.member_count || 0} Üye</span>
+                      <span>{t('list.members', { count: community.member_count || 0 })}</span>
                     </div>
                   </div>
                 </div>
@@ -602,11 +567,11 @@ export default function CommunitiesPage() {
                   >
                     {isJoined ? (
                       <>
-                        <Check size={12} /> Katıldınız
+                        <Check size={12} /> {t('list.joined')}
                       </>
                     ) : (
                       <>
-                        <Plus size={12} /> Katıl
+                        <Plus size={12} /> {t('list.join')}
                       </>
                     )}
                   </button>
@@ -616,13 +581,13 @@ export default function CommunitiesPage() {
                       href={`/discussions/new?kategori=${community.slug}`}
                       className="text-xs text-fg-4 hover:text-fg transition-colors"
                     >
-                      Konu Aç
+                      {t('list.newTopic')}
                     </Link>
                     <Link 
                       href={`/communities/${community.slug || community.id}`}
                       className="flex items-center gap-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700"
                     >
-                      <span>İncele</span>
+                      <span>{t('list.view')}</span>
                       <ChevronRight size={13} />
                     </Link>
                   </div>
@@ -640,7 +605,7 @@ export default function CommunitiesPage() {
             <div className="flex items-center justify-between border-b border-line pb-3">
               <h2 className="text-sm font-bold text-fg flex items-center gap-2 font-heading">
                 <Shield size={16} className="text-indigo-400 light:text-indigo-700" />
-                <span>{activeRulesCommunity.name} Kuralları</span>
+                <span>{t('modal.title', { name: activeRulesCommunity.name })}</span>
               </h2>
               <button 
                 onClick={() => setActiveRulesCommunity(null)}
@@ -651,12 +616,15 @@ export default function CommunitiesPage() {
             </div>
 
             <div className="space-y-2 text-xs text-fg-3">
-              {getMeta(activeRulesCommunity.slug).rules.map((rule, idx) => (
-                <div key={idx} className="flex items-start gap-2">
-                  <span className="font-mono text-indigo-400 light:text-indigo-700 text-[11px] shrink-0">{idx + 1}.</span>
-                  <p className="leading-relaxed">{rule}</p>
-                </div>
-              ))}
+              {(() => {
+                const rulesMeta = getMeta(activeRulesCommunity.slug);
+                return Array.from({ length: rulesMeta.ruleCount }, (_, idx) => (
+                  <div key={idx} className="flex items-start gap-2">
+                    <span className="font-mono text-indigo-400 light:text-indigo-700 text-[11px] shrink-0">{idx + 1}.</span>
+                    <p className="leading-relaxed">{t(`items.${rulesMeta.key}.rule${idx + 1}`)}</p>
+                  </div>
+                ));
+              })()}
             </div>
 
             <div className="pt-2 flex justify-end">
@@ -664,7 +632,7 @@ export default function CommunitiesPage() {
                 onClick={() => setActiveRulesCommunity(null)}
                 className="px-4 py-1.5 rounded-md bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 transition-colors cursor-pointer"
               >
-                Anladım
+                {t('modal.close')}
               </button>
             </div>
           </div>

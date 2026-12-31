@@ -1,0 +1,47 @@
+{
+  "input": {
+    "placeholder": "Asistana sorun...",
+    "listeningPlaceholder": "Konuşmanız dinleniyor...",
+    "label": "Asistana gönderilecek mesaj",
+    "send": "Gönder",
+    "micStartTitle": "Sesle Soru Sor",
+    "micStopTitle": "Dinlemeyi Durdur",
+    "micStartLabel": "Sesle yazmayı etkinleştir",
+    "micStopLabel": "Mikrofonu durdur"
+  },
+  "voice": {
+    "success": "Sesiniz başarıyla yazıldı.",
+    "error": "Sesinizi alamadım, lütfen tekrar deneyin.",
+    "unsupported": "Ses tanıma tarayıcınızda desteklenmiyor.",
+    "listening": "Dinleniyor, konuşun..."
+  },
+  "tts": {
+    "stopTitle": "Seslendirmeyi durdur",
+    "stopLabel": "Seslendirmeyi durdur",
+    "playTitle": "Sesli oku (Yeterly AI)",
+    "playLabel": "Mesajı seslendir",
+    "failed": "Seslendirme başarısız oldu."
+  },
+  "chat": {
+    "welcome": "Merhaba! Ben EngelsizAI, EngelsizForum'un yapay zeka asistanıyım. Size engelli hakları, erişilebilirlik standartları, Balthazard hesaplama veya forum kullanımı hakkında nasıl yardımcı olabilirim?",
+    "noReply": "Üzgünüm, şu an yanıt veremiyorum.",
+    "error": "Bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+    "connectionError": "Asistan bağlantı hatası."
+  },
+  "suggestions": {
+    "title": "Önerilen Sorular",
+    "suggestion1": "Balthazard formülü nedir?",
+    "suggestion2": "ÖTV muafiyet sınırı 2026",
+    "suggestion3": "Ekran okuyucu uyumluluğu",
+    "suggestion4": "Engelli hakları nelerdir?"
+  },
+  "widget": {
+    "triggerLabel": "EngelsizAI Yapay Zeka Asistanı",
+    "dialogLabel": "EngelsizAI Yapay Zeka Asistanı Sohbet Penceresi",
+    "active": "AKTİF",
+    "subtitle": "Erişilebilirlik ve Forum Asistanı",
+    "close": "Asistanı Kapat",
+    "thinking": "EngelsizAI düşünüyor...",
+    "footer": "Erişilebilir Yapay Zeka Rehberi"
+  }
+}

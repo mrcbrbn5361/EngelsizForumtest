@@ -7,6 +7,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { AVATAR_ACCEPTED_TYPES, AVATAR_BUCKET, avatarObjectPath, validateAvatarFile } from '@/lib/avatar';
 import { processAvatarImage } from '@/lib/avatar-image';
 import { updateAvatarAction } from '@/app/actions';
+import { useTranslations } from 'next-intl';
 
 interface AvatarUploaderProps {
   userId: string;
@@ -24,6 +25,7 @@ type Status = { type: 'progress' | 'success' | 'error'; text: string } | null;
  */
 export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }: AvatarUploaderProps) {
   const inputId = useId();
+  const t = useTranslations('profile.avatar');
   const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>(null);
@@ -44,29 +46,29 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }:
     if (problem) return setStatus({ type: 'error', text: problem });
 
     try {
-      setStatus({ type: 'progress', text: 'Fotoğraf hazırlanıyor...' });
+      setStatus({ type: 'progress', text: t('preparing') });
       const { blob, extension } = await processAvatarImage(file);
-      setStatus({ type: 'progress', text: 'Fotoğraf yükleniyor...' });
+      setStatus({ type: 'progress', text: t('uploading') });
       const path = avatarObjectPath(userId, extension);
       const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, blob, {
         contentType: blob.type,
         cacheControl: '31536000',
         upsert: false,
       });
-      if (error) throw new Error('Fotoğraf yüklenemedi. Lütfen tekrar deneyin.');
+      if (error) throw new Error(t('uploadFailedRetry'));
       const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
-      await save(data.publicUrl, 'Profil resminiz güncellendi.');
+      await save(data.publicUrl, t('updated'));
     } catch (err) {
-      setStatus({ type: 'error', text: err instanceof Error ? err.message : 'Fotoğraf yüklenemedi.' });
+            setStatus({ type: 'error', text: err instanceof Error ? err.message : t('uploadFailed') });
     }
   };
 
   const handleRemove = async () => {
     try {
-      setStatus({ type: 'progress', text: 'Profil resmi kaldırılıyor...' });
-      await save(null, 'Profil resminiz kaldırıldı.');
+      setStatus({ type: 'progress', text: t('removing') });
+      await save(null, t('removed'));
     } catch (err) {
-      setStatus({ type: 'error', text: err instanceof Error ? err.message : 'Profil resmi kaldırılamadı.' });
+      setStatus({ type: 'error', text: err instanceof Error ? err.message : t('removeFailed') });
     }
   };
 
@@ -75,7 +77,7 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }:
 
   return (
     <div className="sm:col-span-2 space-y-3">
-      <span id={`${inputId}-label`} className="text-xs font-bold text-fg-3 block">Profil Resmi</span>
+      <span id={`${inputId}-label`} className="text-xs font-bold text-fg-3 block">{t('label')}</span>
       <div className="flex flex-wrap items-center gap-4">
         <UserAvatar src={avatarUrl} name={name} username={username} size="2xl" />
         <div className="flex flex-wrap gap-2">
@@ -97,19 +99,18 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged }:
             className={`${buttonClass} bg-indigo-600 hover:bg-indigo-500 text-white`}
           >
             {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Camera size={15} aria-hidden="true" />}
-            {avatarUrl ? 'Fotoğrafı değiştir' : 'Fotoğraf yükle'}
+            {avatarUrl ? t('change') : t('upload')}
           </button>
           {avatarUrl && (
             <button type="button" onClick={handleRemove} disabled={busy} className={`${buttonClass} border border-line bg-surface-hover hover:bg-surface-active text-fg`}>
               <Trash2 size={15} aria-hidden="true" />
-              Kaldır
+              {t('remove')}
             </button>
           )}
         </div>
       </div>
       <p id={`${inputId}-hint`} className="text-[11px] text-fg-4">
-        JPG, PNG veya WebP, en fazla 10 MB. Fotoğraf kare olarak kırpılır; konum gibi gizli bilgiler silinir.
-        Resim yüklemezseniz adınızın baş harfleri gösterilir.
+        {t('hint')}
       </p>
       <p
         id={statusId}

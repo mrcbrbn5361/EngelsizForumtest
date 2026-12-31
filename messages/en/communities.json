@@ -1,0 +1,155 @@
+{
+  "breadcrumb": {
+    "home": "Home",
+    "current": "Communities and Expertise Groups"
+  },
+  "hero": {
+    "badge": "Peer Support & Diagnosis Groups",
+    "title": "Communities and Forum Categories",
+    "description": "Discover communities focused on disability types, legal legislation and assistive technologies, and support each other.",
+    "create": "Create New Community",
+    "cancel": "Cancel"
+  },
+  "form": {
+    "title": "Create a New Community",
+    "subtitle": "Start your new expertise or support group.",
+    "nameLabel": "Community Name",
+    "namePlaceholder": "e.g. Accessible Gaming",
+    "iconLabel": "Icon",
+    "icons": {
+      "users": "Users (Default)",
+      "message": "Chat & Discussion",
+      "handshake": "Solidarity",
+      "cpu": "Accessible Technology",
+      "code": "Software & Web",
+      "smile": "Social Life",
+      "scale": "Law & Rights"
+    },
+    "descLabel": "Description",
+    "descPlaceholder": "Describe the purpose of this community and who it is for...",
+    "cancel": "Cancel",
+    "creating": "Creating...",
+    "submit": "Launch Community"
+  },
+  "groups": {
+    "all": { "label": "All Communities", "desc": "All sub-forums and expertise groups on the platform." },
+    "gorme": { "label": "Visually Impaired", "desc": "Screen readers, braille displays and audio libraries." },
+    "isitme": { "label": "Hearing Impaired", "desc": "Captioning solutions, sign language support and device settings." },
+    "ortopedik": { "label": "Orthopedic Disabilities", "desc": "Special consumption tax vehicle purchases (2,873,972 TRY cap), prostheses and venue accessibility." },
+    "bilissel": { "label": "Cognitive & Neurodivergent", "desc": "Special education, autism, dyslexia and attention support processes." },
+    "haklar": { "label": "Rights & Legislation", "desc": "Salaries, tax exemptions, legal rights and social security procedures." }
+  },
+  "list": {
+    "searchPlaceholder": "Search communities...",
+    "loading": "Loading communities...",
+    "emptyTitle": "No Communities Found",
+    "emptyDescription": "No groups match your search. You can start one yourself with the \"Create New Community\" button.",
+    "featured": "Featured",
+    "rulesTitle": "Community Rules",
+    "noDescription": "No description provided.",
+    "topics": "{count, plural, one {# discussion} other {# discussions}}",
+    "members": "{count, plural, one {# member} other {# members}}",
+    "joined": "Joined",
+    "join": "Join",
+    "newTopic": "Start a Topic",
+    "view": "View"
+  },
+  "modal": {
+    "title": "{name} Rules",
+    "close": "Got it"
+  },
+  "toasts": {
+    "created": "New community created successfully!",
+    "createError": "Error creating community: {message}",
+    "unknownError": "Unknown error",
+    "loginToCreate": "Please sign in to create a community.",
+    "loginToJoin": "You must sign in to join communities.",
+    "leaveFailed": "Failed to leave \"{name}\": {message}",
+    "left": "You have left \"{name}\".",
+    "leaveError": "An error occurred while leaving \"{name}\".",
+    "joinFailed": "Could not join \"{name}\": {message}",
+    "joinedSuccess": "You have joined \"{name}\"!",
+    "joinError": "An error occurred while joining \"{name}\"."
+  },
+  "items": {
+    "egitim": {
+      "tag1": "Special Education",
+      "tag2": "Guidance Center Reports",
+      "tag3": "Inclusive Schools",
+      "rule1": "Do not share images that clearly show the photos or names of children with special needs.",
+      "rule2": "Use respectful, constructive language among teachers, rehabilitation centers and parents.",
+      "rule3": "Share opportunities such as academic scholarships and special education rights with verified links."
+    },
+    "istihdam": {
+      "tag1": "Career",
+      "tag2": "Job Listings",
+      "tag3": "Interview Techniques",
+      "rule1": "Only share genuine listings that have disability quotas or offer suitable working conditions.",
+      "rule2": "When sharing personal résumés, mask sensitive data such as phone numbers or full addresses.",
+      "rule3": "Describe accessibility barriers and mobbing at work in an objective tone."
+    },
+    "teknoloji": {
+      "tag1": "Screen Readers",
+      "tag2": "Assistive Software",
+      "tag3": "Accessibility",
+      "rule1": "Sharing pirated software or infected links is prohibited when helping each other with software.",
+      "rule2": "Choose trustworthy sources when sharing screen reader voice packs, NVDA add-ons or JAWS scripts.",
+      "rule3": "Clearly disclose sponsored content in hardware reviews (braille displays, smart glasses)."
+    },
+    "yazilim": {
+      "tag1": "Accessible Code",
+      "tag2": "A11y Standards",
+      "tag3": "Web Development",
+      "rule1": "When sharing code, use Markdown formatting to make it more readable.",
+      "rule2": "Please share examples that comply with WCAG standards.",
+      "rule3": "Share your experiences with accessibility libraries and testing tools."
+    },
+    "gunluk-yasam": {
+      "tag1": "Chat",
+      "tag2": "Hobbies & Art",
+      "tag3": "Accessible Travel",
+      "rule1": "Avoid polarizing and hurtful discussions.",
+      "rule2": "In accessible travel and venue reviews, mention details such as ramps, elevators and audio guidance.",
+      "rule3": "Announce inclusive events for hobbies, book clubs and artistic activities."
+    },
+    "default": {
+      "tag1": "Community",
+      "tag2": "Mutual Support",
+      "tag3": "General",
+      "rule1": "The community must share content within a framework of mutual respect.",
+      "rule2": "Using inclusive, accessible and non-abusive language is mandatory."
+    },
+    "sgk": {
+      "tag1": "Retirement",
+      "tag2": "Medical Board",
+      "tag3": "Legislation",
+      "rule1": "When sharing official documents and reports, always mask your personal data (national ID number, address, etc.).",
+      "rule2": "Please share information based only on current legislation and official agency announcements.",
+      "rule3": "When asking a question, state your situation clearly (disability rate, insurance start date, etc.)."
+    },
+    "ekpss": {
+      "tag1": "Exam Preparation",
+      "tag2": "Staff Appointments",
+      "tag3": "Study Groups",
+      "rule1": "Never share copyrighted exam materials or pirated book links.",
+      "rule2": "Avoid hurtful, competitive or offensive discussions that go beyond exam stress and motivation.",
+      "rule3": "Group questions about specific positions such as teaching, engineering or civil service under the relevant topics."
+    },
+    "otv": {
+      "tag1": "Vehicle Purchase",
+      "tag2": "Special Consumption Tax Exemption (2,873,972 TRY)",
+      "tag3": "Limit Tracking",
+      "rule1": "Advertising or marketing for car dealerships or vehicle tracking companies is strictly prohibited.",
+      "rule2": "Only cite official tax office rulings, your own registration experiences and the legal legislation.",
+      "rule3": "Do not make speculative, profit-driven comments about purchase, sale or transfer transactions."
+    },
+    "saglik": {
+      "tag1": "Disability Rating",
+      "tag2": "Treatment Processes",
+      "tag3": "Doctor Advice",
+      "rule1": "Making medical diagnoses or recommending prescription drugs is strictly prohibited.",
+      "rule2": "Do not advertise or promote unapproved alternative medicine methods.",
+      "rule3": "Be constructive when discussing medical board examinations and hospital experiences."
+    }
+  }
+}

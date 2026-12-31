@@ -1,0 +1,102 @@
+{
+  "metadata": {
+    "title": "KVKK Aydınlatma Metni",
+    "description": "6698 sayılı KVKK kapsamında EngelsizForum'da hangi kişisel verilerin, hangi amaçla ve hangi hukuki sebeple işlendiğini, kimlere aktarıldığını ve haklarınızı öğrenin."
+  },
+  "breadcrumbHome": "Ana Sayfa",
+  "breadcrumbCurrent": "KVKK Aydınlatma Metni",
+  "badge": "6698 Sayılı KVKK",
+  "title": "KVKK Aydınlatma Metni",
+  "intro": "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca, EngelsizForum'u kullanırken kişisel verilerinizin nasıl işlendiği konusunda sizi bilgilendirmek amacıyla hazırlanmıştır.",
+  "courtesyNotice": "",
+  "updated": "Son güncelleme: 10 Aralık 2026",
+  "sections": {
+    "controller": {
+      "title": "1. Veri Sorumlusu",
+      "intro": "Kişisel verileriniz, veri sorumlusu sıfatıyla aşağıdaki kişi tarafından işlenmektedir:",
+      "items": [
+        "Veri sorumlusu: Miraç Birben (EngelsizForum)",
+        "Web sitesi: https://engelsizforum.com",
+        "İletişim: miracbirben@engelsizforum.com"
+      ]
+    },
+    "data": {
+      "title": "2. İşlenen Kişisel Veriler",
+      "intro": "Hizmeti sunabilmek için aşağıdaki kategorilerdeki veriler işlenir:",
+      "items": [
+        "Hesap bilgileri: kullanıcı adı, e-posta adresi ve şifre (şifre yalnızca kimlik doğrulama altyapısında şifrelenmiş biçimde tutulur).",
+        "Profil bilgileri: isteğe bağlı ad soyad, profil fotoğrafı, biyografi, erişilebilirlik ve gizlilik tercihleri, seviye ve itibar puanı.",
+        "İçerik bilgileri: açtığınız konular, yorumlar, özel mesajlar ve yüklediğiniz görsel veya ses dosyaları.",
+        "Kullanım bilgileri: son görülme zamanı, bildirim tercihleri ve ziyaretçi sayacı için anonim cihaz kimliği.",
+        "Çerez ve benzeri teknolojiler: zorunlu çerezler ve yerel depolama; yalnızca onay verirseniz analitik ve pazarlama çerezleri."
+      ],
+      "outro": "Sizden sağlık raporu, engel oranı veya benzeri sağlık bilgisi istenmez. Hesaplama araçlarına girdiğiniz değerler tarayıcınızda işlenir ve sunucuya gönderilmez. Konu, yorum veya mesajlarda kendi isteğinizle paylaştığınız her türlü bilgi (varsa sağlık bilgisi dahil) paylaştığınız kişilere veya herkese açık olarak yayımlanır; bu nedenle paylaşımlarınızda dikkatli olmanızı öneririz."
+    },
+    "purposes": {
+      "title": "3. Kişisel Verilerin İşlenme Amaçları",
+      "items": [
+        "Üyelik oluşturma ve kimlik doğrulama",
+        "Forum, mesajlaşma ve bildirim hizmetlerinin sunulması",
+        "Erişilebilirlik tercihlerinizin (tema, yazı tipi, kontrast) sonraki ziyaretlerde hatırlanması",
+        "Platform güvenliğinin sağlanması, kötüye kullanımın önlenmesi ve moderasyon",
+        "Yapay zekâ destekli özelliklerin (özetleme, alt metin önerisi, asistan) sunulması",
+        "Onay vermeniz hâlinde site kullanımının ölçülmesi ve reklam gösterimi",
+        "Yasal yükümlülüklerin yerine getirilmesi"
+      ]
+    },
+    "legalBasis": {
+      "title": "4. İşlemenin Hukuki Sebepleri",
+      "intro": "Kişisel verileriniz KVKK'nın 5. maddesinin ikinci fıkrası uyarınca şu hukuki sebeplere dayanılarak işlenir:",
+      "items": [
+        "Sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması (üyelik ve forum hizmeti) – m.5/2-c",
+        "Veri sorumlusunun hukuki yükümlülüğünü yerine getirmesi – m.5/2-ç",
+        "Veri sorumlusunun meşru menfaati (güvenlik, kötüye kullanımın önlenmesi, hizmetin sürekliliği) – m.5/2-f",
+        "Açık rızanız (analitik ve pazarlama çerezleri; dilediğiniz zaman geri alabilirsiniz) – m.5/1"
+      ]
+    },
+    "recipients": {
+      "title": "5. Verilerin Aktarıldığı Taraflar ve Yurt Dışına Aktarım",
+      "intro": "Hizmetin sunulması için aşağıdaki hizmet sağlayıcılardan yararlanılır. Bu sağlayıcıların sunucuları yurt dışında bulunabilir; bu durumda aktarım KVKK'nın 9. maddesinde öngörülen şartlara tabidir:",
+      "items": [
+        "Supabase: veritabanı, kimlik doğrulama ve dosya depolama",
+        "Vercel: web sitesinin barındırılması",
+        "Resend: e-posta gönderimi (doğrulama ve şifre sıfırlama)",
+        "Google (Gemini): yapay zekâ özelliklerini kullandığınızda gönderdiğiniz metnin işlenmesi",
+        "Yeterly AI: özetleme ve sesli okuma özellikleri",
+        "Google Analytics, Microsoft Clarity ve Google AdSense: yalnızca çerez tercihlerinizde onay verdiğiniz kategoriler için"
+      ],
+      "outro": "Kişisel verileriniz üçüncü kişilere satılmaz."
+    },
+    "method": {
+      "title": "6. Toplama Yöntemi",
+      "intro": "Verileriniz; üyelik ve profil formları, forumda yaptığınız paylaşımlar, çerezler ve sitenin teknik altyapısı aracılığıyla tamamen elektronik ortamda ve otomatik yollarla toplanır."
+    },
+    "retention": {
+      "title": "7. Saklama Süresi",
+      "intro": "Verileriniz, üyeliğiniz devam ettiği sürece ve işleme amacının gerektirdiği makul süre boyunca saklanır; ardından yasal saklama yükümlülükleri saklı kalmak üzere silinir, yok edilir veya anonim hâle getirilir."
+    },
+    "cookies": {
+      "title": "8. Çerezler ve Dil Tercihi",
+      "intro": "Zorunlu çerezler ve yerel depolama, oturum güvenliği ile erişilebilirlik tercihlerinizin (tema, yazı tipi, kontrast) hatırlanması için kullanılır. Seçtiğiniz site dilini (Türkçe veya İngilizce) hatırlamak için “NEXT_LOCALE” adlı bir çerez, çerez tercihlerinizi hatırlamak için ise tarayıcınızın yerel depolaması kullanılır; bunlar yalnızca bu amaçlara hizmet eder, reklam veya analiz için kullanılmaz. Analitik ve pazarlama çerezleri yalnızca onay verirseniz çalışır; tercihlerinizi çerez bandından veya Tercihler sayfasından dilediğiniz zaman değiştirebilirsiniz."
+    },
+    "rights": {
+      "title": "9. Haklarınız ve Başvuru Yöntemi",
+      "intro": "KVKK'nın 11. maddesi uyarınca veri sorumlusuna başvurarak şunları talep edebilirsiniz:",
+      "items": [
+        "Kişisel verilerinizin işlenip işlenmediğini öğrenme",
+        "İşlenmişse buna ilişkin bilgi talep etme",
+        "İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme",
+        "Yurt içinde veya yurt dışında verilerin aktarıldığı üçüncü kişileri bilme",
+        "Eksik veya yanlış işlenmiş verilerin düzeltilmesini isteme",
+        "KVKK'nın 7. maddesi çerçevesinde verilerin silinmesini veya yok edilmesini isteme",
+        "Düzeltme, silme ve yok etme işlemlerinin verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme",
+        "İşlenen verilerin otomatik sistemlerle analiz edilmesi sonucunda aleyhinize bir sonuç çıkmasına itiraz etme",
+        "Kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme"
+      ],
+      "outro": "Başvurularınızı, kimliğinizi doğrulamamıza yarayacak bilgilerle birlikte miracbirben@engelsizforum.com adresine iletebilirsiniz. Talepleriniz niteliğine göre en geç otuz gün içinde yanıtlanır. Ayrıca Kişisel Verileri Koruma Kurulu'na şikâyette bulunma hakkınız saklıdır."
+    }
+  },
+  "contactButton": "Başvuru için e-posta gönder",
+  "backHome": "Ana Sayfaya Dön",
+  "privacyLink": "Gizlilik Politikası"
+}

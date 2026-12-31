@@ -1,17 +1,21 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Topluluklar ve İlgi Grupları',
-  description: 'Erişilebilirlik, teknoloji ve sosyal yaşam konularında özelleşmiş topluluklarımıza katılın. Deneyimsel uzmanlıklarla bariyersiz bir gelecek inşa ediyoruz.',
-  alternates: {
-    canonical: 'https://engelsizforum.com/communities',
-  },
-  openGraph: {
-    title: 'EngelsizForum Toplulukları',
-    description: 'Bariyersiz bir gelecek için özelleşmiş ilgi gruplarına katılın.',
-    images: ['https://engelsizforum.com/og-image.png'],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('siteInfo.layouts.communities');
+  return {
+    title: t('title'),
+    description: t('description'),
+    alternates: {
+      canonical: 'https://engelsizforum.com/communities',
+    },
+    openGraph: {
+      title: t('title'),
+      description: t('description'),
+      images: ['https://engelsizforum.com/og-image.png'],
+    },
+  };
+}
 
 export default function CommunitiesLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;

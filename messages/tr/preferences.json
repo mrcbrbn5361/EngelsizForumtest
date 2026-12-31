@@ -1,0 +1,52 @@
+{
+  "header": {
+    "title": "Tercihler",
+    "description": "Bildirimlerinizi, gizliliğinizi ve çerezleri buradan yönetin. Değişiklikler hemen kaydedilir.",
+    "profileHint": "Kullanıcı adı, biyografi ve fotoğraf için <link>Profil</link> sayfasına gidin."
+  },
+  "status": {
+    "saving": "Kaydediliyor...",
+    "saved": "Tercihiniz kaydedildi.",
+    "saveFailed": "Tercih kaydedilemedi.",
+    "cookieSaved": "Çerez tercihiniz kaydedildi."
+  },
+  "loginPrompt": {
+    "text": "Bildirim ve gizlilik tercihleri için giriş yapın. Çerez tercihlerinizi aşağıdan girişsiz değiştirebilirsiniz.",
+    "button": "Giriş yap"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "intro": "Hangi durumlarda bildirim zilinize bildirim gelsin?",
+    "loading": "Yükleniyor",
+    "types": {
+      "comment": { "title": "Konuma yanıt yazıldığında", "desc": "Açtığınız bir konuya biri cevap yazınca" },
+      "like": { "title": "Konum beğenildiğinde", "desc": "Açtığınız bir konuyu biri beğenince" },
+      "follow": { "title": "Beni biri takip ettiğinde", "desc": "Yeni bir takipçiniz olunca" },
+      "message": { "title": "Yeni özel mesaj geldiğinde", "desc": "Size özel mesaj gönderilince" }
+    }
+  },
+  "privacy": {
+    "title": "Gizlilik",
+    "visibilityLabel": "Profilimi kimler görebilir?",
+    "visibility": {
+      "everyone": { "label": "Herkes", "desc": "Giriş yapmamış ziyaretçiler dahil herkes profilinizi görebilir." },
+      "members": { "label": "Yalnızca üyeler", "desc": "Ziyaretçiler yalnızca kullanıcı adınızı görür; biyografi, istatistikler ve konularınız gizlenir." }
+    },
+    "readingPresence": {
+      "title": "Okuduğum konularda adımı göster",
+      "desc": "Kapalıysa konuların altındaki 'okuyanlar' listesinde adınız yerine 'gizli üye' yazar."
+    }
+  },
+  "cookies": {
+    "title": "Çerezler",
+    "intro": "Çerez tercihiniz yalnızca bu tarayıcıda saklanır. Ayrıntılar için <link>Gizlilik Politikası</link>.",
+    "necessary": { "title": "Zorunlu çerezler", "desc": "Oturum açma ve güvenlik için gereklidir; kapatılamaz." },
+    "analytics": { "title": "Analitik çerezler", "desc": "Hangi sayfaların kullanıldığını anonim olarak ölçmemize yardım eder (Google Analytics)." },
+    "marketing": { "title": "Reklam çerezleri", "desc": "Kişiselleştirilmiş reklamlar için kullanılır (Google)." }
+  },
+  "accessibility": {
+    "title": "Erişilebilirlik ve görünüm",
+    "description": "Tema (gece, gündüz, göz yormama), yazı boyutu, okuma fontu ve kontrast ayarları üst menüdeki <strong>Erişilebilirlik</strong> düğmesinde. Giriş yaptıysanız bu ayarlar da hesabınıza kaydedilir.",
+    "allSettings": "Tüm erişilebilirlik ayarları"
+  }
+}

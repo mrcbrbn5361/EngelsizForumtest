@@ -1,0 +1,61 @@
+{
+  "validation": {
+    "usernameFormat": "Kullanıcı adı en az 3 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi içermelidir.",
+    "usernameMax": "Kullanıcı adı en fazla 30 karakter olabilir.",
+    "fullNameMax": "Ad soyad alanı 70 karakterden uzun olamaz.",
+    "bioMax": "Biyografi 300 karakterden uzun olamaz."
+  },
+  "feedback": {
+    "updateError": "Profil güncellenirken bir hata oluştu.",
+    "toastUpdateFailed": "Profil güncellenemedi.",
+    "success": "Profiliniz ve tercihleriniz başarıyla güncellendi.",
+    "toastSaved": "Profil değişiklikleriniz kaydedildi.",
+    "unexpected": "Beklenmeyen bir hata oluştu.",
+    "toastFailed": "İşlem başarısız."
+  },
+  "loading": "Profil bilgileri yükleniyor...",
+  "signedOut": {
+    "title": "Profil ve Tercih Yönetimi",
+    "description": "Profil bilgilerinizi, erişilebilirlik ayarlarınızı ve bildirim tercihlerinizi düzenleyebilmek için lütfen oturum açın.",
+    "login": "Giriş Yap"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "home": "Ana Sayfa",
+    "current": "Profil & Ayarlar"
+  },
+  "banner": {
+    "fallbackName": "Kullanıcı Profili",
+    "publicProfile": "Herkese Açık Profil",
+    "messages": "Özel Mesajlar"
+  },
+  "form": {
+    "basicInfo": "Temel Profil Bilgileri",
+    "username": "Kullanıcı Adı",
+    "usernamePlaceholder": "ornek_kullanici",
+    "fullName": "Ad Soyad",
+    "fullNamePlaceholder": "Adınız Soyadınız",
+    "bio": "Biyografi • Kendinizden Bahsedin",
+    "bioPlaceholder": "Deneyimleriniz, ilgi duyduğunuz mevzuatlar veya engelsiz yaşam tecrübeleriniz...",
+    "preferencesNote": "Bildirim, gizlilik, çerez ve erişilebilirlik ayarlarınız artık ayrı bir sayfada.",
+    "goToPreferences": "Tercihlere git",
+    "cancel": "Vazgeç",
+    "saving": "Kaydediliyor...",
+    "save": "Değişiklikleri Kaydet"
+  },
+  "avatar": {
+    "label": "Profil Resmi",
+    "preparing": "Fotoğraf hazırlanıyor...",
+    "uploading": "Fotoğraf yükleniyor...",
+    "uploadFailedRetry": "Fotoğraf yüklenemedi. Lütfen tekrar deneyin.",
+    "uploadFailed": "Fotoğraf yüklenemedi.",
+    "updated": "Profil resminiz güncellendi.",
+    "removing": "Profil resmi kaldırılıyor...",
+    "removed": "Profil resminiz kaldırıldı.",
+    "removeFailed": "Profil resmi kaldırılamadı.",
+    "change": "Fotoğrafı değiştir",
+    "upload": "Fotoğraf yükle",
+    "remove": "Kaldır",
+    "hint": "JPG, PNG veya WebP, en fazla 10 MB. Fotoğraf kare olarak kırpılır; konum gibi gizli bilgiler silinir. Resim yüklemezseniz adınızın baş harfleri gösterilir."
+  }
+}

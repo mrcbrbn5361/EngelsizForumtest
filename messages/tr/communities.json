@@ -1,0 +1,155 @@
+{
+  "breadcrumb": {
+    "home": "Ana Sayfa",
+    "current": "Topluluklar ve Uzmanlık Grupları"
+  },
+  "hero": {
+    "badge": "Akran Dayanışması & Tanı Grupları",
+    "title": "Topluluklar ve Forum Kategorileri",
+    "description": "Engel türlerine, hukuki mevzuata ve yardımcı teknolojilere özel odaklanmış toplulukları keşfedin, akranlarınızla yardımlaşın.",
+    "create": "Yeni Topluluk Kur",
+    "cancel": "İptal Et"
+  },
+  "form": {
+    "title": "Yeni Bir Topluluk Kur",
+    "subtitle": "Yeni uzmanlık veya dayanışma grubunuzu başlatın.",
+    "nameLabel": "Topluluk Adı",
+    "namePlaceholder": "Örn: Erişilebilir Oyunlar",
+    "iconLabel": "İkon",
+    "icons": {
+      "users": "Kullanıcılar (Varsayılan)",
+      "message": "Sohbet & Tartışma",
+      "handshake": "Dayanışma",
+      "cpu": "Erişilebilir Teknoloji",
+      "code": "Yazılım & Web",
+      "smile": "Sosyal Yaşam",
+      "scale": "Hukuk & Haklar"
+    },
+    "descLabel": "Açıklama",
+    "descPlaceholder": "Bu topluluğun amacını ve kimlere hitap ettiğini belirtin...",
+    "cancel": "İptal",
+    "creating": "Oluşturuluyor...",
+    "submit": "Topluluğu Başlat"
+  },
+  "groups": {
+    "all": { "label": "Tüm Topluluklar", "desc": "Platformdaki tüm alt forum ve uzmanlık grupları." },
+    "gorme": { "label": "Görme Engelliler", "desc": "Ekran okuyucular, kabartma ekranlar ve sesli kütüphaneler." },
+    "isitme": { "label": "İşitme Engelliler", "desc": "Altyazı çözümleri, işaret dili destekleri ve cihaz ayarları." },
+    "ortopedik": { "label": "Ortopedik Engelliler", "desc": "ÖTV araç alımları (2.873.972 TL tavan), protezler ve mekan erişilebilirliği." },
+    "bilissel": { "label": "Bilişsel & Nöroçeşitli", "desc": "Özel eğitim, otizm, disleksi ve dikkat destek süreçleri." },
+    "haklar": { "label": "Haklar & Mevzuat", "desc": "Maaşlar, vergi muafiyetleri, yasal haklar ve SGK işlemleri." }
+  },
+  "list": {
+    "searchPlaceholder": "Topluluklarda ara...",
+    "loading": "Topluluklar yükleniyor...",
+    "emptyTitle": "Topluluk Bulunamadı",
+    "emptyDescription": "Arama kriterinize uygun grup bulunamadı. \"Yeni Topluluk Kur\" butonuyla siz başlatabilirsiniz.",
+    "featured": "Öne Çıkan",
+    "rulesTitle": "Topluluk Kuralları",
+    "noDescription": "Açıklama belirtilmemiş.",
+    "topics": "{count} Tartışma",
+    "members": "{count} Üye",
+    "joined": "Katıldınız",
+    "join": "Katıl",
+    "newTopic": "Konu Aç",
+    "view": "İncele"
+  },
+  "modal": {
+    "title": "{name} Kuralları",
+    "close": "Anladım"
+  },
+  "toasts": {
+    "created": "Yeni topluluk başarıyla oluşturuldu!",
+    "createError": "Topluluk oluşturulurken hata: {message}",
+    "unknownError": "Bilinmeyen hata",
+    "loginToCreate": "Topluluk kurmak için lütfen giriş yapın.",
+    "loginToJoin": "Topluluklara katılmak için giriş yapmalısınız.",
+    "leaveFailed": "\"{name}\" topluluğundan ayrılma başarısız: {message}",
+    "left": "\"{name}\" topluluğundan ayrıldınız.",
+    "leaveError": "\"{name}\" topluluğundan ayrılma sırasında hata oluştu.",
+    "joinFailed": "\"{name}\" topluluğuna katılamadı: {message}",
+    "joinedSuccess": "\"{name}\" topluluğuna katıldınız!",
+    "joinError": "\"{name}\" topluluğuna katılma sırasında hata oluştu."
+  },
+  "items": {
+    "egitim": {
+      "tag1": "Özel Eğitim",
+      "tag2": "RAM Raporları",
+      "tag3": "Kapsayıcı Okullar",
+      "rule1": "Özel gereksinimli çocukların fotoğraflarını veya isimlerini açıkça içeren görseller paylaşmayın.",
+      "rule2": "Öğretmenler, rehabilitasyon merkezleri ve veliler arasında saygılı, yapıcı bir dil kullanın.",
+      "rule3": "Akademik burs, özel eğitim hakları gibi fırsatları doğrulanmış bağlantılarla paylaşın."
+    },
+    "istihdam": {
+      "tag1": "Kariyer",
+      "tag2": "İş İlanları",
+      "tag3": "Mülakat Teknikleri",
+      "rule1": "Sadece engelli kadrosu barındıran veya uygun çalışma koşulları sunan gerçek ilanları paylaşın.",
+      "rule2": "Kişisel özgeçmiş paylaşımlarında telefon veya açık adres gibi hassas verileri maskeleyin.",
+      "rule3": "Çalışma hayatındaki erişilebilirlik engellerini ve mobbing durumlarını nesnel bir dille aktarın."
+    },
+    "teknoloji": {
+      "tag1": "Ekran Okuyucular",
+      "tag2": "Yardımcı Yazılımlar",
+      "tag3": "Erişilebilirlik",
+      "rule1": "Yazılımsal yardımlaşmalarda korsan yazılım veya virüslü bağlantı paylaşımı yasaktır.",
+      "rule2": "Ekran okuyucu ses paketleri, NVDA eklentileri veya Jaws scriptleri paylaşırken güvenilir kaynakları seçin.",
+      "rule3": "Donanım incelemelerinde (braille ekranlar, akıllı gözlükler) sponsorlu içerikleri açıkça belirtin."
+    },
+    "yazilim": {
+      "tag1": "Erişilebilir Kod",
+      "tag2": "A11y Standartları",
+      "tag3": "Web Geliştirme",
+      "rule1": "Kod paylaşırken Markdown formatını kullanarak kodun okunabilirliğini artırın.",
+      "rule2": "WCAG standartlarına uygun örnekler paylaşmaya özen gösterin.",
+      "rule3": "Erişilebilirlik kütüphaneleri ve test araçları hakkında tecrübelerinizi aktarın."
+    },
+    "gunluk-yasam": {
+      "tag1": "Sohbet",
+      "tag2": "Hobiler & Sanat",
+      "tag3": "Engelsiz Seyahat",
+      "rule1": "Kutuplaştırıcı ve incitici tartışmalardan kaçının.",
+      "rule2": "Engelsiz seyahat ve mekan deneyimlerinizde rampa, asansör, sesli yönlendirme detaylarını belirtin.",
+      "rule3": "Hobiler, kitap kulüpleri ve sanatsal faaliyetlerde kapsayıcı etkinlikleri duyurun."
+    },
+    "default": {
+      "tag1": "Topluluk",
+      "tag2": "Yardımlaşma",
+      "tag3": "Genel",
+      "rule1": "Topluluk saygı çerçevesinde paylaşımlar yapmalıdır.",
+      "rule2": "Kapsayıcı, erişilebilir ve hakaret içermeyen bir dil kullanılması zorunludur."
+    },
+    "sgk": {
+      "tag1": "Emeklilik",
+      "tag2": "Sağlık Kurulu",
+      "tag3": "Mevzuat",
+      "rule1": "Resmi evrak ve raporlarınızı paylaşırken kişisel verilerinizi (T.C. Kimlik No, adres vb.) mutlaka maskeleyin.",
+      "rule2": "Sadece güncel mevzuat ve resmi kurum duyuruları üzerinden bilgi paylaşımı yapmaya özen gösterin.",
+      "rule3": "Soru sorarken durumunuzu (engelli oranı, sigorta başlangıcı vb.) net ifade edin."
+    },
+    "ekpss": {
+      "tag1": "Sınav Hazırlığı",
+      "tag2": "Kadro Atamaları",
+      "tag3": "Çalışma Grupları",
+      "rule1": "Telif hakkı içeren sınav dokümanlarını veya korsan kitap linklerini kesinlikle paylaşmayın.",
+      "rule2": "Sınav stresi ve motivasyon dışı kırıcı, rekabetçi veya incitici tartışmalardan kaçının.",
+      "rule3": "Öğretmenlik, mühendislik, memurluk gibi kadro özelindeki soruları ilgili konu başlıklarında toplayın."
+    },
+    "otv": {
+      "tag1": "Araç Alımı",
+      "tag2": "ÖTV Muafiyeti (2.873.972 TL)",
+      "tag3": "Limit Takibi",
+      "rule1": "Otomobil galerisi veya aracı takip firması reklamı/pazarlaması yapmak kesinlikle yasaktır.",
+      "rule2": "Sadece resmi vergi dairesi özelgelerini, kendi tescil deneyimlerinizi ve yasal mevzuatı referans gösterin.",
+      "rule3": "Alım-satım veya devir işlemlerinde ticari kâr amacı güden spekülatif yorumlar yapmayın."
+    },
+    "saglik": {
+      "tag1": "Rapor Derecesi",
+      "tag2": "Tedavi Süreçleri",
+      "tag3": "Hekim Tavsiyeleri",
+      "rule1": "Tıbbi tanı koymak veya reçeteli ilaç tavsiyesinde bulunmak kesinlikle yasaktır.",
+      "rule2": "Onaylanmamış alternatif tıp yöntemlerinin reklamını veya özendirmesini yapmayın.",
+      "rule3": "Sağlık kurulu muayene süreçleri ve hastane deneyimlerinizde yapıcı olun."
+    }
+  }
+}

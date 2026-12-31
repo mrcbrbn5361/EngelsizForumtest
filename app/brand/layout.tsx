@@ -1,18 +1,22 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Marka Varlıkları & Logo Kullanım Rehberi | Engelsiz Forum',
-  description: 'Engelsiz Forum resmi logoları, renk paleti, tipografi ve "EngelsizForum ile Giriş Yap" buton tasarım kuralları.',
-  alternates: {
-    canonical: 'https://engelsizforum.com/brand',
-  },
-  openGraph: {
-    title: 'Marka Varlıkları & Logo Kullanım Rehberi | Engelsiz Forum',
-    description: 'Engelsiz Forum resmi logoları, renk paleti ve marka varlıkları.',
-    url: 'https://engelsizforum.com/brand',
-    type: 'website',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('siteInfo.layouts.brand');
+  return {
+    title: t('title'),
+    description: t('description'),
+    alternates: {
+      canonical: 'https://engelsizforum.com/brand',
+    },
+    openGraph: {
+      title: t('title'),
+      description: t('description'),
+      url: 'https://engelsizforum.com/brand',
+      type: 'website',
+    },
+  };
+}
 
 export default function BrandLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
