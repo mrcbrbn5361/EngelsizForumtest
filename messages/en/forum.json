@@ -22,7 +22,8 @@
     "locked": "Locked",
     "replies": "Replies",
     "views": "Views",
-    "goToTopic": "Go to the topic {title}"
+    "goToTopic": "Go to the topic {title}",
+    "solved": "Solved"
   },
   "card": {
     "confirmDelete": "Are you sure you want to delete this discussion?",

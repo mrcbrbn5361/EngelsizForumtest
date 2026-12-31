@@ -32,12 +32,19 @@
     },
     "categoryFilterAria": "Kategori filtresi",
     "allCategories": "Tüm Kategoriler",
-    "searchPlaceholder": "Yüklenen konularda ara…",
+    "searchPlaceholder": "Tüm tartışmalarda ara…",
     "loading": "Tartışmalar yükleniyor...",
     "loadMore": "Daha Fazla Göster",
     "empty": "Bu kriterlerde konu bulunamadı.",
     "loadError": "Konular yüklenemedi.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "breadcrumbLabel": "Sayfa yolu",
+    "filtersLabel": "Tartışma filtreleri",
+    "searchAction": "Ara",
+    "resultsLabel": "Konular",
+    "resetFilters": "Filtreleri temizle",
+    "loadedCount": "{count} konu gösteriliyor",
+    "loadMoreError": "Daha fazla konu yüklenemedi. Mevcut konular korunuyor."
   },
   "new": {
     "loginRequired": {
@@ -230,7 +237,7 @@
       "forums": "Forumlar",
       "current": "Arama"
     },
-    "heading": "FORUMDA ARA",
+    "heading": "Forumda ara",
     "description": "Mevzuat maddesi, başlık veya anahtar kelimelere göre gelişmiş forum araması",
     "placeholder": "Konularda veya mesajlarda ara...",
     "clearAria": "Aramayı temizle",
@@ -241,7 +248,7 @@
     "synonyms": "Eş Anlamlı Genişletme:",
     "officialMatch": "Resmi Eşleşme",
     "openTarget": "Sayfayı / Robotu Aç",
-    "resultsHeading": "ARAMA SONUÇLARI ({count})",
+    "resultsHeading": "{count} sonuç gösteriliyor",
     "scanning": "Sonuçlar taranıyor...",
     "author": "Yazar:",
     "replies": "{count} Cevap",
@@ -253,6 +260,17 @@
       "voiceUnsupported": "Tarayıcınız ses tanımayı desteklemiyor.",
       "listening": "Ses dinleniyor, lütfen konuşun...",
       "searched": "Aranan: \"{transcript}\""
-    }
+    },
+    "breadcrumbLabel": "Sayfa yolu",
+    "queryLabel": "Arama terimi",
+    "resultsLabel": "Arama sonuçları",
+    "startPrompt": "Başlık veya anahtar kelime yazın ya da bir kategori seçin.",
+    "retry": "Tekrar dene",
+    "failure": "Arama şu anda tamamlanamadı. Bağlantınızı kontrol edin.",
+    "relatedTools": "İlgili hesaplama ve rehberler",
+    "browseTopics": "Tartışmalara göz at",
+    "limitNotice": "İlk 50 sonuç gösteriliyor. Daha fazla sonuç için tartışmalara geçin.",
+    "stopVoice": "Dinlemeyi durdur",
+    "voiceError": "Sesli arama kullanılamadı. Yazılı aramayı deneyin."
   }
 }

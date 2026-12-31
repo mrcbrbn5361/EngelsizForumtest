@@ -32,12 +32,19 @@
     },
     "categoryFilterAria": "Category filter",
     "allCategories": "All Categories",
-    "searchPlaceholder": "Search loaded discussions…",
+    "searchPlaceholder": "Search all discussions…",
     "loading": "Loading discussions...",
     "loadMore": "Show More",
     "empty": "No topics found matching these criteria.",
     "loadError": "Discussions could not be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "breadcrumbLabel": "Breadcrumb",
+    "filtersLabel": "Discussion filters",
+    "searchAction": "Search",
+    "resultsLabel": "Topics",
+    "resetFilters": "Clear filters",
+    "loadedCount": "{count, plural, one {# topic shown} other {# topics shown}}",
+    "loadMoreError": "Could not load more topics. Existing results are still available."
   },
   "new": {
     "loginRequired": {
@@ -230,7 +237,7 @@
       "forums": "Forums",
       "current": "Search"
     },
-    "heading": "SEARCH THE FORUM",
+    "heading": "Search the forum",
     "description": "Advanced forum search by legislation article, title, or keywords",
     "placeholder": "Search topics or messages...",
     "clearAria": "Clear search",
@@ -241,7 +248,7 @@
     "synonyms": "Synonym Expansion:",
     "officialMatch": "Official Match",
     "openTarget": "Open Page / Tool",
-    "resultsHeading": "SEARCH RESULTS ({count})",
+    "resultsHeading": "{count, plural, one {# result shown} other {# results shown}}",
     "scanning": "Scanning results...",
     "author": "Author:",
     "replies": "{count, plural, one {# reply} other {# replies}}",
@@ -253,6 +260,17 @@
       "voiceUnsupported": "Your browser does not support speech recognition.",
       "listening": "Listening, please speak...",
       "searched": "Searched for: \"{transcript}\""
-    }
+    },
+    "breadcrumbLabel": "Breadcrumb",
+    "queryLabel": "Search term",
+    "resultsLabel": "Search results",
+    "startPrompt": "Enter a title or keyword, or choose a category.",
+    "retry": "Try again",
+    "failure": "The search could not be completed. Check your connection.",
+    "relatedTools": "Related calculators and guides",
+    "browseTopics": "Browse discussions",
+    "limitNotice": "Showing the first 50 results. Browse discussions for more.",
+    "stopVoice": "Stop listening",
+    "voiceError": "Voice search is unavailable. Try typing your search."
   }
 }

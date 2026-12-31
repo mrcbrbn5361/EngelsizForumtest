@@ -6,7 +6,7 @@ Başlangıç: V8 `a88ce518a9c6a50552115692182cfdcd4c818b8f`, Vercel READY `dpl_9
 
 ## Kalite matrisi / sıralama
 - [x] Aşama 9: etkileşim ve modal: geliştirici create/edit/secret, TR/EN, klavye odak/sığdırma; admin moderasyon hata ve istek davranışı; native alert/confirm.
-- [ ] Aşama 10: gerçek sayfa görsel karşılaştırmaları, forum/kategori/tartışma detay ve arama; özellikle 320/390/768/1024, açık/koyu/sepya/zoom.
+- [x] Aşama 10: gerçek sayfa görsel karşılaştırmaları, forum/kategori/tartışma detay ve arama; özellikle 320/390/768/1024, açık/koyu/sepya/zoom.
 - [ ] Aşama 11: form ve doğrulama, profil/hesap/giriş/kayıt/şifre, durum/feedback, klavye.
 - [ ] Aşama 12: tüm rehber, doküman/hesaplama ve footer; okunabilirlik, form işleyişi, uzun TR/EN metinler.
 - [ ] Aşama 13: authenticated fixture — admin, geliştirici, mesajlar, profil, yoğun içerik, hata ve boş durumlar, yetki sınırları.
@@ -37,3 +37,19 @@ Yerel git HEAD halen ana baz SHA olabilir; çalışma ağacı önizleme değişi
 - Yönetim regresyonu: 48/48 (4 yönetim sayfası × TR/EN × altı ekran genişliği, sentetik yönetici), yazma kontrolleri kapalı.
 - Geliştirici/tartışmalar/yeni konu responsive regresyonu: 48/48 (3 rota × iki dil × sekiz genişlik), 0 taşma, 0 HTTP/redirect anormalliği, 0 JS hatası, 0 otomatik axe ihlali.
 - V9 kaynak testleri başarılı; sıradaki sürümde forum ve kategori detay ekranlarını görsel karşılaştır, özellikle liste başlıkları, arama, uzun içerik, tema/zoom ve mobil akış. Gerçek yönetici oturumu ve canlı sesli mesaj depolama geçişi ayrı bekleyen adımlardır.
+
+## Son durum — V9 GitHub
+Commit `b463ef73ce87c90429cd730a2f74a266fd828afe`; tree `d33941da98f4b2c2e95d9f3e3da46b1d9ec42ddc`. Vercel `dpl_FSkS6EAmvyBW3E3iW7h3iVgyTaJv`, preview URL https://engelsizforumtest-cqle69op5-mrcbrbn5361s-projects.vercel.app. İlk Vercel durum sorgusu BUILDING; READY doğrulanana kadar V8 son doğrulanmış preview olarak kalır.
+V9 READY doğrulandı; /, /developers, /discussions canlı preview HTTP 200. GitHub main başlangıç SHA ile identical. Bu sürümde 12 dosya gönderildi; 100 unit + 16 geliştirici, 6 onay, 48 yönetim, 48 hedef responsive doğrulaması başarılı.
+
+## V10 — Forum / arama / kategori (00:16 TR devam turu)
+Kullanıcı yeni bitiş saatini 01.01.2027 10:00 TR olarak belirtti; 15 dakikalık çalışma devamlılığı ayarlandı.
+Kaynak + önceki mobil/masaüstü screenshot bulguları:
+- Tartışma yerel filtreleme sadece 20 yüklenmiş konuyu tarıyordu; ilk sayfada eşleşme yoksa sonraki sayfaya geçilemiyordu. Yeni arama tüm kamuya açık veri üzerinde yapılıyor; kategori ve filtre URL'de, arama terimi açık şekilde uygulanır. Geciken eski yanıtlar iptal edilir; hatalı ek sayfa mevcut sonuçları silmez; tekrar tıklama kilitli.
+- Genel arama kategori slug'ı ilk yüklenmede kategoriler hazır değilse yok sayıyordu; artık doğrudan inner relation filtresi, public kategori kısıtlaması, sınırlı/güvenli PostgREST terim listesi. Boş, yükleniyor, sonuç yok, 50 sonuç sınırı ve ağ hatası ayrıldı; TR/EN kategori etiketleri, sesli aramada erişilebilir kontrol.
+- Ana sayfa kategori, konu, istatistik isteklerinin hepsi bitmeden boş bekliyordu. Ayrı yükleme/başarısızlık durumları, skeleton, public inner join, full forum araması bağlantısı.
+- Liste/kategori/arama satırları aynı tipografi, konu başlığı, avatar, bağlantılı yazar, konu durumları (sabit/çözüldü/kilit), yerelleştirilmiş istatistik/tarih ve 320px reflow. Yinelenen konu linki kaldırıldı.
+- Unit test: 106/106; V10 typecheck başarılı. Fixture ve production preview derleme doğrulaması sürüyor.
+- V10 fixture: 26/26 (TR/EN), 20 sonuç + ek sayfa hata/yeniden dene, dedup, URL kategori, gerçek PostgREST filtre isteği, boş sonuç, dört reflow genişliği, arama kategori ve ağ sorunu/toparlanma. 390px gerçek sentetik içerik ekranları gözle incelendi.
+- 48/48 hedef responsive kontrol (tartışma, yeni konu, arama × 8 genişlik × 2 dil), 0 taşma / JS / axe. Üretim derlemesi ve typecheck başarılı; yeni sürümün Vercel exact build'i ayrıca doğrulanacak.
+- Yeni görsel bulgu: 390px'de sabit AI düğmesi kısa ekranda sonuç başlığı/alt kontrolün önüne geliyor; mobil navbar ve preview bandı ekranın üst kısmını yoğunlaştırıyor. Sonraki erişilebilirlik düzeni aşamasında sabit düğme/scroll güvenli boşluğu ve header yoğunluğunu düzelt.

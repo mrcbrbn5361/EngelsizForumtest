@@ -22,7 +22,8 @@
     "locked": "Kilitli",
     "replies": "Yanıt",
     "views": "Görüntüleme",
-    "goToTopic": "{title} konusuna git"
+    "goToTopic": "{title} konusuna git",
+    "solved": "Çözüldü"
   },
   "card": {
     "confirmDelete": "Bu tartışmayı silmek istediğinize emin misiniz?",
