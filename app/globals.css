@@ -823,3 +823,24 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 .ef-resource{grid-template-columns:minmax(0,1fr);}
 .ef-resource>* , .ef-resource-section>* , .ef-resource-article{min-width:0;max-width:100%;}
 .ef-monitor-code{display:block;min-width:0;width:100%;}
+
+/* V9 — accessible transactional dialogs. Uses theme tokens and safe-area reflow. */
+.ef-confirm-modal,.ef-developer-modal{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(calc(100vw - 1.5rem),34rem);max-height:calc(100dvh - 1.5rem);overflow:auto;overscroll-behavior:contain;border-radius:.9rem;}
+.ef-developer-modal{width:min(calc(100vw - 1.5rem),40rem);}
+.ef-confirm-content{padding:clamp(1rem,4vw,1.75rem);display:grid;gap:.9rem;}
+.ef-confirm-content h2{font-size:1.25rem;line-height:1.35;margin:0;font-weight:750;overflow-wrap:anywhere;}
+.ef-confirm-content p{margin:0;line-height:1.6;color:var(--ef-fg-3);overflow-wrap:anywhere;}
+.ef-confirm-icon{width:48px;height:48px;display:grid;place-items:center;background:var(--ef-surface-hover);color:var(--ef-link);border:1px solid var(--ef-line);border-radius:12px;}
+.ef-confirm-icon[data-destructive=true]{color:#fda4af;}
+:root[data-theme=light] .ef-confirm-icon[data-destructive=true],:root[data-theme=sepia] .ef-confirm-icon[data-destructive=true]{color:#9f1239;}
+.ef-confirm-actions{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:flex-end;margin-top:.5rem;}
+.ef-danger{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:.65rem 1rem;border:1px solid transparent;border-radius:.55rem;background:#a51c42;color:#fff;font-size:.95rem;font-weight:700;line-height:1.35;cursor:pointer;text-align:center;}
+.ef-danger:hover{background:#891337;color:#fff;}
+.ef-confirm-actions>button{flex:0 1 auto;overflow-wrap:anywhere;}
+.ef-developer-modal form{font-size:1rem;}
+.ef-developer-modal :is(input,textarea){font-size:1rem;min-height:44px;}
+.ef-developer-modal label{font-size:.92rem;line-height:1.45;}
+.ef-developer-modal [role=alert]{overflow-wrap:anywhere;}
+.ef-developer-modal .ef-developer-modal-heading{font-size:1rem;line-height:1.45;gap:.75rem;overflow-wrap:anywhere;}
+.ef-developer-modal .ef-developer-modal-heading button{min-width:44px;min-height:44px;flex-shrink:0;}
+@media(max-width:420px){.ef-confirm-actions>button{flex:1 1 100%;}.ef-developer-modal form>div:last-child{flex-wrap:wrap;}.ef-developer-modal form>div:last-child button{flex:1 1 100%;}}

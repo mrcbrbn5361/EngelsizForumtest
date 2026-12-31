@@ -9,6 +9,7 @@ interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
+  readOnly: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null, 
   profile: null, 
   loading: true,
+  readOnly: false,
   refreshProfile: async () => {},
   signOut: async () => {}
 });
@@ -317,7 +319,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, refreshProfile, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, readOnly, refreshProfile, signOut }}>
       {children}
     </AuthContext.Provider>
   );

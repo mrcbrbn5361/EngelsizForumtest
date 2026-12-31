@@ -3,9 +3,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Native modal: focus containment, Escape, top-layer backdrop and focus restoration. */
-export function ModalSurface({ open, onClose, label, className, children, id }: {
+export function ModalSurface({ open, onClose, label, className, children, id, describedBy, dismissible = true }: {
   open: boolean; onClose: () => void; label: string; className?: string;
-  children: ReactNode; id?: string;
+  children: ReactNode; id?: string; describedBy?: string; dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -22,9 +22,9 @@ export function ModalSurface({ open, onClose, label, className, children, id }: 
     };
   }, [open]);
   return (
-    <dialog ref={ref} id={id} aria-label={label}
+    <dialog ref={ref} id={id} aria-label={label} aria-describedby={describedBy}
       className={`ef-modal ${className || ''}`}
-      onCancel={event => { event.preventDefault(); onClose(); }}
+      onCancel={event => { event.preventDefault(); if (dismissible) onClose(); }}
       onKeyDown={event => {
         if (event.key !== 'Tab') return;
         const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
@@ -37,7 +37,7 @@ export function ModalSurface({ open, onClose, label, className, children, id }: 
           event.preventDefault(); first.focus();
         }
       }}
-      onClick={event => { if (event.target === event.currentTarget) {
+      onClick={event => { if (dismissible && event.target === event.currentTarget) {
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
       } }}>

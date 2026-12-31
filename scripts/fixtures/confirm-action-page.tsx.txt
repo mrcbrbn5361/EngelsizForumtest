@@ -1,0 +1,12 @@
+'use client';
+import {useState} from 'react';
+import {useConfirmAction} from '@/components/layout/confirm-action';
+import {ModalSurface} from '@/components/layout/modal-surface';
+export default function FixtureConfirm(){
+ const {confirmAction,confirmationDialog}=useConfirmAction();
+ const [outer,setOuter]=useState(false),[result,setResult]=useState('pending');
+ return <main><h1>Synthetic dialog fixture</h1><button onClick={()=>setOuter(true)}>Open outer dialog</button><p role="status">{result}</p>
+ <ModalSurface open={outer} label="Outer fixture" onClose={()=>setOuter(false)} className="ef-admin-modal">
+ <div className="ef-confirm-content"><button onClick={async()=>setResult((await confirmAction({title:'Synthetic irreversible action',description:'Fixture only. No data is changed.',actionLabel:'Confirm test',destructive:true}))?'accepted':'cancelled')}>Open confirmation</button><button onClick={()=>setOuter(false)}>Close outer dialog</button></div>
+ </ModalSurface>{confirmationDialog}</main>;
+}

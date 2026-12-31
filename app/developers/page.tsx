@@ -40,6 +40,9 @@ import {
   Palette,
   CheckCircle
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { ModalSurface } from '@/components/layout/modal-surface';
+import { useConfirmAction } from '@/components/layout/confirm-action';
 import { useUiText } from '@/hooks/use-ui-text';
 import { getConsoleRequestPath } from '@/lib/developer-console';
 import { useAuth } from '@/components/providers/auth-provider';
@@ -59,7 +62,9 @@ interface OAuthApp {
 
 export default function DeveloperPortalPage() {
   const tx = useUiText();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, readOnly } = useAuth();
+  const { confirmAction, confirmationDialog } = useConfirmAction();
+  const [actionBusy, setActionBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [apps, setApps] = useState<OAuthApp[]>([]);
   const [activeTab, setActiveTab] = useState<'apps' | 'docs' | 'button' | 'widget' | 'rest' | 'console' | 'webmcp'>('apps');
@@ -283,6 +288,7 @@ export default function DeveloperPortalPage() {
   // Yeni Uygulama Oluşturma
   const handleCreateApp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly || formSubmitting) return;
     setFormError(null);
     setFormSubmitting(true);
 
@@ -300,7 +306,7 @@ export default function DeveloperPortalPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setFormError(data.message || 'Uygulama oluşturulamadı.');
+        setFormError(tx('Uygulama oluşturulamadı.','Could not create application.'));
         return;
       }
 
@@ -318,7 +324,7 @@ export default function DeveloperPortalPage() {
       setFormLogoUrl('');
       await loadData();
     } catch (err: any) {
-      setFormError(err.message || 'Bağlantı hatası oluştu.');
+      setFormError(tx('Bağlantı hatası oluştu.','Connection failed.'));
     } finally {
       setFormSubmitting(false);
     }
@@ -327,7 +333,7 @@ export default function DeveloperPortalPage() {
   // Uygulama Güncelleme
   const handleUpdateApp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingApp) return;
+    if (!editingApp || readOnly || formSubmitting) return;
     setFormError(null);
     setFormSubmitting(true);
 
@@ -345,7 +351,7 @@ export default function DeveloperPortalPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setFormError(data.message || 'Uygulama güncellenemedi.');
+        setFormError(tx('Uygulama güncellenemedi.','Could not update application.'));
         return;
       }
 
@@ -353,59 +359,44 @@ export default function DeveloperPortalPage() {
       setEditingApp(null);
       await loadData();
     } catch (err: any) {
-      setFormError(err.message || 'Bağlantı hatası oluştu.');
+      setFormError(tx('Bağlantı hatası oluştu.','Connection failed.'));
     } finally {
       setFormSubmitting(false);
     }
   };
 
-  // Secret Yenileme (Rotate Secret)
+  // Rotate and delete are deliberate, localized actions. Preview views never write.
   const handleRotateSecret = async (app: OAuthApp) => {
-    const confirmRotate = window.confirm(
-      `"${app.client_name}" uygulamasının Gizli Anahtarını (Client Secret) yenilemek istediğinize emin misiniz?\n\nUYARI: Mevcut anahtarınız anında geçersiz kalacak ve yeni anahtar sadece bir kez gösterilecektir!`
-    );
-    if (!confirmRotate) return;
-
+    if (readOnly || actionBusy) return;
+    if (!await confirmAction({
+      title: tx("Gizli anahtarı yenile", "Rotate client secret"),
+      description: tx(`“${app.client_name}” için eski anahtar anında geçersiz olacak. Yeni anahtar yalnızca bir kez gösterilir.`, `The current secret for “${app.client_name}” will stop working immediately. The new secret is shown only once.`),
+      actionLabel: tx("Anahtarı yenile", "Rotate secret"), destructive: true,
+    })) return;
+    setActionBusy(true);
     try {
-      const res = await fetch(`/api/developer/apps/${app.client_id}/rotate-secret`, {
-        method: 'POST',
-      });
+      const res = await fetch(`/api/developer/apps/${app.client_id}/rotate-secret`, { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) {
-        alert(data.message || 'Anahtar yenilenemedi.');
-        return;
-      }
-
-      setSecretModalData({
-        clientId: app.client_id,
-        clientSecret: data.plain_client_secret,
-        appName: app.client_name,
-      });
-    } catch {
-      alert('Anahtar yenileme sırasında bağlantı hatası oluştu.');
-    }
+      if (!res.ok) { toast.error(tx('Anahtar yenilenemedi.', 'Could not rotate the secret.')); return; }
+      setSecretModalData({ clientId: app.client_id, clientSecret: data.plain_client_secret, appName: app.client_name });
+    } catch { toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
+    finally { setActionBusy(false); }
   };
 
-  // Uygulama Silme
   const handleDeleteApp = async (app: OAuthApp) => {
-    const confirmDelete = window.confirm(
-      `"${app.client_name}" uygulamasını silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz. Bu uygulamaya bağlı tüm kullanıcı oturumları ve OAuth token'ları anında iptal edilecektir.`
-    );
-    if (!confirmDelete) return;
-
+    if (readOnly || actionBusy) return;
+    if (!await confirmAction({
+      title: tx("Uygulamayı sil", "Delete application"),
+      description: tx(`“${app.client_name}” silinecek ve uygulamanın OAuth oturumları iptal edilecek. Bu işlem geri alınamaz.`, `“${app.client_name}” will be deleted and its OAuth sessions revoked. This cannot be undone.`),
+      actionLabel: tx("Uygulamayı sil", "Delete application"), destructive: true,
+    })) return;
+    setActionBusy(true);
     try {
-      const res = await fetch(`/api/developer/apps/${app.client_id}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        await loadData();
-      } else {
-        const data = await res.json();
-        alert(data.message || 'Silme işlemi başarısız oldu.');
-      }
-    } catch {
-      alert('Silme işlemi sırasında hata oluştu.');
-    }
+      const res = await fetch(`/api/developer/apps/${app.client_id}`, { method: 'DELETE' });
+      if (res.ok) { toast.success(tx('Uygulama silindi.', 'Application deleted.')); await loadData(); }
+      else toast.error(tx('Uygulama silinemedi.', 'Could not delete the application.'));
+    } catch { toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
+    finally { setActionBusy(false); }
   };
 
   const openEditModal = (app: OAuthApp) => {
@@ -669,7 +660,7 @@ export default function DeveloperPortalPage() {
                               <span className="truncate max-w-[160px] text-indigo-300 light:text-indigo-700">{app.client_id}</span>
                               <button
                                 onClick={() => copyToClipboard(app.client_id, `cid-${app.client_id}`)}
-                                title="Client ID'yi kopyala"
+                                title={tx("Client ID'yi kopyala","Copy client ID")}
                                 className="text-fg-4 hover:text-fg cursor-pointer"
                               >
                                 {copiedKey === `cid-${app.client_id}` ? (
@@ -702,7 +693,7 @@ export default function DeveloperPortalPage() {
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-line text-indigo-300 light:text-indigo-700 border border-line text-[11px] font-bold transition-colors"
                               >
                                 <ExternalLink size={11} />
-                                <span>Test Et</span>
+                                <span>{tx("Test et","Test")}</span>
                               </a>
                               <button
                                 onClick={() => openEditModal(app)}
@@ -713,20 +704,20 @@ export default function DeveloperPortalPage() {
                                 <span>{tx("Düzenle","Edit")}</span>
                               </button>
                               <button
-                                onClick={() => handleRotateSecret(app)}
-                                title="Client Secret'i Yenile"
+                                onClick={() => handleRotateSecret(app)} disabled={readOnly || actionBusy}
+                                title={tx("Gizli anahtarı yenile","Rotate client secret")}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-amber-950/40 light:hover:bg-amber-50/40 text-amber-300 light:text-amber-800 border border-amber-800/40 text-[11px] font-bold cursor-pointer transition-colors"
                               >
                                 <RefreshCw size={11} />
-                                <span>Secret Yenile</span>
+                                <span>{tx("Anahtarı yenile","Rotate secret")}</span>
                               </button>
                               <button
-                                onClick={() => handleDeleteApp(app)}
+                                onClick={() => handleDeleteApp(app)} disabled={readOnly || actionBusy}
                                 title={tx("Uygulamayı Sil","Delete application")}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-rose-950/40 light:hover:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/40 text-[11px] font-bold cursor-pointer transition-colors"
                               >
                                 <Trash2 size={11} />
-                                <span>Sil</span>
+                                <span>{tx("Sil","Delete")}</span>
                               </button>
                             </div>
                           </td>
@@ -2439,14 +2430,14 @@ const state = window.EngelsizAccessibility.getState();`}
           </div>
         )}
 
+        {confirmationDialog}
         {/* CREATE APP MODAL */}
-        {isCreateModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-            <div className="w-full max-w-lg bg-surface-raised border border-line rounded-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
+        <ModalSurface open={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} dismissible={!formSubmitting} label={tx("Yeni OAuth istemcisi", "Register an OAuth client")} className="ef-developer-modal">
+            <div>
+              <div className="ef-developer-modal-heading bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
                 <span>{tx("Yeni OAuth 2.0 İstemcisi Kaydet","Register an OAuth 2.0 client")}</span>
                 <button
-                  type="button"
+                  type="button" aria-label={tx("Kapat","Close")} disabled={formSubmitting}
                   onClick={() => setIsCreateModalOpen(false)}
                   className="text-fg-4 hover:text-fg font-bold cursor-pointer transition-colors p-1"
                 >
@@ -2456,16 +2447,16 @@ const state = window.EngelsizAccessibility.getState();`}
 
               <form onSubmit={handleCreateApp} className="p-4 sm:p-5 space-y-4 text-xs">
                 {formError && (
-                  <div className="p-3 bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/40 text-rose-300 light:text-rose-700 rounded-md font-medium">
+                  <div role="alert" className="p-3 bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/40 text-rose-300 light:text-rose-700 rounded-md font-medium">
                     {formError}
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-create-name" className="block font-semibold text-fg-3 text-xs">
                     {tx("Uygulama Adı *","Application name *")}
                   </label>
-                  <input
+                  <input id="oauth-create-name"
                     type="text"
                     required
                     value={formName}
@@ -2476,10 +2467,10 @@ const state = window.EngelsizAccessibility.getState();`}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-create-redirects" className="block font-semibold text-fg-3 text-xs">
                     {tx("Yönlendirme URI'leri (Redirect URIs) *","Redirect URIs *")}
                   </label>
-                  <textarea
+                  <textarea id="oauth-create-redirects"
                     required
                     rows={3}
                     value={formRedirectUris}
@@ -2493,10 +2484,10 @@ const state = window.EngelsizAccessibility.getState();`}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-create-description" className="block font-semibold text-fg-3 text-xs">
                     {tx("Açıklama (İsteğe bağlı)","Description (optional)")}
                   </label>
-                  <input
+                  <input id="oauth-create-description"
                     type="text"
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
@@ -2506,10 +2497,10 @@ const state = window.EngelsizAccessibility.getState();`}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-create-logo" className="block font-semibold text-fg-3 text-xs">
                     {tx("Logo URL (İsteğe bağlı)","Logo URL (optional)")}
                   </label>
-                  <input
+                  <input id="oauth-create-logo"
                     type="url"
                     value={formLogoUrl}
                     onChange={(e) => setFormLogoUrl(e.target.value)}
@@ -2518,35 +2509,34 @@ const state = window.EngelsizAccessibility.getState();`}
                   />
                 </div>
 
+                {readOnly && <p className="ef-preview-note">{tx("Önizleme salt okunur. Formu inceleyebilirsiniz, ancak kaydedemezsiniz.","Read-only preview. You can inspect this form, but cannot save changes.")}</p>}
                 <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-line">
                   <button
                     type="button"
-                    onClick={() => setIsCreateModalOpen(false)}
+                    disabled={formSubmitting} onClick={() => setIsCreateModalOpen(false)}
                     className="px-4 py-2 bg-surface-hover border border-line text-fg-3 rounded-md font-semibold hover:bg-line hover:text-fg cursor-pointer transition-colors min-h-[40px]"
                   >
                     {tx("İptal","Cancel")}
                   </button>
                   <button
                     type="submit"
-                    disabled={formSubmitting}
+                    disabled={readOnly || formSubmitting}
                     className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[40px] shadow-xs"
                   >
-                    {formSubmitting ? 'Kaydediliyor...' : 'Uygulamayı Kaydet'}
+                    {formSubmitting ? tx('Kaydediliyor…','Saving…') : tx('Uygulamayı kaydet','Save application')}
                   </button>
                 </div>
               </form>
             </div>
-          </div>
-        )}
+        </ModalSurface>
 
         {/* EDIT APP MODAL */}
-        {isEditModalOpen && editingApp && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-            <div className="w-full max-w-lg bg-surface-raised border border-line rounded-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
+        <ModalSurface open={isEditModalOpen && Boolean(editingApp)} onClose={() => setIsEditModalOpen(false)} dismissible={!formSubmitting} label={tx("OAuth uygulamasını düzenle","Edit OAuth application")} className="ef-developer-modal">
+            {editingApp && <div>
+              <div className="ef-developer-modal-heading bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
                 <span>{tx("Uygulamayı Düzenle:","Edit application:")} {editingApp.client_name}</span>
                 <button
-                  type="button"
+                  type="button" aria-label={tx("Kapat","Close")} disabled={formSubmitting}
                   onClick={() => setIsEditModalOpen(false)}
                   className="text-fg-4 hover:text-fg font-bold cursor-pointer transition-colors p-1"
                 >
@@ -2556,16 +2546,16 @@ const state = window.EngelsizAccessibility.getState();`}
 
               <form onSubmit={handleUpdateApp} className="p-4 sm:p-5 space-y-4 text-xs">
                 {formError && (
-                  <div className="p-3 bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/40 text-rose-300 light:text-rose-700 rounded-md font-medium">
+                  <div role="alert" className="p-3 bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/40 text-rose-300 light:text-rose-700 rounded-md font-medium">
                     {formError}
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-edit-name" className="block font-semibold text-fg-3 text-xs">
                     {tx("Uygulama Adı *","Application name *")}
                   </label>
-                  <input
+                  <input id="oauth-edit-name"
                     type="text"
                     required
                     value={formName}
@@ -2575,10 +2565,10 @@ const state = window.EngelsizAccessibility.getState();`}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-edit-redirects" className="block font-semibold text-fg-3 text-xs">
                     {tx("Yönlendirme URI'leri *","Redirect URIs *")}
                   </label>
-                  <textarea
+                  <textarea id="oauth-edit-redirects"
                     required
                     rows={3}
                     value={formRedirectUris}
@@ -2588,10 +2578,10 @@ const state = window.EngelsizAccessibility.getState();`}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-fg-3 text-xs">
+                  <label htmlFor="oauth-edit-description" className="block font-semibold text-fg-3 text-xs">
                     {tx("Açıklama","Description")}
                   </label>
-                  <input
+                  <input id="oauth-edit-description"
                     type="text"
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
@@ -2599,31 +2589,34 @@ const state = window.EngelsizAccessibility.getState();`}
                   />
                 </div>
 
+                <div className="space-y-1.5">
+                  <label htmlFor="oauth-edit-logo" className="block">{tx("Logo URL (İsteğe bağlı)","Logo URL (optional)")}</label>
+                  <input id="oauth-edit-logo" type="url" value={formLogoUrl} onChange={e=>setFormLogoUrl(e.target.value)} className="ef-field w-full"/>
+                </div>
+                {readOnly && <p className="ef-preview-note">{tx("Önizleme salt okunur. Formu inceleyebilirsiniz, ancak kaydedemezsiniz.","Read-only preview. You can inspect this form, but cannot save changes.")}</p>}
                 <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-line">
                   <button
                     type="button"
-                    onClick={() => setIsEditModalOpen(false)}
+                    disabled={formSubmitting} onClick={() => setIsEditModalOpen(false)}
                     className="px-4 py-2 bg-surface-hover border border-line text-fg-3 rounded-md font-semibold hover:bg-line hover:text-fg cursor-pointer transition-colors min-h-[40px]"
                   >
                     {tx("İptal","Cancel")}
                   </button>
                   <button
                     type="submit"
-                    disabled={formSubmitting}
+                    disabled={readOnly || formSubmitting}
                     className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[40px] shadow-xs"
                   >
-                    {formSubmitting ? 'Güncelleniyor...' : 'Değişiklikleri Kaydet'}
+                    {formSubmitting ? tx('Güncelleniyor…','Saving…') : tx('Değişiklikleri kaydet','Save changes')}
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+            </div>}
+        </ModalSurface>
 
         {/* SECRET REVEAL MODAL (SADECE BİR KEZ GÖSTERİLİR) */}
-        {secretModalData && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-            <div className="w-full max-w-lg bg-surface-raised border border-amber-500/50 rounded-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <ModalSurface open={Boolean(secretModalData)} onClose={() => setSecretModalData(null)} dismissible={false} label={tx("Yeni istemci gizli anahtarı","New client secret")} className="ef-developer-modal">
+            {secretModalData && <div>
               <div className="bg-amber-600 text-white font-bold uppercase text-xs py-3 px-4 flex items-center gap-2">
                 <AlertTriangle size={16} />
                 <span>{tx("GİZLİ ANAHTARINIZI (CLIENT SECRET) ŞİMDİ KOPYALAYIN","SAVE YOUR CLIENT SECRET NOW")}</span>
@@ -2674,9 +2667,8 @@ const state = window.EngelsizAccessibility.getState();`}
                   </button>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
+            </div>}
+        </ModalSurface>
 
       </div>
     </SiteLayout>

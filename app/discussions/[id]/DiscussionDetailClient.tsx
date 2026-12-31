@@ -347,7 +347,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   // Handle Like Topic
   const handleLikeTopic = async () => {
     if (!user) {
-      alert(t('alerts.loginToLike'));
+      toast.info(t('alerts.loginToLike'));
       return;
     }
 
@@ -405,7 +405,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      alert(t('alerts.loginToReply'));
+      toast.info(t('alerts.loginToReply'));
       return;
     }
     const currentReplyText = replyContent.trim();
@@ -496,7 +496,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       }
     } catch (err) {
       console.error('Failed to submit reply:', err);
-      alert(t('alerts.replyFailed'));
+      toast.error(t('alerts.replyFailed'));
     } finally {
       setSubmitting(false);
     }

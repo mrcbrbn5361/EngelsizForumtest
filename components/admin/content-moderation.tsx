@@ -6,12 +6,16 @@ import { MessageSquare, Search, Pin, Lock, Unlock, Trash2, RefreshCw, Loader2 } 
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useConfirmAction } from '@/components/layout/confirm-action';
 import { useUiText } from '@/hooks/use-ui-text';
 import { deleteTopicAction } from '@/app/actions';
 import { updateTopicModerationAction } from '@/app/admin/actions';
 
 export function ContentModerationView({ readOnly = false }: { readOnly?: boolean }) {
   const tr = useUiText();
+  const { confirmAction, confirmationDialog } = useConfirmAction();
+  const [loadFailed,setLoadFailed]=useState(false);
+  const [busyId,setBusyId]=useState<string|null>(null);
   const [stateFilter,setStateFilter]=useState<'all'|'pinned'|'locked'|'open'>('all');
   const [threads, setThreads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +23,7 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
 
   const fetchThreads = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       if (isSupabaseConfigured) {
         let { data, error } = await supabase
@@ -41,16 +46,18 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
             `)
             .order('created_at', { ascending: false })
             .limit(100);
+          if (fallback.error) throw fallback.error;
           data = fallback.data?.map(row => ({ ...row, comments_count: row.replies_count })) ?? null;
         }
 
         setThreads(data || []);
       } else {
-        setThreads([]);
+        throw new Error('Database not configured');
       }
     } catch (err) {
       console.error('Threads fetch error:', err);
       setThreads([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -72,38 +79,45 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
   };
 
   const handleTogglePin = async (threadId: string, currentPinned: boolean) => {
+    if (readOnly || busyId) return;
+    setBusyId(threadId);
     try {
       await updateTopicFlag(threadId, { is_pinned: !currentPinned });
       setThreads(prev => prev.map(t => t.id === threadId ? { ...t, is_pinned: !currentPinned } : t));
-      toast.success(currentPinned ? 'Sabitleme kaldırıldı' : 'Konu en üste sabitlendi');
+      toast.success(currentPinned ? tr('Sabitleme kaldırıldı','Topic unpinned') : tr('Konu en üste sabitlendi','Topic pinned'));
     } catch (err: any) {
-      toast.error('İşlem başarısız: ' + (err?.message || 'Hata'));
-    }
+      toast.error(tr('İşlem tamamlanamadı.','Could not complete the action.'));
+    } finally { setBusyId(null); }
   };
 
   const handleToggleLock = async (threadId: string, currentLocked: boolean) => {
+    if (readOnly || busyId) return;
+    setBusyId(threadId);
     try {
       await updateTopicFlag(threadId, { is_locked: !currentLocked });
       setThreads(prev => prev.map(t => t.id === threadId ? { ...t, is_locked: !currentLocked } : t));
-      toast.success(currentLocked ? 'Konu kilidi açıldı' : 'Konu kilitlendi (Yorumlara kapatıldı)');
+      toast.success(currentLocked ? tr('Konu kilidi açıldı','Topic unlocked') : tr('Konu kilitlendi','Topic locked'));
     } catch (err: any) {
-      toast.error('İşlem başarısız: ' + (err?.message || 'Hata'));
-    }
+      toast.error(tr('İşlem tamamlanamadı.','Could not complete the action.'));
+    } finally { setBusyId(null); }
   };
 
   const handleDeleteThread = async (threadId: string) => {
-    if (readOnly || !confirm(tr('Bu konuyu silmek istediğinize emin misiniz?','Delete this topic?'))) return;
+    if (readOnly || busyId) return;
+    const title=threads.find(t=>t.id===threadId)?.title || '';
+    if (!await confirmAction({title:tr('Konuyu sil','Delete topic'), description:tr(`“${title}” kaldırılacak. Bu işlem geri alınamaz.`,`“${title}” will be removed. This cannot be undone.`), actionLabel:tr('Konuyu sil','Delete topic'), destructive:true})) return;
+    setBusyId(threadId);
     try {
       const result = await deleteTopicAction(threadId);
       if (!result.success) {
-        toast.error(result.error || 'Konu silinemedi');
+        toast.error(tr('Konu silinemedi','Could not delete the topic'));
         return;
       }
       setThreads(prev => prev.filter(t => t.id !== threadId));
-      toast.success('Konu başarıyla silindi');
+      toast.success(tr('Konu silindi','Topic deleted'));
     } catch (err) {
-      toast.error('Konu silinemedi');
-    }
+      toast.error(tr('Konu silinemedi','Could not delete the topic'));
+    } finally { setBusyId(null); }
   };
 
   const filteredThreads = threads.filter(t => {
@@ -163,13 +177,18 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
       {/* Table */}
       <div className="bg-surface-raised border border-line rounded-md overflow-hidden shadow-xl">
         {loading ? (
-          <div className="p-12 text-center text-fg-4 space-y-3">
+          <div role="status" className="p-12 text-center text-fg-4 space-y-3">
             <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
             <p className="text-xs font-bold uppercase tracking-widest">{tr('Konular Yükleniyor...','Loading topics…')}</p>
           </div>
+        ) : loadFailed ? (
+          <div role="alert" className="ef-state space-y-3 text-center">
+            <p>{tr('Konular yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.','Topics could not be loaded. Check your connection and retry.')}</p>
+            <button type="button" className="ef-secondary" onClick={fetchThreads}>{tr('Tekrar dene','Try again')}</button>
+          </div>
         ) : filteredThreads.length === 0 ? (
           <div className="p-12 text-center text-fg-4 text-xs">
-            Aramaya uygun konu bulunamadı.
+            {tr("Aramaya uygun konu bulunamadı.","No topics match your search.")}
           </div>
         ) : (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Moderasyon tablosu","Moderation table")}>
@@ -179,7 +198,7 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
                   <th className="px-5 py-4">{tr('Başlık & Kategori','Title & category')}</th>
                   <th className="px-5 py-4">{tr('Yazar','Author')}</th>
                   <th className="px-5 py-4">{tr('Durum','Status')}</th>
-                  <th className="px-5 py-4 text-right">Aksiyonlar</th>
+                  <th className="px-5 py-4 text-right">{tr("İşlemler","Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/70">
@@ -197,21 +216,21 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
                         </Link>
                       </div>
                       <div className="text-[10px] text-fg-5 mt-1 font-medium">
-                        {t.category?.name || 'Genel'} &bull; {t.comments_count || 0} yanıt &bull; {t.views_count || 0} izlenme
+                        {t.category?.name || tr('Genel','General')} &bull; {t.comments_count || 0} {tr("yanıt","replies")} &bull; {t.views_count || 0} {tr("izlenme","views")}
                       </div>
                     </td>
                     <td className="px-5 py-4 font-bold text-fg-3">
-                      @{t.author?.username || t.author?.full_name || 'Yazar'}
+                      @{t.author?.username || t.author?.full_name || tr('Yazar','Author')}
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         {t.is_pinned && (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-amber-950/40 light:bg-amber-50/40 text-amber-300 light:text-amber-800 border border-amber-800/40 font-bold uppercase">Sabit</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-amber-950/40 light:bg-amber-50/40 text-amber-300 light:text-amber-800 border border-amber-800/40 font-bold uppercase">{tr("Sabit","Pinned")}</span>
                         )}
                         {t.is_locked ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/40 font-bold uppercase">Kilitli</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/40 font-bold uppercase">{tr("Kilitli","Locked")}</span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 font-bold uppercase tracking-tighter text-[9px]">Aktif</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 font-bold uppercase tracking-tighter text-[9px]">{tr("Açık","Open")}</span>
                         )}
                       </div>
                     </td>
@@ -219,39 +238,39 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
-                          disabled={readOnly}
+                          disabled={readOnly || Boolean(busyId)}
                           onClick={() => handleTogglePin(t.id, !!t.is_pinned)}
                           aria-pressed={!!t.is_pinned}
                           aria-label={tr("Sabitleme durumunu değiştir","Change pinned status")+" "+t.title}
                           className={cn(
-                            "p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
+                            "p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
                             t.is_pinned ? "bg-amber-950/40 light:bg-amber-50/40 text-amber-400 light:text-amber-800 border-amber-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
                           )}
-                          title="Sabitle"
+                          title={tr("Sabitle","Pin")}
                         >
                           <Pin size={14} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
-                          disabled={readOnly}
+                          disabled={readOnly || Boolean(busyId)}
                           onClick={() => handleToggleLock(t.id, !!t.is_locked)}
                           aria-pressed={!!t.is_locked}
                           aria-label={tr("Kilit durumunu değiştir","Change locked status")+" "+t.title}
                           className={cn(
-                            "p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
+                            "p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
                             t.is_locked ? "bg-rose-950/40 light:bg-rose-50/40 text-rose-400 light:text-rose-700 border-rose-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
                           )}
-                          title="Kilitle"
+                          title={tr("Kilitle","Lock")}
                         >
                           {t.is_locked ? <Unlock size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
                         </button>
                         <button
                           type="button"
-                          disabled={readOnly}
+                          disabled={readOnly || Boolean(busyId)}
                           onClick={() => handleDeleteThread(t.id)}
-                          aria-label={`${t.title} konusunu sil`}
-                          className="p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md bg-surface-hover border border-line text-fg-4 hover:bg-rose-950/40 light:hover:bg-rose-50/40 hover:text-rose-400 light:hover:text-rose-700 hover:border-rose-800/40 transition-all cursor-pointer"
-                          title="Konuyu Sil"
+                          aria-label={tr("Konuyu sil","Delete topic")+": "+t.title}
+                          className="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md bg-surface-hover border border-line text-fg-4 hover:bg-rose-950/40 light:hover:bg-rose-50/40 hover:text-rose-400 light:hover:text-rose-700 hover:border-rose-800/40 transition-all cursor-pointer"
+                          title={tr("Konuyu sil","Delete topic")}
                         >
                           <Trash2 size={14} aria-hidden="true" />
                         </button>
@@ -264,6 +283,7 @@ export function ContentModerationView({ readOnly = false }: { readOnly?: boolean
           </div>
         )}
       </div>
+      {confirmationDialog}
     </div>
   );
 }
