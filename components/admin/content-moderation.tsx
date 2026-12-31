@@ -1,289 +1,44 @@
 'use client';
-
-import React, { useState, useEffect, useCallback } from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import { MessageSquare, Search, Pin, Lock, Unlock, Trash2, RefreshCw, Loader2 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import { useConfirmAction } from '@/components/layout/confirm-action';
-import { useUiText } from '@/hooks/use-ui-text';
-import { deleteTopicAction } from '@/app/actions';
-import { updateTopicModerationAction } from '@/app/admin/actions';
-
-export function ContentModerationView({ readOnly = false }: { readOnly?: boolean }) {
-  const tr = useUiText();
-  const { confirmAction, confirmationDialog } = useConfirmAction();
-  const [loadFailed,setLoadFailed]=useState(false);
-  const [busyId,setBusyId]=useState<string|null>(null);
-  const [stateFilter,setStateFilter]=useState<'all'|'pinned'|'locked'|'open'>('all');
-  const [threads, setThreads] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [threadSearch, setThreadSearch] = useState('');
-
-  const fetchThreads = useCallback(async () => {
-    setLoading(true);
-    setLoadFailed(false);
-    try {
-      if (isSupabaseConfigured) {
-        let { data, error } = await supabase
-          .from('topics')
-          .select(`
-            id, title, content, is_pinned, is_locked, views_count, comments_count, created_at,
-            author:profiles(username, full_name),
-            category:categories(name)
-          `)
-          .order('created_at', { ascending: false })
-          .limit(100);
-
-        if (error) {
-          const fallback = await supabase
-            .from('threads')
-            .select(`
-              id, title, content, is_pinned, is_locked, views_count, replies_count, created_at,
-              author:profiles(username, full_name),
-              category:categories(name)
-            `)
-            .order('created_at', { ascending: false })
-            .limit(100);
-          if (fallback.error) throw fallback.error;
-          data = fallback.data?.map(row => ({ ...row, comments_count: row.replies_count })) ?? null;
-        }
-
-        setThreads(data || []);
-      } else {
-        throw new Error('Database not configured');
-      }
-    } catch (err) {
-      console.error('Threads fetch error:', err);
-      setThreads([]);
-      setLoadFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchThreads();
-  }, [fetchThreads]);
-
-  /**
-   * Updates a topic flag and fails loudly when RLS silently blocks the write
-   * (Supabase returns no error but zero rows in that case). Older databases that
-   * still use a `threads` table are tried as a fallback.
-   */
-  const updateTopicFlag = async (threadId: string, patch: { is_pinned?: boolean; is_locked?: boolean }) => {
-    if (readOnly || !isSupabaseConfigured) throw new Error(tr('Önizleme salt okunur.','Preview is read-only.'));
-    const result=await updateTopicModerationAction(threadId,patch);
-    if(!result.ok)throw new Error(tr('İşlem tamamlanamadı.','Could not complete the moderation action.'));
-  };
-
-  const handleTogglePin = async (threadId: string, currentPinned: boolean) => {
-    if (readOnly || busyId) return;
-    setBusyId(threadId);
-    try {
-      await updateTopicFlag(threadId, { is_pinned: !currentPinned });
-      setThreads(prev => prev.map(t => t.id === threadId ? { ...t, is_pinned: !currentPinned } : t));
-      toast.success(currentPinned ? tr('Sabitleme kaldırıldı','Topic unpinned') : tr('Konu en üste sabitlendi','Topic pinned'));
-    } catch (err: any) {
-      toast.error(tr('İşlem tamamlanamadı.','Could not complete the action.'));
-    } finally { setBusyId(null); }
-  };
-
-  const handleToggleLock = async (threadId: string, currentLocked: boolean) => {
-    if (readOnly || busyId) return;
-    setBusyId(threadId);
-    try {
-      await updateTopicFlag(threadId, { is_locked: !currentLocked });
-      setThreads(prev => prev.map(t => t.id === threadId ? { ...t, is_locked: !currentLocked } : t));
-      toast.success(currentLocked ? tr('Konu kilidi açıldı','Topic unlocked') : tr('Konu kilitlendi','Topic locked'));
-    } catch (err: any) {
-      toast.error(tr('İşlem tamamlanamadı.','Could not complete the action.'));
-    } finally { setBusyId(null); }
-  };
-
-  const handleDeleteThread = async (threadId: string) => {
-    if (readOnly || busyId) return;
-    const title=threads.find(t=>t.id===threadId)?.title || '';
-    if (!await confirmAction({title:tr('Konuyu sil','Delete topic'), description:tr(`“${title}” kaldırılacak. Bu işlem geri alınamaz.`,`“${title}” will be removed. This cannot be undone.`), actionLabel:tr('Konuyu sil','Delete topic'), destructive:true})) return;
-    setBusyId(threadId);
-    try {
-      const result = await deleteTopicAction(threadId);
-      if (!result.success) {
-        toast.error(tr('Konu silinemedi','Could not delete the topic'));
-        return;
-      }
-      setThreads(prev => prev.filter(t => t.id !== threadId));
-      toast.success(tr('Konu silindi','Topic deleted'));
-    } catch (err) {
-      toast.error(tr('Konu silinemedi','Could not delete the topic'));
-    } finally { setBusyId(null); }
-  };
-
-  const filteredThreads = threads.filter(t => {
-    if (stateFilter === 'pinned' && !t.is_pinned) return false;
-    if (stateFilter === 'locked' && !t.is_locked) return false;
-    if (stateFilter === 'open' && t.is_locked) return false;
-    if (!threadSearch.trim()) return true;
-    const query = threadSearch.toLowerCase();
-    return (
-      (t.title || '').toLowerCase().includes(query) ||
-      (t.author?.username || '').toLowerCase().includes(query) ||
-      (t.category?.name || '').toLowerCase().includes(query)
-    );
-  });
-
-  return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-surface-raised border border-line rounded-md shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-md bg-indigo-600/20 text-indigo-400 light:text-indigo-700 border border-indigo-500/30">
-            <MessageSquare size={20} />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">{tr('İçerik & Tartışma Moderasyonu','Content & discussion moderation')}</h1>
-            <p className="text-xs text-fg-4">{tr('Sabitleme, kitleme ve silme işlemleri','Pin, lock and remove discussions')}</p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => fetchThreads()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-xs font-bold transition-all cursor-pointer min-h-[38px] self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-400 light:text-indigo-700' : ''} />
-          <span>{tr('Yenile','Refresh')}</span>
-        </button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-surface-raised border border-line rounded-md">
-        <div className="relative flex-1 max-w-md">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-5" />
-          <input
-            type="text"
-            value={threadSearch}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setThreadSearch(e.target.value)}
-            aria-label={tr("Konu ara","Search topics")} placeholder={tr("Başlık, yazar veya kategoriye göre ara…","Search by title, author or category…")}
-            className="w-full pl-10 pr-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all font-medium"
-          />
-        </div>
-        <select className="ef-field" aria-label={tr("Konu durumu","Topic status")} value={stateFilter} onChange={e=>setStateFilter(e.target.value as typeof stateFilter)}><option value="all">{tr("Tümü","All")}</option><option value="pinned">{tr("Sabit","Pinned")}</option><option value="locked">{tr("Kilitli","Locked")}</option><option value="open">{tr("Açık","Open")}</option></select><div className="text-[11px] font-bold text-fg-4" aria-live="polite">
-          {filteredThreads.length} / {threads.length} {tr("Konu","topics")}
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-surface-raised border border-line rounded-md overflow-hidden shadow-xl">
-        {loading ? (
-          <div role="status" className="p-12 text-center text-fg-4 space-y-3">
-            <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-            <p className="text-xs font-bold uppercase tracking-widest">{tr('Konular Yükleniyor...','Loading topics…')}</p>
-          </div>
-        ) : loadFailed ? (
-          <div role="alert" className="ef-state space-y-3 text-center">
-            <p>{tr('Konular yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.','Topics could not be loaded. Check your connection and retry.')}</p>
-            <button type="button" className="ef-secondary" onClick={fetchThreads}>{tr('Tekrar dene','Try again')}</button>
-          </div>
-        ) : filteredThreads.length === 0 ? (
-          <div className="p-12 text-center text-fg-4 text-xs">
-            {tr("Aramaya uygun konu bulunamadı.","No topics match your search.")}
-          </div>
-        ) : (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Moderasyon tablosu","Moderation table")}>
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                  <th className="px-5 py-4">{tr('Başlık & Kategori','Title & category')}</th>
-                  <th className="px-5 py-4">{tr('Yazar','Author')}</th>
-                  <th className="px-5 py-4">{tr('Durum','Status')}</th>
-                  <th className="px-5 py-4 text-right">{tr("İşlemler","Actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/70">
-                {filteredThreads.map(t => (
-                  <tr key={t.id} className="hover:bg-surface-hover/40 transition-colors group">
-                    <td className="px-5 py-4 max-w-md">
-                      <div className="font-bold text-fg flex items-center gap-2 truncate">
-                        {t.is_pinned && <Pin size={12} className="text-amber-400 light:text-amber-800 shrink-0" />}
-                        {t.is_locked && <Lock size={12} className="text-rose-400 light:text-rose-700 shrink-0" />}
-                        <Link
-                          href={`/discussions/${t.id}`}
-                          className="truncate hover:underline group-hover:text-indigo-400 light:group-hover:text-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 rounded-sm"
-                        >
-                          {t.title}
-                        </Link>
-                      </div>
-                      <div className="text-[10px] text-fg-5 mt-1 font-medium">
-                        {t.category?.name || tr('Genel','General')} &bull; {t.comments_count || 0} {tr("yanıt","replies")} &bull; {t.views_count || 0} {tr("izlenme","views")}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 font-bold text-fg-3">
-                      @{t.author?.username || t.author?.full_name || tr('Yazar','Author')}
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        {t.is_pinned && (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-amber-950/40 light:bg-amber-50/40 text-amber-300 light:text-amber-800 border border-amber-800/40 font-bold uppercase">{tr("Sabit","Pinned")}</span>
-                        )}
-                        {t.is_locked ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/40 font-bold uppercase">{tr("Kilitli","Locked")}</span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 font-bold uppercase tracking-tighter text-[9px]">{tr("Açık","Open")}</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          disabled={readOnly || Boolean(busyId)}
-                          onClick={() => handleTogglePin(t.id, !!t.is_pinned)}
-                          aria-pressed={!!t.is_pinned}
-                          aria-label={tr("Sabitleme durumunu değiştir","Change pinned status")+" "+t.title}
-                          className={cn(
-                            "p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
-                            t.is_pinned ? "bg-amber-950/40 light:bg-amber-50/40 text-amber-400 light:text-amber-800 border-amber-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
-                          )}
-                          title={tr("Sabitle","Pin")}
-                        >
-                          <Pin size={14} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={readOnly || Boolean(busyId)}
-                          onClick={() => handleToggleLock(t.id, !!t.is_locked)}
-                          aria-pressed={!!t.is_locked}
-                          aria-label={tr("Kilit durumunu değiştir","Change locked status")+" "+t.title}
-                          className={cn(
-                            "p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border transition-all cursor-pointer",
-                            t.is_locked ? "bg-rose-950/40 light:bg-rose-50/40 text-rose-400 light:text-rose-700 border-rose-800/60" : "bg-surface-hover border-line text-fg-4 hover:text-fg"
-                          )}
-                          title={tr("Kilitle","Lock")}
-                        >
-                          {t.is_locked ? <Unlock size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={readOnly || Boolean(busyId)}
-                          onClick={() => handleDeleteThread(t.id)}
-                          aria-label={tr("Konuyu sil","Delete topic")+": "+t.title}
-                          className="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md bg-surface-hover border border-line text-fg-4 hover:bg-rose-950/40 light:hover:bg-rose-50/40 hover:text-rose-400 light:hover:text-rose-700 hover:border-rose-800/40 transition-all cursor-pointer"
-                          title={tr("Konuyu sil","Delete topic")}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-      {confirmationDialog}
-    </div>
-  );
+import {MessageSquare,Search,Pin,Lock,Unlock,Trash2,RefreshCw,AlertCircle,ArrowRight} from 'lucide-react';
+import {supabase,isSupabaseConfigured} from '@/lib/supabase';
+import {useConfirmAction} from '@/components/layout/confirm-action';
+import {useUiText} from '@/hooks/use-ui-text';
+import {useLocale} from 'next-intl';
+import {deleteTopicAction} from '@/app/actions';
+import {updateTopicModerationAction} from '@/app/admin/actions';
+import {categoryLabel} from '@/lib/category-labels';
+type Topic={id:string;title:string;is_pinned?:boolean|null;is_locked?:boolean|null;views_count?:number|null;comments_count?:number|null;created_at:string;author?:{username?:string|null;full_name?:string|null}|null;category?:{name:string;slug?:string|null}|null};
+type Filter='all'|'pinned'|'locked'|'open';
+export function ContentModerationView({readOnly=false}:{readOnly?:boolean}){
+ const t=useUiText(),locale=useLocale(),{confirmAction,confirmationDialog}=useConfirmAction();
+ const [rows,setRows]=useState<Topic[]>([]),[loading,setLoading]=useState(true),[loaded,setLoaded]=useState(false),[loadError,setLoadError]=useState(false),[actionError,setActionError]=useState(''),[notice,setNotice]=useState(''),[busyId,setBusyId]=useState<string|null>(null),[filter,setFilter]=useState<Filter>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
+ const seq=useRef(0),mutating=useRef(false),pageSize=25;
+ const refresh=useCallback(async()=>{const generation=++seq.current;setLoading(true);setLoadError(false);
+ try{if(!isSupabaseConfigured)throw Error();const {data,error}=await supabase.from('topics').select('id,title,is_pinned,is_locked,views_count,comments_count,created_at,author:profiles(username,full_name),category:categories(name,slug)').order('created_at',{ascending:false}).limit(100);
+   if(generation!==seq.current)return;if(error)throw error;setRows((data||[]).map(row=>({...row,author:Array.isArray(row.author)?row.author[0]:row.author,category:Array.isArray(row.category)?row.category[0]:row.category})) as Topic[]);setLoaded(true);
+ }catch{if(generation===seq.current)setLoadError(true)}finally{if(generation===seq.current)setLoading(false)}},[]);
+ useEffect(()=>{void refresh();return()=>{seq.current++}},[refresh]);useEffect(()=>{setPage(1)},[filter,query]);
+ const categoryName=(row:Topic)=>row.category?categoryLabel({name:row.category.name,slug:row.category.slug||''},locale).name:t('Genel','General');
+ const filtered=rows.filter(row=>(filter==='all'||filter==='pinned'&&row.is_pinned||filter==='locked'&&row.is_locked||filter==='open'&&!row.is_locked)&&[row.title,row.author?.username,row.author?.full_name,categoryName(row)].join(' ').toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
+ const maxPage=Math.max(1,Math.ceil(filtered.length/pageSize)),pageAt=Math.min(page,maxPage),visible=filtered.slice((pageAt-1)*pageSize,pageAt*pageSize);
+ const change=async(row:Topic,action:'pin'|'lock'|'delete')=>{
+  if(readOnly||mutating.current)return;
+  mutating.current=true;setActionError('');setNotice('');
+  try{
+   if(action==='delete'&&!await confirmAction({title:t('Konuyu sil','Delete topic'),description:t('“'+row.title+'” kaldırılacak. Bu işlem geri alınamaz.','“'+row.title+'” will be removed. This cannot be undone.'),actionLabel:t('Konuyu sil','Delete topic'),destructive:true}))return;
+   setBusyId(row.id);
+   if(action==='delete'){const result=await deleteTopicAction(row.id);if(!result.success)throw Error();setRows(prev=>prev.filter(r=>r.id!==row.id));setNotice(t('Konu silindi.','Topic deleted.'))}
+   else{const patch=action==='pin'?{is_pinned:!row.is_pinned}:{is_locked:!row.is_locked};const result=await updateTopicModerationAction(row.id,patch);if(!result.ok)throw Error();setRows(prev=>prev.map(r=>r.id===row.id?{...r,...patch}:r));setNotice(action==='pin'?(row.is_pinned?t('Sabitleme kaldırıldı.','Topic unpinned.'):t('Konu sabitlendi.','Topic pinned.')):(row.is_locked?t('Konu kilidi açıldı.','Topic unlocked.'):t('Konu kilitlendi.','Topic locked.')))}
+  }catch{setActionError(t('İşlem tamamlanamadı. Konu durumu değiştirilmedi.','Could not complete the action. The topic was not updated.'))}finally{setBusyId(null);mutating.current=false}
+ };
+ const nf=new Intl.NumberFormat(locale);
+ return <section className="ef-panel" aria-labelledby="moderation-heading">
+  <div className="ef-panel-heading"><div><h2 id="moderation-heading" className="flex gap-2 items-center"><MessageSquare size={20} aria-hidden="true"/>{t('İçerik ve tartışma moderasyonu','Content and discussion moderation')}</h2><p>{t('En yeni 100 konu. Sabitleme, kilitleme ve kaldırma işlemleri.','Latest 100 topics. Pin, lock and remove discussions.')}</p></div><button type="button" className="ef-secondary" disabled={loading||!!busyId} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>{t('Yenile','Refresh')}</button></div>
+  <div className="ef-filter-bar"><label className="ef-community-search"><Search size={16} aria-hidden="true"/><input className="ef-field" type="search" aria-label={t('Konu ara','Search topics')} placeholder={t('Başlık, yazar veya kategori','Title, author or category')} value={query} onChange={e=>setQuery(e.target.value)}/></label><select className="ef-field" aria-label={t('Konu durumu','Topic status')} value={filter} onChange={e=>setFilter(e.target.value as Filter)}><option value="all">{t('Tümü','All')}</option><option value="pinned">{t('Sabit','Pinned')}</option><option value="locked">{t('Kilitli','Locked')}</option><option value="open">{t('Açık','Open')}</option></select>{(query||filter!=='all')&&<button className="ef-secondary" type="button" onClick={()=>{setQuery('');setFilter('all')}}>{t('Filtreleri temizle','Clear filters')}</button>}<span role="status">{loaded?filtered.length+' / '+rows.length:'—'}</span></div>
+  {loadError&&<div role="alert" className="ef-staff-error"><AlertCircle size={18} aria-hidden="true"/>{t('Konular yüklenemedi. Önceki kayıtlar varsa korunuyor.','Could not refresh topics. Previously loaded records are retained.')}<button className="ef-secondary" type="button" onClick={()=>void refresh()}>{t('Tekrar dene','Try again')}</button></div>}{actionError&&<p role="alert" className="ef-staff-error">{actionError}</p>}{notice&&<p className="ef-subtle" role="status">{notice}</p>}
+  {loading&&!loaded?<p role="status" className="ef-state">{t('Konular yükleniyor…','Loading topics…')}</p>:loaded&&!visible.length?<p className="ef-state">{t('Aramaya uygun konu bulunamadı.','No topics match your search.')}</p>:<ul className="ef-feed">{visible.map(row=>{const date=new Date(row.created_at),valid=Number.isFinite(date.getTime());return <li key={row.id} className="ef-admin-record ef-moderation-row"><div className="ef-admin-record-main"><div className="ef-moderation-status">{row.is_pinned&&<span><Pin size={14} aria-hidden="true"/>{t('Sabit','Pinned')}</span>}<span>{row.is_locked?<><Lock size={14} aria-hidden="true"/>{t('Kilitli','Locked')}</>:t('Açık','Open')}</span></div><Link href={'/discussions/'+row.id} className="ef-moderation-title">{row.title}</Link><p>{categoryName(row)} · {row.author?.username?'@'+row.author.username:row.author?.full_name||t('Üye','Member')}{valid&&<> · <time dateTime={row.created_at}>{new Intl.DateTimeFormat(locale,{dateStyle:'medium'}).format(date)}</time></>}</p><p>{row.comments_count==null?'—':nf.format(row.comments_count)} {t('yanıt','replies')} · {row.views_count==null?'—':nf.format(row.views_count)} {t('izlenme','views')}</p></div><div className="ef-admin-record-actions"><button type="button" className="ef-secondary" disabled={readOnly||!!busyId} aria-pressed={!!row.is_pinned} aria-label={t('Sabitleme durumunu değiştir','Change pinned status')+' '+row.title} onClick={()=>void change(row,'pin')}><Pin size={16} aria-hidden="true"/>{row.is_pinned?t('Sabiti kaldır','Unpin'):t('Sabitle','Pin')}</button><button type="button" className="ef-secondary" disabled={readOnly||!!busyId} aria-pressed={!!row.is_locked} aria-label={t('Kilit durumunu değiştir','Change locked status')+' '+row.title} onClick={()=>void change(row,'lock')}>{row.is_locked?<Unlock size={16} aria-hidden="true"/>:<Lock size={16} aria-hidden="true"/>}{row.is_locked?t('Kilidi aç','Unlock'):t('Kilitle','Lock')}</button><button type="button" className="ef-secondary" disabled={readOnly||!!busyId} aria-label={t('Konuyu sil','Delete topic')+': '+row.title} onClick={()=>void change(row,'delete')}><Trash2 size={16} aria-hidden="true"/>{t('Sil','Delete')}</button><Link href={'/discussions/'+row.id} className="ef-text-link">{t('İncele','Review')}<ArrowRight size={15} aria-hidden="true"/></Link></div></li>})}</ul>}
+  {maxPage>1&&<div className="ef-filter-bar"><button type="button" className="ef-secondary" disabled={pageAt<=1} onClick={()=>setPage(pageAt-1)}>{t('Önceki','Previous')}</button><span role="status">{pageAt} / {maxPage}</span><button type="button" className="ef-secondary" disabled={pageAt>=maxPage} onClick={()=>setPage(pageAt+1)}>{t('Sonraki','Next')}</button></div>}{confirmationDialog}
+ </section>
 }
