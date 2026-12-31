@@ -50,6 +50,8 @@ import { SiteLayout } from '@/components/layout/site-layout';
 import { EngelsizForumLogo, EngelsizForumLoginButton } from '@/components/ui/engelsizforum-brand';
 import { cn } from '@/lib/utils';
 import './developer-workspace.css';
+import widgetFingerprint from '@/public/widget/wappalyzer-engelsiz-accessibility.json';
+import {WidgetDemo,WidgetDemoHandle,WidgetSignature,WidgetAction,defaultWidgetColor,useWidgetOrigin,validWidgetColor,widgetPath,widgetAttributes} from '@/components/developer/widget-demo';
 
 type DeveloperTab='apps'|'docs'|'button'|'widget'|'rest'|'console'|'webmcp';
 const developerTabs:DeveloperTab[]=['apps','docs','button','widget','rest','console','webmcp'];
@@ -77,12 +79,15 @@ export default function DeveloperPortalPage() {
   const loadSequence=useRef(0);const consoleSequence=useRef(0);
   const [signatureBusy,setSignatureBusy]=useState(false);
   const [signatureError,setSignatureError]=useState(false);
-  const widgetLoadPromise=useRef<Promise<any>|null>(null);
+  const widgetDemoRef=useRef<WidgetDemoHandle>(null);
+  const widgetOrigin=useWidgetOrigin();
+  const [widgetTarget,setWidgetTarget]=useState<'preview'|'production'>('preview');
+  const widgetSrc=(widgetTarget==='preview'&&widgetOrigin?widgetOrigin:'https://engelsizforum.com')+widgetPath;
   const [selectedDocLang, setSelectedDocLang] = useState<'nextauth' | 'nodejs' | 'python' | 'php'>('nextauth');
 
   // Erişilebilirlik Widget'ı Generator & Wappalyzer Test State
   const [widgetPosition, setWidgetPosition] = useState<'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'>('bottom-right');
-  const [widgetColor, setWidgetColor] = useState<string>('#185886');
+  const [widgetColor, setWidgetColor] = useState<string>(defaultWidgetColor);
   const [widgetLang, setWidgetLang] = useState<'tr' | 'en'>('tr');
   const [widgetCodeTab, setWidgetCodeTab] = useState<'html' | 'react' | 'wappalyzer' | 'api'>('html');
   const [widgetSignatureCheck, setWidgetSignatureCheck] = useState<{
@@ -98,36 +103,46 @@ export default function DeveloperPortalPage() {
     hasMetaTag: false,
     hasDomElement: false,
     hasScriptEndpoint: false,
-    version: '1.0.0',
+    version: '—',
   });
 
-  const runSignatureCheck=async()=>{
-    if(typeof window==='undefined')return;
-    setSignatureBusy(true);setSignatureError(false);
-    try{
-      const response=await fetch('/widget/engelsiz-accessibility.js',{cache:'no-store'});
-      const script= response.ok?await response.text():'';
-      const runtime=(window as any).EngelsizAccessibility;
-      const endpoint=response.ok&&script.includes('EngelsizAccessibility');
-      setSignatureError(!endpoint);
-      setWidgetSignatureCheck({checked:true,hasWindowGlobal:!!runtime,hasMetaTag:!!document.querySelector('meta[name="engelsiz-accessibility"]'),hasDomElement:!!document.getElementById('engelsiz-accessibility-widget'),hasScriptEndpoint:endpoint,version:runtime?.version||'—'});
-    }catch{setSignatureError(true);setWidgetSignatureCheck(prev=>({...prev,checked:true,hasScriptEndpoint:false}));}
-    finally{setSignatureBusy(false)}
+  useEffect(()=>{setWidgetSignatureCheck({checked:false,hasWindowGlobal:false,hasMetaTag:false,hasDomElement:false,hasScriptEndpoint:false,version:'—'});setSignatureError(false)},[widgetPosition,widgetColor,widgetLang,activeTab]);
+  const handleWidgetSignature=(signature:WidgetSignature)=>{setWidgetSignatureCheck(signature);setSignatureError(false);setSignatureBusy(false)};
+  const runSignatureCheck=()=>{setSignatureError(!widgetDemoRef.current?.run('check'));};
+  const runWidgetAction=(action:Exclude<WidgetAction,'check'>)=>{
+    if(!widgetDemoRef.current?.run(action))toast.error(tx('Deneme alanının yüklenmesini bekleyin.','Wait for the demo to load.'));
   };
-  const ensureWidget=async()=>{
-    if((window as any).EngelsizAccessibility)return (window as any).EngelsizAccessibility;
-    if(!widgetLoadPromise.current)widgetLoadPromise.current=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.id='engelsiz-widget-script';script.src='/widget/engelsiz-accessibility.js';script.async=true;
-      const timer=setTimeout(()=>{script.remove();reject(new Error('timeout'))},10000);
-      script.onload=()=>{clearTimeout(timer);const runtime=(window as any).EngelsizAccessibility;if(runtime)resolve(runtime);else reject(new Error('missing widget'))};
-      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('widget unavailable'))};document.body.appendChild(script);
-    });
-    try{return await widgetLoadPromise.current}catch(e){widgetLoadPromise.current=null;throw e;}
-  };
-  const runWidgetAction=async(action:'open'|'toggleDyslexicFont'|'toggleReadingRuler')=>{
-    try{const widget=await ensureWidget();if(typeof widget[action]!=='function')throw new Error();widget[action]();void runSignatureCheck();}
-    catch{toast.error(tx('Widget yüklenemedi. Tekrar deneyin.','Could not load the widget. Try again.'))}
-  };
+  const widgetConfig={position:widgetPosition,color:widgetColor,lang:widgetLang};
+  const htmlSnippet=`<script src="${widgetSrc}"
+  ${widgetAttributes(widgetConfig)} defer></script>`;
+  const reactSnippet=`import Script from 'next/script';
+
+export default function Widget() {
+  return (
+    <Script
+      src="${widgetSrc}"
+      data-position="${widgetPosition}"
+      data-color="${widgetColor}"
+      data-lang="${widgetLang}"
+      strategy="lazyOnload"
+    />
+  );
+}`;
+  const jsSnippet=`const widget = window.EngelsizAccessibility;
+// ${tx('SDK yüklendikten sonra','After the SDK loads')}
+widget.init();
+widget.open();
+widget.setFontSize(2);
+widget.setContrast('high-contrast');
+widget.toggleDyslexicFont();
+widget.toggleReadingRuler();
+// ${tx('Yalnız kullanıcı isteğiyle sesli okuma','Read aloud only at the user’s request')}
+widget.speak('${tx('Örnek metin','Example text')}');
+widget.stopSpeech();
+const state = widget.getState();
+widget.reset();
+widget.close();`;
+  const fingerprintSnippet=JSON.stringify(widgetFingerprint,null,2);
 
   // Logolu Giriş Butonu Generator State
   const [btnTheme, setBtnTheme] = useState<'green' | 'blue' | 'dark' | 'white'>('green');
@@ -758,7 +773,8 @@ export default function DeveloperPortalPage() {
                 <span className="text-[10px] text-fg-4 font-mono">{tx("RFC 6749 Standardı","RFC 6749 standard")}</span>
               </div>
               <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-left text-sm border-collapse">
+                  <caption className="text-left p-3 text-fg-3">{tx("Widget seçenekleri tek başına WCAG uyumu sağlamaz. Entegrasyonu gerçek içerik, klavye ve ekran okuyucularla test edin.","Widget options alone do not guarantee WCAG conformance. Test the integration with real content, keyboard and screen readers.")}</caption>
                   <thead>
                     <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
                       <th className="p-3">{tx("Protokol Adımı","Protocol step")}</th>
@@ -1454,7 +1470,7 @@ export function LoginWithEngelsizForum() {
           <div role="tabpanel" id="dev-panel-widget" aria-labelledby="dev-tab-widget" tabIndex={0} className="space-y-4">
             {/* Header Banner */}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-              <div className="bg-surface-hover text-fg font-bold uppercase text-[12px] tracking-wider py-2.5 px-4 flex items-center justify-between border-b border-line">
+              <div className="bg-surface-hover text-fg font-bold uppercase text-[12px] tracking-wider py-2.5 px-4 flex items-center justify-between flex-wrap gap-2 border-b border-line">
                 <div className="flex items-center gap-2">
                   <Accessibility size={16} className="text-indigo-400 light:text-indigo-700" />
                   <span>{tx("ENGELSİZ ERİŞİLEBİLİRLİK WIDGET'I (EMBED SDK) & WAPPALYZER TESPİTİ","Accessibility widget (embed SDK) & technology detection")}</span>
@@ -1466,21 +1482,21 @@ export function LoginWithEngelsizForum() {
 
               <div className="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-fg-3 bg-surface-raised">
                 <p className="leading-relaxed">
-                  {tx("Her web sitesine tek bir satır kod ile tam donanımlı, yerli ve açık kaynaklı","Integrate the open-source widget into your site with one line of code.")} <strong>{tx("erişilebilirlik araçları","accessibility tools")}</strong> {tx("erişilebilirlik paneli entegre edin. Bu widget harici sitelerde çalışırken","The widget provides an accessibility panel for external websites and")} <strong>Wappalyzer</strong>, <strong>BuiltWith</strong> {tx("ve web tarayıcıları tarafından otomatik olarak tespit edilebilen küresel imzalara sahiptir.","exposes signatures that browser tools can detect.")}
+                  {tx("Web sitenize tek bir kod ile","Integrate the widget into your site with one line of code.")} <strong>{tx("erişilebilirlik araçları","accessibility tools")}</strong> {tx("erişilebilirlik paneli entegre edin. Bu widget harici sitelerde çalışırken","The widget provides an accessibility panel for external websites and")} <strong>Wappalyzer</strong>, <strong>BuiltWith</strong> {tx("ve web tarayıcıları tarafından otomatik olarak tespit edilebilen küresel imzalara sahiptir.","exposes signatures that browser tools can detect.")}
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
                     <div className="text-[10px] font-black uppercase text-indigo-400 light:text-indigo-700">{tx("Görme Desteği","Vision support")}</div>
-                    <div className="text-xs font-bold text-fg mt-0.5">{tx("Yüksek Kontrast & Büyüteç","High contrast & magnification")}</div>
+                    <div className="text-xs font-bold text-fg mt-0.5">{tx("Yüksek kontrast ve yazı ölçeği","High contrast and text scaling")}</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
                     <div className="text-[10px] font-black uppercase text-emerald-400 light:text-emerald-700">{tx("Nöroçeşitlilik","Neurodiversity")}</div>
-                    <div className="text-xs font-bold text-fg mt-0.5">OpenDyslexic &amp; Bionic Okuma</div>
+                    <div className="text-xs font-bold text-fg mt-0.5">{tx("Okuma aralıkları","Reading spacing")}</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
-                    <div className="text-[10px] font-black uppercase text-amber-400 light:text-amber-800">Sesli Rehber</div>
-                    <div className="text-xs font-bold text-fg mt-0.5">Ekran Okuyucu (TTS Speech)</div>
+                    <div className="text-[10px] font-black uppercase text-amber-400 light:text-amber-800">{tx("Sesli rehber","Audio guidance")}</div>
+                    <div className="text-xs font-bold text-fg mt-0.5">{tx("Metni sesli oku","Read text aloud")}</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
                     <div className="text-[10px] font-black uppercase text-purple-400 light:text-purple-700">Wappalyzer</div>
@@ -1491,11 +1507,11 @@ export function LoginWithEngelsizForum() {
             </div>
 
             {/* Widget Yapılandırıcı & Kod Üreteci */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
               {/* Sol Sütun: Yapılandırma */}
-              <div className="lg:col-span-5 space-y-4">
+              <div className="xl:col-span-5 min-w-0 space-y-4">
                 <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-                  <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
+                  <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-1.5">
                       <Sliders size={13} className="text-indigo-400 light:text-indigo-700" />
                       <span>{tx("Widget Ayarlarını Kişiselleştir","Customize the widget")}</span>
@@ -1506,20 +1522,21 @@ export function LoginWithEngelsizForum() {
                     {/* Pozisyon */}
                     <div className="space-y-1">
                       <label className="block font-bold text-fg-3 uppercase text-[10px]">
-                        Buton Ekran Konumu:
+                        {tx("Buton konumu","Button position")}:
                       </label>
                       <div className="grid grid-cols-2 gap-1.5">
                         {[
-                          { id: 'bottom-right', label: 'Sağ Alt (Varsayılan)' },
-                          { id: 'bottom-left', label: 'Sol Alt' },
-                          { id: 'top-right', label: 'Sağ Üst' },
-                          { id: 'top-left', label: 'Sol Üst' }
+                          { id: 'bottom-right', label: tx('Sağ alt (varsayılan)','Bottom right (default)') },
+                          { id: 'bottom-left', label: tx('Sol alt','Bottom left') },
+                          { id: 'top-right', label: tx('Sağ üst','Top right') },
+                          { id: 'top-left', label: tx('Sol üst','Top left') }
                         ].map((pos) => (
                           <button
                             key={pos.id}
                             type="button"
-                            onClick={() => setWidgetPosition(pos.id as any)}
-                            className={`p-2.5 rounded-md border text-left font-bold text-xs transition-colors cursor-pointer ${
+                            onClick={() => setWidgetPosition(pos.id as typeof widgetPosition)}
+                            aria-pressed={widgetPosition===pos.id}
+                            className={`min-h-11 p-2.5 rounded-md border text-left font-bold text-xs transition-colors cursor-pointer ${
                               widgetPosition === pos.id
                                 ? 'bg-indigo-600 border-indigo-500 text-white'
                                 : 'bg-surface-hover border-line hover:bg-line text-fg-3'
@@ -1534,7 +1551,7 @@ export function LoginWithEngelsizForum() {
                     {/* Ana Tema Rengi */}
                     <div className="space-y-1.5">
                       <label className="block font-bold text-fg-3 uppercase text-[10px]">
-                        Tema Rengi:
+                        {tx("Widget rengi","Widget color")}:
                       </label>
                       <div className="flex flex-wrap items-center gap-2">
                         {[
@@ -1548,21 +1565,24 @@ export function LoginWithEngelsizForum() {
                             key={t.color}
                             type="button"
                             onClick={() => setWidgetColor(t.color)}
-                            className={`w-7 h-7 rounded-full border-2 transition-transform cursor-pointer flex items-center justify-center ${
+                            className={`w-11 h-11 rounded-full border-2 transition-transform cursor-pointer flex items-center justify-center ${
                               widgetColor === t.color ? 'scale-110 border-white shadow-sm' : 'border-transparent hover:scale-105'
                             }`}
                             style={{ backgroundColor: t.color }}
                             title={t.name}
+                            aria-label={t.name}
+                            aria-pressed={widgetColor===t.color}
                           >
                             {widgetColor === t.color && <Check size={13} className="text-fg drop-shadow-sm" />}
                           </button>
                         ))}
                         <input
-                          type="text"
+                          type="color"
+                          aria-label={tx("Özel widget rengi","Custom widget color")}
                           value={widgetColor}
-                          onChange={(e) => setWidgetColor(e.target.value)}
+                          onChange={(e) => {if(validWidgetColor(e.target.value))setWidgetColor(e.target.value)}}
                           placeholder="#4F46E5"
-                          className="w-24 px-2.5 py-1 text-xs border border-line rounded-md font-mono bg-surface-hover text-fg"
+                          className="w-24 min-h-11 px-2.5 py-1 text-xs border border-line rounded-md font-mono bg-surface-hover text-fg"
                         />
                       </div>
                     </div>
@@ -1576,7 +1596,8 @@ export function LoginWithEngelsizForum() {
                         <button
                           type="button"
                           onClick={() => setWidgetLang('tr')}
-                          className={`p-2 rounded-md border font-bold text-xs text-center cursor-pointer transition-colors ${
+                          aria-pressed={widgetLang==='tr'}
+                          className={`min-h-11 p-2 rounded-md border font-bold text-xs text-center cursor-pointer transition-colors ${
                             widgetLang === 'tr'
                               ? 'bg-indigo-600 border-indigo-500 text-white'
                               : 'bg-surface-hover border-line text-fg-3 hover:text-fg'
@@ -1587,7 +1608,8 @@ export function LoginWithEngelsizForum() {
                         <button
                           type="button"
                           onClick={() => setWidgetLang('en')}
-                          className={`p-2 rounded-md border font-bold text-xs text-center cursor-pointer transition-colors ${
+                          aria-pressed={widgetLang==='en'}
+                          className={`min-h-11 p-2 rounded-md border font-bold text-xs text-center cursor-pointer transition-colors ${
                             widgetLang === 'en'
                               ? 'bg-indigo-600 border-indigo-500 text-white'
                               : 'bg-surface-hover border-line text-fg-3 hover:text-fg'
@@ -1598,16 +1620,19 @@ export function LoginWithEngelsizForum() {
                       </div>
                     </div>
 
+                    <label className="grid gap-1 text-sm">{tx("Kurulum bağlantısı","Install source")}
+                      <select className="min-h-11 rounded border border-line bg-surface text-fg px-2" value={widgetTarget} onChange={e=>setWidgetTarget(e.target.value as 'preview'|'production')}><option value="preview">{tx('Bu sürüm / önizleme','This version / preview')}</option><option value="production">{tx('Canlı site (kararlı)','Production site (stable)')}</option></select>
+                    </label><p className="text-sm text-fg-3">{widgetTarget==='preview'?tx('Korumalı önizleme bağlantısı dış sitelerde oturum gerektirebilir.','Protected preview links may require authentication on external sites.'):tx('Canlı sürüm önizlemedeki güncellemeleri henüz içermeyebilir.','Production may not include the changes being previewed.')}</p>
                     {/* Canlı Test Butonları */}
                     <div className="pt-2 border-t border-line space-y-2">
                       <div className="text-[10px] font-bold text-fg-5 uppercase">
-                        {tx("Sayfada Canlı Test Et:","Test on this page:")}
+                        {tx("Bağımsız önizlemede dene:","Test in isolated preview:")}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={()=>void runWidgetAction('open')}
-                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer shadow-sm transition-colors"
+                          className="min-h-11 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer shadow-sm transition-colors"
                         >
                           <Accessibility size={13} />
                           <span>{tx("Widget'ı Aç","Open widget")}</span>
@@ -1616,7 +1641,7 @@ export function LoginWithEngelsizForum() {
                         <button
                           type="button"
                           onClick={()=>void runWidgetAction('toggleDyslexicFont')}
-                          className="px-2.5 py-1.5 bg-surface-hover hover:bg-line text-fg-2 rounded-md font-bold text-xs cursor-pointer border border-line transition-colors"
+                          className="min-h-11 px-2.5 py-1.5 bg-surface-hover hover:bg-line text-fg-2 rounded-md font-bold text-xs cursor-pointer border border-line transition-colors"
                         >
                           {tx("Disleksi fontu","Dyslexia font")}
                         </button>
@@ -1624,31 +1649,32 @@ export function LoginWithEngelsizForum() {
                         <button
                           type="button"
                           onClick={()=>void runWidgetAction('toggleReadingRuler')}
-                          className="px-2.5 py-1.5 bg-surface-hover hover:bg-line text-fg-2 rounded-md font-bold text-xs cursor-pointer border border-line transition-colors"
+                          className="min-h-11 px-2.5 py-1.5 bg-surface-hover hover:bg-line text-fg-2 rounded-md font-bold text-xs cursor-pointer border border-line transition-colors"
                         >
                           {tx("Okuma cetveli","Reading ruler")}
                         </button>
                       </div>
                     </div>
+                    <WidgetDemo ref={widgetDemoRef} config={{position:widgetPosition,color:widgetColor,lang:widgetLang}} onSignature={handleWidgetSignature}/>
                   </div>
                 </div>
               </div>
 
               {/* Sağ Sütun: Kod Üretici & Entegrasyon */}
-              <div className="lg:col-span-7 space-y-4">
+              <div className="xl:col-span-7 min-w-0 space-y-4">
                 <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-                  <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
+                  <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-1.5">
                       <Code2 size={13} className="text-indigo-400 light:text-indigo-700" />
                       <span>{tx("Hazır Entegrasyon Kodları (Kopyala & Yapıştır)","Integration examples (copy & paste)")}</span>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center flex-wrap gap-1">
                       {(['html', 'react', 'api', 'wappalyzer'] as const).map((tab) => (
                         <button
                           key={tab}
-                          onClick={() => setWidgetCodeTab(tab)}
-                          className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                          type="button" aria-pressed={widgetCodeTab===tab} onClick={() => setWidgetCodeTab(tab)}
+                          className={`min-h-11 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                             widgetCodeTab === tab
                               ? 'bg-indigo-600 text-white'
                               : 'bg-surface-hover border border-line text-fg-3 hover:text-fg'
@@ -1668,23 +1694,15 @@ export function LoginWithEngelsizForum() {
                     {widgetCodeTab === 'html' && (
                       <div className="space-y-2">
                         <p className="text-fg-3">
-                          Sitenizin <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">&lt;body&gt;</code> {tx("kapanış etiketinden hemen önce aşağıdaki tek satır scripti eklemeniz yeterlidir:","add this script immediately before the closing tag:")}
+                          {tx("Sitenizin","On your site,")} <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">&lt;body&gt;</code> {tx("kapanış etiketinden hemen önce aşağıdaki tek satır scripti eklemeniz yeterlidir:","add this script immediately before the closing tag:")}
                         </p>
                         <div className="relative">
                           <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
-{`<!-- EngelsizForum Erişilebilirlik Widget'ı -->
-<script
-  src="https://engelsizforum.com/widget/engelsiz-accessibility.js"
-  data-position="${widgetPosition}"
-  data-color="${widgetColor}"
-  data-lang="${widgetLang}"
-  async
-  defer>
-</script>`}
+{htmlSnippet}
                           </pre>
                           <button
-                            onClick={() => copyToClipboard(`<!-- EngelsizForum Erişilebilirlik Widget'ı -->\n<script\n  src="https://engelsizforum.com/widget/engelsiz-accessibility.js"\n  data-position="${widgetPosition}"\n  data-color="${widgetColor}"\n  data-lang="${widgetLang}"\n  async\n  defer>\n</script>`, 'html-widget')}
-                            className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
+                            onClick={() => copyToClipboard(htmlSnippet, 'html-widget')}
+                            className="mt-2 min-h-11 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'html-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
                             <span>{tx("Kopyala","Copy")}</span>
@@ -1705,28 +1723,11 @@ export function LoginWithEngelsizForum() {
                         </p>
                         <div className="relative">
                           <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
-{`import Script from 'next/script';
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="${widgetLang}">
-      <body>
-        {children}
-        <Script
-          src="https://engelsizforum.com/widget/engelsiz-accessibility.js"
-          data-position="${widgetPosition}"
-          data-color="${widgetColor}"
-          data-lang="${widgetLang}"
-          strategy="lazyOnload"
-        />
-      </body>
-    </html>
-  );
-}`}
+{reactSnippet}
                           </pre>
                           <button
-                            onClick={() => copyToClipboard(`import Script from 'next/script';\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang="${widgetLang}">\n      <body>\n        {children}\n        <Script\n          src="https://engelsizforum.com/widget/engelsiz-accessibility.js"\n          data-position="${widgetPosition}"\n          data-color="${widgetColor}"\n          data-lang="${widgetLang}"\n          strategy="lazyOnload"\n        />\n      </body>\n    </html>\n  );\n}`, 'react-widget')}
-                            className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
+                            onClick={() => copyToClipboard(reactSnippet, 'react-widget')}
+                            className="mt-2 min-h-11 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'react-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
                             <span>{tx("Kopyala","Copy")}</span>
@@ -1743,31 +1744,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         </p>
                         <div className="relative">
                           <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
-{`// Menüyü programatik aç / kapat
-window.EngelsizAccessibility.open();
-window.EngelsizAccessibility.close();
-window.EngelsizAccessibility.toggle();
-
-// Yazı boyutunu değiştir (-1: 90%, 0: 100%, 1: 110%, 2: 125%, 3: 140%)
-window.EngelsizAccessibility.setFontSize(2);
-
-// Kontrast modunu değiştir ('normal', 'high-contrast', 'yellow-black', 'dark')
-window.EngelsizAccessibility.setContrast('high-contrast');
-
-// Disleksi fontu veya Okuma Cetvelini tetikle
-window.EngelsizAccessibility.toggleDyslexicFont();
-window.EngelsizAccessibility.toggleReadingRuler();
-
-// Sesli Ekran Okuyucu ile metin seslendir (Web Speech API)
-window.EngelsizAccessibility.speak('Önemli duyuru metni...');
-window.EngelsizAccessibility.stopSpeech();
-
-// Kullanıcının aktif tercihlerini oku
-const state = window.EngelsizAccessibility.getState();`}
+{jsSnippet}
                           </pre>
                           <button
-                            onClick={() => copyToClipboard(`window.EngelsizAccessibility.open();\nwindow.EngelsizAccessibility.setFontSize(2);\nwindow.EngelsizAccessibility.setContrast('high-contrast');\nwindow.EngelsizAccessibility.toggleDyslexicFont();\nwindow.EngelsizAccessibility.speak('EngelsizForum Erişilebilirlik');`, 'api-widget')}
-                            className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
+                            onClick={() => copyToClipboard(jsSnippet, 'api-widget')}
+                            className="mt-2 min-h-11 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'api-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
                             <span>{tx("Kopyala","Copy")}</span>
@@ -1781,7 +1762,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-fg-3">
-                            {tx("Wappalyzer resmi tanım parçası (","Wappalyzer technology definition snippet (")}<code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono text-[10px] text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> {tx("içine eklenir):","add it inside):")}
+                            {tx("WebAppAnalyzer için örnek teknoloji tanımı (","Example WebAppAnalyzer technology definition (")}<code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono text-[10px] text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> {tx("içine eklenir):","add it inside):")}
                           </p>
                           <a
                             href="/widget/wappalyzer-engelsiz-accessibility.json"
@@ -1794,31 +1775,11 @@ const state = window.EngelsizAccessibility.getState();`}
                         </div>
                         <div className="relative">
                           <pre tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
-{`"Engelsiz Erişilebilirlik": {
-  "cats": [68],
-  "description": "EngelsizForum open-source web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",
-  "icon": "default.svg",
-  "pricing": ["open-source"],
-  "website": "https://engelsizforum.com",
-  "js": {
-    "EngelsizAccessibility": "",
-    "EngelsizAccessibility.version": "(.*)\\\\;version:\\\\1",
-    "__ENGELSIZ_WIDGET_VERSION__": "(.*)\\\\;version:\\\\1"
-  },
-  "dom": {
-    "#engelsiz-accessibility-widget": {
-      "attributes": { "data-engelsiz-version": "(.*)\\\\;version:\\\\1" }
-    },
-    "meta[name='engelsiz-accessibility']": {
-      "attributes": { "content": "active" }
-    }
-  },
-  "scripts": "(?:/widget/|/api/widget/)engelsiz-accessibility(?:\\\\.min)?\\\\.js"
-}`}
+{fingerprintSnippet}
                           </pre>
                           <button
-                            onClick={() => copyToClipboard(`"Engelsiz Erişilebilirlik": {\n  "cats": [68],\n  "description": "EngelsizForum open-source web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",\n  "icon": "default.svg",\n  "pricing": ["open-source"],\n  "website": "https://engelsizforum.com",\n  "js": {\n    "EngelsizAccessibility": "",\n    "EngelsizAccessibility.version": "(.*)\\\\;version:\\\\1",\n    "__ENGELSIZ_WIDGET_VERSION__": "(.*)\\\\;version:\\\\1"\n  },\n  "dom": {\n    "#engelsiz-accessibility-widget": {\n      "attributes": { "data-engelsiz-version": "(.*)\\\\;version:\\\\1" }\n    },\n    "meta[name='engelsiz-accessibility']": {\n      "attributes": { "content": "active" }\n    }\n  },\n  "scripts": "(?:/widget/|/api/widget/)engelsiz-accessibility(?:\\\\.min)?\\\\.js"\n}`, 'wapp-json')}
-                            className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
+                            onClick={() => copyToClipboard(fingerprintSnippet, 'wapp-json')}
+                            className="mt-2 min-h-11 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'wapp-json' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
                             <span>{tx("Kopyala","Copy")}</span>
@@ -1833,7 +1794,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
             {/* WAPPALYZER VE TEKNOLOJİ TESPİTİ DERİNLEMESİNE İNCELEME */}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-              <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between border-b border-line">
+              <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between flex-wrap gap-2 border-b border-line">
                 <div className="flex items-center gap-2">
                   <Shield size={14} className="text-indigo-400 light:text-indigo-700" />
                   <span>{tx("Wappalyzer & Web Tarayıcı Teknoloji Tespiti Nasıl Çalışır?","How does browser technology detection work?")}</span>
@@ -1849,16 +1810,16 @@ const state = window.EngelsizAccessibility.getState();`}
 
               <div className="p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-fg-3 bg-surface-raised">
                 <p className="leading-relaxed">
-                  <strong>Wappalyzer</strong>, <strong>BuiltWith</strong>, <strong>WhatRuns</strong> {tx("gibi tarayıcı eklentileri sitenizdeki yazılımları 4 farklı katmanda tespit eder. EngelsizForum Widget'ı bu 4 katmanın tamamında doğrulanabilir iz bırakır:","Browser extensions can detect site technologies through several layers. The widget exposes the following signatures:")}
+                  <strong>Wappalyzer</strong>, <strong>BuiltWith</strong>, <strong>WhatRuns</strong> {tx("gibi tarayıcı eklentileri sitenizdeki yazılımları 4 farklı katmanda tespit eder. Bu deneme widget'ın dört imzasını yerel olarak kontrol eder; üçüncü taraf kaydı veya onayı değildir.","Browser extensions can detect site technologies through several layers. This demo checks four local signatures. It does not certify registration or acceptance by any third party.")}
                 </p>
 
                 {/* 4 Katman Kartları */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {signatureError&&<p role="alert" className="ef-dev-notice">{tx('Script uç noktası doğrulanamadı.','Could not verify the script endpoint.')}</p>}
+                  {signatureError&&<p role="alert" className="ef-dev-notice">{tx('Deneme hazır değil veya imza doğrulanamadı.','Demo is not ready or signature verification failed.')}</p>}
                   {/* Katman 1 */}
                   <div className="p-3 border border-line rounded-md bg-surface-hover/60 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase text-fg-4">1. JS Global Nesnesi</span>
+                      <span className="text-[10px] font-black uppercase text-fg-4">{tx("1. JS küresel nesnesi","1. JS global object")}</span>
                       {widgetSignatureCheck.hasWindowGlobal ? (
                         <span className="text-[10px] font-bold text-emerald-400 light:text-emerald-700 bg-emerald-950/40 light:bg-emerald-50/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-emerald-800/40">
                           <Check size={10} /> {tx("Aktif","Active")}
@@ -1918,7 +1879,7 @@ const state = window.EngelsizAccessibility.getState();`}
                   {/* Katman 4 */}
                   <div className="p-3 border border-line rounded-md bg-surface-hover/60 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase text-fg-4">4. Script URL Regex</span>
+                      <span className="text-[10px] font-black uppercase text-fg-4">4. Script URL / scriptSrc</span>
                       <span className="text-[10px] font-bold text-emerald-400 light:text-emerald-700 bg-emerald-950/40 light:bg-emerald-50/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-emerald-800/40">
                         {widgetSignatureCheck.checked?(widgetSignatureCheck.hasScriptEndpoint?tx("Yanıt alındı","Response received"):tx("Erişilemiyor","Unavailable")):tx("Kontrol edilmedi","Not checked")}
                       </span>
@@ -1927,7 +1888,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       /widget/engelsiz-accessibility.js
                     </div>
                     <p className="text-[11px] text-fg-4">
-                      Wappalyzer <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">scripts</code> {tx("regex kuralı ile dosya yolunu anında eşleştirir.","a regular expression matches the file path.")}
+                      Wappalyzer <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">scriptSrc</code> {tx("regex kuralı ile dosya yolunu anında eşleştirir.","a regular expression matches the file path.")}
                     </p>
                   </div>
                 </div>
@@ -1937,20 +1898,20 @@ const state = window.EngelsizAccessibility.getState();`}
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="font-bold text-fg text-xs uppercase flex items-center gap-1.5">
                       <Terminal size={14} className="text-indigo-400 light:text-indigo-700" />
-                      <span>{tx("Wappalyzer Resmi Deposu için 1-Tıkla PR (Pull Request) Adımları:","Steps to propose a pull request to Wappalyzer:")}</span>
+                      <span>{tx("WebAppAnalyzer katkı rehberi","WebAppAnalyzer contribution guide")}</span>
                     </div>
                     <a
-                      href="https://github.com/enthec/webappanalyzer/edit/main/src/technologies/e.json"
+                      href="https://github.com/enthec/webappanalyzer/blob/main/CONTRIBUTING.md"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-md font-bold hover:bg-indigo-500 flex items-center gap-1 transition-colors"
                     >
-                      <span>{tx("Doğrudan GitHub'da e.json Düzenle","Edit e.json on GitHub")}</span>
+                      <span>{tx("Katkı şartlarını oku","Read contribution requirements")}</span>
                       <ExternalLink size={12} />
                     </a>
                   </div>
                   <p className="text-xs text-fg-4 leading-relaxed">
-                    {tx("Wappalyzer teknolojileri harf dosyaları halinde saklar. E harfiyle başlayan teknolojiler doğrudan","Wappalyzer stores technologies in alphabetical files. Technologies starting with E appear in")} <code className="bg-surface px-1.5 py-0.5 rounded border border-line text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> {tx("dosyasında yer alır (Kategori:","the file (category:")} <strong>68 - Accessibility</strong>).
+                    {tx("WebAppAnalyzer teknolojileri harf dosyalarında tutar. Öneri olarak","WebAppAnalyzer stores technologies in alphabetical files. Proposed entry:")} <code className="bg-surface px-1.5 py-0.5 rounded border border-line text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> {tx("dosyasına eklenebilir (Kategori:"," (category:")} <strong>68 - Accessibility</strong>).
                   </p>
                 </div>
               </div>
@@ -1967,11 +1928,11 @@ const state = window.EngelsizAccessibility.getState();`}
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
-                      <th className="p-3">WCAG Kriteri</th>
+                      <th className="p-3">{tx("İlgili WCAG konusu","Relevant WCAG topic")}</th>
                       <th className="p-3">{tx("Özellik Adı","Feature")}</th>
-                      <th className="p-3">Hedef Kitle</th>
+                      <th className="p-3">{tx("Kullanıcı ihtiyaçları","User needs")}</th>
                       <th className="p-3">{tx("Teknik İşleyiş","Technical behavior")}</th>
-                      <th className="p-3">Uyumluluk</th>
+                      <th className="p-3">{tx("Doğrulama","Verification")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line text-fg-3">
@@ -1980,49 +1941,49 @@ const state = window.EngelsizAccessibility.getState();`}
                       <td className="p-3 font-bold text-fg">{tx("Yüksek Kontrast Modları","High-contrast modes")}</td>
                       <td className="p-3">{tx("Az Görenler / Yaşlılar","Low vision / older adults")}</td>
                       <td className="p-3 text-fg-4">{tx("Derin siyah/beyaz ve sarı/siyah yüksek kontrast filtreleri","High-contrast black, white and yellow filters")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.4</td>
                       <td className="p-3 font-bold text-fg">{tx("Yazı Boyutu Ölçekleme","Text size scaling")}</td>
-                      <td className="p-3">Miyop / Hipermetrop</td>
-                      <td className="p-3 text-fg-4">{tx("Düzeni bozmadan %90 - %140 font ölçekleme","90–140% text scaling; test your site at enlarged sizes")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3">{tx("Görsel okuma","Visual reading")}</td>
+                      <td className="p-3 text-fg-4">{tx("%90–%140 metin ölçeği; büyütülmüş görünümü sitenizde test edin","90–140% text scaling; test your site at enlarged sizes")}</td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">Cognitive AAA</td>
-                      <td className="p-3 font-bold text-fg">OpenDyslexic &amp; Bionic Okuma</td>
+                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">—</td>
+                      <td className="p-3 font-bold text-fg">{tx("Okuma aralıkları","Reading spacing")}</td>
                       <td className="p-3">{tx("Disleksi / DEHB / Nöroçeşitlilik","Dyslexia / ADHD / neurodiversity")}</td>
-                      <td className="p-3 text-fg-4">{tx("Özel harf taban ağırlıkları ve kelime başlangıç hece vurguları","Distinct letter shapes and highlighted word beginnings")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3 text-fg-4">{tx("Sistem yazı tipi ile daha geniş harf ve satır aralıkları","Wider letter and line spacing with a system font")}</td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.8</td>
-                      <td className="p-3 font-bold text-fg">Okuma Cetveli (Focus Guide)</td>
-                      <td className="p-3">Konsantrasyon / DEHB</td>
+                      <td className="p-3 font-bold text-fg">{tx("Okuma cetveli","Reading ruler")}</td>
+                      <td className="p-3">{tx("Odaklanma / DEHB","Focus / ADHD")}</td>
                       <td className="p-3 text-fg-4">{tx("Fare hareketini takip eden yatay görsel odaklama barı","A horizontal visual focus bar following pointer movement")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.1</td>
                       <td className="p-3 font-bold text-fg">{tx("Renk Körlüğü Filtreleri","Color vision filters")}</td>
                       <td className="p-3">{tx("Protanopi, Döteranopi, Tritanopi","Protanopia, deuteranopia, tritanopia")}</td>
                       <td className="p-3 text-fg-4">{tx("feColorMatrix tabanlı gerçek zamanlı SVG renk matris dönüşümü","Real-time SVG color matrix filter")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">3.1.2</td>
-                      <td className="p-3 font-bold text-fg">Sesli Ekran Okuyucu (TTS)</td>
+                      <td className="p-3 font-bold text-fg">{tx("Sesli okuma (TTS)","Read aloud (TTS)")}</td>
                       <td className="p-3">{tx("Görme Engelliler","Blind and low-vision users")}</td>
                       <td className="p-3 text-fg-4">{tx("Web Speech Synthesis API ile paragrafları ve seçilen metni Türkçe seslendirme","Read paragraphs and selected text with the Web Speech Synthesis API")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">2.1.1</td>
                       <td className="p-3 font-bold text-fg">{tx("Klavye Erişilebilirliği","Keyboard accessibility")}</td>
-                      <td className="p-3">Ortopedik / Motor Engeli</td>
-                      <td className="p-3 text-fg-4">{tx("Alt+A / Alt+E kısayolları, Escape ile kapatma ve odak kapanı (focus trap)","Alt+A / Alt+E shortcuts, Escape to close and focus management")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
+                      <td className="p-3">{tx("Motor erişim","Motor access")}</td>
+                      <td className="p-3 text-fg-4">{tx("Alt+A / Alt+E kısayolları, Escape ile kapatma ve odağın geri dönmesi","Alt+A / Alt+E shortcuts, Escape to close and focus management")}</td>
+                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
                     </tr>
                   </tbody>
                 </table>
