@@ -26,14 +26,18 @@
     "tabs": {
       "all": "All",
       "solved": "Solved",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "unanswered": "Unanswered",
+      "popular": "Popular"
     },
     "categoryFilterAria": "Category filter",
     "allCategories": "All Categories",
-    "searchPlaceholder": "Search titles...",
+    "searchPlaceholder": "Search loaded discussions…",
     "loading": "Loading discussions...",
     "loadMore": "Show More",
-    "empty": "No topics found matching these criteria."
+    "empty": "No topics found matching these criteria.",
+    "loadError": "Discussions could not be loaded.",
+    "retry": "Try again"
   },
   "new": {
     "loginRequired": {

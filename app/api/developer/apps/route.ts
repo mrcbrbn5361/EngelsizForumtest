@@ -85,6 +85,7 @@ export async function GET() {
  * returns the plain client_secret ONLY ONCE.
  */
 export async function POST(req: NextRequest) {
+  if (process.env.VERCEL_ENV === 'preview') return NextResponse.json({ error: 'preview_read_only', message: 'Design preview is read-only.' }, { status: 403 });
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();

@@ -26,14 +26,18 @@
     "tabs": {
       "all": "Tümü",
       "solved": "Çözülenler",
-      "pinned": "Sabitler"
+      "pinned": "Sabitler",
+      "unanswered": "Yanıt bekleyen",
+      "popular": "Popüler"
     },
     "categoryFilterAria": "Kategori filtresi",
     "allCategories": "Tüm Kategoriler",
-    "searchPlaceholder": "Başlıklarda ara...",
+    "searchPlaceholder": "Yüklenen konularda ara…",
     "loading": "Tartışmalar yükleniyor...",
     "loadMore": "Daha Fazla Göster",
-    "empty": "Bu kriterlerde konu bulunamadı."
+    "empty": "Bu kriterlerde konu bulunamadı.",
+    "loadError": "Konular yüklenemedi.",
+    "retry": "Tekrar dene"
   },
   "new": {
     "loginRequired": {

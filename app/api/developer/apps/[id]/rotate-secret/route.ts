@@ -15,6 +15,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (process.env.VERCEL_ENV === 'preview') return NextResponse.json({ error: 'preview_read_only', message: 'Design preview is read-only.' }, { status: 403 });
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();

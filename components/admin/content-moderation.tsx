@@ -6,9 +6,12 @@ import { MessageSquare, Search, Pin, Lock, Unlock, Trash2, RefreshCw, Loader2 } 
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useUiText } from '@/hooks/use-ui-text';
 import { deleteTopicAction } from '@/app/actions';
 
-export function ContentModerationView() {
+export function ContentModerationView({ readOnly = false }: { readOnly?: boolean }) {
+  const tr = useUiText();
+  const [stateFilter,setStateFilter]=useState<'all'|'pinned'|'locked'|'open'>('all');
   const [threads, setThreads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [threadSearch, setThreadSearch] = useState('');
@@ -31,13 +34,13 @@ export function ContentModerationView() {
           const fallback = await supabase
             .from('threads')
             .select(`
-              id, title, content, is_pinned, is_locked, views_count, comments_count, created_at,
+              id, title, content, is_pinned, is_locked, views_count, replies_count, created_at,
               author:profiles(username, full_name),
               category:categories(name)
             `)
             .order('created_at', { ascending: false })
             .limit(100);
-          data = fallback.data;
+          data = fallback.data?.map(row => ({ ...row, comments_count: row.replies_count })) ?? null;
         }
 
         setThreads(data || []);
@@ -62,7 +65,7 @@ export function ContentModerationView() {
    * still use a `threads` table are tried as a fallback.
    */
   const updateTopicFlag = async (threadId: string, patch: { is_pinned?: boolean; is_locked?: boolean }) => {
-    if (!isSupabaseConfigured) return;
+    if (readOnly || !isSupabaseConfigured) throw new Error(tr('Önizleme salt okunur.','Preview is read-only.'));
     const primary = await supabase.from('topics').update(patch).eq('id', threadId).select('id');
     if (!primary.error) {
       if (!primary.data || primary.data.length === 0) throw new Error('Yetkiniz yok veya konu bulunamadı.');
@@ -94,7 +97,7 @@ export function ContentModerationView() {
   };
 
   const handleDeleteThread = async (threadId: string) => {
-    if (!confirm('Bu konuyu silmek istediğinize emin misiniz?')) return;
+    if (readOnly || !confirm(tr('Bu konuyu silmek istediğinize emin misiniz?','Delete this topic?'))) return;
     try {
       const result = await deleteTopicAction(threadId);
       if (!result.success) {
@@ -109,6 +112,9 @@ export function ContentModerationView() {
   };
 
   const filteredThreads = threads.filter(t => {
+    if (stateFilter === 'pinned' && !t.is_pinned) return false;
+    if (stateFilter === 'locked' && !t.is_locked) return false;
+    if (stateFilter === 'open' && t.is_locked) return false;
     if (!threadSearch.trim()) return true;
     const query = threadSearch.toLowerCase();
     return (
@@ -127,8 +133,8 @@ export function ContentModerationView() {
             <MessageSquare size={20} />
           </div>
           <div>
-            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">İçerik &amp; Tartışma Moderasyonu</h1>
-            <p className="text-xs text-fg-4">Sabitleme, kitleme ve silme işlemleri</p>
+            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">{tr('İçerik & Tartışma Moderasyonu','Content & discussion moderation')}</h1>
+            <p className="text-xs text-fg-4">{tr('Sabitleme, kitleme ve silme işlemleri','Pin, lock and remove discussions')}</p>
           </div>
         </div>
 
@@ -138,7 +144,7 @@ export function ContentModerationView() {
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-xs font-bold transition-all cursor-pointer min-h-[38px] self-start sm:self-auto"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-400 light:text-indigo-700' : ''} />
-          <span>Yenile</span>
+          <span>{tr('Yenile','Refresh')}</span>
         </button>
       </div>
 
@@ -150,12 +156,12 @@ export function ContentModerationView() {
             type="text"
             value={threadSearch}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setThreadSearch(e.target.value)}
-            placeholder="Başlık, yazar veya kategoriye göre ara..."
+            aria-label={tr("Konu ara","Search topics")} placeholder={tr("Başlık, yazar veya kategoriye göre ara…","Search by title, author or category…")}
             className="w-full pl-10 pr-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all font-medium"
           />
         </div>
-        <div className="text-[11px] font-bold text-fg-4 uppercase tracking-widest">
-          Gösterilen <strong>{filteredThreads.length}</strong> / Toplam <strong>{threads.length}</strong> Konu
+        <select className="ef-field" aria-label={tr("Konu durumu","Topic status")} value={stateFilter} onChange={e=>setStateFilter(e.target.value as typeof stateFilter)}><option value="all">{tr("Tümü","All")}</option><option value="pinned">{tr("Sabit","Pinned")}</option><option value="locked">{tr("Kilitli","Locked")}</option><option value="open">{tr("Açık","Open")}</option></select><div className="text-[11px] font-bold text-fg-4" aria-live="polite">
+          {filteredThreads.length} / {threads.length} {tr("Konu","topics")}
         </div>
       </div>
 
@@ -164,7 +170,7 @@ export function ContentModerationView() {
         {loading ? (
           <div className="p-12 text-center text-fg-4 space-y-3">
             <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-            <p className="text-xs font-bold uppercase tracking-widest">Konular Yükleniyor...</p>
+            <p className="text-xs font-bold uppercase tracking-widest">{tr('Konular Yükleniyor...','Loading topics…')}</p>
           </div>
         ) : filteredThreads.length === 0 ? (
           <div className="p-12 text-center text-fg-4 text-xs">
@@ -175,9 +181,9 @@ export function ContentModerationView() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                  <th className="px-5 py-4">Başlık &amp; Kategori</th>
-                  <th className="px-5 py-4">Yazar</th>
-                  <th className="px-5 py-4">Durum</th>
+                  <th className="px-5 py-4">{tr('Başlık & Kategori','Title & category')}</th>
+                  <th className="px-5 py-4">{tr('Yazar','Author')}</th>
+                  <th className="px-5 py-4">{tr('Durum','Status')}</th>
                   <th className="px-5 py-4 text-right">Aksiyonlar</th>
                 </tr>
               </thead>
@@ -218,6 +224,7 @@ export function ContentModerationView() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
+                          disabled={readOnly}
                           onClick={() => handleTogglePin(t.id, !!t.is_pinned)}
                           aria-pressed={!!t.is_pinned}
                           aria-label={`${t.title} konusunu ${t.is_pinned ? 'sabitlemeyi kaldır' : 'sabitle'}`}
@@ -231,6 +238,7 @@ export function ContentModerationView() {
                         </button>
                         <button
                           type="button"
+                          disabled={readOnly}
                           onClick={() => handleToggleLock(t.id, !!t.is_locked)}
                           aria-pressed={!!t.is_locked}
                           aria-label={`${t.title} konusunun kilidini ${t.is_locked ? 'aç' : 'kilitle'}`}
@@ -244,6 +252,7 @@ export function ContentModerationView() {
                         </button>
                         <button
                           type="button"
+                          disabled={readOnly}
                           onClick={() => handleDeleteThread(t.id)}
                           aria-label={`${t.title} konusunu sil`}
                           className="p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md bg-surface-hover border border-line text-fg-4 hover:bg-rose-950/40 light:hover:bg-rose-50/40 hover:text-rose-400 light:hover:text-rose-700 hover:border-rose-800/40 transition-all cursor-pointer"

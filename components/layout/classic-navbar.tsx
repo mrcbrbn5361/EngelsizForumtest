@@ -108,13 +108,13 @@ export default function ClassicNavbar() {
   };
 
   return (
-    <header className="w-full flex flex-col sticky top-0 z-40 bg-surface border-b border-line text-fg-1">
+    <header className="ef-global-nav w-full flex flex-col sticky top-0 z-40 bg-surface border-b border-line text-fg-1">
       
       {/* 1. Quick Disability Type Profile Selector */}
       <DisabilityQuickBar />
 
       {/* 2. Main Navigation Bar */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 min-h-16 flex items-center justify-between gap-3">
         
         {/* Brand Logo & Universal Hamburger Trigger */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -207,12 +207,12 @@ export default function ClassicNavbar() {
             <span>{t('links.guide')}</span>
           </Link>
 
-          {(user?.email === 'miracbirben@gmail.com' || profile?.role === 'admin' || profile?.role === 'moderator') && (
+          {(profile?.role === 'admin' || profile?.role === 'moderator') && (
             <Link 
               href="/admin" 
               className={cn(
                 "px-2.5 py-1 rounded-md font-bold transition-colors flex items-center gap-1 text-amber-300 light:text-amber-800 border border-amber-600/60 bg-amber-950/40 light:bg-amber-50/40",
-                pathname.startsWith('/admin') && "bg-amber-900/60 light:bg-amber-100/60 text-white border-amber-400 light:border-amber-800"
+                pathname?.startsWith('/admin') && "bg-amber-900/60 light:bg-amber-100/60 text-white border-amber-400 light:border-amber-800"
               )}
             >
               <ShieldCheck size={14} />
@@ -340,7 +340,7 @@ export default function ClassicNavbar() {
                     <span>{t('account.developerPortal')}</span>
                   </Link>
 
-                  {(profile?.role === 'admin' || user?.email === 'miracbirben@gmail.com') && (
+                  {(profile?.role === 'admin' || profile?.role === 'moderator') && (
                     <Link
                       href="/admin"
                       onClick={() => setIsProfileOpen(false)}

@@ -62,25 +62,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             supabase.from('profiles').update({ avatar_url: userMetaAvatar }).eq('id', authUser.id).then();
           }
 
-          if (authUser.email === 'miracbirben@gmail.com' && data.role !== 'admin') {
-            const { data: updatedProfile } = await supabase
-              .from('profiles')
-              .update({ role: 'admin' })
-              .eq('id', authUser.id)
-              .select()
-              .maybeSingle();
-            if (updatedProfile) {
-              finalProfile = { ...updatedProfile, avatar_url: updatedProfile.avatar_url || userMetaAvatar };
-            } else {
-              finalProfile = { ...finalProfile, role: 'admin' };
-            }
-          }
           setProfile(finalProfile);
           return;
         } else {
           // Profile does not exist - Let's auto-create it!
           const defaultUsername = authUser.email ? authUser.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : `user_${authUser.id.substring(0, 5)}`;
-          const defaultRole = authUser.email === 'miracbirben@gmail.com' ? 'admin' : 'user';
+          const defaultRole = 'user';
           const metaAvatar = (authUser.user_metadata?.avatar_url as string) || (authUser.user_metadata?.picture as string) || '';
           const newProfile = {
             id: authUser.id,

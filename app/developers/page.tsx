@@ -40,6 +40,7 @@ import {
   Palette,
   CheckCircle
 } from 'lucide-react';
+import { useUiText } from '@/hooks/use-ui-text';
 import { useAuth } from '@/components/providers/auth-provider';
 import { SiteLayout } from '@/components/layout/site-layout';
 import { EngelsizForumLogo, EngelsizForumLoginButton } from '@/components/ui/engelsizforum-brand';
@@ -56,6 +57,7 @@ interface OAuthApp {
 }
 
 export default function DeveloperPortalPage() {
+  const tx = useUiText();
   const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [apps, setApps] = useState<OAuthApp[]>([]);
@@ -173,7 +175,15 @@ export default function DeveloperPortalPage() {
         headers['Authorization'] = `Bearer ${consoleToken.trim()}`;
       }
 
-      const res = await fetch(consoleUrl, {
+      const endpoint = new URL(consoleUrl, window.location.origin);
+      const allowedGet = ['/api/discussions','/api/oauth/userinfo','/api/well-known/openid-configuration','/api/well-known/mcp.json'];
+      if (endpoint.origin !== window.location.origin || !((consoleMethod === 'GET' && allowedGet.includes(endpoint.pathname)) || (consoleMethod === 'POST' && endpoint.pathname === '/api/v1/calculate/balthazard'))) {
+        setConsoleStatus(400);
+        setConsoleResponse({ error: tx('Yalnızca desteklenen aynı kaynaklı API uç noktaları kullanılabilir.','Only supported same-origin API endpoints are allowed.') });
+        return;
+      }
+      const res = await fetch(endpoint.pathname + endpoint.search, {
+        redirect: 'error',
         method: consoleMethod,
         headers,
         body: consoleMethod === 'POST' && consoleBody.trim() ? consoleBody.trim() : undefined,
@@ -217,10 +227,14 @@ export default function DeveloperPortalPage() {
   // Kopyalama geri bildirimi
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const copyToClipboard = (text: string, keyId: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(keyId);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const copyToClipboard = async (text: string, keyId: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(keyId);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      setCopiedKey(null);
+    }
   };
 
   // Uygulama verilerini yükle
@@ -411,23 +425,23 @@ export default function DeveloperPortalPage() {
 
   return (
     <SiteLayout>
-      <div className="w-full max-w-7xl mx-auto px-4 py-6 space-y-6 min-w-0">
+      <div className="ef-workspace w-full max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-6 min-w-0">
         {/* Breadcrumb Navigation */}
         <nav className="bg-surface-raised/50 border border-line px-5 py-3 flex flex-wrap items-center gap-3 text-xs text-fg-4 rounded-lg backdrop-blur-sm" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-bold transition-colors flex items-center gap-1.5">
             <Home size={14} />
-            <span>Ana Sayfa</span>
+            <span>{tx("Ana Sayfa","Home")}</span>
           </Link>
           <span className="text-slate-700">/</span>
-          <span className="font-bold text-fg uppercase tracking-widest text-[10px]">Geliştirici Portalı</span>
+          <span className="font-bold text-fg uppercase tracking-widest text-[10px]">{tx("Geliştirici Portalı","Developer centre")}</span>
         </nav>
 
         {/* Developer Portal Header */}
-        <header className="border border-line rounded-xl overflow-hidden bg-surface-raised shadow-sm">
+        <header className="border border-line rounded-xl overflow-hidden bg-surface-raised shadow-none">
           <div className="bg-surface-hover/50 text-indigo-300 light:text-indigo-700 font-bold uppercase text-[10px] tracking-[0.2em] py-3 px-6 flex flex-wrap items-center justify-between border-b border-line gap-4">
             <div className="flex items-center gap-2">
               <Code2 size={14} />
-              <span>EngelsizForum Geliştirici Portalı</span>
+              <span>{tx("EngelsizForum Geliştirici Portalı","EngelsizForum developer centre")}</span>
             </div>
             <span className="text-[10px] font-mono text-fg-4">
               OAuth 2.0 / WebMCP
@@ -437,18 +451,18 @@ export default function DeveloperPortalPage() {
           <div className="p-6 flex flex-col md:flex-row items-start justify-between gap-6">
             <div className="space-y-2 max-w-3xl">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-bold text-fg tracking-tight">
-                  &ldquo;EngelsizForum ile Giriş Yap&rdquo; &amp; Canlı Mevzuat Entegrasyonu
+                <h1 className="text-2xl md:text-3xl font-heading font-bold text-fg tracking-tight">
+                  {tx("“EngelsizForum ile Giriş Yap” & Canlı Mevzuat Entegrasyonu","Sign in with EngelsizForum & connect your application")}
                 </h1>
                 {user && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 light:text-emerald-700 bg-emerald-950/60 light:bg-emerald-50/60 border border-emerald-800 px-2 py-0.5 rounded font-bold">
                     <CheckCircle2 size={11} />
-                    <span>Aktif Oturum</span>
+                    <span>{tx("Aktif Oturum","Signed in")}</span>
                   </span>
                 )}
               </div>
               <p className="text-xs md:text-sm text-fg-4 leading-relaxed font-normal">
-                Kendi web sitenize, mobil uygulamanıza veya AI asistanlarınıza EngelsizForum OAuth 2.0 kimlik doğrulama, topluluk API&apos;leri ve WebMCP canlı mevzuat akışını entegre edin.
+                {tx("Kendi web sitenize, mobil uygulamanıza veya AI asistanlarınıza EngelsizForum OAuth 2.0 kimlik doğrulama, topluluk API'leri ve WebMCP canlı mevzuat akışını entegre edin.","Integrate OAuth 2.0 authentication, community APIs and WebMCP into your website, mobile app or AI assistant.")}
               </p>
             </div>
 
@@ -465,7 +479,7 @@ export default function DeveloperPortalPage() {
                 className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 shadow-sm min-h-[44px]"
               >
                 <Plus size={16} />
-                <span>Yeni Uygulama Kaydet</span>
+                <span>{tx("Yeni Uygulama Kaydet","Register app")}</span>
               </button>
             ) : (
               <Link
@@ -473,7 +487,7 @@ export default function DeveloperPortalPage() {
                 className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 shadow-sm min-h-[44px]"
               >
                 <LogIn size={16} />
-                <span>Giriş Yaparak Başla</span>
+                <span>{tx("Giriş Yaparak Başla","Sign in to get started")}</span>
               </Link>
             )}
           </div>
@@ -482,13 +496,13 @@ export default function DeveloperPortalPage() {
         {/* Tabs Navigation */}
         <nav className="flex flex-wrap gap-1.5 border border-line bg-surface-raised p-2 rounded-md shadow-inner overflow-x-auto scrollbar-none" role="tablist">
           {[
-            { id: 'apps', label: 'Uygulamalarım', icon: Layers },
-            { id: 'docs', label: 'OAuth 2.0 Rehberi', icon: Terminal },
-            { id: 'button', label: 'Giriş Butonu', icon: LogIn },
-            { id: 'widget', label: 'Widget', icon: Accessibility },
-            { id: 'rest', label: 'REST API', icon: Server },
-            { id: 'console', label: 'API Konsolu', icon: Play },
-            { id: 'webmcp', label: 'WebMCP', icon: Cpu },
+            { id: 'apps', label: tx("Uygulamalarım","My applications"), icon: Layers },
+            { id: 'docs', label: tx("OAuth 2.0 Rehberi","OAuth 2.0 guide"), icon: Terminal },
+            { id: 'button', label: tx("Giriş Butonu","Sign-in button"), icon: LogIn },
+            { id: 'widget', label: tx("Widget","Widget"), icon: Accessibility },
+            { id: 'rest', label: tx("REST API","REST API"), icon: Server },
+            { id: 'console', label: tx("API Konsolu","API console"), icon: Play },
+            { id: 'webmcp', label: tx("WebMCP","WebMCP"), icon: Cpu },
           ].map(tab => {
             const Icon = tab.icon;
             return (
@@ -521,31 +535,31 @@ export default function DeveloperPortalPage() {
               <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
                 <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center gap-2">
                   <Lock size={13} className="text-amber-400 light:text-amber-800" />
-                  <span>Geliştirici Girişi Gerekiyor</span>
+                  <span>{tx("Geliştirici Girişi Gerekiyor","Developer sign-in required")}</span>
                 </div>
                 <div className="p-8 text-center space-y-3">
                   <p className="text-xs sm:text-sm text-fg-3 max-w-md mx-auto leading-relaxed">
-                    Kendi OAuth 2.0 istemci uygulamanızı (Client ID &amp; Secret) oluşturmak ve API anahtarlarınızı yönetmek için foruma giriş yapın.
+                    {tx("Kendi OAuth 2.0 istemci uygulamanızı (Client ID & Secret) oluşturmak ve API anahtarlarınızı yönetmek için foruma giriş yapın.","Sign in to create OAuth 2.0 client credentials and manage your API applications.")}
                   </p>
                   <Link
                     href="/login?redirect=/developers"
                     className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 text-xs font-bold transition-colors shadow-xs"
                   >
                     <LogIn size={13} />
-                    <span>Giriş Yap / Üye Ol</span>
+                    <span>{tx("Giriş Yap / Üye Ol","Sign in / Register")}</span>
                   </Link>
                 </div>
               </div>
             ) : loading ? (
               <div className="border border-line rounded-md p-8 text-center text-xs text-fg-4 bg-surface-raised">
-                Uygulama listesi yükleniyor...
+                {tx("Uygulama listesi yükleniyor...","Loading applications…")}
               </div>
             ) : loadError ? (
               <div className="border border-amber-500/30 rounded-md overflow-hidden bg-surface-raised shadow-xs">
                 <div className="bg-amber-950/40 light:bg-amber-50/40 border-b border-amber-800/40 text-amber-200 light:text-amber-800 font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <AlertTriangle size={14} className="text-amber-400 light:text-amber-800" />
-                    <span>Veritabanı / Şema Uyarısı</span>
+                    <span>{tx("Veritabanı / Şema Uyarısı","Database / schema warning")}</span>
                   </div>
                   <button
                     onClick={() => loadData()}
@@ -561,7 +575,7 @@ export default function DeveloperPortalPage() {
                   </div>
                   {loadError.details && (
                     <div className="p-2.5 bg-surface text-amber-300 light:text-amber-800 rounded-md font-mono text-[11px] break-all border border-line">
-                      Hata Detayı: {loadError.details}
+                      {tx("Hata Detayı:","Error details:")} {loadError.details}
                     </div>
                   )}
                   <p className="text-fg-4 leading-relaxed">
@@ -573,7 +587,7 @@ export default function DeveloperPortalPage() {
                       className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-bold shadow-xs cursor-pointer min-h-[36px]"
                     >
                       <RefreshCw size={12} />
-                      <span>Bağlantıyı Yeniden Kontrol Et</span>
+                      <span>{tx("Bağlantıyı Yeniden Kontrol Et","Check connection again")}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -582,7 +596,7 @@ export default function DeveloperPortalPage() {
                       className="inline-flex items-center gap-1.5 rounded-md bg-surface-hover border border-line hover:bg-line text-fg-2 px-3.5 py-2 text-xs font-semibold cursor-pointer min-h-[36px]"
                     >
                       <Code2 size={12} />
-                      <span>Dokümantasyon &amp; Kurulum</span>
+                      <span>{tx("Dokümantasyon & Kurulum","Documentation & setup")}</span>
                     </button>
                   </div>
                 </div>
@@ -590,16 +604,16 @@ export default function DeveloperPortalPage() {
             ) : apps.length === 0 ? (
               <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-xs">
                 <div className="bg-surface-hover border-b border-line text-fg-2 font-bold text-xs uppercase py-2.5 px-4">
-                  Kayıtlı Uygulama Bulunamadı
+                  {tx("Kayıtlı Uygulama Bulunamadı","No registered applications")}
                 </div>
                 <div className="p-8 text-center space-y-4">
                   <div className="w-12 h-12 rounded-md bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line flex items-center justify-center mx-auto">
                     <Key size={24} />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-fg">Henüz Kayıtlı Bir Uygulamanız Yok</h3>
+                    <h3 className="text-sm font-bold text-fg">{tx("Henüz Kayıtlı Bir Uygulamanız Yok","You do not have any registered applications yet")}</h3>
                     <p className="text-xs text-fg-4 max-w-md mx-auto">
-                      Kendi web siteniz veya mobil uygulamanız için ilk OAuth 2.0 istemcinizi oluşturun. Client ID ve Secret anında üretilecektir.
+                      {tx("Kendi web siteniz veya mobil uygulamanız için ilk OAuth 2.0 istemcinizi oluşturun. Client ID ve Secret anında üretilecektir.","Create your first OAuth 2.0 client for your website or mobile app. A client ID and secret will be generated.")}
                     </p>
                   </div>
                   <button
@@ -614,26 +628,26 @@ export default function DeveloperPortalPage() {
                     className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 text-xs font-bold uppercase tracking-wide shadow-xs transition-colors cursor-pointer min-h-[40px]"
                   >
                     <Plus size={14} />
-                    <span>İlk Uygulamanızı Oluşturun</span>
+                    <span>{tx("İlk Uygulamanızı Oluşturun","Create your first application")}</span>
                   </button>
                 </div>
               </div>
             ) : (
               <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-xs">
                 <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
-                  <span>Kayıtlı OAuth 2.0 İstemcileri ({apps.length})</span>
-                  <span className="text-fg-4 text-[10px] font-normal">İstemci Kimlikleri ve Yönlendirme Adresleri</span>
+                  <span>{tx("Kayıtlı OAuth 2.0 İstemcileri (","Registered OAuth 2.0 clients (")}{apps.length})</span>
+                  <span className="text-fg-4 text-[10px] font-normal">{tx("İstemci Kimlikleri ve Yönlendirme Adresleri","Client IDs and callback addresses")}</span>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px] tracking-wider">
-                        <th className="p-3">Uygulama Adı</th>
-                        <th className="p-3">Client ID</th>
-                        <th className="p-3">Yönlendirme URI (Callback)</th>
-                        <th className="p-3">Kayıt Tarihi</th>
-                        <th className="p-3 text-right">İşlemler</th>
+                        <th className="p-3">{tx("Uygulama Adı","Application name")}</th>
+                        <th className="p-3">{tx("Client ID","Client ID")}</th>
+                        <th className="p-3">{tx("Yönlendirme URI (Callback)","Redirect URI (callback)")}</th>
+                        <th className="p-3">{tx("Kayıt Tarihi","Created")}</th>
+                        <th className="p-3 text-right">{tx("İşlemler","Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -684,7 +698,7 @@ export default function DeveloperPortalPage() {
                                 href={getSampleAuthUrl(app)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                title="OAuth Giriş Ekranını Test Et"
+                                title={tx("OAuth Giriş Ekranını Test Et","Test OAuth sign-in")}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-line text-indigo-300 light:text-indigo-700 border border-line text-[11px] font-bold transition-colors"
                               >
                                 <ExternalLink size={11} />
@@ -692,11 +706,11 @@ export default function DeveloperPortalPage() {
                               </a>
                               <button
                                 onClick={() => openEditModal(app)}
-                                title="Uygulamayı Düzenle"
+                                title={tx("Uygulamayı Düzenle","Edit application")}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-[11px] font-bold cursor-pointer transition-colors"
                               >
                                 <Edit3 size={11} />
-                                <span>Düzenle</span>
+                                <span>{tx("Düzenle","Edit")}</span>
                               </button>
                               <button
                                 onClick={() => handleRotateSecret(app)}
@@ -708,7 +722,7 @@ export default function DeveloperPortalPage() {
                               </button>
                               <button
                                 onClick={() => handleDeleteApp(app)}
-                                title="Uygulamayı Sil"
+                                title={tx("Uygulamayı Sil","Delete application")}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-rose-950/40 light:hover:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/40 text-[11px] font-bold cursor-pointer transition-colors"
                               >
                                 <Trash2 size={11} />
@@ -736,8 +750,8 @@ export default function DeveloperPortalPage() {
                   <LogIn size={15} />
                 </div>
                 <div>
-                  <div className="font-bold text-fg">Resmi &ldquo;EngelsizForum ile Giriş Yap&rdquo; Butonunu Kullanın</div>
-                  <div className="text-fg-3 text-[11px]">Standart resmi kurumsal logomuz ile hazır buton kodunu hemen kopyalayabilirsiniz.</div>
+                  <div className="font-bold text-fg">{tx("Resmi “EngelsizForum ile Giriş Yap” Butonunu Kullanın","Use the official Sign in with EngelsizForum button")}</div>
+                  <div className="text-fg-3 text-[11px]">{tx("Standart resmi kurumsal logomuz ile hazır buton kodunu hemen kopyalayabilirsiniz.","Copy a ready-made button with our official logo.")}</div>
                 </div>
               </div>
               <button
@@ -745,50 +759,50 @@ export default function DeveloperPortalPage() {
                 onClick={() => setActiveTab('button')}
                 className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-md text-xs whitespace-nowrap cursor-pointer transition-colors shadow-2xs self-start sm:self-auto min-h-[36px]"
               >
-                Logolu Buton Kılavuzu &rarr;
+                {tx("Logolu Buton Kılavuzu →","Branded button guide →")}
               </button>
             </div>
 
             {/* Endpoints Table */}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
               <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
-                <span>OAuth 2.0 Standart Uç Noktaları (Endpoints)</span>
-                <span className="text-[10px] text-fg-4 font-mono">RFC 6749 Standardı</span>
+                <span>{tx("OAuth 2.0 Standart Uç Noktaları (Endpoints)","OAuth 2.0 endpoints")}</span>
+                <span className="text-[10px] text-fg-4 font-mono">{tx("RFC 6749 Standardı","RFC 6749 standard")}</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
-                      <th className="p-3">Protokol Adımı</th>
+                      <th className="p-3">{tx("Protokol Adımı","Protocol step")}</th>
                       <th className="p-3">Metot</th>
-                      <th className="p-3">Uç Nokta (URL)</th>
-                      <th className="p-3">Açıklama</th>
+                      <th className="p-3">{tx("Uç Nokta (URL)","Endpoint (URL)")}</th>
+                      <th className="p-3">{tx("Açıklama","Description")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">Yetkilendirme (Authorize)</td>
+                      <td className="p-3 font-bold text-fg">{tx("Yetkilendirme (Authorize)","Authorization")}</td>
                       <td className="p-3 font-mono text-emerald-400 light:text-emerald-700 font-bold">GET</td>
                       <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/authorize</td>
-                      <td className="p-3 text-fg-3">Kullanıcının izin onayını verdiği web consent sayfası.</td>
+                      <td className="p-3 text-fg-3">{tx("Kullanıcının izin onayını verdiği web consent sayfası.","The web consent page where the user grants permission.")}</td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">Erişim Jetonu (Token)</td>
+                      <td className="p-3 font-bold text-fg">{tx("Erişim Jetonu (Token)","Access token")}</td>
                       <td className="p-3 font-mono text-indigo-400 light:text-indigo-700 font-bold">POST</td>
                       <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/token</td>
-                      <td className="p-3 text-fg-3">Yetkilendirme kodu (code) ile Bearer Access Token takası.</td>
+                      <td className="p-3 text-fg-3">{tx("Yetkilendirme kodu (code) ile Bearer Access Token takası.","Exchange an authorization code for a bearer access token.")}</td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">Kullanıcı Bilgileri (Userinfo)</td>
+                      <td className="p-3 font-bold text-fg">{tx("Kullanıcı Bilgileri (Userinfo)","User information")}</td>
                       <td className="p-3 font-mono text-emerald-400 light:text-emerald-700 font-bold">GET</td>
                       <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/userinfo</td>
-                      <td className="p-3 text-fg-3">Bearer token ile kullanıcının ID, isim, e-posta ve rollerini alma.</td>
+                      <td className="p-3 text-fg-3">{tx("Bearer token ile kullanıcının ID, isim, e-posta ve rollerini alma.","Retrieve authorized user information using a bearer token.")}</td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">Jeton İptali (Revoke)</td>
+                      <td className="p-3 font-bold text-fg">{tx("Jeton İptali (Revoke)","Token revocation")}</td>
                       <td className="p-3 font-mono text-indigo-400 light:text-indigo-700 font-bold">POST</td>
                       <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/revoke</td>
-                      <td className="p-3 text-fg-3">Kullanıcı oturumu kapattığında token&apos;ı sunucuda geçersiz kılma.</td>
+                      <td className="p-3 text-fg-3">{tx("Kullanıcı oturumu kapattığında token'ı sunucuda geçersiz kılma.","Invalidate an access token when the user signs out, where supported.")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -798,7 +812,7 @@ export default function DeveloperPortalPage() {
             {/* Code Examples */}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
               <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between border-b border-line">
-                <span>Entegrasyon Kod Örnekleri</span>
+                <span>{tx("Entegrasyon Kod Örnekleri","Integration code examples")}</span>
                 <div className="flex items-center gap-1 text-[11px]">
                   {(['nextauth', 'nodejs', 'python', 'php'] as const).map((lang) => (
                     <button
@@ -883,7 +897,7 @@ $result = json_decode(curl_exec($ch), true);`,
                   className="absolute top-3 right-3 px-2 py-1 bg-slate-700 hover:bg-slate-600 text-fg rounded-sm text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                 >
                   {copiedKey === 'code-snippet' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
-                  <span>Kopyala</span>
+                  <span>{tx("Kopyala","Copy")}</span>
                 </button>
 
                 {selectedDocLang === 'nextauth' && (
@@ -975,10 +989,10 @@ $result = json_decode(curl_exec($ch), true);`}
               <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between border-b border-line">
                 <div className="flex items-center gap-2">
                   <LogIn size={14} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Resmi &ldquo;EngelsizForum ile Giriş Yap&rdquo; Logolu Buton Kılavuzu</span>
+                  <span>{tx("Resmi “EngelsizForum ile Giriş Yap” Logolu Buton Kılavuzu","Official branded sign-in button guide")}</span>
                 </div>
                 <span className="text-[11px] font-normal text-indigo-300 light:text-indigo-700 bg-indigo-950/40 light:bg-indigo-50/40 px-2.5 py-0.5 rounded-md border border-indigo-800/40">
-                  Marka &amp; UI Standartları
+                  {tx("Marka & UI Standartları","Brand & UI standards")}
                 </span>
               </div>
 
@@ -987,18 +1001,18 @@ $result = json_decode(curl_exec($ch), true);`}
                   <div className="space-y-1 max-w-2xl text-xs sm:text-sm text-fg-3">
                     <div className="font-bold text-fg flex items-center gap-2">
                       <Sparkles size={16} className="text-amber-400 light:text-amber-800 shrink-0" />
-                      <span>Logosuz Düz Butondan &rarr; Resmi Kurumsal Logolu Giriş Butonuna Geçiş</span>
+                      <span>{tx("Logosuz Düz Butondan → Resmi Kurumsal Logolu Giriş Butonuna Geçiş","From a generic button to the official branded sign-in button")}</span>
                     </div>
                     <p className="text-fg-4 text-xs leading-relaxed">
-                      Standart jenerik dünya ikonu yerine, EngelsizForum&apos;un tescilli resmi logosunu taşıyan butonları kullanarak kullanıcılarınızda güven oluşturun.
+                      {tx("Kullanıcıların giriş sağlayıcısını tanıması için EngelsizForum markalı butonu kullanın.","Use the EngelsizForum branded button so that users can identify the sign-in provider.")}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0 p-2.5 bg-surface rounded-md border border-line shadow-2xs">
                     <div className="text-center">
-                      <span className="text-[10px] font-bold text-fg-5 uppercase block mb-1">Önceki (Jenerik)</span>
+                      <span className="text-[10px] font-bold text-fg-5 uppercase block mb-1">{tx("Önceki (Jenerik)","Previous (generic)")}</span>
                       <div className="bg-slate-800 text-fg-3 px-2.5 py-1 text-[11px] font-semibold rounded-md flex items-center gap-1 opacity-70">
                         <Globe size={11} />
-                        <span>Giriş Yap</span>
+                        <span>{tx("Giriş Yap","Sign in")}</span>
                       </div>
                     </div>
                     <span className="text-fg-6 font-bold">&rarr;</span>
@@ -1019,7 +1033,7 @@ $result = json_decode(curl_exec($ch), true);`}
                   {/* Sol Sütun: Ayarlar */}
                   <div className="lg:col-span-5 space-y-4 bg-surface-hover/40 p-4 border border-line rounded-md">
                     <h3 className="text-xs font-black text-indigo-400 light:text-indigo-700 uppercase tracking-wide border-b border-line pb-2">
-                      1. Buton Tasarımını Özelleştirin
+                      {tx("1. Buton Tasarımını Özelleştirin","1. Customize your button")}
                     </h3>
 
                     {/* Tema Seçimi */}
@@ -1036,7 +1050,7 @@ $result = json_decode(curl_exec($ch), true);`}
                           }`}
                         >
                           <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
-                          <span className="text-xs">Yeşil (Canlı)</span>
+                          <span className="text-xs">{tx("Yeşil (Canlı)","Green")}</span>
                         </button>
                         <button
                           type="button"
@@ -1048,7 +1062,7 @@ $result = json_decode(curl_exec($ch), true);`}
                           }`}
                         >
                           <span className="w-3.5 h-3.5 rounded-full bg-indigo-500 shrink-0"></span>
-                          <span className="text-xs">İndigo (Resmi)</span>
+                          <span className="text-xs">{tx("İndigo (Resmi)","Indigo (official)")}</span>
                         </button>
                         <button
                           type="button"
@@ -1072,7 +1086,7 @@ $result = json_decode(curl_exec($ch), true);`}
                           }`}
                         >
                           <span className="w-3.5 h-3.5 rounded-full bg-white shrink-0"></span>
-                          <span className="text-xs">Beyaz Çerçeveli</span>
+                          <span className="text-xs">{tx("Beyaz Çerçeveli","White outline")}</span>
                         </button>
                       </div>
                     </div>
@@ -1100,7 +1114,7 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Logo Düzeni */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">Logo Düzeni:</label>
+                      <label className="text-xs font-bold text-fg-3 block">{tx("Logo Düzeni:","Logo layout:")}</label>
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
@@ -1131,7 +1145,7 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Kayıtlı Uygulama Seçimi */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">Yetkilendirilecek Uygulamanız:</label>
+                      <label className="text-xs font-bold text-fg-3 block">{tx("Yetkilendirilecek Uygulamanız:","Your application:")}</label>
                       {apps.length > 0 ? (
                         <select
                           value={btnAppClientId}
@@ -1161,7 +1175,7 @@ $result = json_decode(curl_exec($ch), true);`}
                     {/* Canlı Önizleme Kartı */}
                     <div className="p-6 bg-surface border border-line rounded-md flex flex-col items-center justify-center gap-4 text-center">
                       <span className="text-[11px] font-bold text-fg-4 uppercase tracking-wider">
-                        Canlı Buton Önizlemesi
+                        {tx("Canlı Buton Önizlemesi","Live button preview")}
                       </span>
 
                       <div className="p-4 flex items-center justify-center">
@@ -1181,7 +1195,7 @@ $result = json_decode(curl_exec($ch), true);`}
                           className="inline-flex items-center gap-1.5 text-xs text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 hover:underline font-bold"
                         >
                           <ExternalLink size={13} />
-                          <span>Onay Ekranını Test Et (Canlı Logo Önizleme)</span>
+                          <span>{tx("Onay Ekranını Test Et (Canlı Logo Önizleme)","Test the consent screen")}</span>
                         </a>
                       </div>
                     </div>
@@ -1212,7 +1226,7 @@ $result = json_decode(curl_exec($ch), true);`}
                               btnCodeType === 'svg' ? 'bg-indigo-600 text-white' : 'text-fg-3 hover:bg-surface-raised'
                             }`}
                           >
-                            Doğrudan İmaj (SVG Link)
+                            {tx("Doğrudan İmaj (SVG Link)","Direct image (SVG link)")}
                           </button>
                           <button
                             onClick={() => setBtnCodeType('logo')}
@@ -1382,7 +1396,7 @@ export function LoginWithEngelsizForum() {
                 {/* Marka Varlıkları İndirme / CDN Bölümü */}
                 <div className="pt-3 border-t border-slate-200">
                   <span className="text-[11px] font-bold text-fg-5 uppercase tracking-wider block mb-2">
-                    Doğrudan İndirilebilir Varlıklar &amp; CDN Linkleri
+                    {tx("Doğrudan İndirilebilir Varlıklar & CDN Linkleri","Downloadable assets & CDN links")}
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3 bg-white border border-slate-200 rounded-sm flex items-center justify-between">
@@ -1390,7 +1404,7 @@ export function LoginWithEngelsizForum() {
                         <EngelsizForumLogo size="sm" showBackground={true} />
                         <div>
                           <div className="text-xs font-bold text-slate-800">Resmi Logo (Image 2)</div>
-                          <div className="text-[10px] text-fg-5">196x36 SVG Vektör</div>
+                          <div className="text-[10px] text-fg-5">{tx("196x36 SVG Vektör","196×36 SVG vector")}</div>
                         </div>
                       </div>
                       <a
@@ -1398,7 +1412,7 @@ export function LoginWithEngelsizForum() {
                         download="engelsizforum-logo.svg"
                         className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[10px] font-bold"
                       >
-                        İndir
+                        {tx("İndir","Download")}
                       </a>
                     </div>
 
@@ -1408,8 +1422,8 @@ export function LoginWithEngelsizForum() {
                           SVG
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-slate-800">Yeşil Logolu Buton</div>
-                          <div className="text-[10px] text-fg-5">250x44 SVG Vektör</div>
+                          <div className="text-xs font-bold text-slate-800">{tx("Yeşil Logolu Buton","Green branded button")}</div>
+                          <div className="text-[10px] text-fg-5">{tx("250x44 SVG Vektör","250×44 SVG vector")}</div>
                         </div>
                       </div>
                       <a
@@ -1417,7 +1431,7 @@ export function LoginWithEngelsizForum() {
                         download="btn-login-green.svg"
                         className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[10px] font-bold"
                       >
-                        İndir
+                        {tx("İndir","Download")}
                       </a>
                     </div>
 
@@ -1428,7 +1442,7 @@ export function LoginWithEngelsizForum() {
                         </div>
                         <div>
                           <div className="text-xs font-bold text-slate-800">Lacivert Logolu Buton</div>
-                          <div className="text-[10px] text-fg-5">260x44 SVG Vektör</div>
+                          <div className="text-[10px] text-fg-5">{tx("260x44 SVG Vektör","260×44 SVG vector")}</div>
                         </div>
                       </div>
                       <a
@@ -1436,7 +1450,7 @@ export function LoginWithEngelsizForum() {
                         download="btn-login-blue.svg"
                         className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[10px] font-bold"
                       >
-                        İndir
+                        {tx("İndir","Download")}
                       </a>
                     </div>
                   </div>
@@ -1454,7 +1468,7 @@ export function LoginWithEngelsizForum() {
               <div className="bg-surface-hover text-fg font-bold uppercase text-[12px] tracking-wider py-2.5 px-4 flex items-center justify-between border-b border-line">
                 <div className="flex items-center gap-2">
                   <Accessibility size={16} className="text-indigo-400 light:text-indigo-700" />
-                  <span>ENGELSİZ ERİŞİLEBİLİRLİK WIDGET&apos;I (EMBED SDK) &amp; WAPPALYZER TESPİTİ</span>
+                  <span>{tx("ENGELSİZ ERİŞİLEBİLİRLİK WIDGET'I (EMBED SDK) & WAPPALYZER TESPİTİ","Accessibility widget (embed SDK) & technology detection")}</span>
                 </div>
                 <span className="text-[11px] font-normal text-indigo-300 light:text-indigo-700 bg-indigo-950/40 light:bg-indigo-50/40 px-2.5 py-0.5 rounded-md border border-indigo-800/40">
                   WCAG 2.1 AAA • Wappalyzer Kategori 89
@@ -1463,16 +1477,16 @@ export function LoginWithEngelsizForum() {
 
               <div className="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-fg-3 bg-surface-raised">
                 <p className="leading-relaxed">
-                  Her web sitesine tek bir satır kod ile tam donanımlı, yerli ve açık kaynaklı <strong>WCAG 2.1 AAA</strong> erişilebilirlik paneli entegre edin. Bu widget harici sitelerde çalışırken <strong>Wappalyzer</strong>, <strong>BuiltWith</strong> ve web tarayıcıları tarafından otomatik olarak tespit edilebilen küresel imzalara sahiptir.
+                  {tx("Her web sitesine tek bir satır kod ile tam donanımlı, yerli ve açık kaynaklı","Integrate the open-source widget into your site with one line of code.")} <strong>WCAG 2.1 AAA</strong> {tx("erişilebilirlik paneli entegre edin. Bu widget harici sitelerde çalışırken","The widget provides an accessibility panel for external websites and")} <strong>Wappalyzer</strong>, <strong>BuiltWith</strong> {tx("ve web tarayıcıları tarafından otomatik olarak tespit edilebilen küresel imzalara sahiptir.","exposes signatures that browser tools can detect.")}
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
-                    <div className="text-[10px] font-black uppercase text-indigo-400 light:text-indigo-700">Görme Desteği</div>
-                    <div className="text-xs font-bold text-fg mt-0.5">Yüksek Kontrast &amp; Büyüteç</div>
+                    <div className="text-[10px] font-black uppercase text-indigo-400 light:text-indigo-700">{tx("Görme Desteği","Vision support")}</div>
+                    <div className="text-xs font-bold text-fg mt-0.5">{tx("Yüksek Kontrast & Büyüteç","High contrast & magnification")}</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
-                    <div className="text-[10px] font-black uppercase text-emerald-400 light:text-emerald-700">Nöroçeşitlilik</div>
+                    <div className="text-[10px] font-black uppercase text-emerald-400 light:text-emerald-700">{tx("Nöroçeşitlilik","Neurodiversity")}</div>
                     <div className="text-xs font-bold text-fg mt-0.5">OpenDyslexic &amp; Bionic Okuma</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
@@ -1481,7 +1495,7 @@ export function LoginWithEngelsizForum() {
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
                     <div className="text-[10px] font-black uppercase text-purple-400 light:text-purple-700">Wappalyzer</div>
-                    <div className="text-xs font-bold text-fg mt-0.5">Global İmza &amp; DOM Tespiti</div>
+                    <div className="text-xs font-bold text-fg mt-0.5">{tx("Global İmza & DOM Tespiti","Global signatures & DOM detection")}</div>
                   </div>
                 </div>
               </div>
@@ -1495,7 +1509,7 @@ export function LoginWithEngelsizForum() {
                   <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <Sliders size={13} className="text-indigo-400 light:text-indigo-700" />
-                      <span>Widget Ayarlarını Kişiselleştir</span>
+                      <span>{tx("Widget Ayarlarını Kişiselleştir","Customize the widget")}</span>
                     </div>
                   </div>
 
@@ -1567,7 +1581,7 @@ export function LoginWithEngelsizForum() {
                     {/* Dil */}
                     <div className="space-y-1">
                       <label className="block font-bold text-fg-4 uppercase text-[10px]">
-                        Arayüz Dili:
+                        {tx("Arayüz Dili:","Interface language:")}
                       </label>
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
@@ -1579,7 +1593,7 @@ export function LoginWithEngelsizForum() {
                               : 'bg-surface-hover border-line text-fg-3 hover:text-fg'
                           }`}
                         >
-                          Türkçe (tr)
+                          {tx("Türkçe (tr)","Turkish (tr)")}
                         </button>
                         <button
                           type="button"
@@ -1598,7 +1612,7 @@ export function LoginWithEngelsizForum() {
                     {/* Canlı Test Butonları */}
                     <div className="pt-2 border-t border-line space-y-2">
                       <div className="text-[10px] font-bold text-fg-5 uppercase">
-                        Sayfada Canlı Test Et:
+                        {tx("Sayfada Canlı Test Et:","Test on this page:")}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <button
@@ -1614,7 +1628,7 @@ export function LoginWithEngelsizForum() {
                           className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer shadow-sm transition-colors"
                         >
                           <Accessibility size={13} />
-                          <span>Widget&apos;ı Aç</span>
+                          <span>{tx("Widget'ı Aç","Open widget")}</span>
                         </button>
 
                         <button
@@ -1656,7 +1670,7 @@ export function LoginWithEngelsizForum() {
                   <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <Code2 size={13} className="text-indigo-400 light:text-indigo-700" />
-                      <span>Hazır Entegrasyon Kodları (Kopyala &amp; Yapıştır)</span>
+                      <span>{tx("Hazır Entegrasyon Kodları (Kopyala & Yapıştır)","Integration examples (copy & paste)")}</span>
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -1684,7 +1698,7 @@ export function LoginWithEngelsizForum() {
                     {widgetCodeTab === 'html' && (
                       <div className="space-y-2">
                         <p className="text-fg-3">
-                          Sitenizin <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">&lt;body&gt;</code> kapanış etiketinden hemen önce aşağıdaki tek satır scripti eklemeniz yeterlidir:
+                          Sitenizin <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">&lt;body&gt;</code> {tx("kapanış etiketinden hemen önce aşağıdaki tek satır scripti eklemeniz yeterlidir:","add this script immediately before the closing tag:")}
                         </p>
                         <div className="relative">
                           <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
@@ -1703,12 +1717,12 @@ export function LoginWithEngelsizForum() {
                             className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'html-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
-                            <span>Kopyala</span>
+                            <span>{tx("Kopyala","Copy")}</span>
                           </button>
                         </div>
                         <div className="p-3 bg-indigo-950/40 light:bg-indigo-50/40 border border-indigo-800/40 text-fg-3 rounded-md text-[11px] flex items-center gap-2">
                           <Info size={14} className="shrink-0 text-indigo-400 light:text-indigo-700" />
-                          <span>WordPress, Shopify, Wix veya özel e-ticaret sitelerinin tüm tema dosyalarıyla %100 uyumludur. Sıfır dış kütüphane gerektirir.</span>
+                          <span>{tx("Uyumluluk tema ve gömülü içeriğe göre değişebilir. Widget’ı sitenizde test edin. Kod örneği dış kütüphane gerektirmez.","Compatibility varies by theme and embedded content. Test the widget on your site. No external libraries are required by the snippet.")}</span>
                         </div>
                       </div>
                     )}
@@ -1717,7 +1731,7 @@ export function LoginWithEngelsizForum() {
                     {widgetCodeTab === 'react' && (
                       <div className="space-y-2">
                         <p className="text-fg-3">
-                          Next.js App Router veya React uygulamalarında <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">app/layout.tsx</code> dosyanıza ekleyin:
+                          {tx("Next.js App Router veya React uygulamalarında","In Next.js App Router or React applications,")} <code className="bg-surface-hover px-1.5 py-0.5 rounded text-indigo-300 light:text-indigo-700 font-mono">app/layout.tsx</code> {tx("dosyanıza ekleyin:","add it to your file:")}
                         </p>
                         <div className="relative">
                           <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
@@ -1745,7 +1759,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'react-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
-                            <span>Kopyala</span>
+                            <span>{tx("Kopyala","Copy")}</span>
                           </button>
                         </div>
                       </div>
@@ -1755,7 +1769,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     {widgetCodeTab === 'api' && (
                       <div className="space-y-2">
                         <p className="text-fg-3">
-                          Widget yüklendikten sonra <code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono font-bold text-indigo-400 light:text-indigo-700">window.EngelsizAccessibility</code> küresel nesnesi üzerinden kodla yönetebilirsiniz:
+                          {tx("Widget yüklendikten sonra","After the widget loads,")} <code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono font-bold text-indigo-400 light:text-indigo-700">window.EngelsizAccessibility</code> {tx("küresel nesnesi üzerinden kodla yönetebilirsiniz:","control it using the global object:")}
                         </p>
                         <div className="relative">
                           <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
@@ -1786,7 +1800,7 @@ const state = window.EngelsizAccessibility.getState();`}
                             className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'api-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
-                            <span>Kopyala</span>
+                            <span>{tx("Kopyala","Copy")}</span>
                           </button>
                         </div>
                       </div>
@@ -1797,7 +1811,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-fg-3">
-                            Wappalyzer resmi tanım parçası (<code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono text-[10px] text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> içine eklenir):
+                            {tx("Wappalyzer resmi tanım parçası (","Wappalyzer technology definition snippet (")}<code className="bg-surface-hover px-1.5 py-0.5 rounded font-mono text-[10px] text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> {tx("içine eklenir):","add it inside):")}
                           </p>
                           <a
                             href="/widget/wappalyzer-engelsiz-accessibility.json"
@@ -1805,7 +1819,7 @@ const state = window.EngelsizAccessibility.getState();`}
                             className="text-xs text-indigo-400 light:text-indigo-700 font-bold hover:underline flex items-center gap-1"
                           >
                             <Download size={12} />
-                            <span>JSON İndir</span>
+                            <span>{tx("JSON İndir","Download JSON")}</span>
                           </a>
                         </div>
                         <div className="relative">
@@ -1837,7 +1851,7 @@ const state = window.EngelsizAccessibility.getState();`}
                             className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'wapp-json' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
-                            <span>Kopyala</span>
+                            <span>{tx("Kopyala","Copy")}</span>
                           </button>
                         </div>
                       </div>
@@ -1852,20 +1866,20 @@ const state = window.EngelsizAccessibility.getState();`}
               <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between border-b border-line">
                 <div className="flex items-center gap-2">
                   <Shield size={14} className="text-indigo-400 light:text-indigo-700" />
-                  <span>Wappalyzer &amp; Web Tarayıcı Teknoloji Tespiti Nasıl Çalışır?</span>
+                  <span>{tx("Wappalyzer & Web Tarayıcı Teknoloji Tespiti Nasıl Çalışır?","How does browser technology detection work?")}</span>
                 </div>
                 <button
                   onClick={runSignatureCheck}
                   className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <RefreshCw size={12} className={widgetSignatureCheck.checked ? '' : 'animate-spin'} />
-                  <span>Tarayıcımda İmzaları Denetle</span>
+                  <span>{tx("Tarayıcımda İmzaları Denetle","Check signatures in my browser")}</span>
                 </button>
               </div>
 
               <div className="p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-fg-3 bg-surface-raised">
                 <p className="leading-relaxed">
-                  <strong>Wappalyzer</strong>, <strong>BuiltWith</strong>, <strong>WhatRuns</strong> gibi tarayıcı eklentileri sitenizdeki yazılımları 4 farklı katmanda tespit eder. EngelsizForum Widget&apos;ı bu 4 katmanın tamamında doğrulanabilir iz bırakır:
+                  <strong>Wappalyzer</strong>, <strong>BuiltWith</strong>, <strong>WhatRuns</strong> {tx("gibi tarayıcı eklentileri sitenizdeki yazılımları 4 farklı katmanda tespit eder. EngelsizForum Widget'ı bu 4 katmanın tamamında doğrulanabilir iz bırakır:","Browser extensions can detect site technologies through several layers. The widget exposes the following signatures:")}
                 </p>
 
                 {/* 4 Katman Kartları */}
@@ -1876,37 +1890,37 @@ const state = window.EngelsizAccessibility.getState();`}
                       <span className="text-[10px] font-black uppercase text-fg-4">1. JS Global Nesnesi</span>
                       {widgetSignatureCheck.hasWindowGlobal ? (
                         <span className="text-[10px] font-bold text-emerald-400 light:text-emerald-700 bg-emerald-950/40 light:bg-emerald-50/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-emerald-800/40">
-                          <Check size={10} /> Aktif
+                          <Check size={10} /> {tx("Aktif","Active")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">Hazır</span>
+                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{tx("Hazır","Ready")}</span>
                       )}
                     </div>
                     <div className="font-mono text-[11px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all">
                       window.EngelsizAccessibility
                     </div>
                     <p className="text-[11px] text-fg-4">
-                      Wappalyzer&apos;ın <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">js</code> anahtarı bunu tarar ve sürümü okur (<code className="font-mono text-[10px]">v{widgetSignatureCheck.version}</code>).
+                      {tx("Wappalyzer'ın","Wappalyzer's")} <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">js</code> {tx("anahtarı bunu tarar ve sürümü okur (","field scans this and reads the version (")}<code className="font-mono text-[10px]">v{widgetSignatureCheck.version}</code>).
                     </p>
                   </div>
 
                   {/* Katman 2 */}
                   <div className="p-3 border border-line rounded-md bg-surface-hover/60 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase text-fg-4">2. DOM Kök Elemanı</span>
+                      <span className="text-[10px] font-black uppercase text-fg-4">{tx("2. DOM Kök Elemanı","2. DOM root element")}</span>
                       {widgetSignatureCheck.hasDomElement ? (
                         <span className="text-[10px] font-bold text-emerald-400 light:text-emerald-700 bg-emerald-950/40 light:bg-emerald-50/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-emerald-800/40">
-                          <Check size={10} /> Aktif
+                          <Check size={10} /> {tx("Aktif","Active")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">Hazır</span>
+                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{tx("Hazır","Ready")}</span>
                       )}
                     </div>
                     <div className="font-mono text-[11px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all">
                       #engelsiz-accessibility-widget
                     </div>
                     <p className="text-[11px] text-fg-4">
-                      DOM ağacında <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">data-engelsiz-version</code> özniteliği ile tespit edilir.
+                      {tx("DOM ağacında","In the DOM tree,")} <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">data-engelsiz-version</code> {tx("özniteliği ile tespit edilir.","the attribute identifies it.")}
                     </p>
                   </div>
 
@@ -1916,17 +1930,17 @@ const state = window.EngelsizAccessibility.getState();`}
                       <span className="text-[10px] font-black uppercase text-fg-4">3. HTML Meta Etiketi</span>
                       {widgetSignatureCheck.hasMetaTag ? (
                         <span className="text-[10px] font-bold text-emerald-400 light:text-emerald-700 bg-emerald-950/40 light:bg-emerald-50/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-emerald-800/40">
-                          <Check size={10} /> Aktif
+                          <Check size={10} /> {tx("Aktif","Active")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">Hazır</span>
+                        <span className="text-[10px] font-bold text-fg-4 bg-surface-hover px-1.5 py-0.5 rounded border border-line">{tx("Hazır","Ready")}</span>
                       )}
                     </div>
                     <div className="font-mono text-[10px] font-bold text-indigo-300 light:text-indigo-700 bg-surface p-1.5 rounded-md border border-line select-all truncate">
                       &lt;meta name=&quot;engelsiz-accessibility&quot;&gt;
                     </div>
                     <p className="text-[11px] text-fg-4">
-                      Sayfa başlığında otomatik enjekte edilir. Arama motorları ve botlar tarafından indekslenir.
+                      {tx("Sayfa başlığında otomatik enjekte edilir. Arama motorları ve botlar tarafından indekslenir.","It is added to the page head. Search engines and bots may index it.")}
                     </p>
                   </div>
 
@@ -1942,7 +1956,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       /widget/engelsiz-accessibility.js
                     </div>
                     <p className="text-[11px] text-fg-4">
-                      Wappalyzer <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">scripts</code> regex kuralı ile dosya yolunu anında eşleştirir.
+                      Wappalyzer <code className="font-mono text-[10px] text-indigo-300 light:text-indigo-700">scripts</code> {tx("regex kuralı ile dosya yolunu anında eşleştirir.","a regular expression matches the file path.")}
                     </p>
                   </div>
                 </div>
@@ -1952,7 +1966,7 @@ const state = window.EngelsizAccessibility.getState();`}
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="font-bold text-fg text-xs uppercase flex items-center gap-1.5">
                       <Terminal size={14} className="text-indigo-400 light:text-indigo-700" />
-                      <span>Wappalyzer Resmi Deposu için 1-Tıkla PR (Pull Request) Adımları:</span>
+                      <span>{tx("Wappalyzer Resmi Deposu için 1-Tıkla PR (Pull Request) Adımları:","Steps to propose a pull request to Wappalyzer:")}</span>
                     </div>
                     <a
                       href="https://github.com/enthec/webappanalyzer/edit/main/src/technologies/e.json"
@@ -1960,12 +1974,12 @@ const state = window.EngelsizAccessibility.getState();`}
                       rel="noopener noreferrer"
                       className="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-md font-bold hover:bg-indigo-500 flex items-center gap-1 transition-colors"
                     >
-                      <span>Doğrudan GitHub&apos;da e.json Düzenle</span>
+                      <span>{tx("Doğrudan GitHub'da e.json Düzenle","Edit e.json on GitHub")}</span>
                       <ExternalLink size={12} />
                     </a>
                   </div>
                   <p className="text-xs text-fg-4 leading-relaxed">
-                    Wappalyzer teknolojileri harf dosyaları halinde saklar. E harfiyle başlayan teknolojiler doğrudan <code className="bg-surface px-1.5 py-0.5 rounded border border-line text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> dosyasında yer alır (Kategori: <strong>68 - Accessibility</strong>).
+                    {tx("Wappalyzer teknolojileri harf dosyaları halinde saklar. E harfiyle başlayan teknolojiler doğrudan","Wappalyzer stores technologies in alphabetical files. Technologies starting with E appear in")} <code className="bg-surface px-1.5 py-0.5 rounded border border-line text-[11px] font-mono font-bold text-indigo-300 light:text-indigo-700">src/technologies/e.json</code> {tx("dosyasında yer alır (Kategori:","the file (category:")} <strong>68 - Accessibility</strong>).
                   </p>
                 </div>
               </div>
@@ -1975,7 +1989,7 @@ const state = window.EngelsizAccessibility.getState();`}
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
               <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center gap-1.5">
                 <CheckCircle2 size={13} className="text-emerald-400 light:text-emerald-700" />
-                <span>Sağlanan WCAG 2.1 AAA Standartları ve Erişilebilirlik Özellikleri</span>
+                <span>{tx("Erişilebilirlik özellikleri ve testleri","Accessibility features and testing")}</span>
               </div>
 
               <div className="overflow-x-auto">
@@ -1983,60 +1997,60 @@ const state = window.EngelsizAccessibility.getState();`}
                   <thead>
                     <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
                       <th className="p-3">WCAG Kriteri</th>
-                      <th className="p-3">Özellik Adı</th>
+                      <th className="p-3">{tx("Özellik Adı","Feature")}</th>
                       <th className="p-3">Hedef Kitle</th>
-                      <th className="p-3">Teknik İşleyiş</th>
+                      <th className="p-3">{tx("Teknik İşleyiş","Technical behavior")}</th>
                       <th className="p-3">Uyumluluk</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line text-fg-3">
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.3 / 1.4.6</td>
-                      <td className="p-3 font-bold text-fg">Yüksek Kontrast Modları</td>
-                      <td className="p-3">Az Görenler / Yaşlılar</td>
-                      <td className="p-3 text-fg-4">Derin siyah/beyaz ve sarı/siyah yüksek kontrast filtreleri</td>
+                      <td className="p-3 font-bold text-fg">{tx("Yüksek Kontrast Modları","High-contrast modes")}</td>
+                      <td className="p-3">{tx("Az Görenler / Yaşlılar","Low vision / older adults")}</td>
+                      <td className="p-3 text-fg-4">{tx("Derin siyah/beyaz ve sarı/siyah yüksek kontrast filtreleri","High-contrast black, white and yellow filters")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.4</td>
-                      <td className="p-3 font-bold text-fg">Yazı Boyutu Ölçekleme</td>
+                      <td className="p-3 font-bold text-fg">{tx("Yazı Boyutu Ölçekleme","Text size scaling")}</td>
                       <td className="p-3">Miyop / Hipermetrop</td>
-                      <td className="p-3 text-fg-4">Düzeni bozmadan %90 - %140 font ölçekleme</td>
+                      <td className="p-3 text-fg-4">{tx("Düzeni bozmadan %90 - %140 font ölçekleme","90–140% text scaling; test your site at enlarged sizes")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">Cognitive AAA</td>
                       <td className="p-3 font-bold text-fg">OpenDyslexic &amp; Bionic Okuma</td>
-                      <td className="p-3">Disleksi / DEHB / Nöroçeşitlilik</td>
-                      <td className="p-3 text-fg-4">Özel harf taban ağırlıkları ve kelime başlangıç hece vurguları</td>
+                      <td className="p-3">{tx("Disleksi / DEHB / Nöroçeşitlilik","Dyslexia / ADHD / neurodiversity")}</td>
+                      <td className="p-3 text-fg-4">{tx("Özel harf taban ağırlıkları ve kelime başlangıç hece vurguları","Distinct letter shapes and highlighted word beginnings")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.8</td>
                       <td className="p-3 font-bold text-fg">Okuma Cetveli (Focus Guide)</td>
                       <td className="p-3">Konsantrasyon / DEHB</td>
-                      <td className="p-3 text-fg-4">Fare hareketini takip eden yatay görsel odaklama barı</td>
+                      <td className="p-3 text-fg-4">{tx("Fare hareketini takip eden yatay görsel odaklama barı","A horizontal visual focus bar following pointer movement")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.1</td>
-                      <td className="p-3 font-bold text-fg">Renk Körlüğü Filtreleri</td>
-                      <td className="p-3">Protanopi, Döteranopi, Tritanopi</td>
-                      <td className="p-3 text-fg-4">feColorMatrix tabanlı gerçek zamanlı SVG renk matris dönüşümü</td>
+                      <td className="p-3 font-bold text-fg">{tx("Renk Körlüğü Filtreleri","Color vision filters")}</td>
+                      <td className="p-3">{tx("Protanopi, Döteranopi, Tritanopi","Protanopia, deuteranopia, tritanopia")}</td>
+                      <td className="p-3 text-fg-4">{tx("feColorMatrix tabanlı gerçek zamanlı SVG renk matris dönüşümü","Real-time SVG color matrix filter")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">3.1.2</td>
                       <td className="p-3 font-bold text-fg">Sesli Ekran Okuyucu (TTS)</td>
-                      <td className="p-3">Görme Engelliler</td>
-                      <td className="p-3 text-fg-4">Web Speech Synthesis API ile paragrafları ve seçilen metni Türkçe seslendirme</td>
+                      <td className="p-3">{tx("Görme Engelliler","Blind and low-vision users")}</td>
+                      <td className="p-3 text-fg-4">{tx("Web Speech Synthesis API ile paragrafları ve seçilen metni Türkçe seslendirme","Read paragraphs and selected text with the Web Speech Synthesis API")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                     <tr className="hover:bg-surface-hover/30">
                       <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">2.1.1</td>
-                      <td className="p-3 font-bold text-fg">Klavye Erişilebilirliği</td>
+                      <td className="p-3 font-bold text-fg">{tx("Klavye Erişilebilirliği","Keyboard accessibility")}</td>
                       <td className="p-3">Ortopedik / Motor Engeli</td>
-                      <td className="p-3 text-fg-4">Alt+A / Alt+E kısayolları, Escape ile kapatma ve odak kapanı (focus trap)</td>
+                      <td className="p-3 text-fg-4">{tx("Alt+A / Alt+E kısayolları, Escape ile kapatma ve odak kapanı (focus trap)","Alt+A / Alt+E shortcuts, Escape to close and focus management")}</td>
                       <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">AAA Uyumlu</span></td>
                     </tr>
                   </tbody>
@@ -2051,7 +2065,7 @@ const state = window.EngelsizAccessibility.getState();`}
           <div className="space-y-4">
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
-                <span>EngelsizForum REST API Başvuru Kılavuzu</span>
+                <span>{tx("EngelsizForum REST API Başvuru Kılavuzu","EngelsizForum REST API reference")}</span>
                 <span className="text-[11px] font-mono text-fg-4">JSON / UTF-8</span>
               </div>
 
@@ -2063,7 +2077,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     <span className="font-mono text-xs font-bold text-fg">/api/oauth/userinfo</span>
                   </div>
                   <p className="text-xs text-fg-3">
-                    Bearer token ile doğrulanan kullanıcının takma ad, e-posta, erişilebilirlik profil tercihleri ve rollerini döner.
+                    {tx("Bearer token ile doğrulanan kullanıcının takma ad, e-posta, erişilebilirlik profil tercihleri ve rollerini döner.","Return the authorized user's available account details and preferences.")}
                   </p>
                   <div className="bg-surface border border-line p-3 rounded-md font-mono text-[11px] text-indigo-300 light:text-indigo-700">
                     Authorization: Bearer &lt;ACCESS_TOKEN&gt;
@@ -2077,7 +2091,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     <span className="font-mono text-xs font-bold text-fg">/api/oauth/token</span>
                   </div>
                   <p className="text-xs text-fg-3">
-                    Yetkilendirme kodu (Authorization Code) ile kalıcı Bearer Access Token üretir.
+                    {tx("Yetkilendirme kodu (Authorization Code) ile kalıcı Bearer Access Token üretir.","Exchange an authorization code for a bearer access token.")}
                   </p>
                   <div className="bg-surface border border-line p-3 rounded-md font-mono text-[11px] text-indigo-300 light:text-indigo-700 leading-relaxed break-all">
                     Content-Type: application/x-www-form-urlencoded<br />
@@ -2092,7 +2106,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     <span className="font-mono text-xs font-bold text-fg">/api/discussions</span>
                   </div>
                   <p className="text-xs text-fg-3">
-                    Forumdaki herkese açık güncel konuları, kategorileri ve yanıt sayılarını sayfalanmış JSON formatında listeler.
+                    {tx("Forumdaki herkese açık güncel konuları, kategorileri ve yanıt sayılarını sayfalanmış JSON formatında listeler.","List public forum topics, categories and reply counts as paginated JSON.")}
                   </p>
                 </div>
 
@@ -2103,7 +2117,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     <span className="font-mono text-xs font-bold text-fg">/api/well-known/mcp.json</span>
                   </div>
                   <p className="text-xs text-fg-3">
-                    Yapay zeka asistanları (Cursor, Claude, Gemini) için canlı Model Context Protocol (MCP) manifest dosyasını döner.
+                    {tx("Yapay zeka asistanları (Cursor, Claude, Gemini) için canlı Model Context Protocol (MCP) manifest dosyasını döner.","Retrieve the Model Context Protocol (MCP) manifest for AI assistants.")}
                   </p>
                 </div>
 
@@ -2114,10 +2128,10 @@ const state = window.EngelsizAccessibility.getState();`}
                     <span className="font-mono text-xs font-bold text-fg">/api/v1/calculate/balthazard</span>
                   </div>
                   <p className="text-xs text-fg-3">
-                    Birden çok engel oranını Resmi Gazete Balthazard formülü standardına göre birleştirir ve yasal hak eşiklerini (ÖTV muafiyeti, erken emeklilik, vergi indirimi derecesi) anında döner.
+                    {tx("Birden çok engel oranını Balthazard formülüyle birleştirir. Haklara ilişkin bilgiler ön değerlendirmedir; kesin uygunluk kararı değildir.","Combine multiple disability rates using the Balthazard formula. Treat any rights guidance as preliminary, not a determination of eligibility.")}
                   </p>
                   <div className="bg-surface border border-line p-3 rounded-md font-mono text-[11px] text-indigo-300 light:text-indigo-700">
-                    Örnek Gövde: {`{ "rates": [40, 20, 10] }`}
+                    {tx("Örnek Gövde:","Example body:")} {`{ "rates": [40, 20, 10] }`}
                   </div>
                 </div>
               </div>
@@ -2132,19 +2146,19 @@ const state = window.EngelsizAccessibility.getState();`}
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Play size={13} className="text-emerald-400 light:text-emerald-700" />
-                  <span>Canlı API Test Konsolu &amp; Geliştirici Sandbox</span>
+                  <span>{tx("Canlı API Test Konsolu & Geliştirici Sandbox","Live API console & developer sandbox")}</span>
                 </div>
-                <span className="text-[11px] font-mono text-fg-4">Canlı İstek &amp; Yanıt</span>
+                <span className="text-[11px] font-mono text-fg-4">{tx("Canlı İstek & Yanıt","Live request & response")}</span>
               </div>
 
               <div className="p-4 sm:p-5 space-y-5 text-xs text-fg-3">
                 <p className="leading-relaxed text-fg-3">
-                  EngelsizForum açık API ve OAuth endpoint&apos;lerini tarayıcı içerisinden canlı test edebilir, parametreleri anlık değiştirebilir ve yanıt sürelerini analiz edebilirsiniz.
+                  {tx("EngelsizForum açık API ve OAuth endpoint'lerini tarayıcı içerisinden canlı test edebilir, parametreleri anlık değiştirebilir ve yanıt sürelerini analiz edebilirsiniz.","Test supported API and OAuth endpoints in your browser, edit request parameters and inspect response times.")}
                 </p>
 
                 {/* Preset Endpoint Chips */}
                 <div className="space-y-2">
-                  <span className="text-[11px] font-semibold text-fg-4 uppercase tracking-wider">Hızlı Endpoint Seçimi:</span>
+                  <span className="text-[11px] font-semibold text-fg-4 uppercase tracking-wider">{tx("Hızlı Endpoint Seçimi:","Quick endpoint selection:")}</span>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -2169,7 +2183,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       }`}
                     >
                       <span className="font-bold text-[10px] px-1.5 py-0.5 rounded-sm bg-emerald-950 light:bg-emerald-50 text-emerald-300 light:text-emerald-700 border border-emerald-700/50">GET</span>
-                      <span>Tartışmalar Beslemesi</span>
+                      <span>{tx("Tartışmalar Beslemesi","Discussions feed")}</span>
                     </button>
 
                     <button
@@ -2250,7 +2264,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           ) : (
                             <Send size={14} />
                           )}
-                          <span>İsteği Gönder</span>
+                          <span>{tx("İsteği Gönder","Send request")}</span>
                         </button>
                       </div>
                     </div>
@@ -2259,11 +2273,11 @@ const state = window.EngelsizAccessibility.getState();`}
                   {/* Auth Header (Optional) */}
                   <div>
                     <label className="block text-[11px] font-semibold text-fg-3 mb-1.5">
-                      Authorization Header (İsteğe Bağlı Bearer Token):
+                      {tx("Authorization Header (İsteğe Bağlı Bearer Token):","Authorization header (optional bearer token):")}
                     </label>
                     <input
                       type="text"
-                      placeholder="ef_at_... (Örn: OAuth erişim belirteci)"
+                      placeholder={tx("ef_at_... (Örn: OAuth erişim belirteci)","ef_at_... (e.g. OAuth access token)")}
                       value={consoleToken}
                       onChange={(e) => setConsoleToken(e.target.value)}
                       className="w-full border border-line rounded-md px-3 py-2 font-mono text-xs bg-surface text-fg placeholder:text-fg-5 focus:outline-none focus:border-indigo-500"
@@ -2275,7 +2289,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="text-[11px] font-semibold text-fg-3">
-                          JSON İstek Gövdesi (Body):
+                          {tx("JSON İstek Gövdesi (Body):","JSON request body:")}
                         </label>
                         <button
                           type="button"
@@ -2286,7 +2300,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           }}
                           className="text-[11px] text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 hover:underline cursor-pointer font-semibold"
                         >
-                          JSON Biçimlendir
+                          {tx("JSON Biçimlendir","Format JSON")}
                         </button>
                       </div>
                       <textarea
@@ -2304,7 +2318,7 @@ const state = window.EngelsizAccessibility.getState();`}
                   <div className="space-y-3 pt-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-semibold text-xs text-fg">Sunucu Yanıtı:</span>
+                        <span className="font-semibold text-xs text-fg">{tx("Sunucu Yanıtı:","Server response:")}</span>
                         {consoleStatus && (
                           <span
                             className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold ${
@@ -2340,7 +2354,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           type="button"
                           onClick={() => {
                             const curlCmd = `curl -X ${consoleMethod} "${window.location.origin}${consoleUrl}" ${
-                              consoleToken ? `-H "Authorization: Bearer ${consoleToken}" ` : ''
+                              consoleToken ? `-H "Authorization: Bearer YOUR_ACCESS_TOKEN" ` : ''
                             }${consoleMethod === 'POST' ? `-H "Content-Type: application/json" -d '${consoleBody.replace(/\n/g, '')}'` : ''}`;
                             copyToClipboard(curlCmd, 'curl-cmd');
                           }}
@@ -2371,17 +2385,17 @@ const state = window.EngelsizAccessibility.getState();`}
           <div className="space-y-4">
             <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
-                <span>WebMCP (Model Context Protocol) ile Canlı Bilgi Akışı</span>
-                <span className="text-[11px] font-mono text-fg-4">Yapay Zeka Ajanları</span>
+                <span>{tx("WebMCP (Model Context Protocol) ile Canlı Bilgi Akışı","WebMCP integration")}</span>
+                <span className="text-[11px] font-mono text-fg-4">{tx("Yapay Zeka Ajanları","AI agents")}</span>
               </div>
 
               <div className="p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-fg-3">
                 <p className="leading-relaxed">
-                  EngelsizForum, Türkiye&apos;de engelli mevzuatı ve Balthazard hesaplama algoritmalarını harici yapay zeka ajanlarına açan ilk forumdur. Claude Desktop, Cursor veya özel Python ajanlarınız doğrudan platformumuzun araçlarını çağırabilir.
+                  {tx("EngelsizForum erişilebilirlik, topluluk verileri ve Türkiye engelli hakları için MCP araçları sunar. Uyumlu istemciler araçları keşfedebilir.","EngelsizForum exposes tools for accessibility, community data and Turkish disability-rights information through MCP. Compatible clients can discover available tools.")}
                 </p>
 
                 <div className="p-4 bg-surface-hover/40 border border-line rounded-md space-y-2.5">
-                  <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider">Canlı MCP Manifest URL:</div>
+                  <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider">{tx("Canlı MCP Manifest URL:","Live MCP manifest URL:")}</div>
                   <div className="flex items-center justify-between gap-2 bg-surface border border-line p-3 rounded-md font-mono text-xs text-indigo-200 light:text-indigo-800">
                     <span className="select-all break-all">https://www.engelsizforum.com/webmcp/mcp.json</span>
                     <button
@@ -2390,10 +2404,10 @@ const state = window.EngelsizAccessibility.getState();`}
                       className="text-fg-4 hover:text-indigo-400 light:hover:text-indigo-700 font-semibold text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                     >
                       {copiedKey === 'mcp-url' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
-                      <span>Kopyala</span>
+                      <span>{tx("Kopyala","Copy")}</span>
                     </button>
                   </div>
-                  <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider pt-2">MCP Sunucu URL (Codex / Uzak İstemciler):</div>
+                  <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider pt-2">{tx("MCP Sunucu URL (Codex / Uzak İstemciler):","MCP server URL (Codex / remote clients):")}</div>
                   <div className="flex items-center justify-between gap-2 bg-surface border border-line p-3 rounded-md font-mono text-xs text-indigo-200 light:text-indigo-800">
                     <span className="select-all break-all">https://www.engelsizforum.com/api/mcp</span>
                     <button
@@ -2402,13 +2416,13 @@ const state = window.EngelsizAccessibility.getState();`}
                       className="text-fg-4 hover:text-indigo-400 light:hover:text-indigo-700 font-semibold text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                     >
                       {copiedKey === 'mcp-server-url' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
-                      <span>Kopyala</span>
+                      <span>{tx("Kopyala","Copy")}</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="font-semibold text-fg text-xs uppercase tracking-wider">Claude Desktop / Cursor Entegrasyon Yapılandırması:</h3>
+                  <h3 className="font-semibold text-fg text-xs uppercase tracking-wider">{tx("Claude Desktop / Cursor Entegrasyon Yapılandırması:","Claude Desktop / Cursor connection configuration:")}</h3>
                   <div className="p-4 bg-surface text-indigo-200 light:text-indigo-800 font-mono text-xs rounded-md border border-line overflow-x-auto">
 {`{
   "mcpServers": {
@@ -2430,7 +2444,7 @@ const state = window.EngelsizAccessibility.getState();`}
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
             <div className="w-full max-w-lg bg-surface-raised border border-line rounded-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
-                <span>Yeni OAuth 2.0 İstemcisi Kaydet</span>
+                <span>{tx("Yeni OAuth 2.0 İstemcisi Kaydet","Register an OAuth 2.0 client")}</span>
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
@@ -2449,51 +2463,51 @@ const state = window.EngelsizAccessibility.getState();`}
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Uygulama Adı *
+                    {tx("Uygulama Adı *","Application name *")}
                   </label>
                   <input
                     type="text"
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="Örn: Engelsiz Mobil Asistan"
+                    placeholder={tx("Örn: Engelsiz Mobil Asistan","e.g. Engelsiz mobile assistant")}
                     className="w-full px-3 py-2 bg-surface-hover border border-line rounded-md focus:outline-none focus:border-indigo-500 text-fg placeholder:text-fg-5 text-xs"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Yönlendirme URI&apos;leri (Redirect URIs) *
+                    {tx("Yönlendirme URI'leri (Redirect URIs) *","Redirect URIs *")}
                   </label>
                   <textarea
                     required
                     rows={3}
                     value={formRedirectUris}
                     onChange={(e) => setFormRedirectUris(e.target.value)}
-                    placeholder="https://uygulamaniz.com/auth/callback (Her satıra bir URI)"
+                    placeholder={tx("https://uygulamaniz.com/auth/callback (Her satıra bir URI)","https://your-app.example/auth/callback (one URI per line)")}
                     className="w-full px-3 py-2 bg-surface-hover border border-line rounded-md focus:outline-none focus:border-indigo-500 text-fg placeholder:text-fg-5 font-mono text-xs"
                   />
                   <p className="text-[11px] text-fg-4">
-                    Kullanıcı izin verdikten sonra yönlendirileceği adres. Birden fazla adres için her satıra bir adet yazın.
+                    {tx("Kullanıcı izin verdikten sonra yönlendirileceği adres. Birden fazla adres için her satıra bir adet yazın.","The address the user returns to after consent. Enter each URI on a separate line.")}
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Açıklama (İsteğe bağlı)
+                    {tx("Açıklama (İsteğe bağlı)","Description (optional)")}
                   </label>
                   <input
                     type="text"
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
-                    placeholder="Uygulamanızın ne yaptığını kısaca özetleyin"
+                    placeholder={tx("Uygulamanızın ne yaptığını kısaca özetleyin","Briefly describe your application")}
                     className="w-full px-3 py-2 bg-surface-hover border border-line rounded-md focus:outline-none focus:border-indigo-500 text-fg placeholder:text-fg-5 text-xs"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Logo URL (İsteğe bağlı)
+                    {tx("Logo URL (İsteğe bağlı)","Logo URL (optional)")}
                   </label>
                   <input
                     type="url"
@@ -2510,7 +2524,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     onClick={() => setIsCreateModalOpen(false)}
                     className="px-4 py-2 bg-surface-hover border border-line text-fg-3 rounded-md font-semibold hover:bg-line hover:text-fg cursor-pointer transition-colors min-h-[40px]"
                   >
-                    İptal
+                    {tx("İptal","Cancel")}
                   </button>
                   <button
                     type="submit"
@@ -2530,7 +2544,7 @@ const state = window.EngelsizAccessibility.getState();`}
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
             <div className="w-full max-w-lg bg-surface-raised border border-line rounded-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               <div className="bg-surface-hover text-fg border-b border-line font-semibold text-xs uppercase tracking-wider py-3 px-4 flex items-center justify-between">
-                <span>Uygulamayı Düzenle: {editingApp.client_name}</span>
+                <span>{tx("Uygulamayı Düzenle:","Edit application:")} {editingApp.client_name}</span>
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
@@ -2549,7 +2563,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Uygulama Adı *
+                    {tx("Uygulama Adı *","Application name *")}
                   </label>
                   <input
                     type="text"
@@ -2562,7 +2576,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Yönlendirme URI&apos;leri *
+                    {tx("Yönlendirme URI'leri *","Redirect URIs *")}
                   </label>
                   <textarea
                     required
@@ -2575,7 +2589,7 @@ const state = window.EngelsizAccessibility.getState();`}
 
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-3 text-xs">
-                    Açıklama
+                    {tx("Açıklama","Description")}
                   </label>
                   <input
                     type="text"
@@ -2591,7 +2605,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     onClick={() => setIsEditModalOpen(false)}
                     className="px-4 py-2 bg-surface-hover border border-line text-fg-3 rounded-md font-semibold hover:bg-line hover:text-fg cursor-pointer transition-colors min-h-[40px]"
                   >
-                    İptal
+                    {tx("İptal","Cancel")}
                   </button>
                   <button
                     type="submit"
@@ -2612,12 +2626,12 @@ const state = window.EngelsizAccessibility.getState();`}
             <div className="w-full max-w-lg bg-surface-raised border border-amber-500/50 rounded-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               <div className="bg-amber-600 text-white font-bold uppercase text-xs py-3 px-4 flex items-center gap-2">
                 <AlertTriangle size={16} />
-                <span>GİZLİ ANAHTARINIZI (CLIENT SECRET) ŞİMDİ KOPYALAYIN</span>
+                <span>{tx("GİZLİ ANAHTARINIZI (CLIENT SECRET) ŞİMDİ KOPYALAYIN","SAVE YOUR CLIENT SECRET NOW")}</span>
               </div>
 
               <div className="p-5 space-y-4 text-xs">
                 <div className="p-3.5 bg-amber-950/40 light:bg-amber-50/40 border border-amber-800/40 text-amber-300 light:text-amber-800 rounded-md leading-relaxed">
-                  Güvenliğiniz gereği bu gizli anahtar veri tabanımızda tek yönlü şifrelenmiştir (hash). <strong>Bu pencereyi kapattıktan sonra anahtarı bir daha ASLA görüntüleyemezsiniz!</strong> Lütfen hemen güvenli bir yere kaydedin.
+                  {tx("Güvenliğiniz gereği bu gizli anahtar veri tabanımızda tek yönlü şifrelenmiştir (hash).","For security, the secret is stored as a one-way hash.")} <strong>{tx("Bu pencereyi kapattıktan sonra anahtarı bir daha ASLA görüntüleyemezsiniz!","You will not be able to view this secret again after closing this window.")}</strong> {tx("Lütfen hemen güvenli bir yere kaydedin.","Save it in a secure location now.")}
                 </div>
 
                 <div className="space-y-1.5">
@@ -2630,7 +2644,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       className="px-2.5 py-1.5 bg-surface-hover border border-line hover:bg-line text-fg-3 hover:text-fg rounded-md font-semibold flex items-center gap-1 cursor-pointer transition-colors shrink-0"
                     >
                       {copiedKey === 'modal-cid' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
-                      <span>Kopyala</span>
+                      <span>{tx("Kopyala","Copy")}</span>
                     </button>
                   </div>
                 </div>
@@ -2645,7 +2659,7 @@ const state = window.EngelsizAccessibility.getState();`}
                       className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-md font-semibold flex items-center gap-1 cursor-pointer shadow-xs transition-colors shrink-0"
                     >
                       {copiedKey === 'modal-sec' ? <Check size={12} /> : <Copy size={12} />}
-                      <span>Kopyala</span>
+                      <span>{tx("Kopyala","Copy")}</span>
                     </button>
                   </div>
                 </div>
@@ -2656,7 +2670,7 @@ const state = window.EngelsizAccessibility.getState();`}
                     onClick={() => setSecretModalData(null)}
                     className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-semibold tracking-wide text-xs shadow-xs transition-colors cursor-pointer min-h-[44px]"
                   >
-                    Anahtarı Güvenle Kaydettim, Pencereyi Kapat
+                    {tx("Anahtarı Güvenle Kaydettim, Pencereyi Kapat","I saved my secret, close")}
                   </button>
                 </div>
               </div>

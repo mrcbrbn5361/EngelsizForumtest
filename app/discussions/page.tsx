@@ -21,9 +21,10 @@ function DiscussionsContent() {
   const [topics, setTopics] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(searchParams?.get('kategori') || '');
-  const [activeTab, setActiveTab] = useState<'all' | 'solved' | 'popular' | 'pinned'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'solved' | 'popular' | 'pinned' | 'unanswered'>('all');
   
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -36,7 +37,7 @@ function DiscussionsContent() {
       try {
         const { data, error } = await supabase
           .from('categories')
-          .select('id, name, slug')
+          .select('id, name, slug').or('is_private.eq.false,is_private.is.null')
           .order('name', { ascending: true });
         if (!error && data) {
           setCategories(data);
@@ -56,6 +57,7 @@ function DiscussionsContent() {
     }
 
     try {
+      setLoadError(false);
       if (!isLoadMore) setLoading(true);
 
       const currentPage = isLoadMore ? page + 1 : 1;
@@ -76,22 +78,25 @@ function DiscussionsContent() {
         if (isUUID) {
           query = query.eq('category_id', selectedCategory);
         } else {
-          const matched = categories.find(c => c.slug === selectedCategory);
-          if (matched) {
-            query = query.eq('category_id', matched.id);
-          }
+          const { data: matched } = await supabase.from('categories').select('id').eq('slug',selectedCategory).maybeSingle();
+          if (!matched) { setTopics([]); setHasMore(false); return; }
+          query = query.eq('category_id', matched.id);
         }
       }
 
       if (activeTab === 'solved') {
         query = query.eq('is_solved', true);
+      } else if (activeTab === 'unanswered') {
+        query = query.or('comments_count.is.null,comments_count.eq.0');
       } else if (activeTab === 'pinned') {
         query = query.eq('is_pinned', true);
       }
 
-      const { data, error } = await query
-        .order('is_pinned', { ascending: false })
+      const sorted = query.order('is_pinned', {ascending:false});
+      if(activeTab === 'popular') sorted.order('views_count',{ascending:false});
+      const { data, error } = await sorted
         .order('created_at', { ascending: false })
+        .order('id',{ascending:false})
         .range(from, to);
 
       if (error) throw error;
@@ -114,11 +119,11 @@ function DiscussionsContent() {
         setHasMore(data.length === pageSize);
       }
     } catch (err: any) {
-      console.error('Error fetching discussions:', err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [selectedCategory, activeTab, categories, page]);
+  }, [selectedCategory, activeTab, page]);
 
   useEffect(() => {
     fetchTopics(false);
@@ -166,13 +171,13 @@ function DiscussionsContent() {
           </div>
 
           {/* Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between pb-3 border-b border-line">
-            <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-              {(['all', 'solved', 'pinned'] as const).map((id) => (
+          <div className="ef-filter-bar bg-surface-raised border border-line rounded-lg">
+            <div className="flex flex-wrap items-center gap-1.5 text-sm">
+              {(['all','unanswered','solved','pinned','popular'] as const).map((id) => (
                 <button
                   key={id}
-                  onClick={() => setActiveTab(id)}
-                  className={`px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  onClick={() => setActiveTab(id)} aria-pressed={activeTab===id}
+                  className={`px-3 py-2 min-h-[44px] rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     activeTab === id
                       ? 'bg-indigo-600 text-white'
                       : 'text-fg-3 hover:text-fg hover:bg-surface-hover bg-surface-raised border border-line'
@@ -187,7 +192,7 @@ function DiscussionsContent() {
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="h-9 bg-surface-raised border border-line rounded-md px-2.5 text-xs font-medium text-fg-2 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 cursor-pointer"
+                className="min-h-[44px] bg-surface-raised border border-line rounded-md px-2.5 text-xs font-medium text-fg-2 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 cursor-pointer"
                 aria-label={t('categoryFilterAria')}
               >
                 <option value="">{t('allCategories')}</option>
@@ -202,8 +207,8 @@ function DiscussionsContent() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
-                  className="w-full h-9 pl-8 pr-2.5 text-xs bg-surface-raised border border-line rounded-md text-fg-1 placeholder-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
+                  placeholder={t('searchPlaceholder')} aria-label={t('searchPlaceholder')}
+                  className="w-full min-h-[44px] pl-8 pr-2.5 text-xs bg-surface-raised border border-line rounded-md text-fg-1 placeholder-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
                 />
               </div>
             </div>
@@ -214,8 +219,10 @@ function DiscussionsContent() {
             <div className="py-12 text-center text-sm font-medium text-fg-4">
               {t('loading')}
             </div>
+          ) : loadError ? (
+            <div role="alert" className="ef-state"><p>{t('loadError')}</p><button className="ef-secondary" onClick={()=>fetchTopics(false)}>{t('retry')}</button></div>
           ) : filteredTopics.length > 0 ? (
-            <div className="space-y-1">
+            <div className="ef-panel p-3 sm:p-4 space-y-1">
               {filteredTopics.map((topic) => (
                 <ClassicThreadRow key={topic.id} topic={topic} />
               ))}

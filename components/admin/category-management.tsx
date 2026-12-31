@@ -4,9 +4,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { FolderTree, Plus, Save, RefreshCw, Loader2 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Category } from '@/types/database';
+import { useUiText } from '@/hooks/use-ui-text';
 import { toast } from 'sonner';
 
-export function CategoryManagementView() {
+export function CategoryManagementView({ readOnly = false }: { readOnly?: boolean }) {
+  const t=useUiText();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [newCatName, setNewCatName] = useState('');
@@ -46,6 +48,7 @@ export function CategoryManagementView() {
 
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly) return;
     if (!newCatName.trim() || !newCatSlug.trim()) {
       toast.error('Kategori adı ve URL uzantısı zorunludur');
       return;
@@ -86,8 +89,8 @@ export function CategoryManagementView() {
             <FolderTree size={20} />
           </div>
           <div>
-            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">Kategori Yönetimi</h1>
-            <p className="text-xs text-fg-4">Forum başlık kategorileri ve sıralama</p>
+            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">{t('Kategori Yönetimi','Category management')}</h1>
+            <p className="text-xs text-fg-4">{t('Forum başlık kategorileri ve sıralama','Forum category structure and ordering')}</p>
           </div>
         </div>
 
@@ -97,7 +100,7 @@ export function CategoryManagementView() {
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-xs font-bold transition-all cursor-pointer min-h-[38px] self-start sm:self-auto"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-400 light:text-indigo-700' : ''} />
-          <span>Yenile</span>
+          <span>{t('Yenile','Refresh')}</span>
         </button>
       </div>
 
@@ -105,25 +108,25 @@ export function CategoryManagementView() {
       <div className="p-6 bg-surface-raised border border-line rounded-md space-y-6 shadow-xs">
         <h2 className="text-sm font-bold text-fg uppercase tracking-widest flex items-center gap-3">
           <Plus size={18} className="text-emerald-400 light:text-emerald-700" />
-          <span>Yeni Kategori Ekle</span>
+          <span>{t('Yeni Kategori Ekle','Add category')}</span>
         </h2>
         <form onSubmit={handleAddCategory} className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">Kategori Adı</label>
+            <label htmlFor="category-name" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">{t('Kategori Adı','Category name')}</label>
             <input
               type="text"
-              value={newCatName}
+              id="category-name" disabled={readOnly} value={newCatName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCatName(e.target.value)}
-              placeholder="Örn: Yapay Zeka &amp; WebMCP"
+              placeholder={t("Örn: Yapay zeka ve WebMCP","e.g. AI and WebMCP")}
               required
               className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 font-medium transition-all min-h-[44px]"
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">Slug (URL)</label>
+            <label htmlFor="category-slug" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">Slug (URL)</label>
             <input
               type="text"
-              value={newCatSlug}
+              id="category-slug" disabled={readOnly} value={newCatSlug}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCatSlug(e.target.value)}
               placeholder="yazilim-ai"
               required
@@ -131,9 +134,9 @@ export function CategoryManagementView() {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">İkon</label>
+            <label htmlFor="category-icon" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">{t('İkon','Icon')}</label>
             <select
-              value={newCatIcon}
+              id="category-icon" disabled={readOnly} value={newCatIcon}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setNewCatIcon(e.target.value)}
               className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs focus:outline-none focus:border-indigo-500 font-bold min-h-[44px]"
             >
@@ -145,23 +148,23 @@ export function CategoryManagementView() {
             </select>
           </div>
           <div className="md:col-span-3 space-y-2">
-            <label className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">Açıklama</label>
+            <label htmlFor="category-desc" className="text-[10px] font-bold text-fg-4 uppercase tracking-widest block">{t('Açıklama','Description')}</label>
             <input
               type="text"
-              value={newCatDesc}
+              id="category-desc" disabled={readOnly} value={newCatDesc}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCatDesc(e.target.value)}
-              placeholder="Kategori içeriği hakkında kısa bilgi..."
+              placeholder={t("Kısa kategori açıklaması…","A brief category description…")}
               className="w-full px-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 font-medium transition-all min-h-[44px]"
             />
           </div>
           <div className="md:col-span-3">
             <button
               type="submit"
-              disabled={addingCategory}
+              disabled={readOnly || addingCategory}
               className="px-8 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest transition-all cursor-pointer shadow-md flex items-center gap-2 min-h-[44px]"
             >
               {addingCategory ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>Kategoriyi Foruma Ekle</span>
+              <span>{t('Kategoriyi Foruma Ekle','Create forum category')}</span>
             </button>
           </div>
         </form>
@@ -172,17 +175,17 @@ export function CategoryManagementView() {
         {loading ? (
           <div className="p-12 text-center text-fg-4 space-y-3">
             <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-            <p className="text-xs font-bold uppercase tracking-widest">Kategoriler Yükleniyor...</p>
+            <p className="text-xs font-bold uppercase tracking-widest">{t('Kategoriler Yükleniyor...','Loading categories…')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                  <th className="px-5 py-4 w-16">Sıra</th>
-                  <th className="px-5 py-4">Kategori</th>
+                  <th className="px-5 py-4 w-16">{t('Sıra','Order')}</th>
+                  <th className="px-5 py-4">{t('Kategori','Category')}</th>
                   <th className="px-5 py-4">Slug (URL)</th>
-                  <th className="px-5 py-4">Açıklama</th>
+                  <th className="px-5 py-4">{t('Açıklama','Description')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/70">

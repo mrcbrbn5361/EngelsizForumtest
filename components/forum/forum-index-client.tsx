@@ -1,800 +1,154 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Users, Search, ChevronRight, MessageSquare, Plus,
-  Scale, CreditCard, PiggyBank, Award, FileText, HeartPulse, Activity, Eye, 
-  Volume2, MapPin, GraduationCap, Calendar, AlertTriangle, FolderTree, Pin,
-  TrendingUp, CheckCircle2, Send, Loader2, Stethoscope, BookOpen, Briefcase, 
-  Cpu, Code, Smile, Shield, Settings, Megaphone, Car, ArrowUpRight
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { Accessibility, ArrowRight, BookOpen, Calculator, Car, ChevronDown, CircleHelp, Code2, FolderOpen, HeartHandshake, Lock, MessageSquare, Pin, Plus, Search, ShieldCheck, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
-import { Topic, Category } from '@/types/database';
-import { cn, formatCompactNumber } from '@/lib/utils';
-import { isUserOnline } from '@/lib/presence';
-import { useIntlLocale } from '@/hooks/use-locale-format';
-import trHomeForum from '@/messages/tr/homeForum.json';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { UserRoleBadge } from '@/components/ui/user-badge';
+import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
+import type { Category, Topic } from '@/types/database';
 
-interface SubforumDef {
-  id: string;
-  key: string;
-  slug: string;
-  icon: string;
-}
+export type DirectoryCategory = Category & { parent_id?: string | null; topic_count?: number | null; is_private?: boolean };
+export interface ForumStats { totalTopics: number | null; totalComments: number | null; totalMembers: number | null; onlineCount: number | null; }
+type FeedFilter = 'all' | 'unanswered' | 'solved' | 'pinned';
 
-interface SectionDef {
-  id: string;
-  key: string;
-  icon: string;
-  subforums: SubforumDef[];
-}
-
-const SECTION_DEFS: SectionDef[] = [
-  {
-    id: "sec-mevzuat",
-    key: "mevzuat",
-    icon: "Scale",
-    subforums: [
-      { id: "sub-otv", key: "otv", slug: "otv-muafiyeti", icon: "Car" },
-      { id: "sub-emeklilik", key: "emeklilik", slug: "engelli-emeklilik", icon: "PiggyBank" },
-      { id: "sub-ayliklar", key: "ayliklar", slug: "engelli-maaslari", icon: "CreditCard" },
-      { id: "sub-istihdam", key: "istihdam", slug: "ekpss-ve-istihdam", icon: "Briefcase" }
-    ]
+const copy = {
+  tr: {
+    eyebrow: 'Bağımsız · Erişilebilir · Topluluk', title: 'Haklarını öğren. Deneyimini paylaş.', subtitle: 'Engelli bireyler, aileler ve destekçiler için soru sorabileceğin, deneyimlerden öğrenebileceğin ve güvenilir kaynaklara ulaşabileceğin bir forum.',
+    search: 'Forumda bir konu veya soru ara', searchBtn: 'Ara', newTopic: 'Soru sor', hello: 'Merhaba', read: 'Üye olmadan okuyabilir, ücretsiz katılabilirsin.', join: 'Topluluğa katıl', account: 'Profilim', browse: 'İhtiyacına göre keşfet',
+    tools: 'Haklar ve hesaplamalar', toolsDesc: 'Balthazard, ÖTV, aylıklar ve diğer araçlar.', peer: 'Topluluklar', peerDesc: 'Deneyim paylaşımı ve dayanışma.', guide: 'Yardım ve rehber', guideDesc: 'Forum kullanımı ve erişilebilirlik.', build: 'Geliştirici merkezi', buildDesc: 'API, OAuth, WebMCP ve widget.',
+    latest: 'Toplulukta son konuşulanlar', latestDesc: 'Güncel soruları takip et, yanıt bekleyenlere destek ol.', allTopics: 'Tüm tartışmalar', all: 'Tümü', unanswered: 'Yanıt bekleyen', solved: 'Çözülen', pinned: 'Sabitlenen', filtering: 'Konular içinde ara', topic: 'Konu', replies: 'Yanıt', views: 'Görüntülenme', empty: 'Bu filtrede henüz konu yok.', tryAnother: 'Başka filtre seç veya yeni bir konu başlat.', loading: 'Topluluk verileri yükleniyor…', error: 'Topluluk verileri şu anda yüklenemedi.', retry: 'Tekrar dene', anonymous: 'Topluluk üyesi',
+    directory: 'Forum kategorileri', directoryDesc: 'Sana uygun başlığı seç ve konuşmalara katıl.', sections: 'alt kategori', noCategories: 'Kategori verileri henüz görüntülenemiyor.', expand: 'Tümünü aç', collapse: 'Tümünü kapat', topics: 'Konu', posts: 'Yorum', members: 'Üye', online: 'Çevrimiçi', communityStats: 'Topluluk istatistikleri', safety: 'Güvenli ve saygılı bir alan', safetyDesc: 'Kişisel sağlık ve kimlik bilgilerini paylaşmadan deneyimlerini aktar. Forum yanıtları profesyonel veya resmi kararların yerine geçmez.', preferences: 'Erişilebilirlik ayarları', rules: 'Topluluk kuralları', privacy: 'Gizlilik', language: 'Arayüz dili', original: 'Üye içerikleri özgün dillerinde gösterilir.', balthazard: 'Engel oranı hesapla', otv: 'ÖTV araç hesaplama', report: 'Hesaplamalar ön bilgilendirme amaçlıdır.', help: 'Yardım merkezi', developer: 'Geliştirici araçları', pinnedLabel: 'Sabit', solvedLabel: 'Çözüldü', lockedLabel: 'Kilitli'
   },
-  {
-    id: "sec-saglik",
-    key: "saglik",
-    icon: "HeartPulse",
-    subforums: [
-      { id: "sub-balthazard", key: "balthazard", slug: "balthazard-ve-saglik-raporu", icon: "Calculator" },
-      { id: "sub-cozger", key: "cozger", slug: "cozger-rehberi", icon: "Stethoscope" },
-      { id: "sub-medikal", key: "medikal", slug: "medikal-cihazlar", icon: "Activity" }
-    ]
-  },
-  {
-    id: "sec-teknoloji",
-    key: "teknoloji",
-    icon: "Cpu",
-    subforums: [
-      { id: "sub-ekran-okuyucu", key: "ekranOkuyucu", slug: "ekran-okuyucular", icon: "Volume2" },
-      { id: "sub-web-a11y", key: "webA11y", slug: "web-a11y-yazilim", icon: "Code" }
-    ]
-  },
-  {
-    id: "sec-sosyal",
-    key: "sosyal",
-    icon: "Users",
-    subforums: [
-      { id: "sub-ortopedik", key: "ortopedik", slug: "ortopedik-dayanisma", icon: "MapPin" },
-      { id: "sub-gorme-isitme", key: "gormeIsitme", slug: "gorme-ve-isitme", icon: "Eye" },
-      { id: "sub-norocesitlilik", key: "norocesitlilik", slug: "norocesitlilik", icon: "Smile" }
-    ]
+  en: {
+    eyebrow: 'Independent · Accessible · Community', title: 'Know your rights. Share your experience.', subtitle: 'A forum for disabled people, families and supporters to ask questions, learn from each other and discover useful resources.',
+    search: 'Search for a topic or question', searchBtn: 'Search', newTopic: 'Ask a question', hello: 'Welcome', read: 'Read without an account or join for free.', join: 'Join the community', account: 'My profile', browse: 'Explore by need',
+    tools: 'Rights and calculators', toolsDesc: 'Balthazard, SCT, allowances and more.', peer: 'Communities', peerDesc: 'Share experiences and find mutual support.', guide: 'Help and guides', guideDesc: 'Using the forum and accessibility.', build: 'Developer centre', buildDesc: 'API, OAuth, WebMCP and widgets.',
+    latest: 'Recent community discussions', latestDesc: 'Follow new questions and help people waiting for answers.', allTopics: 'All discussions', all: 'All', unanswered: 'Unanswered', solved: 'Solved', pinned: 'Pinned', filtering: 'Filter these discussions', topic: 'Topic', replies: 'Replies', views: 'Views', empty: 'No discussions match this filter yet.', tryAnother: 'Choose another filter or start a new discussion.', loading: 'Loading community data…', error: 'Community data is currently unavailable.', retry: 'Try again', anonymous: 'Community member',
+    directory: 'Forum categories', directoryDesc: 'Find the right section and join the conversation.', sections: 'subcategories', noCategories: 'Category data is not available yet.', expand: 'Expand all', collapse: 'Collapse all', topics: 'Topics', posts: 'Comments', members: 'Members', online: 'Online', communityStats: 'Community statistics', safety: 'A respectful, safer space', safetyDesc: 'Share experiences without disclosing personal health or identity details. Forum responses do not replace professional advice or official decisions.', preferences: 'Accessibility settings', rules: 'Community rules', privacy: 'Privacy', language: 'Interface language', original: 'Member content is shown in its original language.', balthazard: 'Combine disability rates', otv: 'Vehicle SCT calculator', report: 'Calculators are for preliminary information.', help: 'Help centre', developer: 'Developer tools', pinnedLabel: 'Pinned', solvedLabel: 'Solved', lockedLabel: 'Locked'
   }
-];
+} as const;
 
-const FEED_TAB_IDS = ['all', 'pinned', 'solved', 'popular'] as const;
+interface Props { initialTopics: Topic[]; initialCategories: DirectoryCategory[]; stats: ForumStats | null; loading: boolean; error: boolean; onRetry: () => void; }
 
-interface ForumIndexClientProps {
-  initialTopics: Topic[];
-  initialCategories: Category[];
-  stats?: {
-    totalTopics: number;
-    totalComments: number;
-    totalMembers: number;
-    newestMember: string;
-    todayTopics: number;
-    todayComments: number;
-    activeMembers: any[];
-    onlineCount?: number;
-    topContributors: any[];
-    trendingTags: any[];
-  };
-}
-
-export function ForumIndexClient({ initialTopics, initialCategories, stats }: ForumIndexClientProps) {
+export function ForumIndexClient({ initialTopics, initialCategories, stats, loading, error, onRetry }: Props) {
+  const locale = useLocale();
+  const l = copy[locale === 'en' ? 'en' : 'tr'];
   const { user, profile } = useAuth();
-  const intlLocale = useIntlLocale();
-  const tNotice = useTranslations('homeForum.notice');
-  const tHero = useTranslations('homeForum.hero');
-  const tStats = useTranslations('homeForum.stats');
-  const tShortcuts = useTranslations('homeForum.shortcuts');
-  const tSections = useTranslations('homeForum.sections');
-  const tSubforums = useTranslations('homeForum.subforums');
-  const tForum = useTranslations('homeForum.forum');
-  const tFeed = useTranslations('homeForum.feed');
-  const tSidebar = useTranslations('homeForum.sidebar');
-  const tCalc = useTranslations('homeForum.calculator');
-  const tProfile = useTranslations('homeForum.profile');
-  const tOnline = useTranslations('homeForum.online');
-  const tAssistant = useTranslations('homeForum.assistant');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'solved' | 'popular' | 'pinned'>('all');
-  const [collapsedCategories, setCollapsedCategories] = useState<{ [key: string]: boolean }>({});
-  
-  // Balthazard mini calculator
-  const [rate1, setRate1] = useState('');
-  const [rate2, setRate2] = useState('');
-  const [isOver65, setIsOver65] = useState(false);
-  const [miniBalthazardResult, setMiniBalthazardResult] = useState<number | null>(null);
-
-  // AI Assistant State (the welcome message is rendered separately so it follows the active language)
-  const [aiQuestion, setAiQuestion] = useState('');
-  const [aiAnswers, setAiAnswers] = useState<{ sender: 'user' | 'ai'; text: string }[]>([]);
-  const [aiLoading, setAiLoading] = useState(false);
-  const aiMessages: { sender: 'user' | 'ai'; text: string }[] = [
-    { sender: 'ai', text: tAssistant('welcome') },
-    ...aiAnswers
-  ];
-
-  const [onlineMembers, setOnlineMembers] = useState<{ id: string; username: string; name: string; avatar: string; isOnline: boolean; role: string; }[]>([]);
-
-  useEffect(() => {
-    if (stats?.activeMembers && Array.isArray(stats.activeMembers)) {
-      const formatted = stats.activeMembers
-        .filter((m: any) => m && typeof m === 'object' && m.id && isUserOnline(m.last_seen_at))
-        .map((m: any) => ({
-          id: m.id,
-          username: m.username,
-          name: m.full_name || m.username,
-          avatar: m.avatar_url || null,
-          isOnline: isUserOnline(m.last_seen_at),
-          role: m.role || 'user'
-        }));
-      setOnlineMembers(formatted);
-    }
-  }, [stats]);
-
-  const toggleCategory = (catId: string) => {
-    setCollapsedCategories(prev => ({ ...prev, [catId]: !prev[catId] }));
-  };
-
-  const calculateMiniBalthazard = (e: React.FormEvent) => {
-    e.preventDefault();
-    const r1 = parseFloat(rate1);
-    const r2 = parseFloat(rate2);
-    if (isNaN(r1) || isNaN(r2)) return;
-    const maxR = Math.max(r1, r2);
-    const minR = Math.min(r1, r2);
-    let combined = maxR + (minR * (100 - maxR)) / 100;
-    if (isOver65) combined = combined + 10;
-    setMiniBalthazardResult(Math.min(100, Math.round(combined)));
-  };
-
-  const getSubforumIcon = (iconName?: string | null) => {
-    const iconClass = "w-4 h-4 text-zinc-400";
-    switch (iconName?.toLowerCase()) {
-      case 'stethoscope': return <Stethoscope className={iconClass} />;
-      case 'bookopen':
-      case 'book-open': return <BookOpen className={iconClass} />;
-      case 'briefcase': return <Briefcase className={iconClass} />;
-      case 'cpu': return <Cpu className={iconClass} />;
-      case 'code': return <Code className={iconClass} />;
-      case 'smile': return <Smile className={iconClass} />;
-      case 'shield': return <Shield className={iconClass} />;
-      case 'settings': return <Settings className={iconClass} />;
-      case 'megaphone': return <Megaphone className={iconClass} />;
-      case 'car': return <Car className={iconClass} />;
-      case 'scale': return <Scale className={iconClass} />;
-      case 'creditcard':
-      case 'credit-card': return <CreditCard className={iconClass} />;
-      case 'piggybank':
-      case 'piggy-bank': return <PiggyBank className={iconClass} />;
-      case 'award': return <Award className={iconClass} />;
-      case 'filetext':
-      case 'file-text': return <FileText className={iconClass} />;
-      case 'heartpulse':
-      case 'heart-pulse': return <HeartPulse className={iconClass} />;
-      case 'activity': return <Activity className={iconClass} />;
-      case 'eye': return <Eye className={iconClass} />;
-      case 'volume2':
-      case 'volume-2': return <Volume2 className={iconClass} />;
-      case 'mappin':
-      case 'map-pin': return <MapPin className={iconClass} />;
-      case 'graduationcap':
-      case 'graduation-cap': return <GraduationCap className={iconClass} />;
-      case 'calendar': return <Calendar className={iconClass} />;
-      case 'alerttriangle':
-      case 'alert-triangle': return <AlertTriangle className={iconClass} />;
-      default: return <FolderTree className={iconClass} />;
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat(intlLocale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
-  };
-
-  const getDynamicForumSections = () => {
-    const emptyLastPost = { title: tForum('noTopicsYet'), author: tForum('defaultAuthor'), date: "" };
-    const sections: {
-      id: string;
-      name: string;
-      description: string;
-      icon: string;
-      subforums: { id: string; name: string; matchName: string; slug: string; desc: string; icon: string; topics: number; replies: number; lastPost: { title: string; author: string; date: string } }[];
-    }[] = SECTION_DEFS.map(section => ({
-      id: section.id,
-      name: tSections(`${section.key}.name`),
-      description: tSections(`${section.key}.description`),
-      icon: section.icon,
-      subforums: section.subforums.map(sub => ({
-        id: sub.id,
-        name: tSubforums(`${sub.key}.name`),
-        matchName: trHomeForum.subforums[sub.key as keyof typeof trHomeForum.subforums].name,
-        slug: sub.slug,
-        desc: tSubforums(`${sub.key}.desc`),
-        icon: sub.icon,
-        topics: 0,
-        replies: 0,
-        lastPost: { ...emptyLastPost }
-      }))
-    }));
-
-    // Map DB categories that didn't fit into subforums above
-    const matchedSlugs = new Set(sections.flatMap(s => s.subforums.map(sub => sub.slug)));
-    const extraSubforums: (typeof sections)[number]['subforums'] = [];
-
-    if (initialCategories && initialCategories.length > 0) {
-      initialCategories.forEach(cat => {
-        if (!matchedSlugs.has(cat.slug)) {
-          extraSubforums.push({
-            id: cat.id,
-            name: cat.name,
-            matchName: cat.name,
-            slug: cat.slug,
-            desc: cat.description || tForum('fallbackDescription'),
-            icon: cat.icon || "FolderTree",
-            topics: 0,
-            replies: 0,
-            lastPost: { ...emptyLastPost }
-          });
-        }
-      });
-    }
-
-    if (extraSubforums.length > 0) {
-      sections.push({
-        id: "sec-other",
-        name: tSections('other.name'),
-        description: tSections('other.description'),
-        icon: "FolderTree",
-        subforums: extraSubforums
-      });
-    }
-
-    // Compute real Supabase topics if present
-    if (initialTopics && initialTopics.length > 0) {
-      sections.forEach(sec => {
-        sec.subforums.forEach(sub => {
-          const matched = initialTopics.filter(t => 
-            t.category?.slug === sub.slug || 
-            t.category_id === sub.id ||
-            t.title.toLowerCase().includes(sub.slug.replace(/-/g, ' ')) ||
-            (sub.matchName && t.category?.name?.toLowerCase().includes(sub.matchName.toLowerCase()))
-          );
-          if (matched.length > 0) {
-            const latest = matched[0];
-            sub.topics = matched.length;
-            sub.replies = matched.reduce((acc, t) => acc + (t.comments_count || 0), 0);
-            sub.lastPost = {
-              title: latest.title,
-              author: latest.author?.full_name || latest.author?.username || tForum('defaultAuthor'),
-              date: formatDate(latest.created_at) || tForum('newDate')
-            };
-          }
-        });
-      });
-    }
-
-    return sections;
-  };
-
-  const forumSections = getDynamicForumSections();
-
-  const filteredTopics = useMemo(() => {
+  const [filter, setFilter] = useState<FeedFilter>('all');
+  const [query, setQuery] = useState('');
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const df = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale]);
+  const publicIds = new Set(initialCategories.map(c => c.id));
+  const roots = initialCategories.filter(c => !c.parent_id || !publicIds.has(c.parent_id));
+  const children = (id: string) => initialCategories.filter(c => c.parent_id === id);
+  const feeds = useMemo(() => {
+    const terms = expandSearchQuery(query);
     return initialTopics.filter(topic => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch = !q || topic.title.toLowerCase().includes(q) || (topic.content || '').toLowerCase().includes(q);
-      if (!matchesSearch) return false;
-      switch (activeTab) {
-        case 'solved': return topic.is_solved === true;
-        case 'pinned': return topic.is_pinned === true;
-        case 'popular': return (topic.views_count || 0) >= 20 || (topic.comments_count || 0) >= 3;
-        default: return true;
-      }
+      if (query.trim() && !matchQueryWithText(topic.title, terms) && !matchQueryWithText(topic.content ?? '', terms)) return false;
+      if (filter === 'unanswered') return !(topic.comments_count > 0);
+      if (filter === 'solved') return !!topic.is_solved;
+      if (filter === 'pinned') return !!topic.is_pinned;
+      return true;
     });
-  }, [initialTopics, searchQuery, activeTab]);
+  }, [initialTopics, query, filter]);
+  const formatDate = (value: string) => Number.isNaN(Date.parse(value)) ? '' : df.format(new Date(value));
 
-  const handleAskAi = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!aiQuestion.trim() || aiLoading) return;
-    const userMsg = aiQuestion.trim();
-    
-    setAiAnswers(prev => [...prev, { sender: 'user', text: userMsg }]);
-    setAiQuestion('');
-    setAiLoading(true);
-    
-    try {
-      const history = aiMessages.map(ans => ({
-        role: ans.sender === 'ai' ? 'model' : 'user',
-        text: ans.text
-      }));
-      
-      const response = await fetch('/api/copilot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, history }),
-      });
-      
-      const data = await response.json();
-      if (response.ok && data.text) {
-        setAiAnswers(prev => [...prev, { sender: 'ai', text: data.text }]);
-      } else {
-        setAiAnswers(prev => [...prev, { sender: 'ai', text:         data.error || tAssistant('noResponse') }]);
-      }
-    } catch {
-              setAiAnswers(prev => [...prev, { sender: 'ai', text: tAssistant('connectionError') }]);
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
+  const paths = [
+    { href: '/hesaplama', label: l.tools, desc: l.toolsDesc, Icon: Calculator },
+    { href: '/communities', label: l.peer, desc: l.peerDesc, Icon: HeartHandshake },
+    { href: '/help', label: l.guide, desc: l.guideDesc, Icon: BookOpen },
+    { href: '/developers', label: l.build, desc: l.buildDesc, Icon: Code2 },
+  ];
+  const filters: { id: FeedFilter; label: string }[] = [{id:'all',label:l.all},{id:'unanswered',label:l.unanswered},{id:'solved',label:l.solved},{id:'pinned',label:l.pinned}];
+  const statCards = [[l.topics, stats?.totalTopics], [l.posts, stats?.totalComments], [l.members, stats?.totalMembers], [l.online, stats?.onlineCount]] as const;
   return (
-    <div className="w-full text-fg-1">
-      {/* Top Legislation Notice Bar - Flat hairline divider */}
-      <div className="border-b border-line pb-4 mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 text-fg-4">
-            <span className="font-mono text-[11px] text-indigo-400 light:text-indigo-700 font-semibold">
-              {tNotice('badge')}
-            </span>
-            <span>
-              {tNotice.rich('text', {
-                strong: (chunks) => <strong className="text-fg-1 font-mono font-medium">{chunks}</strong>
+    <div className="ef-community space-y-8">
+      <section className="ef-hero">
+        <div className="ef-hero-copy">
+          <p className="ef-eyebrow"><span className="ef-dot" />{l.eyebrow}</p>
+          <h1>{l.title}</h1>
+          <p className="ef-hero-description">{l.subtitle}</p>
+          <form action="/search" className="ef-search" role="search">
+            <Search size={20} aria-hidden="true" />
+            <input name="q" type="search" aria-label={l.search} placeholder={l.search} required />
+            <button className="ef-primary" type="submit">{l.searchBtn}</button>
+          </form>
+          <div className="ef-hero-actions">
+            <Link href="/discussions/new" className="ef-primary"><Plus size={19} aria-hidden="true" />{l.newTopic}</Link>
+            <Link href={user ? '/profile' : '/register'} className="ef-secondary">{user ? l.account : l.join}<ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <p className="ef-subtle">{profile ? `${l.hello}, ${profile.full_name || profile.username || ''}` : l.read}</p>
+        </div>
+        <div className="ef-hero-aside">
+          <div className="ef-community-mark" aria-hidden="true"><Accessibility size={38} strokeWidth={1.8} /></div>
+          <p className="ef-hero-aside-title">{l.communityStats}</p>
+          <dl className="ef-stat-grid">
+            {statCards.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value == null ? '—' : nf.format(value)}</dd></div>)}
+          </dl>
+          <p className="ef-subtle">{l.original}</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="explore-heading">
+        <h2 id="explore-heading" className="ef-section-heading">{l.browse}</h2>
+        <div className="ef-path-grid">
+          {paths.map(({href,label,desc,Icon}) => <Link key={href} href={href} className="ef-path"><span className="ef-path-icon"><Icon size={22} aria-hidden="true" /></span><span><strong>{label}</strong><span>{desc}</span></span><ArrowRight size={18} aria-hidden="true" className="ef-path-arrow" /></Link>)}
+        </div>
+      </section>
+
+      <div className="ef-forum-layout">
+        <div className="min-w-0 space-y-8">
+          <section className="ef-panel" aria-labelledby="latest-discussions">
+            <div className="ef-panel-heading"><div><h2 id="latest-discussions">{l.latest}</h2><p>{l.latestDesc}</p></div><Link className="ef-text-link" href="/discussions">{l.allTopics}<ArrowRight size={15} aria-hidden="true" /></Link></div>
+            <div className="ef-filter-bar">
+              <div className="ef-filters" aria-label={l.latest}>{filters.map(item => <button type="button" key={item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}</div>
+              <input className="ef-field" type="search" aria-label={l.filtering} placeholder={l.filtering} value={query} onChange={e=>setQuery(e.target.value)} />
+            </div>
+            {loading ? <p className="ef-state" role="status">{l.loading}</p> : error && !initialTopics.length ? <div className="ef-state" role="status"><p>{l.error}</p><button type="button" className="ef-secondary" onClick={onRetry}><RefreshCw size={16} aria-hidden="true" />{l.retry}</button></div> : !feeds.length ? <div className="ef-state" role="status"><MessageSquare size={26} aria-hidden="true" /><p><strong>{l.empty}</strong></p><p>{l.tryAnother}</p></div> : <>
+              <div className="ef-feed-labels" aria-hidden="true"><span>{l.topic}</span><span>{l.replies}</span><span>{l.views}</span></div>
+              <ul className="ef-feed">
+                {feeds.map(topic => <li key={topic.id} className="ef-topic-row">
+                  <div className="ef-topic-title">
+                    <UserAvatar src={topic.author?.avatar_url} username={topic.author?.username} name={topic.author?.full_name} size="sm" />
+                    <div className="min-w-0"><div className="ef-topic-flags">
+                      {topic.is_pinned && <span><Pin size={12} aria-hidden="true" />{l.pinnedLabel}</span>}
+                      {topic.is_solved && <span><CheckCircle2 size={13} aria-hidden="true" />{l.solvedLabel}</span>}
+                      {topic.is_locked && <span><Lock size={12} aria-hidden="true" />{l.lockedLabel}</span>}
+                    </div>
+                    <Link href={`/discussions/${topic.id}`} className="ef-topic-link">{topic.title}</Link>
+                    <div className="ef-topic-meta">{topic.category?.slug ? <Link href={`/category/${topic.category.slug}`}>{topic.category.name}</Link> : null}<span>{topic.author?.username || l.anonymous}</span><time dateTime={topic.created_at}>{formatDate(topic.created_at)}</time></div></div>
+                  </div>
+                  <span className="ef-topic-count"><span className="ef-mobile-stat">{l.replies} </span>{nf.format(topic.comments_count ?? 0)}</span>
+                  <span className="ef-topic-count"><span className="ef-mobile-stat">{l.views} </span>{nf.format(topic.views_count ?? 0)}</span>
+                </li>)}
+              </ul>
+            </>}
+          </section>
+
+          <section className="ef-panel" aria-labelledby="directory-heading">
+            <div className="ef-panel-heading"><div><h2 id="directory-heading">{l.directory}</h2><p>{l.directoryDesc}</p></div><div className="ef-directory-tools"><button type="button" onClick={() => setCollapsed({})}>{l.expand}</button><button type="button" onClick={() => setCollapsed(Object.fromEntries(roots.map(c => [c.id,true])))}>{l.collapse}</button></div></div>
+            {loading ? <p className="ef-state">{l.loading}</p> : !roots.length ? <p className="ef-state">{l.noCategories}</p> : <div className="ef-directory">
+              {roots.map(root => {
+                const nested = children(root.id);
+                return <section key={root.id} className="ef-category">
+                  <div className="ef-category-header"><Link href={`/category/${root.slug}`}><FolderOpen size={20} aria-hidden="true" />{root.name}</Link>{nested.length>0 && <button type="button" aria-expanded={!collapsed[root.id]} aria-controls={`category-${root.id}`} onClick={() => setCollapsed(prev => ({...prev,[root.id]:!prev[root.id]}))}><span>{nested.length} {l.sections}</span><ChevronDown size={18} className={collapsed[root.id] ? '-rotate-90' : ''} aria-hidden="true" /></button>}</div>
+                  <div id={`category-${root.id}`} hidden={!!collapsed[root.id] || !nested.length}>
+                    {nested.map(c => <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><span><strong>{c.name}</strong>{c.description && <span>{c.description}</span>}</span><ArrowRight size={18} aria-hidden="true" /></Link>)}
+                  </div>
+                  {!nested.length && root.description && <p className="ef-category-description">{root.description}</p>}
+                </section>;
               })}
-            </span>
-          </div>
-          <Link 
-            href="/hesaplama" 
-            className="text-xs text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 transition-colors flex items-center gap-1 shrink-0 font-medium"
-          >
-            {tNotice('calculatorLink')} <ChevronRight size={13} />
-          </Link>
-        </div>
-      </div>
-
-      {/* Hero Header - Generous whitespace, typographic hierarchy, flat linear inputs */}
-      <header className="py-6 sm:py-8 border-b border-line">
-        <div className="max-w-3xl">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-fg font-heading">
-            {profile ? (
-              <>{tHero('welcomeUser', { name: profile.full_name || profile.username })}</>
-            ) : (
-              <>{tHero('title')}</>
-            )}
-          </h1>
-          <p className="mt-2.5 text-sm text-fg-3 font-normal leading-relaxed">
-            {tHero('description')}
-          </p>
-
-          <div className="mt-6 flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-4 pointer-events-none" size={15} aria-hidden="true" />
-              <input 
-                type="search" 
-                placeholder={tHero('searchPlaceholder')} 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label={tHero('searchLabel')}
-                className="w-full pl-9 pr-3 h-9 text-xs rounded-md border border-line bg-surface-raised text-fg-1 placeholder:text-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 transition-colors font-sans"
-              />
-            </div>
-            <Link 
-              href="/discussions/new" 
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors shrink-0"
-            >
-              <Plus size={14} /> {tHero('newTopic')}
-            </Link>
-          </div>
-        </div>
-
-        {/* Minimal Stats Strip */}
-        <div className="mt-8 pt-5 border-t border-line flex flex-wrap items-center gap-x-8 gap-y-2 text-xs font-mono text-fg-4">
-          <div>
-            <span className="text-fg-2 font-medium">{stats?.totalTopics !== undefined ? formatCompactNumber(stats.totalTopics) : '0'}</span> {tStats('topics')}
-          </div>
-          <div>
-            <span className="text-fg-2 font-medium">{stats?.totalComments !== undefined ? formatCompactNumber(stats.totalComments) : '0'}</span> {tStats('messages')}
-          </div>
-          <div>
-            <span className="text-fg-2 font-medium">{stats?.totalMembers !== undefined ? formatCompactNumber(stats.totalMembers) : '0'}</span> {tStats('members')}
-          </div>
-          <div className="flex items-center gap-1.5 text-emerald-400 light:text-emerald-700">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>{tStats('online', { count: stats?.onlineCount !== undefined ? stats.onlineCount : onlineMembers.length })}</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Forum Grid */}
-      <div className="pt-8 sm:pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        
-        {/* Main Column */}
-        <div className="lg:col-span-8 space-y-12">
-          
-          {/* Quick Shortcuts */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link 
-              href="/hesaplama"
-              className="px-3 py-1.5 rounded-md border border-line hover:border-slate-700 bg-surface-raised hover:bg-surface-hover text-xs text-fg-3 hover:text-fg transition-colors flex items-center gap-1.5"
-            >
-              <Scale size={13} className="text-indigo-400 light:text-indigo-700"               /> {tShortcuts('balthazard')}
-            </Link>
-            <Link 
-              href="/hesaplama"
-              className="px-3 py-1.5 rounded-md border border-line hover:border-slate-700 bg-surface-raised hover:bg-surface-hover text-xs text-fg-3 hover:text-fg transition-colors flex items-center gap-1.5"
-            >
-              <Car size={13} className="text-emerald-400 light:text-emerald-700" /> {tShortcuts('otvLimit')}
-            </Link>
-            <Link 
-              href="/communities"
-              className="px-3 py-1.5 rounded-md border border-line hover:border-slate-700 bg-surface-raised hover:bg-surface-hover text-xs text-fg-3 hover:text-fg transition-colors flex items-center gap-1.5"
-            >
-              <Users size={13} className="text-amber-400 light:text-amber-800" /> {tShortcuts('diagnosisGroups')}
-            </Link>
-          </div>
-
-          {/* Forum Categories & Subforums */}
-          <div className="space-y-10">
-            {forumSections.map((section) => {
-              const isCollapsed = collapsedCategories[section.id];
-              return (
-                <section key={section.id} aria-label={section.name}>
-                  {/* Category Header */}
-                  <div 
-                    onClick={() => toggleCategory(section.id)}
-                    className="flex items-center justify-between border-b border-line pb-2 cursor-pointer select-none group"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        toggleCategory(section.id);
-                      }
-                    }}
-                    aria-expanded={!isCollapsed}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-fg-3 group-hover:text-fg transition-colors font-heading">
-                        {section.name}
-                      </span>
-                    </div>
-                    <ChevronRight 
-                      size={14} 
-                      className={cn("text-fg-4 transition-transform duration-150", !isCollapsed && "rotate-90")} 
-                    />
-                  </div>
-
-                  {/* Subforums Flat List */}
-                  {!isCollapsed && (
-                    <div className="divide-y divide-line/70">
-                      {section.subforums.map((subforum) => (
-                        <div 
-                          key={subforum.id} 
-                          className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-surface-raised/60 px-2 -mx-2 transition-colors rounded-sm"
-                        >
-                          <div className="flex items-start gap-3 min-w-0 flex-1">
-                            <div className="mt-1 shrink-0">
-                              {getSubforumIcon(subforum.icon)}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <Link 
-                                href={`/category/${subforum.slug}`} 
-                                className="text-xs sm:text-sm font-semibold text-fg-1 hover:text-indigo-400 light:hover:text-indigo-700 transition-colors block truncate"
-                              >
-                                {subforum.name}
-                              </Link>
-                              <p className="text-xs text-fg-4 mt-0.5 line-clamp-1">
-                                {subforum.desc}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-6 shrink-0 md:justify-end text-xs text-fg-4 pl-7 md:pl-0">
-                            <div className="font-mono text-right shrink-0">
-                              <span className="text-fg-2 font-medium">{formatCompactNumber(subforum.topics)}</span> {tForum('topicsAbbr')} · <span className="text-fg-2 font-medium">{formatCompactNumber(subforum.replies)}</span> {tForum('repliesAbbr')}
-                            </div>
-                            <div className="text-right truncate max-w-[170px] sm:max-w-[200px]">
-                              {subforum.topics > 0 ? (
-                                <>
-                                  <Link 
-                                    href={`/discussions`} 
-                                    className="text-fg-3 hover:text-indigo-400 light:hover:text-indigo-700 transition-colors truncate block text-xs" 
-                                    title={subforum.lastPost.title}
-                                  >
-                                    {subforum.lastPost.title}
-                                  </Link>
-                                  <div className="text-[11px] text-fg-4 truncate mt-0.5">
-                                    {subforum.lastPost.author} {subforum.lastPost.date && `· ${subforum.lastPost.date}`}
-                                  </div>
-                                </>
-                              ) : (
-                                <span className="text-[11px] text-fg-4 italic">{tForum('noTopicsShort')}</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-
-          {/* Recent Discussions Feed */}
-          <section className="space-y-5 pt-2"           aria-label={tFeed('title')}>
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-                          {tFeed('title')}
-              </h2>
-              
-              {/* Tab Switcher */}
-              <div className="flex items-center gap-4 text-xs font-medium" role="tablist">
-                          {FEED_TAB_IDS.map((tabId) => ({ id: tabId, label: tFeed(`tabs.${tabId}`) })).map((tab) => (
-                  <button 
-                    key={tab.id} 
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    onClick={() => setActiveTab(tab.id as any)} 
-                    className={cn(
-                      "transition-colors cursor-pointer pb-0.5",
-                      activeTab === tab.id 
-                        ? "text-indigo-400 light:text-indigo-700 font-semibold border-b-2 border-indigo-400 light:border-indigo-700" 
-                        : "text-fg-4 hover:text-fg-2"
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Flat Thread Rows */}
-            <div className="divide-y divide-line/70">
-              {filteredTopics.length > 0 ? (
-                filteredTopics.map((topic) => (
-                  <article key={topic.id} className="py-4 hover:bg-surface-raised/60 px-2 -mx-2 transition-colors rounded-sm">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[11px] text-fg-4 mb-1 flex-wrap">
-                          {topic.is_pinned && (
-                            <span className="font-mono text-amber-300 light:text-amber-800 font-medium">{tFeed('pinnedBadge')}</span>
-                          )}
-                          {topic.is_solved && (
-                            <span className="font-mono text-emerald-400 light:text-emerald-700 font-medium">{tFeed('solvedBadge')}</span>
-                          )}
-                          <span className="text-fg-3 font-medium">{topic.category?.name || tFeed('generalCategory')}</span>
-                          <span>·</span>
-                          <time className="font-mono text-fg-4">{formatDate(topic.created_at)}</time>
-                        </div>
-                        <h3 className="text-sm font-semibold text-fg-1 hover:text-indigo-400 light:hover:text-indigo-700 transition-colors leading-snug">
-                          <Link href={`/discussions/${topic.id}`}>{topic.title}</Link>
-                        </h3>
-                        {topic.content && (
-                          <p className="text-xs text-fg-3 line-clamp-1 mt-1 leading-relaxed">
-                            {topic.content}
-                          </p>
-                        )}
-                        <div className="mt-2 flex items-center gap-2 text-xs text-fg-4">
-                          <span>{topic.author?.full_name || topic.author?.username ? `@${topic.author?.full_name || topic.author?.username}` : tFeed('deletedUser')}</span>
-                        </div>
-                      </div>
-
-                      <div className="text-right font-mono text-xs text-fg-4 shrink-0 pt-1">
-                        {(() => {
-                          const replyCount = (topic.comments as any)?.[0]?.count || topic.comments_count || 0;
-                          return (
-                            <>
-                              <span className="text-fg-2 font-medium">{replyCount}</span> {tFeed('replyUnit', { count: replyCount })}
-                            </>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  </article>
-                ))
-              ) : (
-                <div className="py-12 text-center text-xs text-fg-4">
-                  {tFeed('empty')}
-                </div>
-              )}
-            </div>
+            </div>}
           </section>
         </div>
 
-        {/* Flat Sidebar Column */}
-        <aside className="lg:col-span-4 space-y-8" aria-label={tSidebar('ariaLabel')}>
-          
-          {/* Action button */}
-          <Link 
-            href="/discussions/new" 
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors"
-          >
-            <Plus size={14} /> {tSidebar('newTopic')}
-          </Link>
-
-          {/* Quick Balthazard Form */}
-          <section className="p-4 rounded-lg bg-surface-raised border border-line space-y-3"           aria-label={tCalc('ariaLabel')}>
-            <div className="border-b border-line pb-2 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-                          {tCalc('title')}
-              </h3>
-              <span className="text-[11px] font-mono text-indigo-400 light:text-indigo-700">2026</span>
-            </div>
-            <form onSubmit={calculateMiniBalthazard} className="space-y-2.5">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[11px] text-fg-4 block mb-1">{tCalc('rate1')}</label>
-                  <input 
-                    type="number" 
-                    min="1" 
-                    max="99" 
-                    value={rate1} 
-                    onChange={(e) => setRate1(e.target.value)} 
-                    placeholder={tCalc('rate1Placeholder')} 
-                    className="w-full bg-surface-hover border border-line rounded-md px-2.5 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 font-mono"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-fg-4 block mb-1">{tCalc('rate2')}</label>
-                  <input 
-                    type="number" 
-                    min="1" 
-                    max="99" 
-                    value={rate2} 
-                    onChange={(e) => setRate2(e.target.value)} 
-                    placeholder={tCalc('rate2Placeholder')} 
-                    className="w-full bg-surface-hover border border-line rounded-md px-2.5 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 font-mono"
-                    required
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 text-xs text-fg-3 cursor-pointer pt-0.5">
-                <input 
-                  type="checkbox" 
-                  checked={isOver65} 
-                  onChange={(e) => setIsOver65(e.target.checked)} 
-                  className="rounded border-line bg-surface-hover text-indigo-600 focus:ring-0"
-                />
-                <span>{tCalc('over65')}</span>
-              </label>
-
-              <button 
-                type="submit" 
-                className="w-full py-1.5 bg-surface-hover hover:bg-line border border-line text-fg-1 font-medium text-xs rounded-md transition-colors cursor-pointer"
-              >
-                {tCalc('submit')}
-              </button>
-            </form>
-
-            {miniBalthazardResult !== null && (
-              <div className="pt-2 text-xs">
-                <div className="text-fg-3">{tCalc('finalRate')} <span className="font-mono text-indigo-400 light:text-indigo-700 font-semibold text-sm">%{miniBalthazardResult}</span></div>
-                <div className="text-[11px] text-fg-4 mt-0.5">
-                  {miniBalthazardResult >= 90 ? tCalc('resultHigh') : miniBalthazardResult >= 40 ? tCalc('resultMid') : tCalc('resultLow')}
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* User Profile / Auth State */}
-          <section className="p-4 rounded-lg bg-surface-raised border border-line space-y-3"           aria-label={tProfile('ariaLabel')}>
-            <div className="border-b border-line pb-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-                          {tProfile('title')}
-              </h3>
-            </div>
-            {user ? (
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center gap-2.5">
-                  <UserAvatar 
-                    src={profile?.avatar_url}
-                    username={profile?.username}
-                    name={profile?.full_name}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-medium text-fg-1 truncate">{profile?.full_name || profile?.username}</div>
-                    <div className="text-[11px] text-fg-4 font-mono">{tProfile('levelXp', { level: profile?.level || 1, xp: profile?.xp || 0 })}</div>
-                  </div>
-                </div>
-                <Link 
-                  href="/profile" 
-                  className="block text-xs text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 transition-colors pt-1"
-                >
-                  {tProfile('manage')}
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-2 text-xs text-fg-3">
-                <p>{tProfile('loginPrompt')}</p>
-                <Link 
-                  href="/login" 
-                  className="inline-block text-xs text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 font-medium"
-                >
-                  {tProfile('loginLink')}
-                </Link>
-              </div>
-            )}
-          </section>
-
-          {/* Online Members */}
-          <section className="p-4 rounded-lg bg-surface-raised border border-line space-y-3"           aria-label={tOnline('ariaLabel')}>
-            <div className="border-b border-line pb-2 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-                          {tOnline('title')}
-              </h3>
-              <span className="text-[11px] font-mono text-emerald-400 light:text-emerald-700">
-                          {tOnline('active', { count: stats?.onlineCount !== undefined ? stats.onlineCount : onlineMembers.length })}
-              </span>
-            </div>
-            <div className="space-y-1.5 text-xs">
-              {onlineMembers.length > 0 ? (
-                onlineMembers.slice(0, 6).map(member => (
-                  <div key={member.id} className="flex items-center justify-between text-fg-3 hover:text-fg">
-                    <span className="truncate">@{member.username}</span>
-                    <span className="text-[10px] text-fg-4 font-mono uppercase">{member.role}</span>
-                  </div>
-                ))
-              ) : (
-                <div className="text-[11px] text-fg-4 italic">{tOnline('none')}</div>
-              )}
-            </div>
-          </section>
-
-          {/* Quick Legal Help / AI Assistant */}
-          <section className="p-4 rounded-lg bg-surface-raised border border-line space-y-3"           aria-label={tAssistant('ariaLabel')}>
-            <div className="border-b border-line pb-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-                          {tAssistant('title')}
-              </h3>
-            </div>
-            <p className="text-xs text-fg-4 leading-relaxed">
-                        {tAssistant('intro')}
-            </p>
-            <div className="space-y-2 max-h-48 overflow-y-auto text-xs">
-                        {aiMessages.map((ans, idx) => (
-                <div key={idx} className={cn("text-xs leading-relaxed", ans.sender === 'user' ? "text-fg-2 font-medium" : "text-fg-3")}>
-                            {ans.sender === 'user' ? tAssistant('you') : tAssistant('assistant')} {ans.text}
-                </div>
-              ))}
-            </div>
-            <form onSubmit={handleAskAi} className="flex gap-2 pt-1">
-              <input 
-                type="text" 
-                value={aiQuestion}
-                onChange={(e) => setAiQuestion(e.target.value)}
-                placeholder={tAssistant('placeholder')}
-                className="flex-1 bg-surface-hover border border-line rounded-md px-2.5 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
-              />
-              <button 
-                type="submit" 
-                disabled={aiLoading}
-                className="px-2.5 py-1.5 bg-surface-hover hover:bg-line border border-line text-fg-3 hover:text-fg rounded-md text-xs cursor-pointer disabled:opacity-50"
-              >
-                {aiLoading ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
-              </button>
-            </form>
-          </section>
+        <aside className="space-y-5 min-w-0" aria-label={l.browse}>
+          <section className="ef-panel ef-sidebar"><h2><ShieldCheck size={22} aria-hidden="true" />{l.safety}</h2><p>{l.safetyDesc}</p><Link className="ef-text-link" href="/terms">{l.rules}<ArrowRight size={15} aria-hidden="true" /></Link><Link className="ef-text-link" href="/privacy">{l.privacy}<ArrowRight size={15} aria-hidden="true" /></Link></section>
+          <section className="ef-panel ef-sidebar"><h2><Calculator size={22} aria-hidden="true" />{l.tools}</h2><Link className="ef-sidebar-link" href="/hesaplama/balthazard"><Calculator size={18} aria-hidden="true" />{l.balthazard}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-sidebar-link" href="/hesaplama/otv"><Car size={18} aria-hidden="true" />{l.otv}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-text-link" href="/hesaplama">{l.tools}<ArrowRight size={15} aria-hidden="true" /></Link><p>{l.report}</p></section>
+          <section className="ef-panel ef-sidebar"><h2><Accessibility size={22} aria-hidden="true" />{l.preferences}</h2><Link className="ef-sidebar-link" href="/accessibility-settings"><Accessibility size={18} aria-hidden="true" />{l.preferences}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-sidebar-link" href="/help"><CircleHelp size={18} aria-hidden="true" />{l.help}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-sidebar-link" href="/developers"><Code2 size={18} aria-hidden="true" />{l.developer}<ArrowRight size={16} aria-hidden="true" /></Link></section>
         </aside>
       </div>
     </div>

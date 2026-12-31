@@ -6,11 +6,15 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Profile } from '@/types/database';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
+import { useUiText } from '@/hooks/use-ui-text';
+import { updateMemberAction } from '@/app/admin/actions';
 import { UserProfileDialog } from '@/components/admin/user-profile-dialog';
 
 const PAGE_LIMIT = 100;
 
-export function UserManagementView() {
+export function UserManagementView({ readOnly = false }: { readOnly?: boolean }) {
+  const t = useUiText();
+  const [roleFilter, setRoleFilter] = useState<string>('all');
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
@@ -60,13 +64,14 @@ export function UserManagementView() {
    * (Supabase returns no error but zero rows in that case).
    */
   const updateProfile = async (targetId: string, patch: Partial<Pick<Profile, 'role' | 'is_verified'>>) => {
-    if (!isSupabaseConfigured) return;
-    const { data, error } = await supabase.from('profiles').update(patch).eq('id', targetId).select('id');
-    if (error) throw error;
-    if (!data || data.length === 0) throw new Error('Yetkiniz yok veya kayıt bulunamadı.');
+    if (readOnly) throw new Error(t('Önizleme salt okunur.', 'Preview is read-only.'));
+    const result = await updateMemberAction(targetId, patch);
+    if (!result.ok) throw new Error(t('Yetki veya güncelleme hatası.', 'Authorization or update failed.'));
   };
 
   const handleUpdateRole = async (targetId: string, newRole: 'admin' | 'moderator' | 'user') => {
+    if (readOnly || targetId === user?.id) return;
+    if (!window.confirm(t('Üye rolünü değiştirmek istediğinize emin misiniz?', 'Change this member’s role?'))) return;
     setRoleUpdatingId(targetId);
     try {
       await updateProfile(targetId, { role: newRole });
@@ -90,6 +95,7 @@ export function UserManagementView() {
   };
 
   const filteredProfiles = profiles.filter(p => {
+    if (roleFilter !== 'all' && p.role !== roleFilter) return false;
     if (!userSearch.trim()) return true;
     const query = userSearch.toLowerCase();
     return (
@@ -109,8 +115,8 @@ export function UserManagementView() {
             <Users size={20} />
           </div>
           <div>
-            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">Üye &amp; Rol Yönetimi</h1>
-            <p className="text-xs text-fg-4">Kullanıcı yetkileri, doğrulama rozetleri ve itibar puanları</p>
+            <h1 className="text-base font-bold text-fg uppercase tracking-wider font-heading">{t('Üye & Rol Yönetimi','Member & role management')}</h1>
+            <p className="text-xs text-fg-4">{t('Kullanıcı yetkileri, doğrulama rozetleri ve itibar puanları','User permissions, verification badges and reputation')}</p>
           </div>
         </div>
 
@@ -120,7 +126,7 @@ export function UserManagementView() {
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-xs font-bold transition-all cursor-pointer min-h-[38px] self-start sm:self-auto"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-400 light:text-indigo-700' : ''} />
-          <span>Yenile</span>
+          <span>{t('Yenile','Refresh')}</span>
         </button>
       </div>
 
@@ -132,18 +138,19 @@ export function UserManagementView() {
             type="text"
             value={userSearch}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUserSearch(e.target.value)}
-            placeholder="İsim, kullanıcı adı veya role göre ara..."
+            aria-label={t("Üye ara","Search members")} placeholder={t("İsim, kullanıcı adı veya role göre ara…","Search by name, username or role…")}
             className="w-full pl-10 pr-4 py-2.5 rounded-md border border-line bg-surface text-fg text-xs placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all font-medium"
           />
         </div>
+        <select className="ef-field" aria-label={t("Rol filtresi","Role filter")} value={roleFilter} onChange={e=>setRoleFilter(e.target.value)}><option value="all">{t("Tüm roller","All roles")}</option><option value="user">{t("Üye","Member")}</option><option value="moderator">{t("Moderatör","Moderator")}</option><option value="admin">{t("Yönetici","Administrator")}</option></select>
         <div className="text-[11px] font-bold text-fg-4 uppercase tracking-widest" aria-live="polite">
-          Gösterilen <strong>{filteredProfiles.length}</strong> / Toplam <strong>{totalCount ?? profiles.length}</strong> Üye
+          {filteredProfiles.length} / {totalCount ?? profiles.length} {t("Üye","members")}
         </div>
       </div>
 
       {totalCount !== null && totalCount > profiles.length && (
         <p className="text-[11px] text-fg-4 px-1">
-          Yalnızca en yeni {profiles.length} üye listeleniyor; arama bu liste içinde yapılır.
+          {t("Arama yalnızca yüklenen en yeni üyelerde yapılır.","Search applies to the most recently loaded members.")}
         </p>
       )}
 
@@ -152,7 +159,7 @@ export function UserManagementView() {
         {loading ? (
           <div className="p-12 text-center text-fg-4 space-y-3">
             <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-            <p className="text-xs font-bold uppercase tracking-widest">Üyeler Yükleniyor...</p>
+            <p className="text-xs font-bold uppercase tracking-widest">{t('Üyeler Yükleniyor...','Loading members…')}</p>
           </div>
         ) : filteredProfiles.length === 0 ? (
           <div className="p-12 text-center text-fg-4 text-xs">
@@ -163,11 +170,11 @@ export function UserManagementView() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-surface-hover text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
-                  <th className="px-5 py-4">Üye Bilgisi</th>
-                  <th className="px-5 py-4">Mevcut Rol</th>
-                  <th className="px-5 py-4">İtibar / XP</th>
-                  <th className="px-5 py-4">Doğrulama Rozeti</th>
-                  <th className="px-5 py-4 text-right">Rol Atama</th>
+                  <th className="px-5 py-4">{t('Üye Bilgisi','Member')}</th>
+                  <th className="px-5 py-4">{t('Mevcut Rol','Current role')}</th>
+                  <th className="px-5 py-4">{t('İtibar / XP','Reputation / XP')}</th>
+                  <th className="px-5 py-4">{t('Doğrulama Rozeti','Verification badge')}</th>
+                  <th className="px-5 py-4 text-right">{t('Rol Atama','Assign role')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/70">
@@ -209,6 +216,7 @@ export function UserManagementView() {
                       <button
                         type="button"
                         onClick={() => handleToggleVerify(p.id, !!p.is_verified)}
+                        disabled={readOnly}
                         aria-pressed={!!p.is_verified}
                         aria-label={`${p.username || p.full_name || 'İsimsiz üye'} doğrulama rozeti`}
                         className={`px-3 py-1.5 min-h-[32px] rounded-md text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
@@ -217,13 +225,13 @@ export function UserManagementView() {
                             : 'bg-surface border-line text-fg-5 hover:text-fg'
                         }`}
                       >
-                        {p.is_verified ? 'Doğrulanmış' : 'Onayla'}
+                        {p.is_verified ? t('Doğrulanmış','Verified') : t('Onayla','Verify')}
                       </button>
                     </td>
                     <td className="px-5 py-4 text-right">
                       <select
                         value={p.role || 'user'}
-                        disabled={roleUpdatingId === p.id || p.id === user?.id}
+                        disabled={readOnly || roleUpdatingId === p.id || p.id === user?.id}
                         aria-label={`${p.username || p.full_name || 'İsimsiz üye'} rolü`}
                         title={p.id === user?.id ? 'Kendi rolünüzü buradan değiştiremezsiniz' : undefined}
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleUpdateRole(p.id, e.target.value as any)}

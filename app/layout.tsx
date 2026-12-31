@@ -52,7 +52,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#0B1220',
+  themeColor: '#10151e',
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -394,11 +394,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         {/* Google AdSense */}
-        <Script
+        {process.env.VERCEL_ENV !== 'preview' && <Script
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1868964903102165"
           crossOrigin="anonymous"
           strategy="lazyOnload"
-        />
+        />}
         <NextIntlClientProvider locale={locale} messages={messages}>
         <SkipNav />
         <AuthProvider>
@@ -406,12 +406,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <WebMCPProvider>
               <div className="flex flex-col min-h-screen">
                 <ClassicNavbar />
+                {process.env.VERCEL_ENV === 'preview' && <div className="ef-preview-note mx-3 sm:mx-6 mt-2 text-center">{locale === 'en' ? 'Design preview • This deployment may share live data. Avoid testing data-changing operations.' : 'Tasarım önizlemesi • Bu dağıtım canlı verileri paylaşabilir. Veri değiştiren işlemleri test etmeyin.'}</div>}
                 <main id="main-content" className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 min-w-0 overflow-x-hidden outline-none" tabIndex={-1}>
                   {children}
                 </main>
                 <Footer />
               </div>
-              <VisitorTracker />
+              {process.env.VERCEL_ENV !== 'preview' && <VisitorTracker />}
               <EngelsizAI />
               <Toaster position="top-right" richColors closeButton />
               <AccessibilityInspector />

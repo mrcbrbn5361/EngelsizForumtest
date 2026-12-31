@@ -1,137 +1,18 @@
-'use client';
-
-import React, { useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Users, MessageSquare, FolderTree, ShieldCheck, Home, ArrowLeft, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useAuth } from '@/components/providers/auth-provider';
+import { getLocale } from 'next-intl/server';
+import { getStaffAccess } from '@/lib/admin-access';
+import { ShieldCheck, ArrowLeft, Users, FolderTree, MessageSquare, Code2 } from 'lucide-react';
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { user, profile, loading } = useAuth();
-
-  const isUserAdmin = user?.email === 'miracbirben@gmail.com' || profile?.role === 'admin';
-
-  useEffect(() => {
-    if (!loading && !isUserAdmin) {
-      router.replace('/');
-    }
-  }, [loading, isUserAdmin, router]);
-
-  const NAV_ITEMS = [
-    { label: 'Panel Ana Sayfası', href: '/admin', icon: LayoutDashboard },
-    { label: 'Kullanıcı Yönetimi', href: '/admin/users', icon: Users },
-    { label: 'İçerik Moderasyonu', href: '/admin/content', icon: MessageSquare },
-    { label: 'Kategori Yönetimi', href: '/admin/categories', icon: FolderTree },
-  ];
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-surface flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-      </div>
-    );
-  }
-
-  if (!isUserAdmin) {
-    return null; // Silent redirect via useEffect
-  }
-
-  return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-surface">
-      {/* Mobile Header Bar */}
-      <div className="lg:hidden bg-surface-raised border-b border-line p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-fg font-bold text-xs uppercase tracking-widest">
-            <ShieldCheck size={18} className="text-indigo-400 light:text-indigo-700" />
-            <span>ACP Konsolu</span>
-          </div>
-          <Link
-            href="/"
-            className="flex items-center gap-1 text-[11px] text-fg-4 hover:text-fg font-bold"
-          >
-            <ArrowLeft size={14} /> Siteye Dön
-          </Link>
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all border shrink-0",
-                  isActive
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : "text-fg-4 bg-surface-hover border-line"
-                )}
-              >
-                <Icon size={14} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Admin Sidebar (Desktop) */}
-      <aside className="hidden lg:flex w-72 flex-col bg-surface-raised border-r border-line sticky top-0 h-screen overflow-y-auto">
-        <div className="p-6 border-b border-line bg-surface-hover/30">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-md bg-indigo-600 text-white shadow-lg shadow-indigo-950/20">
-              <ShieldCheck size={20} />
-            </div>
-            <h2 className="text-sm font-bold text-fg uppercase tracking-[0.2em]">ACP Konsolu</h2>
-          </div>
-        </div>
-
-        <nav className="flex-1 p-4 space-y-1.5 mt-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-md text-xs font-bold transition-all group min-h-[44px]",
-                  isActive
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-950/40"
-                    : "text-fg-4 hover:text-fg hover:bg-surface-hover"
-                )}
-              >
-                <Icon size={18} className={cn(isActive ? "text-fg" : "text-fg-5 group-hover:text-indigo-400 light:group-hover:text-indigo-700")} />
-                <span className="uppercase tracking-widest text-[10px]">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-line space-y-2">
-          <Link
-            href="/"
-            className="flex items-center gap-3 px-4 py-3 rounded-md text-[10px] font-bold text-fg-4 hover:text-fg hover:bg-surface-hover uppercase tracking-widest transition-all min-h-[44px]"
-          >
-            <ArrowLeft size={16} />
-            <span>Siteye Geri Dön</span>
-          </Link>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto custom-scrollbar">
-          {children}
-        </main>
-      </div>
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const [staff, locale] = await Promise.all([getStaffAccess(), getLocale()]);
+  const t = (tr: string, en: string) => locale === 'en' ? en : tr;
+  if (!staff) return <section className="ef-panel ef-workspace max-w-2xl mx-auto p-8 text-center space-y-4"><ShieldCheck size={42} className="mx-auto text-fg-4" aria-hidden="true" /><h1 className="text-2xl font-bold text-fg">{t('Yönetim alanı','Staff workspace')}</h1><p className="text-fg-3">{t('Bu alan yalnızca yetkili yönetici ve moderatörlere açıktır.','This area is available to authorized administrators and moderators only.')}</p><div className="flex justify-center flex-wrap gap-3"><Link href="/login?redirectTo=/admin" className="ef-primary">{t('Giriş yap','Sign in')}</Link><Link href="/" className="ef-secondary"><ArrowLeft size={16} aria-hidden="true" />{t('Foruma dön','Return to forum')}</Link></div></section>;
+  return <div className="ef-workspace space-y-6">
+    <div className="ef-panel p-4 sm:p-6"><div className="flex items-start justify-between gap-3 flex-wrap"><div><p className="ef-eyebrow"><ShieldCheck size={17} aria-hidden="true" />{t('Yetkili çalışma alanı','Authorized workspace')}</p><h1 className="text-2xl sm:text-3xl font-heading font-bold text-fg">{t('Yönetim ve moderasyon','Administration & moderation')}</h1><p className="text-fg-4 mt-1">{staff.role === 'admin' ? t('Yönetici erişimi','Administrator access') : t('Moderatör erişimi','Moderator access')}</p></div><Link href="/" className="ef-secondary"><ArrowLeft size={17} aria-hidden="true" />{t('Foruma dön','Return to forum')}</Link></div>
+    <nav className="ef-workspace-nav mt-4" aria-label={t('Yönetim gezinmesi','Staff navigation')}><Link href="/admin"><ShieldCheck size={17} aria-hidden="true"/>{t('Genel bakış','Overview')}</Link><Link href="/admin/content"><MessageSquare size={17} aria-hidden="true"/>{t('Moderasyon','Moderation')}</Link>{staff.role === 'admin' && <><Link href="/admin/users"><Users size={17} aria-hidden="true"/>{t('Üyeler','Members')}</Link><Link href="/admin/categories"><FolderTree size={17} aria-hidden="true"/>{t('Kategoriler','Categories')}</Link></>}<Link href="/developers"><Code2 size={17} aria-hidden="true"/>{t('Geliştirici merkezi','Developer centre')}</Link></nav>
     </div>
-  );
+    {process.env.VERCEL_ENV === 'preview' && <p className="ef-preview-note">{t('Önizleme: gerçek kullanıcı ve moderasyon verilerini değiştiren bu paneldeki işlemler kapalıdır.','Preview: actions in this panel that change real member or moderation data are disabled.')}</p>}
+    {children}
+  </div>;
 }
