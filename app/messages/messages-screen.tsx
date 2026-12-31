@@ -55,6 +55,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
   const clickedChatRef = useRef<HTMLElement | null>(null);
   const currentUserRef = useRef(userId);
   const startingRef = useRef(false);
+  const drafts = useRef(new Map<string,string>());
   currentUserRef.current = userId;
 
   const chooseConversation = useCallback((id: string) => {
@@ -115,6 +116,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     initializedTarget.current = null;
     setConversationOwner(userId);
     setConversations([]);
+    drafts.current.clear();
     setSelectedConvId(null);
     setShowListOnMobile(true);
     setNewChatOpen(false);
@@ -195,6 +197,16 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
   };
 
   const selectedConversation = conversations.find(c => c.id === selectedConvId);
+  useEffect(()=>{
+    if(!loading&&!listError&&selectedConvId&&!selectedConversation){
+      setSelectedConvId(null);setShowListOnMobile(true);
+    }
+  },[loading,listError,selectedConvId,selectedConversation]);
+  useEffect(()=>{
+    if(!showListOnMobile&&selectedConvId&&window.matchMedia('(max-width: 767px)').matches){
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>('.msp-chat-header h2')?.focus());
+    }
+  },[showListOnMobile,selectedConvId]);
   const activeProfile = profile || (user ? {
     id: user.id,
     username: user.user_metadata?.username || user.email?.split('@')[0] || 'kullanici',
@@ -233,7 +245,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
 
     <div className={`msp-card msp-workspace ${showListOnMobile ? 'msp-show-list' : 'msp-show-chat'}`}>
       <aside className="msp-listpane" aria-label={t('conversations')}>
-        <div className="msp-pane-title"><h2>{t('conversations')}</h2><span>{conversations.length}</span></div>
+        <div className="msp-pane-title"><h2 tabIndex={-1}>{t('conversations')}</h2><span>{conversations.length}</span></div>
         {listError && <div className="msp-inline-error" role="alert"><AlertCircle size={18} aria-hidden="true"/><div>{ui('Konuşmalar yüklenemedi.', 'Could not load conversations.')} <button type="button" className="msp-text-button" onClick={() => void refreshList()}>{ui('Tekrar dene', 'Retry')}</button></div></div>}
         <ConversationList conversations={conversations} selectedId={selectedConvId || undefined}
           onSelect={id => { clickedChatRef.current = document.activeElement as HTMLElement; chooseConversation(id); }}
@@ -243,8 +255,10 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       <div className="msp-chatpane">
         {selectedConversation ? <ChatBox key={selectedConversation.id} conversationId={selectedConversation.id}
           currentUserProfile={activeProfile} otherUser={selectedConversation.other_user} readOnly={readOnly}
+          initialDraft={drafts.current.get(selectedConversation.id)||''}
+          onDraftChange={text=>{if(currentUserRef.current!==userId)return;if(text)drafts.current.set(selectedConversation.id,text);else drafts.current.delete(selectedConversation.id)}}
           onMessagesChanged={() => void refreshList(false)}
-          onBack={() => { setShowListOnMobile(true); requestAnimationFrame(() => clickedChatRef.current?.focus()); }}/>
+          onBack={() => { setShowListOnMobile(true); requestAnimationFrame(() => clickedChatRef.current?.isConnected?clickedChatRef.current.focus():document.querySelector<HTMLElement>('.msp-listpane h2')?.focus()); }}/>
           : <div className="msp-state"><div className="msp-icon"><MessageSquare size={28} aria-hidden="true"/></div><h2>{t('selectChat')}</h2>
           <p>{readOnly ? ui('Görüntülemek için mevcut bir konuşmayı seçin.', 'Select an existing conversation to view it.') : t('selectChatDescription')}</p>
           {!readOnly && <button className="msp-primary" type="button" onClick={openNewChat}>{t('startChat')}</button>}</div>}

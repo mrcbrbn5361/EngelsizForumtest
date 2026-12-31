@@ -86,3 +86,17 @@
 .msp-audio-track input{width:100%;min-height:44px;accent-color:#6366f1}
 .msp-audio-track small{display:block;font-size:.8rem;white-space:nowrap;text-align:center}
 .msp-audio-own{border-color:#6366f1}
+/* Reading stays stable when fresh messages arrive; the composer has room for multiline text. */
+.msp-composer textarea{min-width:0;flex:1;min-height:48px;max-height:9rem;resize:vertical;font:inherit;font-size:.94rem;line-height:1.5;border:1px solid var(--ef-line-strong);border-radius:.5rem;padding:.65rem;background:var(--ef-surface);color:var(--ef-fg)}
+.msp-composer form{align-items:end}.msp-composer textarea:focus-visible{outline:2px solid var(--ef-link);outline-offset:1px}
+.msp-composer-hint{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.78rem;color:var(--ef-fg-4);margin-top:.35rem}
+.msp-day-divider{display:flex;align-items:center;justify-content:center;gap:.6rem;font-size:.8rem;color:var(--ef-fg-4);margin-block:.7rem}
+.msp-day-divider::before,.msp-day-divider::after{content:"";height:1px;background:var(--ef-line);flex:1}
+.msp-message-meta{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:inherit;color:var(--ef-fg-4);font-size:.78rem;padding-inline:.2rem}
+.msp-message-meta.text-right{justify-content:flex-end}
+.msp-new-messages{flex:none;display:flex;justify-content:center;background:var(--ef-surface-raised);padding:.3rem;border-top:1px solid var(--ef-line)}
+.msp-page{--ef-accent:var(--ef-link)}
+.msp-primary{background:var(--ef-accent);background:#315b82;color:#fff}.msp-primary:hover{background:#284d70}
+@media(max-width:767px){.msp-chat-header h2{outline-offset:3px}.msp-composer-hint{font-size:.72rem}.msp-workspace{height:clamp(27rem,72dvh,44rem)}}
+.msp-chat-actions{display:flex;min-width:0;gap:.4rem;flex-wrap:wrap;align-items:center}
+.msp-audio-track input:disabled{opacity:.55}
