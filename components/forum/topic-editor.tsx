@@ -1,279 +1,56 @@
 'use client';
-
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Eye, Edit3, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { useAuth } from '@/components/providers/auth-provider';
-import { toast } from 'sonner';
+import React,{useRef,useState} from 'react';
+import {Eye,Edit3,Image as ImageIcon,Loader2} from 'lucide-react';
+import {supabase,isSupabaseConfigured} from '@/lib/supabase';
+import {useAuth} from '@/components/providers/auth-provider';
+import {toast} from 'sonner';
 import dynamic from 'next/dynamic';
-import { BionicMarkdown } from '@/components/ui/bionic-markdown';
-import { useTranslations } from 'next-intl';
-
-const VoiceInput = dynamic(
-  () => import('@/components/ui/voice-input').then(mod => mod.VoiceInput),
-  { ssr: false }
-);
-
-interface TopicEditorProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-}
-
-export function TopicEditor({ value, onChange, placeholder }: TopicEditorProps) {
-  const t = useTranslations('discussions.editor');
-  const [isPreview, setIsPreview] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const { user } = useAuth();
-
-  const handleVoiceTranscript = (text: string) => {
-    if (text) {
-      onChange(value ? `${value} ${text}` : text);
-    }
-  };
-
-  const handleAudioRecorded = (audioUrl: string, durationSec: number) => {
-    const audioTag = `\n\n[AUDIO]${audioUrl}[/AUDIO]\n*${t('audioMessage', { seconds: durationSec })}*\n`;
-    onChange(value ? `${value} ${audioTag}` : audioTag);
-        toast.success(t('toasts.audioAdded'));
-  };
-
-  const processFileAndUpload = async (file: File) => {
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-          toast.error(t('toasts.invalidImage'));
-      return;
-    }
-
-    if (!isSupabaseConfigured) {
-          toast.error(t('toasts.storageNotConfigured'));
-      return;
-    }
-
-    setIsUploading(true);
-
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-      const filePath = `${user?.id || 'anonymous'}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('uploads')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('uploads')
-        .getPublicUrl(filePath);
-        
-      const imageUrl = publicUrl;
-
-      // Generate Alt Text using base64 for the API helper only, but URL stored is strictly Supabase Storage publicUrl
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const fullBase64 = reader.result as string;
-        const base64Data = fullBase64.split(',')[1];
-        
-        try {
-          const res = await fetch('/api/generate-alt-text', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ imageBase64: base64Data, mimeType: file.type }),
-          });
-          const data = await res.json();
-          if (res.status === 429 && data.error) toast.info(data.error);
-          const altText = data.altText || t('altTextDefault');
-
-          const markdownImage = `\n![${altText}](${imageUrl})\n`;
-          onChange(value + markdownImage);
-          toast.success(t('toasts.imageUploadedWithAlt', { altText: altText.substring(0, 60) }));
-        } catch (err) {
-          console.error('Alt-text generation failed:', err);
-          const markdownImage = `\n![${t('altTextFallback')}](${imageUrl})\n`;
-          onChange(value + markdownImage);
-          toast.success(t('toasts.imageUploaded'));
-        } finally {
-          setIsUploading(false);
-        }
-      };
-    } catch (err: any) {
-      console.error('Supabase storage upload failed:', err);
-      toast.error(t('toasts.uploadFailed', { message: err.message || t('toasts.unknownError') }));
-      setIsUploading(false);
-    }
-  };
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      await processFileAndUpload(file);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleDragEnter = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!isPreview) {
-      setIsDragging(true);
-    }
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const { clientX, clientY } = e;
-    if (
-      clientX < rect.left ||
-      clientX >= rect.right ||
-      clientY < rect.top ||
-      clientY >= rect.bottom
-    ) {
-      setIsDragging(false);
-    }
-  };
-
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-
-    if (isPreview) return;
-
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      await processFileAndUpload(file);
-    }
-  };
-
-  return (
-    <div 
-      className="w-full border border-white/[0.08] rounded-xl bg-slate-900/90 overflow-hidden transition-all shadow-sm focus-within:border-sky-500/40 relative"
-      onDragOver={handleDragOver}
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
-      <AnimatePresence>
-        {isDragging && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-sky-950/80 light:bg-sky-50/80 border-2 border-dashed border-sky-400 light:border-sky-700 z-50 flex flex-col items-center justify-center backdrop-blur-xs pointer-events-none"
-          >
-            <div className="bg-slate-900 border border-sky-500/30 p-6 rounded-2xl shadow-xl flex flex-col items-center gap-3 text-center max-w-sm mx-4">
-              <div className="size-12 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 light:text-sky-700">
-                <ImageIcon size={24} />
-              </div>
-              <h3 className="text-sm font-bold text-fg-1">{t('dropTitle')}</h3>
-              <p className="text-xs text-fg-4">
-                {t('dropHint')}
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex flex-col sm:flex-row items-center justify-between px-3 py-2 border-b border-white/[0.08] bg-slate-950/60 gap-2">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="flex bg-slate-900 rounded-lg p-1 gap-1 flex-1 sm:flex-none border border-white/[0.06]">
-            <button 
-              type="button" 
-              onClick={() => setIsPreview(false)} 
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                !isPreview ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
-              }`}
-              aria-label={t('editModeAria')}
-              aria-pressed={!isPreview}
-            >
-              <Edit3 size={13} /> {t('edit')}
-            </button>
-            <button 
-              type="button" 
-              onClick={() => setIsPreview(true)} 
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                isPreview ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
-              }`}
-              aria-label={t('previewModeAria')}
-              aria-pressed={isPreview}
-            >
-              <Eye size={13} /> {t('preview')}
-            </button>
-          </div>
-
-          {!isPreview && (
-            <label className="cursor-pointer size-8 rounded-lg bg-slate-900 flex items-center justify-center text-slate-400 hover:text-sky-400 light:hover:text-sky-700 hover:bg-sky-500/10 transition-all border border-white/[0.06] hover:border-sky-500/30">
-              {isUploading ? <Loader2 size={15} className="animate-spin text-sky-400 light:text-sky-700" /> : <ImageIcon size={15} />}
-              <input 
-                type="file" 
-                className="hidden" 
-                accept="image/*" 
-                onChange={handleImageUpload} 
-                disabled={isUploading} 
-                aria-label={t('uploadAria')}
-              />
-            </label>
-          )}
-        </div>
-        <div className="text-[10px] text-fg-5 text-center font-normal">
-          {t('hint')}
-        </div>
-      </div>
-      
-      {!isPreview && (
-        <div className="px-3 py-1.5 bg-slate-950/40 border-b border-white/[0.06]">
-          <VoiceInput onTranscript={handleVoiceTranscript} onAudioRecorded={handleAudioRecorded} label={t('voiceLabel')} />
-        </div>
-      )}
-
-      <div className="p-0 min-h-[220px] md:min-h-[280px] relative">
-        <AnimatePresence mode="wait">
-          {!isPreview ? (
-            <motion.div
-              key="editor"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="w-full h-full"
-            >
-              <textarea
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder || t('placeholder')}
-                className="w-full min-h-[220px] md:min-h-[280px] p-4 outline-none bg-transparent resize-y text-fg-2 text-xs sm:text-sm font-normal leading-relaxed placeholder:text-fg-5"
-                aria-label={t('contentAria')}
-              />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="preview"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="w-full h-full p-4 bg-slate-950/20"
-            >
-              <div className="markdown-body prose prose-invert prose-sm max-w-none break-words overflow-hidden min-h-[220px] md:min-h-[280px] text-fg-2 text-xs sm:text-sm">
-                {value ? (
-                  <BionicMarkdown content={value} />
-                ) : (
-                  <p className="text-fg-5 italic text-xs">{t('previewEmpty')}</p>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
+import {BionicMarkdown} from '@/components/ui/bionic-markdown';
+import {useTranslations} from 'next-intl';
+import {useUiText} from '@/hooks/use-ui-text';
+const VoiceInput=dynamic(()=>import('@/components/ui/voice-input').then(m=>m.VoiceInput),{ssr:false});
+const imageTypes:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'};
+interface Props{id?:string;value:string;onChange:(v:string)=>void;placeholder?:string;disabled?:boolean;onBusyChange?:(busy:boolean)=>void;}
+export function TopicEditor({id,value,onChange,placeholder,disabled=false,onBusyChange}:Props){
+ const t=useTranslations('discussions.editor'),ui=useUiText(),{user,readOnly}=useAuth();
+ const [preview,setPreview]=useState(false),[uploading,setUploading]=useState(false),[dragging,setDragging]=useState(false);
+ const input=useRef<HTMLInputElement>(null),valueRef=useRef(value),uploadBusy=useRef(false);
+ valueRef.current=value;
+ const canUpload=Boolean(user)&&!readOnly&&!disabled&&!uploading;
+ const append=(text:string)=>{const next=valueRef.current+text;valueRef.current=next;onChange(next);};
+ const upload=async(file:File)=>{
+  if(!canUpload||uploadBusy.current||!user)return;
+  if(!imageTypes[file.type]||file.size>10*1024*1024){toast.error(ui('PNG, JPG, WebP veya GIF seçin (en fazla 10 MB).','Choose a PNG, JPG, WebP or GIF (up to 10 MB).'));return;}
+  if(!isSupabaseConfigured){toast.error(t('toasts.storageNotConfigured'));return;}
+  uploadBusy.current=true;setUploading(true);onBusyChange?.(true);
+  try{
+   const path=`${user.id}/${crypto.randomUUID()}.${imageTypes[file.type]}`;
+   const {error}=await supabase.storage.from('uploads').upload(path,file,{contentType:file.type});if(error)throw error;
+   const {data:{publicUrl}}=supabase.storage.from('uploads').getPublicUrl(path);
+   let alt=t('altTextFallback');
+   // The user chose image upload; describe the automatic accessibility step in the toolbar.
+   try{
+    const dataUrl=await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file);});
+    const res=await fetch('/api/generate-alt-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageBase64:dataUrl.split(',')[1],mimeType:file.type})});
+    const data=await res.json();if(res.ok&&typeof data.altText==='string'&&data.altText.trim())alt=data.altText.trim().slice(0,300);
+   }catch{/* Description may be edited manually in the draft. */}
+   append(`\n![${alt.replace(/[\[\]\r\n]/g,' ')}](${publicUrl})\n`);toast.success(t('toasts.imageUploaded'));
+  }catch{toast.error(ui('Resim yüklenemedi. Taslağınız korunuyor.','Image upload failed. Your draft is still here.'));}
+  finally{uploadBusy.current=false;setUploading(false);onBusyChange?.(false);if(input.current)input.current.value='';}
+ };
+ return <div className="ef-topic-editor" onDragOver={e=>{if(canUpload&&!preview){e.preventDefault();e.stopPropagation();}}}
+   onDragEnter={e=>{if(canUpload&&!preview){e.preventDefault();setDragging(true);}}}
+   onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDragging(false);}}
+   onDrop={e=>{e.preventDefault();setDragging(false);if(canUpload&&!preview&&e.dataTransfer.files[0])void upload(e.dataTransfer.files[0]);}}>
+   {dragging&&<div className="ef-editor-drop" aria-hidden="true"><ImageIcon size={25}/>{t('dropTitle')}</div>}
+   <div className="ef-editor-toolbar"><div className="ef-filters" role="group" aria-label={ui('Düzenleyici görünümü','Editor view')}>
+    <button type="button" onClick={()=>setPreview(false)} aria-pressed={!preview} disabled={disabled}><Edit3 size={16} aria-hidden="true"/>{t('edit')}</button>
+    <button type="button" onClick={()=>setPreview(true)} aria-pressed={preview} disabled={disabled}><Eye size={16} aria-hidden="true"/>{t('preview')}</button>
+   </div>
+   {!preview&&<><input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label={t('uploadAria')} accept="image/png,image/jpeg,image/webp,image/gif" disabled={!canUpload} onChange={e=>{if(e.target.files?.[0])void upload(e.target.files[0]);}}/><button className="ef-secondary" type="button" aria-describedby="editor-upload-hint" disabled={!canUpload} onClick={()=>input.current?.click()}>{uploading?<Loader2 size={17} className="animate-spin" aria-hidden="true"/>:<ImageIcon size={17} aria-hidden="true"/>}{ui('Resim ekle','Add image')}</button></>}
+   </div>
+   {!preview&&<p id="editor-upload-hint" className="ef-editor-hint">{readOnly?ui('Resim ve ses yükleme önizlemede kapalı.','Image and audio uploads are disabled in this preview.'):ui('PNG/JPG/WebP/GIF, en fazla 10 MB. Resim açıklaması otomatik hazırlanabilir; yayımlamadan önce düzenleyebilirsiniz.','PNG/JPG/WebP/GIF, up to 10 MB. An image description may be generated automatically; edit it before publishing.')}</p>}
+   {!preview&&!readOnly&&!disabled&&<div className="ef-editor-voice"><VoiceInput onTranscript={text=>{if(text)append(valueRef.current?' '+text:text);}} allowRecording={false} label={ui('Konuşarak yaz','Dictate text')}/><p className="ef-subtle">{ui('Ses dosyası ekleme kalıcı ve güvenli depolama doğrulanana kadar kapalıdır. Metne dönüştürmeyi kullanabilirsiniz.','Audio attachments are unavailable until safe persistent storage is verified. You can still use dictation.')}</p></div>}
+   {preview?<div id={id} tabIndex={0} aria-label={t('previewModeAria')} className="ef-editor-preview markdown-body prose dark:prose-invert max-w-none">{value?<BionicMarkdown content={value}/>:<p>{t('previewEmpty')}</p>}</div>:<textarea id={id} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder||t('placeholder')} className="ef-editor-input" disabled={disabled} aria-label={id?undefined:t('contentAria')}/>}
+ </div>;
 }

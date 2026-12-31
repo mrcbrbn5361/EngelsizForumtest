@@ -109,7 +109,7 @@ function DiscussionsContent() {
         <div className="ef-panel-heading"><div><h2>{t('resultsLabel')}</h2><p role="status">{loading?t('loading'):loadError?t('loadError'):t('loadedCount',{count:topics.length})}</p></div></div>
         {loading?<div role="status" className="ef-thread-skeleton" aria-label={t('loading')}>{[1,2,3].map(i=><div aria-hidden="true" key={i}><span/><span/><span/></div>)}</div>:loadError?<div className="ef-state" role="alert"><p>{t('loadError')}</p><button className="ef-secondary" onClick={()=>fetchTopics(1,false)}>{t('retry')}</button></div>:topics.length?<><ul className="ef-feed">{topics.map(topic=><li key={topic.id}><ClassicThreadRow topic={topic}/></li>)}</ul>{hasMore&&<div className="ef-state">{moreError&&<p role="alert">{t('loadMoreError')}</p>}<button type="button" className="ef-secondary" disabled={moreLoading} onClick={()=>fetchTopics(page+1,true)}>{moreLoading?t('loading'):t('loadMore')}</button></div>}</>:<div className="ef-state"><MessageSquare size={28} aria-hidden="true"/><strong>{t('empty')}</strong>{(appliedSearch||selectedCategory||activeTab!=='all')?<button className="ef-secondary" onClick={reset}>{t('resetFilters')}</button>:<Link className="ef-primary" href="/discussions/new">{t('newTopic')}</Link>}</div>}
       </section>
-    </section><aside className="min-w-0"><ClassicSidebar/></aside></div>
+    </section><div className="min-w-0"><ClassicSidebar/></div></div>
   </div>;
 }
 function DiscussionsFallback(){const t=useTranslations('discussions.common');return <div className="ef-state" role="status">{t('loading')}</div>;}

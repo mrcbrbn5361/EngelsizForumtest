@@ -1,204 +1,53 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { 
-  ArrowRight,
-  Percent,
-  Car,
-  FileText
-} from 'lucide-react';
+import {useState,useEffect,useCallback,useRef} from 'react';
+import {ArrowRight,Percent,Car,FileText,Plus,ShieldCheck,RefreshCw,Users} from 'lucide-react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
-import { useIntlLocale } from '@/hooks/use-locale-format';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {useTranslations} from 'next-intl';
+import {useIntlLocale} from '@/hooks/use-locale-format';
+import {supabase,isSupabaseConfigured} from '@/lib/supabase';
+import {UserAvatar} from '@/components/ui/user-avatar';
 
-interface ActiveProfile {
-  id: string;
-  username: string;
-  role: string;
-}
-
-export default function ClassicSidebar() {
-  const t = useTranslations('forum.sidebar');
-  const intlLocale = useIntlLocale();
-  const [stats, setStats] = useState({
-    topics: 0,
-    comments: 0,
-    users: 0,
-    latestUser: '',
-    latestUserId: '',
-  });
-  const [realUsers, setRealUsers] = useState<ActiveProfile[]>([]);
-
-  useEffect(() => {
-    async function loadStats() {
-      if (!isSupabaseConfigured) {
-        setStats({
-          topics: 0,
-          comments: 0,
-          users: 0,
-          latestUser: '',
-          latestUserId: '',
-        });
-        setRealUsers([]);
-        return;
-      }
-
-      try {
-        const [topicsRes, commentsRes, profilesCountRes, latestProfileRes, profilesListRes] = await Promise.all([
-          supabase.from('topics').select('*', { count: 'exact', head: true }),
-          supabase.from('comments').select('*', { count: 'exact', head: true }),
-          supabase.from('profiles').select('*', { count: 'exact', head: true }),
-          supabase.from('profiles').select('id, username').order('created_at', { ascending: false }).limit(1).maybeSingle(),
-          supabase.from('profiles').select('id, username, role').order('created_at', { ascending: false }).limit(6)
-        ]);
-
-        setStats({
-          topics: topicsRes.count || 0,
-          comments: commentsRes.count || 0,
-          users: profilesCountRes.count || 0,
-          latestUser: latestProfileRes.data?.username || '',
-          latestUserId: latestProfileRes.data?.id || '',
-        });
-
-        if (profilesListRes.data && profilesListRes.data.length > 0) {
-          setRealUsers(profilesListRes.data);
-        }
-      } catch (err) {
-        console.error('Error loading sidebar stats:', err);
-      }
-    }
-
-    loadStats();
-  }, []);
-
-  return (
-    <aside className="ef-panel ef-sidebar w-full space-y-5" aria-label={t('aria')}>
-      
-      {/* 1. Quick CTA */}
-      <div className="space-y-3 pb-6 border-b border-line">
-        <Link 
-          href="/discussions/new" 
-          className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-colors"
-        >
-          <span>{t('newTopic')}</span>
-          <ArrowRight size={14} />
-        </Link>
-        <p className="text-xs text-fg-4 leading-relaxed font-normal">
-          {t('newTopicHint')}
-        </p>
-      </div>
-
-      {/* 2. Hızlı Mevzuat & Hesaplama Araçları */}
-      <div className="space-y-2 pb-6 border-b border-line">
-        <div className="text-xs font-semibold uppercase tracking-wider text-fg-3 mb-2 font-heading">
-          {t('popularTools')}
-        </div>
-        <div className="space-y-1">
-          <Link
-            href="/hesaplama/balthazard"
-            className="flex items-center justify-between p-2 rounded-md hover:bg-surface-raised transition-colors text-xs text-fg-3 group"
-          >
-            <span className="flex items-center gap-2 group-hover:text-indigo-400 light:group-hover:text-indigo-700 font-medium">
-              <Percent size={14} className="text-indigo-400 light:text-indigo-700" />
-              <span>{t('balthazardBot')}</span>
-            </span>
-            <span className="text-[11px] font-mono text-fg-4">2019/30692</span>
-          </Link>
-
-          <Link
-            href="/hesaplama/otv"
-            className="flex items-center justify-between p-2 rounded-md hover:bg-surface-raised transition-colors text-xs text-fg-3 group"
-          >
-            <span className="flex items-center gap-2 group-hover:text-emerald-400 light:group-hover:text-emerald-700 font-medium">
-              <Car size={14} className="text-emerald-400 light:text-emerald-700" />
-              <span>{t('otvExemption')}</span>
-            </span>
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-
-          <Link
-            href="/hesaplama/erken-emeklilik"
-            className="flex items-center justify-between p-2 rounded-md hover:bg-surface-raised transition-colors text-xs text-fg-3 group"
-          >
-            <span className="flex items-center gap-2 group-hover:text-amber-400 light:group-hover:text-amber-800 font-medium">
-              <FileText size={14} className="text-amber-400 light:text-amber-800" />
-              <span>{t('earlyRetirementTable')}</span>
-            </span>
-            <span className="text-[11px] font-mono text-fg-4">{t('earlyRetirementRef')}</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* 3. Canlı Platform Verileri */}
-      <div className="space-y-3 pb-6 border-b border-line">
-        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-          <span>{t('communityStatus')}</span>
-          <span className="text-xs text-emerald-400 light:text-emerald-700 font-mono flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            {t('live')}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 py-1">
-          <div>
-            <div className="text-xl font-mono font-bold text-fg-1 tabular-nums">
-              {stats.topics.toLocaleString(intlLocale)}
-            </div>
-            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">{t('topics')}</div>
-          </div>
-
-          <div>
-            <div className="text-xl font-mono font-bold text-fg-1 tabular-nums">
-              {stats.comments.toLocaleString(intlLocale)}
-            </div>
-            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">{t('messages')}</div>
-          </div>
-
-          <div>
-            <div className="text-xl font-mono font-bold text-fg-1 tabular-nums">
-              {stats.users.toLocaleString(intlLocale)}
-            </div>
-            <div className="text-[11px] uppercase font-bold text-fg-4 mt-0.5">{t('members')}</div>
-          </div>
-        </div>
-
-        {stats.latestUser && (
-          <div className="flex items-center justify-between text-xs pt-1 text-fg-4">
-            <span>{t('latestMember')}</span>
-            <span className="font-mono font-semibold text-fg-2">
-              @{stats.latestUser}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* 4. Aktif Uzmanlar ve Gönüllüler */}
-      {realUsers.length > 0 && (
-        <div className="space-y-2.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-3 font-heading">
-            {t('expertsAndModerators')}
-          </div>
-          <div className="space-y-1">
-            {realUsers.slice(0, 5).map((usr) => (
-              <Link
-                key={usr.id}
-                href={`/profile/${usr.id}`}
-                className="flex items-center justify-between p-1.5 rounded hover:bg-surface-raised transition-colors text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 light:bg-indigo-700" />
-                  <span className="font-medium text-fg-3">@{usr.username}</span>
-                </div>
-                <span className="text-[11px] font-mono font-semibold text-indigo-400 light:text-indigo-700 uppercase">
-                  {usr.role}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-    </aside>
-  );
+type StaffProfile={id:string;username:string;role:'admin'|'moderator';avatar_url?:string|null};
+type Stats={topics:number|null;comments:number|null;users:number|null;latestUser:string|null;latestUserId:string|null};
+const emptyStats:Stats={topics:null,comments:null,users:null,latestUser:null,latestUserId:null};
+export default function ClassicSidebar(){
+ const t=useTranslations('forum.sidebar'),locale=useIntlLocale();
+ const [stats,setStats]=useState<Stats>(emptyStats),[staff,setStaff]=useState<StaffProfile[]>([]),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false);
+ const request=useRef(0);
+ const loadStats=useCallback(async()=>{
+  const id=++request.current;setLoading(true);setFailed(false);
+  if(!isSupabaseConfigured){setFailed(true);setLoading(false);return;}
+  try{
+   const [topics,comments,members,latest,team]=await Promise.all([
+    supabase.from('topics').select('id,category:categories!inner(is_private)',{count:'exact',head:true}).or('is_private.eq.false,is_private.is.null',{referencedTable:'category'}),
+    supabase.from('comments').select('id',{count:'exact',head:true}),
+    supabase.from('profiles').select('id',{count:'exact',head:true}),
+    supabase.from('profiles').select('id,username').not('username','is',null).order('created_at',{ascending:false}).limit(1).maybeSingle(),
+    supabase.from('profiles').select('id,username,role,avatar_url').in('role',['admin','moderator']).not('username','is',null).order('username',{ascending:true}).limit(8)
+   ]);
+   if(id!==request.current)return;
+   setStats({topics:topics.error?null:topics.count,comments:comments.error?null:comments.count,users:members.error?null:members.count,latestUser:latest.error?null:latest.data?.username||null,latestUserId:latest.error?null:latest.data?.id||null});
+   setStaff((team.data||[]).filter(row=>row.role==='admin'||row.role==='moderator') as StaffProfile[]);
+   if(topics.error||comments.error||members.error||latest.error||team.error)setFailed(true);
+  }catch{if(id===request.current)setFailed(true);}finally{if(id===request.current)setLoading(false);}
+ },[]);
+ useEffect(()=>{void loadStats();return()=>{request.current++;};},[loadStats]);
+ const number=new Intl.NumberFormat(locale);
+ const tools=[{href:'/hesaplama/balthazard',label:t('balthazardBot'),Icon:Percent},{href:'/hesaplama/otv',label:t('otvExemption'),Icon:Car},{href:'/hesaplama/erken-emeklilik',label:t('earlyRetirementTable'),Icon:FileText}];
+ return <aside className="ef-panel ef-sidebar ef-forum-sidebar w-full" aria-label={t('aria')}>
+   <section className="ef-sidebar-section"><Link href="/discussions/new" className="ef-primary w-full"><Plus size={18} aria-hidden="true"/>{t('newTopic')}</Link><p>{t('newTopicHint')}</p></section>
+   <section className="ef-sidebar-section" aria-label={t('popularTools')}><h2><FileText size={21} aria-hidden="true"/>{t('popularTools')}</h2>{tools.map(({href,label,Icon})=><Link key={href} href={href} className="ef-sidebar-link"><Icon size={18} aria-hidden="true"/><span>{label}</span><ArrowRight size={16} aria-hidden="true"/></Link>)}</section>
+   <section className="ef-sidebar-section" aria-label={t('communityStatus')} aria-busy={loading}>
+    <div className="ef-sidebar-title"><h2><Users size={21} aria-hidden="true"/>{t('communityStatus')}</h2>{!loading&&!failed&&<span className="ef-sidebar-status"><span aria-hidden="true"/>{t('updated')}</span>}</div>
+    <dl className="ef-sidebar-stats">{[[t('topics'),stats.topics],[t('messages'),stats.comments],[t('members'),stats.users]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{typeof value==='number'?number.format(value):'—'}</dd></div>)}</dl>
+    {loading&&<p role="status">{t('loading')}</p>}{failed&&<div className="ef-sidebar-retry"><p role="status">{t('unavailable')}</p><button className="ef-secondary" type="button" onClick={loadStats}><RefreshCw size={15} aria-hidden="true"/>{t('retry')}</button></div>}
+    {stats.latestUser&&stats.latestUserId&&<div className="ef-sidebar-latest"><span>{t('latestMember')}</span><Link className="ef-text-link" href={`/profile/${stats.latestUserId}`}>@{stats.latestUser}</Link></div>}
+   </section>
+   <section className="ef-sidebar-section" aria-label={t('communityTeam')}>
+    <h2><ShieldCheck size={21} aria-hidden="true"/>{t('communityTeam')}</h2><p>{t('teamDescription')}</p>
+    {staff.length?<ul className="ef-sidebar-team">{staff.map(member=><li key={member.id}><Link href={`/profile/${member.id}`}><UserAvatar src={member.avatar_url} username={member.username} size="xs" decorative/><span className="ef-sidebar-member"><strong>@{member.username}</strong><span>{member.role==='admin'?t('administrator'):t('moderator')}</span></span><ArrowRight size={15} aria-hidden="true"/></Link></li>)}</ul>:!loading&&!failed?<p>{t('emptyTeam')}</p>:null}
+    <Link href="/help" className="ef-secondary w-full">{t('helpLink')}<ArrowRight size={16} aria-hidden="true"/></Link>
+   </section>
+ </aside>;
 }

@@ -17,7 +17,7 @@ export default function ClassicThreadRow({topic}:{topic:ForumThread}){
   const date=Number.isNaN(Date.parse(topic.created_at))?null:new Intl.DateTimeFormat(locale,{dateStyle:'medium'}).format(new Date(topic.created_at));
   const number=new Intl.NumberFormat(locale);
   return <article className="ef-thread-record" aria-labelledby={`thread-title-${topic.id}`}>
-    <UserAvatar src={topic.author?.avatar_url} username={topic.author?.username} size="sm"/>
+    <UserAvatar src={topic.author?.avatar_url} username={topic.author?.username} size="sm" decorative/>
     <div className="ef-thread-main">
       <div className="ef-thread-flags">
         {topic.is_pinned&&<span><Pin size={13} aria-hidden="true"/>{t('pinned')}</span>}

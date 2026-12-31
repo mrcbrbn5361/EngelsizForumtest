@@ -2,9 +2,11 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
+import { useUiText } from '@/hooks/use-ui-text';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
 
-const ReactMarkdown = dynamic(() => import('react-markdown'), { ssr: false });
+function MarkdownLoading(){const t=useUiText();return <p role="status" className="text-sm text-fg-4">{t('İçerik hazırlanıyor…','Preparing content…')}</p>;}
+const ReactMarkdown = dynamic(() => import('react-markdown'), { ssr: false, loading: MarkdownLoading });
 
 function processString(text: string) {
   return text.split(/(\s+)/).map((word, idx) => {
