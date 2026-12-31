@@ -10,7 +10,7 @@ const readOnly=()=>process.env.VERCEL_ENV==='preview';
 export async function listMemberDashboardAction(){return {ok:true,members,badges,awards,count:members.length}}
 export async function listCategoriesAdminAction(){return {ok:true,categories}}
 export async function listReportsAction(){return {ok:true,reports}}
-export async function updateMemberAction(id:string,patch:any){if(readOnly()||id===me&&patch.role)return{ok:false,error:'FIXTURE_READ_ONLY'};members=members.map(m=>m.id===id?{...m,...patch}:m);return{ok:true}}
+export async function updateMemberAction(id:string,patch:any){if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};if('role' in patch)return{ok:false,error:'ROLE_ASSIGNMENT_RESTRICTED'};members=members.map(m=>m.id===id?{...m,...patch}:m);return{ok:true}}
 export async function updateReportAction(id:string,status:string){if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};reports=reports.map(r=>r.id===id?{...r,status}:r);return{ok:true}}
 export async function createBadgeAction(input:any){if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};badges.push({id:uid(210+badges.length),...input});return{ok:true}}
 export async function setBadgeAwardAction(memberId:string,b:string,value:boolean){if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};awards=awards.filter(a=>a.user_id!==memberId||a.badge_id!==b);if(value)awards.push({user_id:memberId,badge_id:b});return{ok:true}}

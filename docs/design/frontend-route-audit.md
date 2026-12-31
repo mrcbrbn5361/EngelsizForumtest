@@ -286,3 +286,7 @@ The upload of the discussion AI server route source was rejected because it cont
 ### V24 — Discussion detail, frontend only
 - Signed-in synthetic topic: 48 responsive observations plus 6 interaction checks; signed-out synthetic public topic: 18 checks, including login return, local summary and voice states. 144 unit tests and exact production-format build passed (216 checks total).
 - Quote and reply focus, locked/read-only state, local excerpt and local speech, responsive detail and accessible interaction states. Preview UI does not initiate provider or write requests in the tested flows. Direct API/server endpoints are unchanged; backend enforcement remains a separate authorized task.
+
+### V24.1 — Member role control
+- The existing administrator member panel no longer offers role assignment. Current role is read-only; verification and badge actions remain. No separate owner capability is assumed.
+- 24 preview and 26 local synthetic UI checks passed; 144 unit tests and exact build passed. No live member was modified. The existing server action and database policies were not modified; actual authorization enforcement must be reviewed in the separately approved backend phase.
