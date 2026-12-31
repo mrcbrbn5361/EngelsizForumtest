@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultAnnouncement, useSpokenAmount } from '@/components/hesaplama/result-announcement';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Home, 
@@ -23,6 +24,8 @@ const EVDE_BAKIM_MAASI_2026 = 11400; // 2026 Memur Katsayılı Evde Bakım Aylı
 
 export default function EvdeBakimPage() {
   const t = useTranslations('calcAylik.homeCare');
+  const tAnnouncement = useTranslations('calcAylik.announcement');
+  const spokenAmount = useSpokenAmount();
   const intlLocale = useIntlLocale();
   const [householdSize, setHouseholdSize] = useState<number>(4);
   const [totalIncome, setTotalIncome] = useState<number>(45000);
@@ -63,6 +66,13 @@ export default function EvdeBakimPage() {
     };
   }, [householdSize, totalIncome, isTamBagimli, hasReport, kisiBasiGelirSiniri]);
 
+  const announcement = [
+    calculation.isFullyApproved && tAnnouncement('care', { amount: spokenAmount(calculation.aylikTutar) }),
+    !calculation.isIncomeEligible && tAnnouncement('income'),
+    !calculation.isMedicallyEligible && tAnnouncement('report'),
+    `${t('stats.perCapitaIncome')} ${spokenAmount(calculation.kisiBasiDusenGelir)}.`,
+  ].filter(Boolean).join(' ');
+
   return (
     <div className="space-y-6">
       
@@ -95,11 +105,12 @@ export default function EvdeBakimPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="evde-bakim-household-size" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.householdSize')}
             </label>
             <div className="relative">
               <input
+                id="evde-bakim-household-size"
                 type="number"
                 min="1"
                 max="20"
@@ -113,11 +124,12 @@ export default function EvdeBakimPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="evde-bakim-total-income" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.totalIncome')}
             </label>
             <div className="relative">
               <input
+                id="evde-bakim-total-income"
                 type="number"
                 min="0"
                 max="500000"
@@ -176,6 +188,7 @@ export default function EvdeBakimPage() {
       </div>
 
       {/* SONUÇ VE DEĞERLENDİRME KARTI */}
+      <ResultAnnouncement message={announcement} />
       <div className={`rounded-xl border p-6 shadow-xl animate-in zoom-in-95 duration-300 ${
         calculation.isFullyApproved 
           ? 'bg-emerald-950/10 light:bg-emerald-50/10 border-emerald-900/50 light:border-emerald-200/50' 

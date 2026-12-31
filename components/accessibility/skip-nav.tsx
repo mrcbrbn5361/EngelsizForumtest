@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import { getScrollBehavior } from '@/lib/motion-preference';
 
 /**
  * Skip Navigation component (WCAG 2.2 AAA)
@@ -14,8 +15,7 @@ export function SkipNav({ targetId = 'main-content' }: { targetId?: string }) {
     if (target) {
       target.setAttribute('tabindex', '-1');
       target.focus();
-      // Smooth scroll if possible, but immediate focus is critical for a11y
-      target.scrollIntoView({ behavior: 'smooth' });
+      target.scrollIntoView({ behavior: getScrollBehavior() });
     }
   };
 

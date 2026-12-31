@@ -1,4 +1,12 @@
 {
+  "announcement": {
+    "pension": "Koşullar sağlanıyor. Tahmini engelli aylığı {amount}.",
+    "care": "Koşullar sağlanıyor. Tahmini evde bakım aylığı {amount}.",
+    "insurance": "Sosyal güvenlik koşulu sağlanmıyor.",
+    "income": "Gelir koşulu sağlanmıyor.",
+    "rate": "Rapor oranı yetersiz.",
+    "report": "Rapor koşulu sağlanmıyor."
+  },
   "disabilityPension": {
     "result": {
       "approvedTitle": "GELİR KRİTERİ UYGUN: Aylık Bağlanabilir",

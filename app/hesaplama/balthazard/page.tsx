@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
+import { ResultAnnouncement } from '@/components/hesaplama/result-announcement';
 
 interface CalculationStep {
   step: number;
@@ -150,7 +151,7 @@ export default function BalthazardPage() {
           {/* Form & Input Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold uppercase tracking-wider text-fg text-xs">
+              <span id="balthazard-rates-label" className="font-bold uppercase tracking-wider text-fg text-xs">
                 {tForm('ratesLabel')}
               </span>
               <button
@@ -162,14 +163,15 @@ export default function BalthazardPage() {
               </button>
             </div>
 
-            <div className="space-y-2.5">
+            <div role="group" aria-labelledby="balthazard-rates-label" className="space-y-2.5">
               {rates.map((rate, idx) => (
                 <div key={idx} className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-fg-4 w-20 shrink-0">
+                  <label htmlFor={`balthazard-rate-${idx + 1}`} className="text-xs font-bold text-fg-4 w-20 shrink-0">
                     {tForm('branch', { number: idx + 1 })}
-                  </span>
+                  </label>
                   <div className="relative flex-1 max-w-xs">
                     <input
+                      id={`balthazard-rate-${idx + 1}`}
                       type="number"
                       min={0}
                       max={99}
@@ -186,7 +188,7 @@ export default function BalthazardPage() {
                       onClick={() => removeRate(idx)}
                       className="p-2 text-fg-4 hover:text-rose-400 light:hover:text-rose-700 transition-colors cursor-pointer"
                       title={tForm('deleteTitle')}
-                      aria-label={tForm('deleteAria')}
+                      aria-label={`${tForm('branch', { number: idx + 1 })} ${tForm('deleteAria')}`}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -219,6 +221,7 @@ export default function BalthazardPage() {
           </div>
 
           {/* Result Output - Large, High-Contrast */}
+          <ResultAnnouncement message={tResult('announcement', { score: calculation.finalScore })} />
           <div className="p-6 bg-surface-raised border-2 border-line rounded-xl space-y-4 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-line">
               <div>

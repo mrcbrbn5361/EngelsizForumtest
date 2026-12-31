@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultAnnouncement } from '@/components/hesaplama/result-announcement';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Calendar, 
@@ -151,6 +152,7 @@ export default function ErkenEmeklilikPage() {
       reqDays,
       isTaxDiscountMandatory,
       note,
+      hasValidDate: Number.isFinite(completionDate.getTime()),
       completionDate: completionDate.toLocaleDateString(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' }),
       isYearsSatisfied,
       isDaysSatisfied,
@@ -209,10 +211,11 @@ export default function ErkenEmeklilikPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="erken-emeklilik-start-date" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.startDate.label')}
             </label>
             <input
+              id="erken-emeklilik-start-date"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
@@ -222,11 +225,12 @@ export default function ErkenEmeklilikPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="erken-emeklilik-insurance-type" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.insuranceType.label')}
             </label>
             <div className="relative">
               <select
+                id="erken-emeklilik-insurance-type"
                 value={insuranceType}
                 onChange={(e) => setInsuranceType(e.target.value as InsuranceType)}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -243,11 +247,12 @@ export default function ErkenEmeklilikPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="erken-emeklilik-disability-degree" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.degree.label')}
             </label>
             <div className="relative">
               <select
+                id="erken-emeklilik-disability-degree"
                 value={disabilityDegree}
                 onChange={(e) => setDisabilityDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -264,10 +269,11 @@ export default function ErkenEmeklilikPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="erken-emeklilik-paid-days" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.paidDays.label')}
             </label>
             <input
+              id="erken-emeklilik-paid-days"
               type="number"
               min="0"
               max="15000"
@@ -280,6 +286,15 @@ export default function ErkenEmeklilikPage() {
 
         </div>
       </div>
+
+      <ResultAnnouncement
+        message={calculation?.hasValidDate ? t('result.announcement', {
+          date: calculation.completionDate,
+          completed: String(calculation.isYearsSatisfied),
+          days: calculation.remainingDays,
+          taxDiscount: String(calculation.isTaxDiscountMandatory),
+        }) : ''}
+      />
 
       {/* HESAPLANAN ŞARTLAR VE EMEKLİLİK DURUMU */}
       {calculation && (

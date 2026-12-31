@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
+import { ResultAnnouncement, useSpokenAmount } from '@/components/hesaplama/result-announcement';
 import { 
   Receipt, 
   Info, 
@@ -37,6 +38,7 @@ const TAX_BRACKETS = [
 
 export default function VergiIndirimiPage() {
   const t = useTranslations('calcVergi.incomeTax');
+  const spokenAmount = useSpokenAmount();
   const locale = useIntlLocale();
   const [grossSalary, setGrossSalary] = useState<number>(45000);
   const [selectedDegree, setSelectedDegree] = useState<number>(2);
@@ -135,11 +137,12 @@ export default function VergiIndirimiPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="vergi-indirimi-gross-salary" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.grossLabel')}
             </label>
             <div className="relative">
               <input
+                id="vergi-indirimi-gross-salary"
                 type="number"
                 min="20000"
                 max="1000000"
@@ -154,11 +157,12 @@ export default function VergiIndirimiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="vergi-indirimi-degree" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.degreeLabel')}
             </label>
             <div className="relative">
               <select
+                id="vergi-indirimi-degree"
                 value={selectedDegree}
                 onChange={(e) => setSelectedDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -177,11 +181,12 @@ export default function VergiIndirimiPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="vergi-indirimi-bracket" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.bracketLabel')}
             </label>
             <div className="relative">
               <select
+                id="vergi-indirimi-bracket"
                 value={taxRate}
                 onChange={(e) => setTaxRate(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -214,8 +219,9 @@ export default function VergiIndirimiPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[11px] font-bold text-fg-5 uppercase tracking-wider">{t('form.customLabel')}</span>
+            <label htmlFor="vergi-indirimi-custom-discount" className="text-[11px] font-bold text-fg-5 uppercase tracking-wider">{t('form.customLabel')}</label>
             <input
+              id="vergi-indirimi-custom-discount"
               type="number"
               value={customDiscount}
               onChange={(e) => setCustomDiscount(e.target.value)}
@@ -227,6 +233,9 @@ export default function VergiIndirimiPage() {
       </div>
 
       {/* NET KAZANÇ VE AVANTAJ KARTLARI */}
+      <ResultAnnouncement
+        message={`${t('cards.monthlyTitle')} ${spokenAmount(calculation.aylikNetKazanc)}. ${t('cards.yearlyTitle')} ${spokenAmount(calculation.yillikToplamKazanc)}.`}
+      />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         <div className="p-6 rounded-xl border border-emerald-900/50 light:border-emerald-200/50 bg-emerald-950/10 light:bg-emerald-50/10 shadow-xl animate-in zoom-in-95 duration-300">

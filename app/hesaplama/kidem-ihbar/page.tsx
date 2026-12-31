@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultAnnouncement, useSpokenAmount } from '@/components/hesaplama/result-announcement';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import { 
   Briefcase, 
@@ -25,6 +26,7 @@ const DAMGA_VERGISI_ORANI = 0.00759; // Binde 7,59
 
 export default function KidemIhbarPage() {
   const t = useTranslations('calcEmeklilik.severance');
+  const spokenAmount = useSpokenAmount();
   const intlLocale = useIntlLocale();
   const [years, setYears] = useState<number>(4);
   const [months, setMonths] = useState<number>(6);
@@ -158,13 +160,14 @@ export default function KidemIhbarPage() {
         </div>
 
         {/* Hizmet Süresi */}
-        <div className="space-y-3 mb-6">
-          <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+        <fieldset className="min-w-0 space-y-3 mb-6">
+          <legend className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
             {t('form.serviceDuration.label')}
-          </label>
+          </legend>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1">
               <input
+                id="kidem-ihbar-years"
                 type="number"
                 min="0"
                 max="50"
@@ -172,10 +175,11 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setYears(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.years')}</span>
+              <label htmlFor="kidem-ihbar-years" className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.years')}</label>
             </div>
             <div className="space-y-1">
               <input
+                id="kidem-ihbar-months"
                 type="number"
                 min="0"
                 max="11"
@@ -183,10 +187,11 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setMonths(Math.min(11, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.months')}</span>
+              <label htmlFor="kidem-ihbar-months" className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.months')}</label>
             </div>
             <div className="space-y-1">
               <input
+                id="kidem-ihbar-days"
                 type="number"
                 min="0"
                 max="29"
@@ -194,19 +199,20 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setDays(Math.min(29, Math.max(0, parseInt(e.target.value, 10) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <span className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.days')}</span>
+              <label htmlFor="kidem-ihbar-days" className="text-[10px] text-fg-5 uppercase font-black tracking-tighter block text-center">{t('form.serviceDuration.days')}</label>
             </div>
           </div>
-        </div>
+        </fieldset>
 
         {/* Maaş ve Yan Haklar */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="kidem-ihbar-gross-salary" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.grossSalary.label')}
             </label>
             <div className="relative">
               <input
+                id="kidem-ihbar-gross-salary"
                 type="number"
                 min="20000"
                 max="1000000"
@@ -221,11 +227,12 @@ export default function KidemIhbarPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
+            <label htmlFor="kidem-ihbar-perks" className="block text-[11px] font-black text-fg-4 uppercase tracking-widest">
               {t('form.perks.label')}
             </label>
             <div className="relative">
               <input
+                id="kidem-ihbar-perks"
                 type="number"
                 min="0"
                 max="500000"
@@ -298,6 +305,14 @@ export default function KidemIhbarPage() {
           </div>
         </div>
       )}
+
+      <ResultAnnouncement
+        message={Number.isFinite(calculation.toplamNetEleGecen) ? [
+          `${t('cards.total.label')} ${spokenAmount(calculation.toplamNetEleGecen)}.`,
+          `${t('cards.netSeverance.label')} ${spokenAmount(calculation.netKidem)}.`,
+          `${t('cards.netNotice.label')} ${spokenAmount(calculation.netIhbar)}.`,
+        ].join(' ') : ''}
+      />
 
       {/* NET SONUÇ KARTLARI */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

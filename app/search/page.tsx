@@ -184,7 +184,7 @@ function SearchContent() {
           <div className="border-b-2 border-slate-200 dark:border-slate-800 pb-3">
             <h1 className="text-xl font-black text-slate-950 dark:text-white uppercase tracking-wide flex items-center gap-2">
               <Search size={20} className="text-sky-700 dark:text-sky-400" />
-              <span>{t('heading')}</span>
+              <span id="forum-search-heading">{t('heading')}</span>
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 font-medium">
               {t('description')}
@@ -201,6 +201,7 @@ function SearchContent() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
+                    aria-labelledby="forum-search-heading"
                     placeholder={t('placeholder')}
                     className="w-full h-10 pl-10 pr-8 bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-sky-600 focus:outline-none font-medium"
                   />

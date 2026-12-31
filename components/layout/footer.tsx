@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { getScrollBehavior } from '@/lib/motion-preference';
 import { 
   ChevronUp, 
   Accessibility, 
@@ -17,7 +18,7 @@ export function Footer() {
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: getScrollBehavior() });
     }
   };
 

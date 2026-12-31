@@ -1,4 +1,5 @@
 {
+  "spokenAmount": "{amount, number} Turkish lira",
   "hub": {
     "breadcrumbForum": "Forum",
     "breadcrumbCurrent": "Calculators",

@@ -24,6 +24,7 @@
     "over65": "65 Yaş ve Üzeri (+%10 Yaşlılık Payı Ekle)"
   },
   "result": {
+    "announcement": "Birleşik engel oranı yüzde {score}.",
     "finalLabel": "Nihai Kurul Sağlık Raporu Oranı",
     "raw": "Ham matematiksel değer: %{value}",
     "degree": "{degree}. Derece Engelli",

@@ -455,39 +455,34 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats }: Fo
             {forumSections.map((section) => {
               const isCollapsed = collapsedCategories[section.id];
               return (
-                <section key={section.id} aria-label={section.name}>
+                <section key={section.id} aria-labelledby={`${section.id}-heading`}>
                   {/* Category Header */}
-                  <div 
-                    onClick={() => toggleCategory(section.id)}
-                    className="flex items-center justify-between border-b border-line pb-2 cursor-pointer select-none group"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        toggleCategory(section.id);
-                      }
-                    }}
-                    aria-expanded={!isCollapsed}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-fg-3 group-hover:text-fg transition-colors font-heading">
+                  <h2 id={`${section.id}-heading`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleCategory(section.id)}
+                      aria-expanded={!isCollapsed}
+                      aria-controls={`${section.id}-forums`}
+                      className="group flex w-full min-h-10 items-center justify-between gap-2 border-b border-line py-2 text-left cursor-pointer"
+                    >
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-xs font-semibold uppercase tracking-wider text-fg-3 group-hover:text-fg transition-colors font-heading">
                         {section.name}
                       </span>
-                    </div>
-                    <ChevronRight 
-                      size={14} 
-                      className={cn("text-fg-4 transition-transform duration-150", !isCollapsed && "rotate-90")} 
-                    />
-                  </div>
+                      <ChevronRight
+                        aria-hidden="true"
+                        size={14}
+                        className={cn("shrink-0 text-fg-4 transition-transform duration-150", !isCollapsed && "rotate-90")}
+                      />
+                    </button>
+                  </h2>
 
                   {/* Subforums Flat List */}
-                  {!isCollapsed && (
+                  <div id={`${section.id}-forums`} hidden={isCollapsed}>
                     <div className="divide-y divide-line/70">
                       {section.subforums.map((subforum) => (
                         <div 
                           key={subforum.id} 
-                          className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-surface-raised/60 px-2 -mx-2 transition-colors rounded-sm"
+                          className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-surface-raised/60 transition-colors rounded-sm"
                         >
                           <div className="flex items-start gap-3 min-w-0 flex-1">
                             <div className="mt-1 shrink-0">
@@ -496,7 +491,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats }: Fo
                             <div className="min-w-0 flex-1">
                               <Link 
                                 href={`/category/${subforum.slug}`} 
-                                className="text-xs sm:text-sm font-semibold text-fg-1 hover:text-indigo-400 light:hover:text-indigo-700 transition-colors block truncate"
+                                className="text-xs sm:text-sm font-semibold text-fg-1 hover:text-indigo-400 light:hover:text-indigo-700 transition-colors block [overflow-wrap:anywhere]"
                               >
                                 {subforum.name}
                               </Link>
@@ -506,11 +501,12 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats }: Fo
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-6 shrink-0 md:justify-end text-xs text-fg-4 pl-7 md:pl-0">
-                            <div className="font-mono text-right shrink-0">
-                              <span className="text-fg-2 font-medium">{formatCompactNumber(subforum.topics)}</span> {tForum('topicsAbbr')} · <span className="text-fg-2 font-medium">{formatCompactNumber(subforum.replies)}</span> {tForum('repliesAbbr')}
+                          <div className="flex min-w-0 flex-col items-start gap-y-1 pl-7 text-xs text-fg-4 md:max-w-[55%] md:flex-row md:flex-wrap md:items-center md:justify-end md:gap-x-4 md:pl-0">
+                            <div className="flex max-w-full flex-wrap gap-x-3 gap-y-1 font-mono font-medium text-fg-2 [overflow-wrap:anywhere]">
+                              <span>{tForum('topicCount', { count: subforum.topics })}</span>
+                              <span>{tForum('postCount', { count: subforum.replies })}</span>
                             </div>
-                            <div className="text-right truncate max-w-[170px] sm:max-w-[200px]">
+                            <div className="max-w-full truncate md:max-w-[200px] md:text-right">
                               {subforum.topics > 0 ? (
                                 <>
                                   <Link 
@@ -532,7 +528,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats }: Fo
                         </div>
                       ))}
                     </div>
-                  )}
+                  </div>
                 </section>
               );
             })}

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { RelatedTopics } from '@/components/forum/related-topics';
 import { supabaseServer } from '@/lib/supabase-server';
 import { notFound } from 'next/navigation';
 import DiscussionDetailClient from './DiscussionDetailClient';
@@ -116,7 +118,11 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
     }
 
     return (
-      <DiscussionDetailClient initialTopic={topic} initialComments={comments} />
+      <DiscussionDetailClient initialTopic={topic} initialComments={comments}>
+        <Suspense fallback={null}>
+          <RelatedTopics topic={topic} />
+        </Suspense>
+      </DiscussionDetailClient>
     );
   } catch (err) {
     console.error('Database error in discussion detail page:', err);

@@ -30,6 +30,7 @@
     },
     "categoryFilterAria": "Category filter",
     "allCategories": "All Categories",
+    "searchAria": "Search topic titles and content",
     "searchPlaceholder": "Search titles...",
     "loading": "Loading discussions...",
     "loadMore": "Show More",
@@ -90,6 +91,7 @@
     }
   },
   "detail": {
+    "relatedTopics": "You might also be interested in",
     "breadcrumb": {
       "home": "Home",
       "forums": "Forums"
@@ -99,6 +101,7 @@
       "loading": "Loading audio...",
       "voiceMessage": "Voice Message"
     },
+    "quoteEnd": "End quote.",
     "quoteBy": "{author} said:",
     "roles": {
       "admin": "ADMIN",

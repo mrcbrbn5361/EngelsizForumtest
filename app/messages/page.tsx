@@ -257,6 +257,7 @@ function MessagesContent() {
               type="text"
               value={searchMemberQuery}
               onChange={(e) => handleSearchMembers(e.target.value)}
+              aria-label={t('memberSearchLabel')}
               placeholder={t('memberSearchPlaceholder')}
               className="w-full bg-surface-hover border border-line rounded-md px-3.5 py-2 text-xs font-medium text-fg placeholder:text-fg-5 outline-none focus:border-indigo-400 light:focus:border-indigo-700"
               autoFocus

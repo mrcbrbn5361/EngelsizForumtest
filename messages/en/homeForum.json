@@ -77,8 +77,8 @@
     "defaultAuthor": "Community",
     "newDate": "New",
     "noTopicsShort": "No topics yet",
-    "topicsAbbr": "t",
-    "repliesAbbr": "p"
+    "topicCount": "{count, plural, one {# topic} other {# topics}}",
+    "postCount": "{count, plural, one {# post} other {# posts}}"
   },
   "feed": {
     "title": "Latest Discussions",

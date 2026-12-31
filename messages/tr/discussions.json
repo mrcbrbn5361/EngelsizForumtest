@@ -30,6 +30,7 @@
     },
     "categoryFilterAria": "Kategori filtresi",
     "allCategories": "Tüm Kategoriler",
+    "searchAria": "Konu başlıklarında ve içeriklerinde ara",
     "searchPlaceholder": "Başlıklarda ara...",
     "loading": "Tartışmalar yükleniyor...",
     "loadMore": "Daha Fazla Göster",
@@ -90,6 +91,7 @@
     }
   },
   "detail": {
+    "relatedTopics": "Bunu da merak edebilirsiniz",
     "breadcrumb": {
       "home": "Ana Sayfa",
       "forums": "Forumlar"
@@ -99,6 +101,7 @@
       "loading": "Ses yükleniyor...",
       "voiceMessage": "Sesli Mesaj"
     },
+    "quoteEnd": "Alıntı sonu.",
     "quoteBy": "{author} dedi ki:",
     "roles": {
       "admin": "YÖNETİCİ",

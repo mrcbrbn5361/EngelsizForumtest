@@ -1,4 +1,5 @@
 {
+  "spokenAmount": "{amount, number} Türk lirası",
   "hub": {
     "breadcrumbForum": "Forum",
     "breadcrumbCurrent": "Hesaplama Robotları",

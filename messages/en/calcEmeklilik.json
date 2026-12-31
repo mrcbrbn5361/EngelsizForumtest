@@ -19,6 +19,7 @@
       }
     },
     "result": {
+      "announcement": "The required insurance period {completed, select, true {was completed} other {will be completed}} on {date}. {days, plural, =0 {The premium day requirement is met.} one {One premium day remains.} other {# premium days remain.}} A tax discount certificate is {taxDiscount, select, true {required} other {not required}}.",
       "readyTitle": "CONGRATULATIONS: You Have Met All Retirement Requirements!",
       "pendingTitle": "RETIREMENT REQUIREMENTS AND REMAINING TIME",
       "badgeReady": "Eligible",
