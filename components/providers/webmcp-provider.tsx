@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import { useUiText } from '@/hooks/use-ui-text';
 import { isWebMCPSupported, registerEngelsizForumWebMCPTools } from '@/lib/webmcp';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
 import { Bot, CheckCircle2, Sparkles, Cpu, Info, Play, ExternalLink, Terminal, ShieldCheck, FileText, Scale } from 'lucide-react';
@@ -9,6 +10,8 @@ import { toast } from 'sonner';
 
 export function WebMCPProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname=usePathname();
+  const tx=useUiText();
   const { updateSettings } = useAccessibility();
   const [supported, setSupported] = useState<boolean>(false);
   const [registered, setRegistered] = useState<boolean>(false);
@@ -233,12 +236,12 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* WebMCP Status Badge & Information Trigger */}
-      <div className="hidden sm:flex fixed bottom-6 left-24 z-40 items-center gap-2">
+      {pathname === '/webmcp' && <div className="flex flex-wrap items-center justify-center gap-2 py-4 px-3 border-t border-line">
         <button
           onClick={() => setShowInfoModal(true)}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          aria-label="Chrome WebMCP Yapay Zeka Entegrasyon Bilgisi"
-          title="EngelsizForum Chrome WebMCP Protokolünü Destekler"
+          aria-label={tx("WebMCP bağlantı bilgisi","WebMCP connection information")}
+          title={tx("WebMCP bilgisi","WebMCP information")}
         >
           <Sparkles className="w-3.5 h-3.5 animate-pulse text-amber-300" />
           <span>Chrome WebMCP</span>
@@ -250,12 +253,12 @@ export function WebMCPProvider({ children }: { children: React.ReactNode }) {
         <a
           href="/webmcp"
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground hover:bg-muted border border-border shadow-sm transition-colors"
-          title="WebMCP Canlı Test Panelini Aç"
+          title={tx("WebMCP test panelini aç","Open WebMCP test panel")}
         >
           <Terminal className="w-3.5 h-3.5 text-blue-500" />
-          <span className="hidden sm:inline">WebMCP Sayfası</span>
+          <span className="hidden sm:inline">{tx("WebMCP sayfası","WebMCP page")}</span>
         </a>
-      </div>
+      </div>}
 
       {/* WebMCP Info & Test Modal */}
       {showInfoModal && (

@@ -109,14 +109,14 @@ export default function AccessibilitySettingsPage() {
                   <p className="text-sm font-semibold text-fg-2">{t('fontScale.title')}</p>
                   <p className="text-xs text-fg-4">{t('fontScale.description')}</p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto">
                   {FONT_SIZE_IDS.map((id) => {
                     const isSelected = a11y.fontSize === id;
                     return (
                       <button
                         key={id}
                         onClick={() => updateSettings({ fontSize: id })}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border cursor-pointer whitespace-nowrap ${
+                        className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
                           isSelected 
                             ? 'bg-sky-600 text-white border-sky-500 shadow-sm' 
                             : 'bg-slate-900/60 border-white/[0.06] text-slate-400 hover:text-slate-200 hover:bg-slate-800'

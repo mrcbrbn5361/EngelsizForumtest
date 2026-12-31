@@ -424,7 +424,7 @@ export default function DeveloperPortalPage() {
   };
 
   return (
-    <SiteLayout>
+    <SiteLayout showQuickLinks={false}>
       <div className="ef-workspace w-full max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-6 min-w-0">
         {/* Breadcrumb Navigation */}
         <nav className="bg-surface-raised/50 border border-line px-5 py-3 flex flex-wrap items-center gap-3 text-xs text-fg-4 rounded-lg backdrop-blur-sm" aria-label="Breadcrumb">
@@ -801,8 +801,8 @@ export default function DeveloperPortalPage() {
                     <tr className="hover:bg-surface-hover/30 transition-colors">
                       <td className="p-3 font-bold text-fg">{tx("Jeton İptali (Revoke)","Token revocation")}</td>
                       <td className="p-3 font-mono text-indigo-400 light:text-indigo-700 font-bold">POST</td>
-                      <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/revoke</td>
-                      <td className="p-3 text-fg-3">{tx("Kullanıcı oturumu kapattığında token'ı sunucuda geçersiz kılma.","Invalidate an access token when the user signs out, where supported.")}</td>
+                      <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">—</td>
+                      <td className="p-3 text-fg-3">{tx("Bu sürümde ayrı bir token iptal uç noktası yayınlanmamaktadır.","A separate revocation endpoint is not currently published.")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1471,13 +1471,13 @@ export function LoginWithEngelsizForum() {
                   <span>{tx("ENGELSİZ ERİŞİLEBİLİRLİK WIDGET'I (EMBED SDK) & WAPPALYZER TESPİTİ","Accessibility widget (embed SDK) & technology detection")}</span>
                 </div>
                 <span className="text-[11px] font-normal text-indigo-300 light:text-indigo-700 bg-indigo-950/40 light:bg-indigo-50/40 px-2.5 py-0.5 rounded-md border border-indigo-800/40">
-                  WCAG 2.1 AAA • Wappalyzer Kategori 89
+                  Accessibility Widget SDK
                 </span>
               </div>
 
               <div className="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-fg-3 bg-surface-raised">
                 <p className="leading-relaxed">
-                  {tx("Her web sitesine tek bir satır kod ile tam donanımlı, yerli ve açık kaynaklı","Integrate the open-source widget into your site with one line of code.")} <strong>WCAG 2.1 AAA</strong> {tx("erişilebilirlik paneli entegre edin. Bu widget harici sitelerde çalışırken","The widget provides an accessibility panel for external websites and")} <strong>Wappalyzer</strong>, <strong>BuiltWith</strong> {tx("ve web tarayıcıları tarafından otomatik olarak tespit edilebilen küresel imzalara sahiptir.","exposes signatures that browser tools can detect.")}
+                  {tx("Her web sitesine tek bir satır kod ile tam donanımlı, yerli ve açık kaynaklı","Integrate the open-source widget into your site with one line of code.")} <strong>{tx("erişilebilirlik araçları","accessibility tools")}</strong> {tx("erişilebilirlik paneli entegre edin. Bu widget harici sitelerde çalışırken","The widget provides an accessibility panel for external websites and")} <strong>Wappalyzer</strong>, <strong>BuiltWith</strong> {tx("ve web tarayıcıları tarafından otomatik olarak tespit edilebilen küresel imzalara sahiptir.","exposes signatures that browser tools can detect.")}
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
@@ -1702,7 +1702,7 @@ export function LoginWithEngelsizForum() {
                         </p>
                         <div className="relative">
                           <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
-{`<!-- EngelsizForum WCAG 2.1 AAA Erişilebilirlik Widget'ı -->
+{`<!-- EngelsizForum Erişilebilirlik Widget'ı -->
 <script
   src="https://engelsizforum.com/widget/engelsiz-accessibility.js"
   data-position="${widgetPosition}"
@@ -1713,7 +1713,7 @@ export function LoginWithEngelsizForum() {
 </script>`}
                           </pre>
                           <button
-                            onClick={() => copyToClipboard(`<!-- EngelsizForum WCAG 2.1 AAA Erişilebilirlik Widget'ı -->\n<script\n  src="https://engelsizforum.com/widget/engelsiz-accessibility.js"\n  data-position="${widgetPosition}"\n  data-color="${widgetColor}"\n  data-lang="${widgetLang}"\n  async\n  defer>\n</script>`, 'html-widget')}
+                            onClick={() => copyToClipboard(`<!-- EngelsizForum Erişilebilirlik Widget'ı -->\n<script\n  src="https://engelsizforum.com/widget/engelsiz-accessibility.js"\n  data-position="${widgetPosition}"\n  data-color="${widgetColor}"\n  data-lang="${widgetLang}"\n  async\n  defer>\n</script>`, 'html-widget')}
                             className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'html-widget' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}
@@ -1826,7 +1826,7 @@ const state = window.EngelsizAccessibility.getState();`}
                           <pre className="bg-surface text-indigo-200 light:text-indigo-800 p-3.5 rounded-md font-mono text-[11px] leading-relaxed overflow-x-auto select-all border border-line">
 {`"Engelsiz Erişilebilirlik": {
   "cats": [68],
-  "description": "EngelsizForum open-source universal WCAG 2.1 AAA web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",
+  "description": "EngelsizForum open-source web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",
   "icon": "default.svg",
   "pricing": ["open-source"],
   "website": "https://engelsizforum.com",
@@ -1847,7 +1847,7 @@ const state = window.EngelsizAccessibility.getState();`}
 }`}
                           </pre>
                           <button
-                            onClick={() => copyToClipboard(`"Engelsiz Erişilebilirlik": {\n  "cats": [68],\n  "description": "EngelsizForum open-source universal WCAG 2.1 AAA web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",\n  "icon": "default.svg",\n  "pricing": ["open-source"],\n  "website": "https://engelsizforum.com",\n  "js": {\n    "EngelsizAccessibility": "",\n    "EngelsizAccessibility.version": "(.*)\\\\;version:\\\\1",\n    "__ENGELSIZ_WIDGET_VERSION__": "(.*)\\\\;version:\\\\1"\n  },\n  "dom": {\n    "#engelsiz-accessibility-widget": {\n      "attributes": { "data-engelsiz-version": "(.*)\\\\;version:\\\\1" }\n    },\n    "meta[name='engelsiz-accessibility']": {\n      "attributes": { "content": "active" }\n    }\n  },\n  "scripts": "(?:/widget/|/api/widget/)engelsiz-accessibility(?:\\\\.min)?\\\\.js"\n}`, 'wapp-json')}
+                            onClick={() => copyToClipboard(`"Engelsiz Erişilebilirlik": {\n  "cats": [68],\n  "description": "EngelsizForum open-source web accessibility widget for visually impaired, neurodivergent, and motor-disabled users.",\n  "icon": "default.svg",\n  "pricing": ["open-source"],\n  "website": "https://engelsizforum.com",\n  "js": {\n    "EngelsizAccessibility": "",\n    "EngelsizAccessibility.version": "(.*)\\\\;version:\\\\1",\n    "__ENGELSIZ_WIDGET_VERSION__": "(.*)\\\\;version:\\\\1"\n  },\n  "dom": {\n    "#engelsiz-accessibility-widget": {\n      "attributes": { "data-engelsiz-version": "(.*)\\\\;version:\\\\1" }\n    },\n    "meta[name='engelsiz-accessibility']": {\n      "attributes": { "content": "active" }\n    }\n  },\n  "scripts": "(?:/widget/|/api/widget/)engelsiz-accessibility(?:\\\\.min)?\\\\.js"\n}`, 'wapp-json')}
                             className="absolute top-2 right-2 px-2.5 py-1 bg-surface-hover hover:bg-line text-fg rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-line"
                           >
                             {copiedKey === 'wapp-json' ? <Check size={11} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={11} />}

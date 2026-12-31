@@ -130,7 +130,7 @@ export default function ClassicNavbar() {
             <span className="hidden sm:inline">{t('menu')}</span>
           </button>
 
-          <Link href="/" className="flex items-center gap-2 group select-none">
+          <Link href="/" aria-label="Engelsiz Forum" className="flex items-center gap-2 group select-none">
             <div className="w-8 h-8 rounded-md bg-indigo-500 text-white flex items-center justify-center font-bold">
               <Accessibility size={20} strokeWidth={2.5} aria-hidden="true" />
             </div>

@@ -609,3 +609,19 @@ html.achromatopsia {
  #main-content :is(.whitespace-nowrap) { max-inline-size:100%; }
  .ef-workspace .ef-panel { padding:1rem; }
 }
+@media(max-width:470px) {
+ .ef-search {flex-wrap:nowrap;}
+ .ef-search button {flex:0 0 auto;}
+ .ef-search input {min-width:0;}
+}
+@media(min-width:360px) and (max-width:480px) {
+ .ef-brand-name {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:nowrap;}
+ .ef-brand-name div {font-size:.73rem;}
+ .ef-brand-name span {display:none;}
+}
+.ef-forum-layout aside .ef-path-grid {grid-template-columns:1fr;gap:.55rem;}
+.ef-forum-layout aside .ef-path {padding:.8rem;}
+.ef-forum-layout aside .ef-section-heading {font-size:1.15rem;}
+.ef-forum-layout aside .ef-path-arrow {margin-top:.25rem;}
+@media(max-width:760px) {.ef-forum-layout aside .ef-path-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px) {.ef-forum-layout aside .ef-path-grid{grid-template-columns:1fr;}}

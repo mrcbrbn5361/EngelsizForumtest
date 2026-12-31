@@ -23,6 +23,7 @@ function pages(dir, rel='') {
  const browser=await chromium.launch({headless:true, ...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
  const audit=[];
  const staticRoutes=pages(path.join(process.cwd(),'app')).sort();
+ const expectedGateRoutes=new Set(['/admin','/admin/users','/admin/content','/admin/categories','/messages','/profile','/discussions/new','/oauth/authorize','/auth/callback','/auth/reset-password']);
  const extraRoutes=(process.env.AUDIT_ROUTES||'').split(',').filter(Boolean);
  for(const locale of languages){
   const context=await browser.newContext({locale:locale==='en'?'en-US':'tr-TR',viewport:{width:1366,height:900}});
@@ -43,7 +44,7 @@ function pages(dir, rel='') {
   await page.close();
   const runRoute=async route=>{
    const p=await context.newPage();let errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,180)));
-   const result={locale,route,status:null,finalPath:null,breakpoints:[],axe:[],errors:[]};
+   const result={locale,route,status:null,finalPath:null,anonymousOnly:expectedGateRoutes.has(route),breakpoints:[],axe:[],errors:[]};
    try{
     const res=await p.goto(base+route,{waitUntil:'domcontentloaded',timeout:30000});result.status=res?.status();result.finalPath=new URL(p.url()).pathname;
     await p.waitForTimeout(500);
@@ -78,7 +79,9 @@ function pages(dir, rel='') {
     }
    }catch(e){result.failure=e.message.slice(0,200);}
    finally{result.errors=errs;await p.close();}
+   result.unexpectedRedirect=result.finalPath!==route&&!expectedGateRoutes.has(route)&&!(['/developer','/hakkimizda','/yardim','/yardim/erisilebilirlik'].includes(route));
    audit.push(result);
+   fs.writeFileSync(process.env.AUDIT_OUTPUT||'/tmp/engelsiz-responsive-audit.json',JSON.stringify(audit,null,2));
    const over=result.breakpoints.filter(x=>x.overflow>2).map(x=>x.width+':'+x.overflow);
    console.log(JSON.stringify({locale,route,status:result.status,finalPath:result.finalPath,over,axe:result.axe.map(x=>x.id),errors:result.errors.length,failure:result.failure}));
   };
@@ -87,6 +90,7 @@ function pages(dir, rel='') {
  }
  await browser.close();
  fs.writeFileSync(process.env.AUDIT_OUTPUT||'/tmp/engelsiz-responsive-audit.json',JSON.stringify(audit,null,2));
- const bad=audit.filter(r=>r.failure||r.status>=500||r.breakpoints.some(b=>b.overflow>2));
- console.log(JSON.stringify({routesChecked:audit.length,breakpointChecks:audit.reduce((n,r)=>n+r.breakpoints.length,0),overflowOrLoadIssues:bad.length,axeViolations:audit.reduce((n,r)=>n+r.axe.length,0)}));
+ const bad=audit.filter(r=>r.failure||r.status==null||r.status>=400||r.unexpectedRedirect||r.errors.length||r.axe.length||r.breakpoints.some(b=>b.overflow>2));
+ console.log(JSON.stringify({routesChecked:audit.length,breakpointChecks:audit.reduce((n,r)=>n+r.breakpoints.length,0),failedRoutes:bad.length,anonymousGateChecks:audit.filter(r=>r.anonymousOnly).length,overflowChecks:audit.reduce((n,r)=>n+r.breakpoints.filter(b=>b.overflow>2).length,0),unexpectedHttp:audit.filter(r=>r.status==null||r.status>=400).length,unexpectedRedirects:audit.filter(r=>r.unexpectedRedirect).length,jsErrors:audit.reduce((n,r)=>n+r.errors.length,0),axeViolations:audit.reduce((n,r)=>n+r.axe.length,0)}));
+ if(bad.length)process.exitCode=1;
 })().catch(err=>{console.error(err.message);process.exitCode=1});

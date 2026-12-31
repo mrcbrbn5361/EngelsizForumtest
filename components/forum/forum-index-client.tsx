@@ -93,13 +93,6 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, load
         </div>
       </section>
 
-      <section aria-labelledby="explore-heading">
-        <h2 id="explore-heading" className="ef-section-heading">{l.browse}</h2>
-        <div className="ef-path-grid">
-          {paths.map(({href,label,desc,Icon}) => <Link key={href} href={href} className="ef-path"><span className="ef-path-icon"><Icon size={22} aria-hidden="true" /></span><span><strong>{label}</strong><span>{desc}</span></span><ArrowRight size={18} aria-hidden="true" className="ef-path-arrow" /></Link>)}
-        </div>
-      </section>
-
       <div className="ef-forum-layout">
         <div className="min-w-0 space-y-8">
           <section className="ef-panel" aria-labelledby="latest-discussions">
@@ -147,6 +140,13 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, load
         </div>
 
         <aside className="space-y-5 min-w-0" aria-label={l.browse}>
+          <section aria-labelledby="explore-heading">
+        <h2 id="explore-heading" className="ef-section-heading">{l.browse}</h2>
+        <div className="ef-path-grid">
+          {paths.map(({href,label,desc,Icon}) => <Link key={href} href={href} className="ef-path"><span className="ef-path-icon"><Icon size={22} aria-hidden="true" /></span><span><strong>{label}</strong><span>{desc}</span></span><ArrowRight size={18} aria-hidden="true" className="ef-path-arrow" /></Link>)}
+        </div>
+      </section>
+
           <section className="ef-panel ef-sidebar"><h2><ShieldCheck size={22} aria-hidden="true" />{l.safety}</h2><p>{l.safetyDesc}</p><Link className="ef-text-link" href="/terms">{l.rules}<ArrowRight size={15} aria-hidden="true" /></Link><Link className="ef-text-link" href="/privacy">{l.privacy}<ArrowRight size={15} aria-hidden="true" /></Link></section>
           <section className="ef-panel ef-sidebar"><h2><Calculator size={22} aria-hidden="true" />{l.tools}</h2><Link className="ef-sidebar-link" href="/hesaplama/balthazard"><Calculator size={18} aria-hidden="true" />{l.balthazard}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-sidebar-link" href="/hesaplama/otv"><Car size={18} aria-hidden="true" />{l.otv}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-text-link" href="/hesaplama">{l.tools}<ArrowRight size={15} aria-hidden="true" /></Link><p>{l.report}</p></section>
           <section className="ef-panel ef-sidebar"><h2><Accessibility size={22} aria-hidden="true" />{l.preferences}</h2><Link className="ef-sidebar-link" href="/accessibility-settings"><Accessibility size={18} aria-hidden="true" />{l.preferences}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-sidebar-link" href="/help"><CircleHelp size={18} aria-hidden="true" />{l.help}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="ef-sidebar-link" href="/developers"><Code2 size={18} aria-hidden="true" />{l.developer}<ArrowRight size={16} aria-hidden="true" /></Link></section>
