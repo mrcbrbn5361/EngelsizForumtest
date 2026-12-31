@@ -70,9 +70,10 @@ function SearchContent() {
         .from('topics')
         .select(`
           id, title, content, author_id, category_id, views_count, comments_count, created_at, updated_at, slug,
-          category:categories(id, name, slug),
+          category:categories!inner(id, name, slug, is_private),
           author:profiles(id, username, avatar_url, full_name, role)
         `)
+        .or('is_private.eq.false,is_private.is.null',{referencedTable:'category'})
         .limit(50);
 
       if (trimmed) {

@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { previewGuardedFetch } from '@/lib/preview-write-guard';
 
 let cachedClient: SupabaseClient | null = null;
 
@@ -44,6 +45,7 @@ export function getSupabaseServer(): SupabaseClient {
   }
 
   cachedClient = createClient(supabaseUrl, supabaseServiceRoleKey, {
+    global: { fetch: previewGuardedFetch(() => process.env.VERCEL_ENV === 'preview') },
     auth: {
       persistSession: false,
       autoRefreshToken: false,

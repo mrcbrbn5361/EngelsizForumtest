@@ -10,6 +10,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
+  if (process.env.VERCEL_ENV === 'preview' && (
+    url.pathname === '/api/mcp-sync' ||
+    (!['GET','HEAD','OPTIONS'].includes(request.method) && (
+      url.pathname.startsWith('/api/v1/statuses') || url.pathname === '/api/v1/apps' ||
+      url.pathname === '/api/bluesky/post' || url.pathname === '/api/ai/mention' ||
+      url.pathname === '/api/visitor-stats'
+    ))
+  )) return NextResponse.json({error:'preview_read_only'},{status:403});
+
   // Bypass session middleware for API and MCP manifest routes to keep JSON/SSE responses clean
   if (
     url.pathname.startsWith('/api') ||

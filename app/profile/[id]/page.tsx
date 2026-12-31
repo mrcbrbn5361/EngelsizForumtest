@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { supabaseServer } from '@/lib/supabase-server';
 import { notFound } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
 import Link from 'next/link';
 import { ProfileViewClient } from '@/components/profile/profile-view-client';
 import { createClient } from '@/lib/supabase/server';
@@ -18,9 +19,10 @@ function publicProfile(row: Record<string, any>) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+  const en=(await getLocale())==='en';
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   
-  let query = supabaseServer.from('profiles').select('*');
+  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,created_at,xp,level,reputation_points,privacy_prefs');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -31,15 +33,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   if (!profile) {
     return {
-      title: 'Profil Bulunamadı | Engelsiz Forum',
-      description: 'Aradığınız kullanıcı profili bulunamadı.',
+      title:en?'Profile not found | Engelsiz Forum':'Profil Bulunamadı | Engelsiz Forum',
+      description:en?'The requested profile was not found.':'Aradığınız kullanıcı profili bulunamadı.',
     };
   }
 
   if (normalizePrivacyPrefs(profile.privacy_prefs).profileVisibility === 'members') {
     return {
       title: `@${profile.username} | Engelsiz Forum`,
-      description: 'Bu üyenin profili yalnızca Engelsiz Forum üyelerine açıktır.',
+      description:en?'This profile is visible to members only.':'Bu üyenin profili yalnızca Engelsiz Forum üyelerine açıktır.',
       robots: { index: false, follow: false },
     };
   }
@@ -68,11 +70,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function UserProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const en=(await getLocale())==='en';
 
   // Try to fetch profile by UUID or username
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   
-  let query = supabaseServer.from('profiles').select('*');
+  let query = supabaseServer.from('profiles').select('id,username,full_name,avatar_url,bio,role,created_at,xp,level,reputation_points,privacy_prefs');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -91,38 +94,45 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
     return (
       <section aria-labelledby="members-only-title" className="max-w-xl mx-auto my-10 p-6 bg-surface-raised border border-line rounded-md space-y-3 text-center">
         <h1 id="members-only-title" className="text-xl font-bold text-fg font-heading">@{profile.username}</h1>
-        <p className="text-sm text-fg-3">Bu üye profilini yalnızca Engelsiz Forum üyelerine açtı.</p>
+        <p className="text-sm text-fg-3">{en?'This member shares their profile with Engelsiz Forum members only.':'Bu üye profilini yalnızca Engelsiz Forum üyelerine açtı.'}</p>
         <Link
           href={`/login?redirect=${encodeURIComponent(`/profile/${id}`)}`}
           className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold"
         >
-          Görmek için giriş yapın
+          {en?'Sign in to view':'Görmek için giriş yapın'}
         </Link>
       </section>
     );
   }
 
-  // Fetch topic and comment counts
-  const { count: topicCount } = await supabaseServer
+  // Use the viewer's RLS-protected access, never a service role for topic visibility.
+  const { count: topicCount } = await viewerClient
     .from('topics')
-    .select('*', { count: 'exact', head: true })
+    .select('id,category:categories!inner(is_private)', { count: 'exact', head: true })
+    .or('is_private.eq.false,is_private.is.null',{referencedTable:'category'})
     .eq('author_id', profile.id);
 
-  const { count: commentCount } = await supabaseServer
+  const { count: commentCount } = await viewerClient
     .from('comments')
     .select('*', { count: 'exact', head: true })
     .eq('author_id', profile.id);
 
   // Fetch recent topics by this user
-  const { data: recentTopics } = await supabaseServer
+  const { data: recentTopics } = await viewerClient
     .from('topics')
-    .select('id, title, created_at, comments_count, views_count, slug')
+    .select('id,title,created_at,comments_count,views_count,slug,category:categories!inner(is_private)')
+    .or('is_private.eq.false,is_private.is.null',{referencedTable:'category'})
     .eq('author_id', profile.id)
     .order('created_at', { ascending: false })
     .limit(10);
 
+  let initialFollowing=false;
+  if(viewer && viewer.id!==profile.id){
+    const {data:follow}=await viewerClient.from('follows').select('id').eq('follower_id',viewer.id).eq('following_id',profile.id).maybeSingle();
+    initialFollowing=Boolean(follow);
+  }
   return (
-    <ProfileViewClient 
+    <ProfileViewClient initialFollowing={initialFollowing}
       targetProfile={publicProfile(profile)}
       stats={{
         topicCount: topicCount || 0,

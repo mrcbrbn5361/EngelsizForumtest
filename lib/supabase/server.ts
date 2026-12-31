@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persistence';
 import { Profile } from '@/types/database';
+import { previewGuardedFetch } from '@/lib/preview-write-guard';
 
 export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
@@ -28,6 +29,7 @@ export async function createClient(): Promise<SupabaseClient> {
     supabaseUrl,
     supabaseAnonKey,
     {
+      global: { fetch: previewGuardedFetch(() => process.env.VERCEL_ENV === 'preview') },
       cookies: {
         getAll() {
           return cookieStore.getAll();

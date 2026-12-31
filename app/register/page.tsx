@@ -204,8 +204,8 @@ export default function RegisterPage() {
               />
               <label htmlFor="terms" className="text-xs text-fg-3 leading-snug cursor-pointer select-none">
                 {t.rich('terms', {
-                  terms: (chunks) => <Link href="/terms" className="text-indigo-400 light:text-indigo-700 hover:underline">{chunks}</Link>,
-                  privacy: (chunks) => <Link href="/privacy" className="text-indigo-400 light:text-indigo-700 hover:underline">{chunks}</Link>,
+                  terms: (chunks) => <Link href="/terms" className="text-indigo-400 light:text-indigo-700 underline hover:decoration-2">{chunks}</Link>,
+                  privacy: (chunks) => <Link href="/privacy" className="text-indigo-400 light:text-indigo-700 underline hover:decoration-2">{chunks}</Link>,
                 })}
               </label>
             </div>

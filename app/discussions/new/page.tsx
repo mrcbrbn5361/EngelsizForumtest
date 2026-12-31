@@ -7,7 +7,10 @@ import { Home, ArrowLeft, Save, Loader2, Tag, Pin, Lock, MessageSquare } from 'l
 import Link from 'next/link';
 import { useAuth } from '@/components/providers/auth-provider';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { generateUUID, generateUniqueSlug } from '@/lib/utils';
+import { createTopicAction } from '@/app/actions';
+import { categoryLabel } from '@/lib/category-labels';
+import { useLocale } from 'next-intl';
+import { useUiText } from '@/hooks/use-ui-text';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -17,10 +20,12 @@ const PRESET_TAG_IDS = ['otv2026', 'precedent', 'healthReport', 'ekpss2026', 'ho
 
 function NewTopicForm() {
   const t = useTranslations('discussions.new');
+  const ui=useUiText(),locale=useLocale();
   const tCommon = useTranslations('discussions.common');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, profile } = useAuth();
+  const communityId=searchParams?.get('community')||undefined;
   
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState(searchParams?.get('category_id') || searchParams?.get('kategori') || '');
@@ -38,12 +43,12 @@ function NewTopicForm() {
 
     const fetchCategories = async () => {
       try {
-        const { data, error } = await supabase.from('categories').select('*').order('name');
+        const { data, error } = await supabase.from('categories').select('id,name,slug').or('is_private.eq.false,is_private.is.null').order('name');
         if (data && data.length > 0) {
           setCategories(data);
-          if (!categoryId && data[0]) {
-            setCategoryId(data[0].id);
-          }
+          const selected=data.find(c=>c.id===categoryId||c.slug===categoryId);
+          if(!selected && data[0])setCategoryId(data[0].id);
+          else if(selected && selected.id!==categoryId)setCategoryId(selected.id);
         }
       } catch (err) {
         console.error('Error in category fetch:', err);
@@ -77,37 +82,12 @@ function NewTopicForm() {
 
     setLoading(true);
     try {
-      const topicId = generateUUID();
-      const selectedTag = selectedTagId ? t(`tags.${selectedTagId}`) : '';
-      const finalTitle = selectedTag ? `${selectedTag} ${title.trim()}` : title.trim();
-      let slug = generateUniqueSlug(finalTitle);
-      
-      const payload: any = {
-        id: topicId,
-        title: finalTitle,
-        category_id: categoryId,
-        content: content.trim(),
-        author_id: user.id,
-        is_pinned: isPinned,
-        is_locked: isLocked,
-        is_solved: false,
-        slug: slug,
-        views_count: 1,
-        comments_count: 0
-      };
-
-      const { data, error } = await supabase
-        .from('topics')
-        .insert(payload)
-        .select()
-        .maybeSingle();
-
-      if (error) {
-        throw error;
-      }
-      
+      const selectedTag=selectedTagId?t(`tags.${selectedTagId}`):'';
+      const finalTitle=selectedTag?`${selectedTag} ${title.trim()}`:title.trim();
+      const result=await createTopicAction({title:finalTitle,content:content.trim(),categoryId,communityId,isPinned,isLocked});
+      if(!result.success||!result.topicId)throw new Error(result.error||ui('Konu kaydedilemedi.','Could not save the topic.'));
       toast.success(t('toasts.published'));
-      router.push(`/discussions/${data?.id || topicId}`);
+      router.push(`/discussions/${result.topicId}`);
     } catch (err: any) {
       console.error('Topic creation error:', err);
       toast.error(t('toasts.publishError', { message: err.message || tCommon('unknownError') }));
@@ -175,7 +155,7 @@ function NewTopicForm() {
                 >
                   <option value="" disabled>{t('category.placeholder')}</option>
                   {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    <option key={cat.id} value={cat.id}>{categoryLabel(cat,locale).name}</option>
                   ))}
                 </select>
               </div>

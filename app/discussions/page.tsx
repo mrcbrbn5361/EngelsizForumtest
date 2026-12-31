@@ -72,8 +72,8 @@ function DiscussionsContent() {
           id, title, content, author_id, category_id, is_pinned, is_locked, is_solved,
           views_count, comments_count, created_at, updated_at, slug,
           author:profiles(id, username, avatar_url, role, level),
-          category:categories(name, slug, id)
-        `);
+          category:categories!inner(name, slug, id, is_private)
+        `).or('is_private.eq.false,is_private.is.null',{referencedTable:'category'});
 
       if (selectedCategory) {
         const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedCategory);

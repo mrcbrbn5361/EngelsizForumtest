@@ -47,7 +47,7 @@
   "menu": {
     "dialogLabel": "Engelsiz Erişim ve Kişiselleştirme Menüsü",
     "title": "Engelsiz Erişim Merkezi",
-    "subtitle": "WCAG 2.1 AAA Standart Ayarları",
+    "subtitle": "Gezinme deneyimini kişiselleştir",
     "resetTitle": "Tüm Ayarları Sıfırla",
     "resetAria": "Tüm erişilebilirlik ayarlarını varsayılana sıfırla",
     "closeTitle": "Kapat",

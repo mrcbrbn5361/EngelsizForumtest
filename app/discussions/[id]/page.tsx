@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-  let query = supabaseServer.from('topics').select('title, content, created_at, category:categories(name)');
+  let query = supabaseServer.from('topics').select('title, content, created_at, community_id, category:categories(name,is_private)');
   if (isUUID) {
     query = query.eq('id', id);
   } else {
@@ -24,13 +24,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const { data: topic } = await query.maybeSingle();
 
-  if (!topic) {
+  if (!topic || (Array.isArray(topic.category)?topic.category[0]:topic.category)?.is_private) {
     return {
       title: t('notFoundTitle'),
       description: t('notFoundDescription'),
     };
   }
 
+  if (topic.community_id) {
+    const {data:group,error}=await supabaseServer.from('communities').select('id,is_private').eq('id',topic.community_id).maybeSingle();
+    if(error||!group||group.is_private)return {title:t('notFoundTitle'),description:t('notFoundDescription')};
+  }
   const rawDesc = (topic.content || '')
     .replace(/[#*`_~\[\]()]/g, '')
     .replace(/\s+/g, ' ')
@@ -75,7 +79,7 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
       .select(`
         *,
         author:profiles(id, username, avatar_url, role, level, xp, full_name, bio),
-        category:categories(id, name, slug)
+        category:categories(id, name, slug, is_private)
       `);
 
     if (isUUID) {
@@ -86,8 +90,13 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
 
     const { data: topic, error: topicError } = await query.maybeSingle();
 
-    if (topicError || !topic) {
+    if (topicError || !topic || (Array.isArray(topic.category)?topic.category[0]:topic.category)?.is_private) {
       notFound();
+    }
+
+    if (topic.community_id) {
+      const {data:group,error:groupError}=await supabaseServer.from('communities').select('id,is_private').eq('id',topic.community_id).maybeSingle();
+      if(groupError||!group||group.is_private)notFound();
     }
 
     // Increment views count safely in background

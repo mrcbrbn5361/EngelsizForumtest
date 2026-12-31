@@ -7,6 +7,7 @@ import { supabaseServer, getSupabaseServer } from '@/lib/supabase-server';
 import { generateUUID, slugify, generateUniqueSlug } from '@/lib/utils';
 import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persistence';
 import { AVATAR_BUCKET, avatarPublicPrefix, isAllowedAvatarUrl } from '@/lib/avatar';
+import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
 /**
@@ -18,6 +19,7 @@ async function getSupabaseServerClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: previewGuardedFetch(() => process.env.VERCEL_ENV === 'preview') },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -41,9 +43,11 @@ export async function createTopicAction(formData: {
   categoryId: string;
   content: string;
   tags?: string[];
+  communityId?: string;
   isPinned?: boolean;
   isLocked?: boolean;
 }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -65,6 +69,23 @@ export async function createTopicAction(formData: {
     return { success: false, error: 'İçerik en az 10 karakter olmalıdır.' };
   }
 
+  if (formData.isPinned || formData.isLocked) {
+    const { data: staff, error: staffError } = await supabase.from('profiles').select('role,account_status').eq('id',user.id).maybeSingle();
+    if (staffError || !staff || (staff.account_status && staff.account_status !== 'active') || !['admin','moderator'].includes(staff.role)) {
+      return { success:false,error:'Bu işlem yalnızca yönetim ekibine açıktır.' };
+    }
+  }
+
+  const {data:category,error:categoryError}=await supabase.from('categories').select('id').eq('id',categoryId).or('is_private.eq.false,is_private.is.null').maybeSingle();
+  if(categoryError||!category)return {success:false,error:'Geçerli bir açık kategori seçin / Choose a public category.'};
+  let communityId:string|null=null;
+  if(formData.communityId){
+    const {data:community}=await supabaseServer.from('communities').select('id,category_id').eq('id',formData.communityId).or('is_private.eq.false,is_private.is.null').maybeSingle();
+    const {data:member}=await supabaseServer.from('community_members').select('id').eq('community_id',formData.communityId).eq('user_id',user.id).maybeSingle();
+    if(!community||community.category_id!==categoryId||!member)return {success:false,error:'Topluluk üyesi olmalı ve doğru kategoriyi seçmelisiniz / Join the community and select its category.'};
+    communityId=community.id;
+  }
+
   const topicId = generateUUID();
   let slug = generateUniqueSlug(title);
 
@@ -72,6 +93,7 @@ export async function createTopicAction(formData: {
     id: topicId,
     title,
     category_id: categoryId,
+    ...(communityId?{community_id:communityId}:{}),
     content,
     author_id: user.id,
     slug,
@@ -108,6 +130,7 @@ export async function createTopicAction(formData: {
                             error?.code === '23505';
 
     if (!isSlugCollision) {
+      if(communityId) break;
       // Fallback to threads
       const { data: thData, error: threadErr } = await supabase
         .from('threads')
@@ -144,6 +167,7 @@ export async function createCommentAction(formData: {
   content: string;
   parentCommentId?: string | null;
 }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -193,6 +217,7 @@ export async function createCommentAction(formData: {
  * deleted topic cannot keep appearing in listings.
  */
 export async function deleteTopicAction(topicId: string) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   if (!topicId) {
     return { success: false, error: 'Geçersiz konu.' };
   }
@@ -250,6 +275,7 @@ export async function deleteTopicAction(topicId: string) {
  * Server Action: Toggles a topic reaction for the authenticated user.
  */
 export async function toggleReactionAction(topicId: string, emoji = '👍') {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -265,15 +291,17 @@ export async function toggleReactionAction(topicId: string, emoji = '👍') {
     .maybeSingle();
 
   if (existing) {
-    await supabase.from('reactions').delete().eq('id', existing.id);
+    const {error} = await supabase.from('reactions').delete().eq('id', existing.id);
+    if(error) return {success:false,error:error.message};
     return { success: true, reacted: false };
   } else {
-    await supabase.from('reactions').insert({
+    const {error} = await supabase.from('reactions').insert({
       id: generateUUID(),
       topic_id: topicId,
       user_id: user.id,
       emoji
     });
+    if(error) return {success:false,error:error.message};
     return { success: true, reacted: true };
   }
 }
@@ -289,6 +317,7 @@ export async function updateProfileServerAction(profileData: {
   accessibilityPrefs?: any;
   notificationPrefs?: any;
 }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -369,6 +398,7 @@ export async function getPreferencesAction(): Promise<
  * Server Action: Saves notification and/or privacy preferences for the signed-in user.
  */
 export async function updatePreferencesAction(input: { notifications?: NotificationPrefs; privacy?: PrivacyPrefs }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { success: false, error: 'Tercihlerinizi kaydetmek için oturum açmalısınız.' };
@@ -397,6 +427,7 @@ export async function updatePreferencesAction(input: { notifications?: Notificat
  * "avatars" bucket are accepted, then older pictures in the user's folder are removed.
  */
 export async function updateAvatarAction(avatarUrl: string | null) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
@@ -437,6 +468,7 @@ export async function reportContentAction(reportData: {
   reason: string;
   description?: string;
 }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -500,6 +532,7 @@ export async function getVisitorStats() {
  * Server Action: Records or updates a visitor activity heartbeat using a device ID.
  */
 export async function recordVisitor(deviceId: string) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   if (!deviceId) return { success: false };
 
   try {
@@ -524,6 +557,7 @@ export async function recordVisitor(deviceId: string) {
  * Server Action: Toggles following a user safely on the server side with privilege fallback.
  */
 export async function toggleFollowAction(targetUserId: string) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   if (!targetUserId) {
     return { success: false, error: 'Geçersiz kullanıcı hedefi.' };
   }
@@ -716,6 +750,7 @@ export async function sendMessageAction(params: {
   duration?: number;
   messageId?: string;
 }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const { conversationId, content, messageType = 'text', audioUrl, duration, messageId } = params;
   if (!conversationId || (!content && !audioUrl)) {
     return { success: false, error: 'Mesaj içeriği boş olamaz.' };
@@ -898,6 +933,7 @@ export async function sendMessageAction(params: {
  * Server Action: Finds or creates a direct conversation between current user and target user.
  */
 export async function createOrGetConversationAction(targetUserId: string) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   if (!targetUserId) {
     return { success: false, error: 'Hedef kullanıcı belirtilmedi.' };
   }
@@ -1174,6 +1210,7 @@ export async function sendVoiceMessageAction(params: {
   duration?: number;
   messageId?: string;
 }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const { conversationId, audioBase64, duration = 1, messageId } = params;
   if (!conversationId || !audioBase64) {
     return { success: false, error: 'Eksik parametre.' };
@@ -1323,6 +1360,7 @@ async function recipientWantsNotification(serviceClient: ReturnType<typeof getSu
  * send arbitrary notifications (e.g. phishing links) to other members.
  */
 export async function createNotificationAction(payload: { type: 'like' | 'comment'; topicId: string }) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   try {
     if (payload.type !== 'like' && payload.type !== 'comment') {
       return { success: false, error: 'Geçersiz bildirim türü.' };

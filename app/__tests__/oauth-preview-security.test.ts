@@ -42,3 +42,24 @@ describe('OAuth signing',()=>{
   }finally{vi.unstubAllEnvs();}
  });
 });
+
+import { isPreviewWrite, previewGuardedFetch } from '@/lib/preview-write-guard';
+describe('Shared-data preview guard',()=>{
+ it('blocks application writes but permits reads and session refresh',()=>{
+  expect(isPreviewWrite('POST','/rest/v1/topics')).toBe(true);
+  expect(isPreviewWrite('PATCH','/rest/v1/profiles')).toBe(true);
+  expect(isPreviewWrite('DELETE','/storage/v1/object/avatars')).toBe(true);
+  expect(isPreviewWrite('POST','/auth/v1/signup')).toBe(true);
+  expect(isPreviewWrite('GET','/rest/v1/topics')).toBe(false);
+  expect(isPreviewWrite('POST','/auth/v1/token')).toBe(false);
+  expect(isPreviewWrite('POST','/storage/v1/object/sign/avatars/example.png')).toBe(false);
+ });
+ it('returns a safe error without transmitting blocked requests',async()=>{
+  const fetchMock=vi.fn();
+  vi.stubGlobal('fetch',fetchMock);
+  try{
+   const response=await previewGuardedFetch(()=>true)('https://synthetic.supabase.co/rest/v1/topics',{method:'POST'});
+   expect(response.status).toBe(403);expect(fetchMock).not.toHaveBeenCalled();
+  }finally{vi.unstubAllGlobals();}
+ });
+});

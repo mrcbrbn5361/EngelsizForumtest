@@ -40,8 +40,10 @@ import { Badge } from '@/components/ui/badge';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useUiText } from '@/hooks/use-ui-text';
 
 export default function ProfileManagementPage() {
+  const t=useUiText();
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
   const accessibility = useAccessibility();
   const { 
@@ -106,19 +108,19 @@ export default function ProfileManagementPage() {
     // Validation
     const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
     if (!cleanUsername || cleanUsername.length < 3) {
-      setFormError('Kullanıcı adı en az 3 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi içermelidir.');
+      setFormError(t("Kullanıcı adı en az 3 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi içermelidir.","Username must be at least 3 characters and contain only lowercase letters, numbers or underscores."));
       return;
     }
     if (cleanUsername.length > 30) {
-      setFormError('Kullanıcı adı en fazla 30 karakter olabilir.');
+      setFormError(t("Kullanıcı adı en fazla 30 karakter olabilir.","Username may contain at most 30 characters."));
       return;
     }
     if (fullName.trim().length > 70) {
-      setFormError('Ad soyad alanı 70 karakterden uzun olamaz.');
+      setFormError(t("Ad soyad alanı 70 karakterden uzun olamaz.","Full name may contain at most 70 characters."));
       return;
     }
     if (bio.trim().length > 300) {
-      setFormError('Biyografi 300 karakterden uzun olamaz.');
+      setFormError(t('Biyografi 300 karakterden uzun olamaz.','Biography may contain at most 300 characters.'));
       return;
     }
 
@@ -135,17 +137,17 @@ export default function ProfileManagementPage() {
       });
 
       if (!result.success) {
-        setFormError(result.error || 'Profil güncellenirken bir hata oluştu.');
-        toast.error(result.error || 'Profil güncellenemedi.');
+        setFormError(result.error || t("Profil güncellenirken bir hata oluştu.","There was an error updating your profile."));
+        toast.error(result.error || t("Profil güncellenemedi.","Could not update the profile."));
       } else {
-        setFormSuccess('Profiliniz ve tercihleriniz başarıyla güncellendi.');
+        setFormSuccess(t("Profiliniz ve tercihleriniz başarıyla güncellendi.","Your profile and preferences were updated."));
         setHasUnsavedChanges(false);
-        toast.success('Profil değişiklikleriniz kaydedildi.');
+        toast.success(t("Profil değişiklikleriniz kaydedildi.","Your profile changes were saved."));
         await refreshProfile();
       }
     } catch (err: any) {
-      setFormError(err.message || 'Beklenmeyen bir hata oluştu.');
-      toast.error('İşlem başarısız.');
+      setFormError(err.message || t("Beklenmeyen bir hata oluştu.","An unexpected error occurred."));
+      toast.error(t("İşlem başarısız.","The operation failed."));
     } finally {
       setIsSubmitting(false);
     }
@@ -155,7 +157,7 @@ export default function ProfileManagementPage() {
     return (
       <div className="flex flex-col items-center justify-center p-12 min-h-[400px]">
         <Loader2 className="animate-spin text-indigo-500 size-10 mb-3" aria-hidden="true" />
-        <p className="text-xs text-fg-4 font-medium uppercase tracking-wider">Profil bilgileri yükleniyor...</p>
+        <p className="text-xs text-fg-4 font-medium uppercase tracking-wider">{t("Profil bilgileri yükleniyor...","Loading your profile…")}</p>
       </div>
     );
   }
@@ -166,15 +168,15 @@ export default function ProfileManagementPage() {
         <div className="w-20 h-20 rounded-3xl bg-surface-raised border border-line text-indigo-400 light:text-indigo-700 flex items-center justify-center mb-6 mx-auto shadow-sm">
           <User size={40} />
         </div>
-        <h1 className="text-2xl font-bold text-fg mb-3">Profil ve Tercih Yönetimi</h1>
+        <h1 className="text-2xl font-bold text-fg mb-3">{t("Profil ve Tercih Yönetimi","Profile and preferences")}</h1>
         <p className="text-sm text-fg-4 mb-8 leading-relaxed">
-          Profil bilgilerinizi, erişilebilirlik ayarlarınızı ve bildirim tercihlerinizi düzenleyebilmek için lütfen oturum açın.
+          {t("Profil bilgilerinizi, erişilebilirlik ayarlarınızı ve bildirim tercihlerinizi düzenleyebilmek için lütfen oturum açın.","Sign in to edit your profile, accessibility settings and notification preferences.")}
         </p>
         <Link
           href="/login?redirect=/profile"
           className="px-8 py-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-all shadow-md min-h-[44px] flex items-center justify-center"
         >
-          Giriş Yap
+          {t("Giriş Yap","Sign in")}
         </Link>
       </div>
     );
@@ -186,10 +188,10 @@ export default function ProfileManagementPage() {
       <nav className="bg-surface-raised px-5 py-3 flex items-center gap-2.5 text-xs text-fg-4 border border-line rounded-md shadow-xs" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1.5 transition-colors font-medium">
           <Home size={14} />
-          <span>Ana Sayfa</span>
+          <span>{t("Ana Sayfa","Home")}</span>
         </Link>
         <span className="text-fg-6">/</span>
-        <span className="text-fg-3 font-semibold uppercase tracking-wider text-[10px]">Profil & Ayarlar</span>
+        <span className="text-fg-3 font-semibold uppercase tracking-wider text-[10px]">{t("Profil & Ayarlar","Profile & settings")}</span>
       </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -213,7 +215,7 @@ export default function ProfileManagementPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-3 flex-wrap">
                     <h1 className="text-xl font-bold text-fg tracking-tight truncate">
-                      {fullName || profile?.full_name || username || 'Kullanıcı Profili'}
+                      {fullName || profile?.full_name || username || t("Kullanıcı Profili","User profile")}
                     </h1>
                     <UserRoleBadge role={profile?.role} size="xs" />
                   </div>
@@ -227,14 +229,14 @@ export default function ProfileManagementPage() {
                   <Link href={`/profile/${user.id}`} className="flex-1 sm:flex-none">
                     <Button variant="outline" size="sm" className="w-full gap-2 font-bold text-[11px] uppercase tracking-wider border-line hover:bg-surface-hover">
                       <ExternalLink size={14} />
-                      <span>Herkese Açık Profil</span>
+                      <span>{t("Herkese Açık Profil","Public profile")}</span>
                     </Button>
                   </Link>
                 )}
                 <Link href="/messages" className="flex-1 sm:flex-none">
                   <Button variant="primary" size="sm" className="w-full gap-2 font-bold text-[11px] uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500">
                     <MessageSquare size={14} />
-                    <span>Özel Mesajlar</span>
+                    <span>{t("Özel Mesajlar","Direct messages")}</span>
                   </Button>
                 </Link>
               </div>
@@ -270,13 +272,13 @@ export default function ProfileManagementPage() {
             <div className="bg-surface-raised border border-line rounded-md p-6 sm:p-8 shadow-xs space-y-6">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-400 light:text-indigo-700 border-b border-line pb-4">
                 <User size={16} />
-                <span>Temel Profil Bilgileri</span>
+                <span>{t("Temel Profil Bilgileri","Profile information")}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label htmlFor={usernameId} className="text-xs font-bold text-fg-3">
-                    Kullanıcı Adı <span className="text-rose-500">*</span>
+                    {t("Kullanıcı Adı","Username")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     id={usernameId}
@@ -285,14 +287,14 @@ export default function ProfileManagementPage() {
                     value={username}
                     onChange={(e) => handleFieldChange(setUsername, e.target.value)}
                     className="w-full h-11 px-4 text-xs font-medium rounded-md border border-line bg-surface text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all"
-                    placeholder="ornek_kullanici"
+                    placeholder={t("ornek_kullanici","example_user")}
                     maxLength={30}
                   />
                 </div>
 
                 <div className="space-y-2">
                   <label htmlFor={fullNameId} className="text-xs font-bold text-fg-3">
-                    Ad Soyad
+                    {t("Ad Soyad","Full name")}
                   </label>
                   <input
                     id={fullNameId}
@@ -300,7 +302,7 @@ export default function ProfileManagementPage() {
                     value={fullName}
                     onChange={(e) => handleFieldChange(setFullName, e.target.value)}
                     className="w-full h-11 px-4 text-xs font-medium rounded-md border border-line bg-surface text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all"
-                    placeholder="Adınız Soyadınız"
+                    placeholder={t("Adınız Soyadınız","Your full name")}
                     maxLength={70}
                   />
                 </div>
@@ -318,7 +320,7 @@ export default function ProfileManagementPage() {
                 <div className="sm:col-span-2 space-y-2">
                   <div className="flex justify-between items-center">
                     <label htmlFor={bioId} className="text-xs font-bold text-fg-3">
-                      Biyografi &bull; Kendinizden Bahsedin
+                      {t("Biyografi · Kendinizden Bahsedin","Biography · Tell us about yourself")}
                     </label>
                     <span className="text-[10px] text-fg-5 font-mono">{bio.length}/300</span>
                   </div>
@@ -328,7 +330,7 @@ export default function ProfileManagementPage() {
                     value={bio}
                     onChange={(e) => handleFieldChange(setBio, e.target.value)}
                     className="w-full p-4 text-xs font-medium rounded-md border border-line bg-surface text-fg placeholder:text-fg-6 focus:outline-none focus:border-indigo-500 transition-all resize-none leading-relaxed"
-                    placeholder="Deneyimleriniz, ilgi duyduğunuz mevzuatlar veya engelsiz yaşam tecrübeleriniz..."
+                    placeholder={t("Deneyimleriniz, ilgi duyduğunuz mevzuatlar veya engelsiz yaşam tecrübeleriniz...","Your experiences, interests or accessible living tips…")}
                     maxLength={300}
                   />
                 </div>
@@ -336,14 +338,14 @@ export default function ProfileManagementPage() {
             </div>
 
             <div className="bg-surface-raised border border-line rounded-md p-5 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-fg-3">Bildirim, gizlilik, çerez ve erişilebilirlik ayarlarınız artık ayrı bir sayfada.</p>
+              <p className="text-sm text-fg-3">{t("Bildirim, gizlilik, çerez ve erişilebilirlik ayarlarınız artık ayrı bir sayfada.","Manage notifications, privacy, cookies and accessibility in preferences.")}</p>
               <Link href="/tercihler" className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-surface-hover hover:bg-surface-active text-fg text-xs font-bold">
-                <Settings size={15} aria-hidden="true" /> Tercihlere git
+                <Settings size={15} aria-hidden="true" /> {t("Tercihlere git","Open preferences")}
               </Link>
             </div>
 
             {/* Action Bar */}
-            <div className="flex items-center justify-end gap-4 pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -361,7 +363,7 @@ export default function ProfileManagementPage() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md border border-line bg-surface-hover hover:bg-line text-fg-3 hover:text-fg text-xs font-bold transition-all disabled:opacity-40 cursor-pointer min-h-[44px]"
               >
                 <RotateCcw size={16} /> 
-                <span>Vazgeç</span>
+                <span>{t("Vazgeç","Cancel")}</span>
               </button>
 
               <Button
@@ -372,7 +374,7 @@ export default function ProfileManagementPage() {
                 className="gap-2 font-bold px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md min-h-[44px]"
               >
                 {isSubmitting ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
-                <span>{isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</span>
+                <span>{isSubmitting ? t("Kaydediliyor...","Saving…") : t("Değişiklikleri Kaydet","Save changes")}</span>
               </Button>
             </div>
           </form>

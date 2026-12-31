@@ -317,7 +317,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const tCommon = await getTranslations('common');
 
   return (
-    <html lang={locale} data-theme="dark" className={`h-full ${headingFont.variable} ${bodyFont.variable} ${jetbrainsMono.variable} ${lexendFont.variable}`} suppressHydrationWarning>
+    <html lang={locale} data-preview={process.env.VERCEL_ENV === 'preview' ? 'true' : 'false'} data-theme="dark" className={`h-full ${headingFont.variable} ${bodyFont.variable} ${jetbrainsMono.variable} ${lexendFont.variable}`} suppressHydrationWarning>
       <head>
         {/* Google tag (gtag.js) */}
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-XBFZ4BS7GJ" />

@@ -1,6 +1,7 @@
 import { createBrowserClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { readRememberCookie, withRememberPreference } from '@/lib/session-persistence';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { previewGuardedFetch } from '@/lib/preview-write-guard';
 
 const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const rawKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -43,6 +44,7 @@ export async function checkSupabaseHealth(): Promise<{ ok: boolean; message: str
  */
 export const supabase: SupabaseClient = isSupabaseConfigured
   ? createBrowserClient(supabaseUrl, supabaseAnonKey, {
+      global: { fetch: previewGuardedFetch(() => typeof document !== 'undefined' && document.documentElement.dataset.preview === 'true') },
       cookies: {
         getAll() {
           if (typeof document === 'undefined') return [];
