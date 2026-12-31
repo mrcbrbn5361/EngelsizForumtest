@@ -22,33 +22,21 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { useDateLocale, useIntlLocale } from '@/hooks/use-locale-format';
 import { VoiceInput } from '@/components/accessibility/voice-input';
-import { base64ToBlobUrl } from '@/lib/utils';
+import {useUiText} from '@/hooks/use-ui-text';
+import {discussionAudioBlob,discussionPlainText,localDiscussionExcerpt} from '@/lib/discussion-preview';
+import './discussion-detail.css';
 import { createNotificationAction } from '@/app/actions';
 
-function DiscussionAudioPlayer({ base64 }: { base64: string }) {
-  const t = useTranslations('discussions.detail.audio');
-  const [blobUrl, setBlobUrl] = useState<string>('');
-
-  useEffect(() => {
-    if (!base64) return;
-    try {
-      const url = base64ToBlobUrl(base64, 'audio/webm');
-      setBlobUrl(url);
-      return () => {
-        URL.revokeObjectURL(url);
-      };
-    } catch (e) {
-      console.error('Error creating Blob URL for discussion audio:', e);
-    }
-  }, [base64]);
-
-  if (!blobUrl) {
-    return <span className="text-xs text-fg-5 italic block my-2">{t('loading')}</span>;
-  }
-
-  return (
-    <audio controls src={blobUrl} className="w-full h-8 outline-none" />
-  );
+function DiscussionAudioPlayer({base64,onPlay}:{base64:string;onPlay:()=>void}){
+ const t=useTranslations('discussions.detail.audio'),ui=useUiText(),[blobUrl,setBlobUrl]=useState(''),[error,setError]=useState(false);
+ useEffect(()=>{
+  setError(false);setBlobUrl('');let url:string|undefined;
+  try{url=URL.createObjectURL(discussionAudioBlob(base64,'audio/webm'));setBlobUrl(url)}catch{setError(true)}
+  return()=>{if(url)URL.revokeObjectURL(url)};
+ },[base64]);
+ if(error)return <p role="status" className="ef-discussion-audio-error">{ui('Ses kaydı oynatılamadı.','Could not play the recording.')}</p>;
+ if(!blobUrl)return <p role="status">{t('loading')}</p>;
+ return <audio controls preload="none" src={blobUrl} aria-label={t('voiceMessage')} className="ef-discussion-inline-audio" onPlay={event=>{onPlay();document.querySelectorAll<HTMLAudioElement>('.ef-discussion-inline-audio').forEach(a=>{if(a!==event.currentTarget)a.pause()})}} onError={()=>setError(true)}/>;
 }
 
 interface ProfileData {
@@ -99,29 +87,34 @@ interface DiscussionDetailClientProps {
   initialComments: CommentData[];
 }
 
-export default function DiscussionDetailClient({ initialTopic, initialComments }: DiscussionDetailClientProps) {
+export default function DiscussionDetailClient(props:DiscussionDetailClientProps){
+ return <DiscussionWorkspace key={props.initialTopic.id} {...props}/>;
+}
+function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetailClientProps) {
   const t = useTranslations('discussions.detail');
   const tCommon = useTranslations('discussions.common');
   const dateLocale = useDateLocale();
   const intlLocale = useIntlLocale();
-  const { user, profile } = useAuth();
+  const { user, profile, readOnly } = useAuth();
+  const en=intlLocale.startsWith("en"),tx=(tr:string,english:string)=>en?english:tr;
+  const staff=profile?.role==='admin'||profile?.role==='moderator';
+  const canReply=!initialTopic.is_locked||staff;
   const { showReadingPresence } = useAccessibility();
   const readers = useTopicReaders(
-    initialTopic?.id,
+    readOnly?undefined:initialTopic?.id,
     user ? { userId: user.id, username: profile?.username || t('memberFallback') } : null,
     !showReadingPresence
   );
+  const [interactive,setInteractive]=useState(false);
   const [topic, setTopic] = useState<TopicData>(initialTopic);
   const [comments, setComments] = useState<CommentData[]>(initialComments);
   const [replyContent, setReplyContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [likedTopic, setLikedTopic] = useState(false);
-  const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
-  const [commentLikesCounts, setCommentLikesCounts] = useState<Record<string, number>>({});
-  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-  const [editingContent, setEditingContent] = useState('');
+  const [likeBusy,setLikeBusy]=useState(false),[solutionBusy,setSolutionBusy]=useState<string|null>(null);
   
   const [topicSummary, setTopicSummary] = useState<string | null>(null);
+  const [summarySource,setSummarySource]=useState<string|null>(null),[summaryError,setSummaryError]=useState<string|null>(null),[playbackError,setPlaybackError]=useState<string|null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -130,123 +123,99 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
-  const recordingTimerRef = useRef<any>(null);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval>|null>(null);
+  const streamRef=useRef<MediaStream|null>(null),recordingGeneration=useRef(0),[recordingBusy,setRecordingBusy]=useState(false);
+  const audioRequest=useRef<AbortController|null>(null),audioUrl=useRef<string|null>(null),speechRef=useRef<SpeechSynthesisUtterance|null>(null),playbackGeneration=useRef(0);
+  const summaryRequest=useRef<AbortController|null>(null),mounted=useRef(true),ownerRef=useRef(user?.id);
+  ownerRef.current=user?.id;
 
-  // Stop any playing TTS audio
-  const stopAudio = () => {
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-      audioElementRef.current.currentTime = 0;
+  const releaseAudio=()=>{
+    playbackGeneration.current++;audioRequest.current?.abort();audioRequest.current=null;
+    if(audioElementRef.current){audioElementRef.current.pause();audioElementRef.current.src='';audioElementRef.current=null}
+    if(audioUrl.current){URL.revokeObjectURL(audioUrl.current);audioUrl.current=null}
+    if(speechRef.current&&'speechSynthesis' in window){speechRef.current=null;window.speechSynthesis.cancel()}
+  };
+  const stopAudio=()=>{releaseAudio();setCurrentlyPlayingId(null);};
+  const clearRecording=()=>{
+    recordingGeneration.current++;
+    if(recordingTimerRef.current){clearInterval(recordingTimerRef.current);recordingTimerRef.current=null}
+    const recorder=mediaRecorderRef.current;
+    if(recorder){recorder.onstop=null;recorder.ondataavailable=null;if(recorder.state!=='inactive')try{recorder.stop()}catch{}}
+    streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;mediaRecorderRef.current=null;
+  };
+  useEffect(()=>{
+    mounted.current=true;setInteractive(true);
+    return()=>{mounted.current=false;releaseAudio();summaryRequest.current?.abort();summaryRequest.current=null;clearRecording()}
+  },[initialTopic.id]);
+  useEffect(()=>{
+    setReplyContent('');setLikedTopic(false);setLikeBusy(false);setSolutionBusy(null);setSubmitting(false);
+    clearRecording();setRecordingBusy(false);setIsRecording(false);
+  },[user?.id,initialTopic.id,readOnly]);
+
+  const handleSummarizeTopic=async()=>{
+    if(topicSummary){setTopicSummary(null);setSummarySource(null);if(currentlyPlayingId==='summary')stopAudio();return}
+    setSummaryError(null);
+    if(readOnly){
+      const excerpt=localDiscussionExcerpt(topic.content);
+      if(!excerpt){setSummaryError(tx('Özetlenecek metin bulunamadı.','No text available to summarize.'));return}
+      setTopicSummary(excerpt);setSummarySource('preview-local');return;
     }
-    setCurrentlyPlayingId(null);
+    if(loadingSummary)return;
+    const controller=new AbortController();summaryRequest.current?.abort();summaryRequest.current=controller;setLoadingSummary(true);
+    const active=()=>summaryRequest.current===controller&&!controller.signal.aborted&&mounted.current;
+    try{
+      const response=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:topic.title,content:discussionPlainText(topic.content)}),signal:controller.signal});
+      const data=await response.json();
+      if(!active())return;
+      if(!response.ok||typeof(data.summary||data.text)!=='string'||data.source==='error-fallback')throw Error('summary');
+      setTopicSummary(data.summary||data.text);setSummarySource(data.source||null);
+    }catch{if(active())setSummaryError(t('toasts.summaryFailed'))}
+    finally{if(active()){summaryRequest.current=null;setLoadingSummary(false)}}
   };
 
-  // Clean audio and timers on unmount
-  useEffect(() => {
-    return () => {
-      if (audioElementRef.current) {
-        audioElementRef.current.pause();
-      }
-      if (recordingTimerRef.current) {
-        clearInterval(recordingTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Summarize Topic with Yeterly AI
-  const handleSummarizeTopic = async () => {
-    if (topicSummary) {
-      setTopicSummary(null);
-      return;
-    }
-    
-    setLoadingSummary(true);
-    toast.info(t('toasts.summarizing'));
-    try {
-      const response = await fetch('/api/summarize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: topic.title,
-          content: topic.content
-        })
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error(data.error || t('toasts.summaryFailed'));
-      } else if (data.summary || data.text) {
-        setTopicSummary(data.summary || data.text);
-        toast.success(t('toasts.summaryCreated'));
-      } else {
-        toast.error(t('toasts.summaryFailed'));
-      }
-    } catch (e) {
-      console.error(e);
-      toast.error(t('toasts.connectionError'));
-    } finally {
-      setLoadingSummary(false);
-    }
-  };
-
-  // TTS Reader with Yeterly / browser Speech API fallback
-  const handleTTS = async (id: string, text: string) => {
-    if (currentlyPlayingId === id) {
-      stopAudio();
-      return;
-    }
-
-    stopAudio();
-    setCurrentlyPlayingId(id);
-    toast.info(t('toasts.loadingAudio'));
-
-    try {
-      const response = await fetch('/api/yeterly/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-      });
-      const data = await response.json();
-
-      if (data.success && data.audio_base64) {
-        const audioSrc = base64ToBlobUrl(data.audio_base64);
-        const audio = new Audio(audioSrc);
-        audioElementRef.current = audio;
-        audio.play();
-        audio.onended = () => {
-          setCurrentlyPlayingId(null);
-        };
-      } else {
-        // Fallback to browser Speech Synthesis
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = intlLocale;
-        utterance.onend = () => setCurrentlyPlayingId(null);
-        utterance.onerror = () => {
-          setCurrentlyPlayingId(null);
-          toast.error(t('toasts.ttsFailed'));
-        };
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      }
-    } catch (e) {
-      console.error(e);
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = intlLocale;
-      utterance.onend = () => setCurrentlyPlayingId(null);
-      window.speechSynthesis.cancel();
+  const handleTTS=async(id:string,text:string)=>{
+    if(currentlyPlayingId===id){stopAudio();return}
+    stopAudio();setPlaybackError(null);
+    const content=discussionPlainText(text).slice(0,20000);
+    if(!content){setPlaybackError(tx('Seslendirilecek metin yok.','No text to read aloud.'));return}
+    const generation=playbackGeneration.current;setCurrentlyPlayingId(id);
+    document.querySelectorAll<HTMLAudioElement>('.ef-discussion-inline-audio').forEach(a=>a.pause());
+    const active=()=>generation===playbackGeneration.current&&mounted.current;
+    const complete=()=>{if(active())stopAudio()};
+    const fallback=()=>{
+      if(!active())return;
+      if(!('speechSynthesis' in window)){setPlaybackError(tx('Tarayıcı sesli okumayı desteklemiyor.','This browser does not support read aloud.'));complete();return}
+      const utterance=new SpeechSynthesisUtterance(content);utterance.lang=intlLocale;speechRef.current=utterance;
+      utterance.onend=complete;utterance.onerror=()=>{if(active()){setPlaybackError(t('toasts.ttsFailed'));complete()}};
       window.speechSynthesis.speak(utterance);
-    }
+    };
+    if(readOnly){fallback();return}
+    const controller=new AbortController();audioRequest.current=controller;
+    try{
+      const response=await fetch('/api/yeterly/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:content}),signal:controller.signal});
+      const data=await response.json();if(!active())return;
+      if(response.ok&&data.success&&typeof data.audio_base64==='string'){
+        audioUrl.current=URL.createObjectURL(discussionAudioBlob(data.audio_base64));
+        const audio=new Audio(audioUrl.current);audioElementRef.current=audio;audio.onended=complete;
+        audio.onerror=()=>{if(active()){setPlaybackError(t('toasts.ttsFailed'));complete()}};
+        await audio.play();
+      }else fallback();
+    }catch{if(active()){if(audioElementRef.current){audioElementRef.current.pause();audioElementRef.current=null}if(audioUrl.current){URL.revokeObjectURL(audioUrl.current);audioUrl.current=null}fallback()}}
   };
 
   // Voice Recording (Voice Message) functions
   const startRecording = async () => {
+    if(readOnly||!canReply||recordingBusy||isRecording)return;
+    setRecordingBusy(true);const generation=++recordingGeneration.current;
     try {
-      if (typeof window === 'undefined' || !navigator?.mediaDevices?.getUserMedia) {
+      if (typeof window === 'undefined' || !navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder==='undefined') {
         toast.error(t('toasts.recordingUnsupported'));
         return;
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunksRef.current = [];
+      if(generation!==recordingGeneration.current||!mounted.current){stream.getTracks().forEach(t=>t.stop());return}
+      streamRef.current=stream;audioChunksRef.current = [];
 
       const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
@@ -265,15 +234,22 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       };
 
       mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
-        const reader = new FileReader();
-        reader.readAsDataURL(audioBlob);
+        if(mounted.current)setIsRecording(false);
+        if(recordingTimerRef.current){clearInterval(recordingTimerRef.current);recordingTimerRef.current=null}
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType || mimeType || 'audio/webm' });
+        stream.getTracks().forEach(track=>track.stop());streamRef.current=null;
+        if(generation!==recordingGeneration.current||!mounted.current)return;
+        if(!audioBlob.size||audioBlob.size>10_000_000){setRecordingBusy(false);toast.error(tx('Kayıt boş veya çok büyük. Daha kısa bir kayıt deneyin.','The recording is empty or too large. Try a shorter recording.'));return}
+        setRecordingBusy(true);const reader = new FileReader();
         reader.onloadend = () => {
-          const base64DataUrl = reader.result as string;
+          if(generation!==recordingGeneration.current||!mounted.current)return;
+          setRecordingBusy(false);if(typeof reader.result!=='string')return;
+          const base64DataUrl = reader.result;
           const audioTag = `[AUDIO]${base64DataUrl}[/AUDIO]\n`;
           setReplyContent(prev => prev + audioTag);
           toast.success(t('toasts.recordingAdded'));
         };
+        reader.readAsDataURL(audioBlob);
         
         // Stop all tracks to release microphone
         stream.getTracks().forEach(track => track.stop());
@@ -290,13 +266,14 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       }, 1000);
     } catch (e) {
       console.error(e);
-      toast.error(t('toasts.micDenied'));
-    }
+      if(generation===recordingGeneration.current){clearRecording();setIsRecording(false);toast.error(t('toasts.micDenied'))}
+    }finally{if(mounted.current)setRecordingBusy(false)}
   };
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
+      setRecordingBusy(true);if(mediaRecorderRef.current.state!=='inactive')mediaRecorderRef.current.stop();
+      streamRef.current?.getTracks().forEach(t=>t.stop());
       setIsRecording(false);
       if (recordingTimerRef.current) {
         clearInterval(recordingTimerRef.current);
@@ -306,51 +283,24 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Load user likes status and additional comments likes meta
-  useEffect(() => {
-    if (!user) return;
-    const userId = user.id;
-
-    // Check if user liked the main topic
-    async function checkTopicLike() {
-      const { data, error } = await supabase
-        .from('reactions')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('topic_id', topic.id)
-        .maybeSingle();
-
-      if (!error && data) {
-        setLikedTopic(true);
-      }
-    }
-
-    checkTopicLike();
-
-    // Increment view count securely once on mount
-    async function incrementViews() {
-      try {
-        await supabase
-          .from('topics')
-          .update({ views_count: (topic.views_count || 0) + 1 })
-          .eq('id', topic.id);
-      } catch (e) {
-        console.error("Error incrementing views:", e);
-      }
-      
-      setTopic(prev => ({ ...prev, views_count: (prev.views_count || 0) + 1 }));
-    }
-
-    incrementViews();
-  }, [user, topic.id]);
+  // Read persisted reaction status. Views are already counted by the server page.
+  useEffect(()=>{
+    setLikedTopic(false);if(!user)return;
+    let active=true;
+    supabase.from('reactions').select('*').eq('user_id',user.id).eq('topic_id',initialTopic.id).maybeSingle()
+      .then(({data,error})=>{if(active&&!error)setLikedTopic(Boolean(data))});
+    return()=>{active=false};
+  },[user?.id,initialTopic.id]);
 
   // Handle Like Topic
   const handleLikeTopic = async () => {
+    if(readOnly||likeBusy)return;
     if (!user) {
       toast.info(t('alerts.loginToLike'));
       return;
     }
 
+    const owner=user.id;setLikeBusy(true);
     try {
       if (likedTopic) {
         // Unlike
@@ -368,6 +318,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           .update({ likes_count: Math.max(0, (topic.likes_count || 0) - 1) })
           .eq('id', topic.id);
 
+        if(ownerRef.current!==owner)return;
         setTopic(prev => ({ ...prev, likes_count: Math.max(0, (prev.likes_count || 0) - 1) }));
         setLikedTopic(false);
       } else {
@@ -388,6 +339,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           .update({ likes_count: (topic.likes_count || 0) + 1 })
           .eq('id', topic.id);
 
+        if(ownerRef.current!==owner)return;
         setTopic(prev => ({ ...prev, likes_count: (prev.likes_count || 0) + 1 }));
         setLikedTopic(true);
 
@@ -397,13 +349,14 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
         }
       }
     } catch (err) {
-      console.error('Like error:', err);
-    }
+      if(ownerRef.current===owner)toast.error(tx('Beğeni güncellenemedi.','Could not update the reaction.'));
+    }finally{if(ownerRef.current===owner)setLikeBusy(false)}
   };
 
   // Handle Quick Reply submit
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(readOnly||!canReply||submitting||isRecording||recordingBusy)return;
     if (!user) {
       toast.info(t('alerts.loginToReply'));
       return;
@@ -432,7 +385,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
       if (error) throw error;
 
-      if (data) {
+      if (data&&ownerRef.current===user.id) {
         setComments(prev => [...prev, data as CommentData]);
         setReplyContent('');
 
@@ -498,13 +451,16 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       console.error('Failed to submit reply:', err);
       toast.error(t('alerts.replyFailed'));
     } finally {
-      setSubmitting(false);
+      if(ownerRef.current===user.id)setSubmitting(false);
     }
   };
 
   // Quote post content
   const handleQuote = (authorName: string, quoteText: string) => {
-    const formattedQuote = `[QUOTE="${authorName}"]${quoteText}[/QUOTE]\n`;
+    if(!canReply)return;
+    if(!user){toast.info(t('alerts.loginToReply'));document.getElementById('discussion-reply')?.scrollIntoView({block:'nearest'});return}
+    const safeQuote=discussionPlainText(quoteText).slice(0,5000);
+    const formattedQuote = `[QUOTE="${authorName.replace(/["\[\]]/g,'')}"]${safeQuote}[/QUOTE]\n`;
     setReplyContent(prev => prev + formattedQuote);
     if (replyInputRef.current) {
       replyInputRef.current.focus();
@@ -514,10 +470,11 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
   // Mark Comment as Solution
   const handleToggleSolution = async (commentId: string, currentStatus: boolean) => {
+    if(readOnly||solutionBusy)return;
     // Only author or admin/moderator can mark solution
     const canManage = user?.id === topic.author_id || profile?.role === 'admin' || profile?.role === 'moderator';
     if (!canManage) return;
-
+    setSolutionBusy(commentId);
     try {
       // Toggle solution in comments table
       const { error: commentError } = await supabase
@@ -542,8 +499,8 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
       setComments(prev => prev.map(c => c.id === commentId ? { ...c, is_solution: !currentStatus } : c));
       setTopic(prev => ({ ...prev, is_solved: isTopicSolved }));
     } catch (err) {
-      console.error('Toggle solution error:', err);
-    }
+      toast.error(tx('Çözüm durumu güncellenemedi.','Could not update the solution status.'));
+    }finally{setSolutionBusy(null)}
   };
 
   // Render Role with color mapping
@@ -587,7 +544,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] font-semibold text-fg-4 uppercase tracking-wider mb-1">{t('audio.voiceMessage')}</p>
-                  <DiscussionAudioPlayer base64={audioUrl} />
+                  <DiscussionAudioPlayer base64={audioUrl} onPlay={stopAudio}/>
                 </div>
               </div>
             );
@@ -700,24 +657,24 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
   };
 
   return (
-    <div className="flex flex-col gap-4 text-fg-1">
+    <div className="ef-discussion-detail flex flex-col gap-4 text-fg-1">
       {/* Breadcrumbs */}
-      <div className="bg-surface-raised px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 border border-line rounded-md mb-2">
+      <nav className="ef-discussion-breadcrumb" aria-label={tx('Sayfa yolu','Breadcrumb')}>
         <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1 font-medium transition-colors">
           <Home size={12} />
                 {t('breadcrumb.home')}
         </Link>
         <span className="opacity-40">/</span>
-              <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{t('breadcrumb.forums')}</Link>
+              <Link href="/discussions" className="ef-text-link">{t('breadcrumb.forums')}</Link>
         {topic.category && (
           <>
             <span className="opacity-40">/</span>
-            <Link href={`/discussions?kategori=${topic.category.slug}`} className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{topic.category.name}</Link>
+            <Link href={`/category/${encodeURIComponent(topic.category.slug)}`} className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{topic.category.name}</Link>
           </>
         )}
         <span className="opacity-40">/</span>
-        <span className="font-semibold text-fg-2 truncate max-w-[200px] sm:max-w-xs">{topic.title}</span>
-      </div>
+        <span aria-current="page" className="font-semibold text-fg-2">{topic.title}</span>
+      </nav>
 
       {/* Thread Header */}
       <div className="mb-2 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
@@ -733,6 +690,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 <CheckCircle2 size={10} /> {t('solved')}
               </span>
             )}
+            {topic.is_locked&&<span className="ef-discussion-locked">{tx('Kilitli','Locked')}</span>}
             <span>{topic.title}</span>
           </h1>
           <div className="flex items-center gap-2 text-[11px] sm:text-xs text-fg-4 flex-wrap">
@@ -740,7 +698,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
             <span>&middot;</span>
             <span suppressHydrationWarning>{formatDistanceToNow(new Date(topic.created_at), { addSuffix: true, locale: dateLocale })}</span>
             <span>&middot;</span>
-            <span className="font-mono text-fg-4">{t('viewsCount', { count: topic.views_count || 1 })}</span>
+            <span className="font-mono text-fg-4">{t('viewsCount', { count: topic.views_count ?? 0 })}</span>
           </div>
         </div>
 
@@ -748,30 +706,33 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
         <div className="flex items-center gap-2">
           <button
             onClick={handleSummarizeTopic}
-            disabled={loadingSummary}
+            disabled={!interactive||loadingSummary} aria-expanded={Boolean(topicSummary)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-raised hover:bg-surface-hover border border-line text-indigo-400 light:text-indigo-700 text-xs font-semibold transition-colors cursor-pointer"
-            title={t('summary.buttonTitle')}
+            title={readOnly?tx('Yerel metin özeti','Local extracted summary'):t('summary.buttonTitle')}
           >
             {loadingSummary ? (
               <Loader2 size={12} className="animate-spin text-indigo-400 light:text-indigo-700" />
             ) : (
               <Sparkles size={12} className="text-amber-400 light:text-amber-800" />
             )}
-            {topicSummary ? t('summary.hide') : t('summary.show')}
+            {topicSummary ? t('summary.hide') : readOnly?tx('Yerel özeti göster','Show local excerpt'):t('summary.show')}
           </button>
         </div>
       </div>
 
-      {/* Yeterly AI Summary View */}
+      {readOnly&&<p className="ef-preview-note">{tx('Önizleme: beğeni, yanıt, çözüm, mikrofon ve canlı yapay zekâ çağrıları kapalıdır. Yerel özet ve tarayıcı sesli okuma denenebilir.','Preview: reactions, replies, solutions, microphone and live AI calls are disabled. Local excerpts and browser read-aloud are available.')}</p>}
+      {summaryError&&<p role="alert" className="ef-discussion-error">{summaryError}</p>}
+      {playbackError&&<p role="alert" className="ef-discussion-error">{playbackError}</p>}
+      {/* Summary View */}
       {topicSummary && (
         <div className="bg-surface-raised border border-line rounded-md p-4 text-xs sm:text-sm text-fg-2 mb-2 relative">
           <div className="flex items-center justify-between mb-2">
             <span className="font-bold text-indigo-400 light:text-indigo-700 uppercase tracking-wider text-xs flex items-center gap-1.5 font-heading">
               <Sparkles size={13} className="text-amber-400 light:text-amber-800" />
-              {t('summary.heading')}
+              {summarySource==='preview-local'||summarySource==='local-extractor'?tx('Metinden seçilen özet','Extracted text summary'):t('summary.heading')}
             </span>
             <button
-              onClick={() => handleTTS('summary', topicSummary)}
+              disabled={!interactive} onClick={() => handleTTS('summary', topicSummary)}
               className={`p-1 rounded hover:bg-surface-hover transition-colors flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider ${
                 currentlyPlayingId === 'summary' ? 'text-rose-400 light:text-rose-700' : 'text-indigo-400 light:text-indigo-700'
               }`}
@@ -781,7 +742,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
               {currentlyPlayingId === 'summary' ? t('summary.stop') : t('summary.listen')}
             </button>
           </div>
-          <div className="leading-relaxed font-normal text-fg-3">{topicSummary}</div>
+          <div className="leading-relaxed font-normal text-fg-3" role="status">{topicSummary}</div>
         </div>
       )}
 
@@ -834,7 +795,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                 </div>
                 <div className="flex justify-between">
                   <span>{t('author.points')}</span>
-                  <span className="font-mono font-medium text-fg-3">{t('author.xp', { xp: topic.author?.xp || 10 })}</span>
+                  <span className="font-mono font-medium text-fg-3">{t('author.xp', { xp: topic.author?.xp ?? 0 })}</span>
                 </div>
               </div>
             </div>
@@ -852,7 +813,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
               <div className="mt-6 pt-4 flex items-center justify-between border-t border-line">
                 <button 
-                  onClick={handleLikeTopic}
+                  onClick={handleLikeTopic} disabled={!interactive||readOnly||likeBusy} aria-pressed={likedTopic}
                   className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded transition-all border ${
                     likedTopic 
                       ? 'bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border-rose-800/60' 
@@ -865,7 +826,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
                 <div className="flex items-center gap-2">
                   <button 
-                    onClick={() => handleTTS(topic.id, topic.content)}
+                    disabled={!interactive} onClick={() => handleTTS(topic.id, topic.content)}
                     className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
                       currentlyPlayingId === topic.id 
                         ? 'text-rose-400 light:text-rose-700 font-semibold bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/60 px-2.5 py-1.5 rounded' 
@@ -877,7 +838,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                   </button>
 
                   <button 
-                    onClick={() => handleQuote(topic.author?.username || tCommon('anonymous'), topic.content)}
+                    disabled={!interactive||!canReply} onClick={() => handleQuote(topic.author?.username || tCommon('anonymous'), topic.content)}
                     className="flex items-center gap-1.5 text-xs font-medium text-fg-3 hover:text-fg hover:bg-surface-hover px-2.5 py-1.5 rounded transition-colors"
                   >
                     <Quote size={13} />
@@ -960,7 +921,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                       </div>
                       <div className="flex justify-between">
                         <span>{t('author.points')}</span>
-                        <span className="font-mono font-medium text-fg-3">{t('author.xp', { xp: comment.author?.xp || 10 })}</span>
+                        <span className="font-mono font-medium text-fg-3">{t('author.xp', { xp: comment.author?.xp ?? 0 })}</span>
                       </div>
                     </div>
                   </div>
@@ -979,7 +940,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                       <span className="font-mono text-fg-4">#{index + 2}</span>
                     </div>
 
-                    <div className="leading-relaxed text-fg-2 text-xs sm:text-sm flex-1 min-h-[80px]">
+                    <div className="ef-discussion-post-text leading-relaxed text-fg-2 flex-1 min-h-[80px]">
                       {renderPostContent(comment.content)}
                     </div>
 
@@ -987,7 +948,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                       <div className="flex items-center gap-3">
                         {isOpOrAdmin && (
                           <button 
-                            onClick={() => handleToggleSolution(comment.id, comment.is_solution)}
+                            onClick={() => handleToggleSolution(comment.id, comment.is_solution)} disabled={!interactive||readOnly||Boolean(solutionBusy)} aria-pressed={comment.is_solution}
                             className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded transition-all border cursor-pointer ${
                               comment.is_solution 
                                 ? 'bg-emerald-950/40 light:bg-emerald-50/40 border-emerald-800/60 text-emerald-300 light:text-emerald-700' 
@@ -1002,7 +963,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
 
                       <div className="flex items-center gap-2">
                         <button 
-                          onClick={() => handleTTS(comment.id, comment.content)}
+                          disabled={!interactive} onClick={() => handleTTS(comment.id, comment.content)}
                           className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
                             currentlyPlayingId === comment.id 
                               ? 'text-rose-400 light:text-rose-700 font-semibold bg-rose-950/40 light:bg-rose-50/40 border border-rose-800/60 px-2.5 py-1.5 rounded' 
@@ -1014,7 +975,7 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                         </button>
 
                         <button 
-                          onClick={() => handleQuote(comment.author?.username || tCommon('anonymous'), comment.content)}
+                          disabled={!interactive||!canReply} onClick={() => handleQuote(comment.author?.username || tCommon('anonymous'), comment.content)}
                           className="flex items-center gap-1.5 text-xs font-medium text-fg-3 hover:text-fg hover:bg-surface-hover px-2.5 py-1.5 rounded transition-colors"
                         >
                           <Quote size={13} />
@@ -1029,24 +990,25 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
           </div>
 
           {/* Quick Reply Form */}
-          <div className="border border-line bg-surface-raised rounded-md shadow-sm mt-6 overflow-hidden">
+          <section id="discussion-reply" className="border border-line bg-surface-raised rounded-md mt-6 overflow-hidden">
             <h2 className="bg-surface-hover border-b border-line text-indigo-400 light:text-indigo-700 font-semibold uppercase text-xs tracking-wider py-2.5 px-4 m-0 font-heading">
               {t('reply.heading')}
             </h2>
             <div className="p-4 bg-surface-raised">
               {user ? (
                 <form onSubmit={handleReplySubmit}>
-                  {/* ACCESSIBLE VOICE TOOLS ACTION BAR (WCAG AAA Support) */}
+                  {!canReply&&<p className="ef-discussion-error">{tx('Kilitli konulara yanıt gönderilemez.','Replies are closed for this topic.')}</p>}
+                  {/* Voice tools action bar */}
                   <div className="flex flex-wrap items-center gap-3 mb-3 pb-3 border-b border-line">
                     <div className="flex items-center gap-1">
-                      <VoiceInput onTranscript={(text) => setReplyContent(prev => (prev + ' ' + text).trim())} label={t('reply.voiceLabel')} />
+                      <VoiceInput disabled={!interactive||readOnly||!canReply} onTranscript={(text) => setReplyContent(prev => (prev + ' ' + text).trim())} label={t('reply.voiceLabel')} />
                                             <span className="text-[10px] text-fg-4 font-semibold uppercase tracking-wide">{t('reply.speechToText')}</span>
                     </div>
                     <div className="h-4 w-[1px] bg-line" />
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={isRecording ? stopRecording : startRecording}
+                        onClick={isRecording ? stopRecording : startRecording} disabled={!interactive||readOnly||!canReply||recordingBusy} aria-pressed={isRecording}
                         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
                           isRecording 
                             ? 'bg-rose-950/40 light:bg-rose-50/40 border-rose-700/60 text-rose-300 light:text-rose-700 animate-pulse' 
@@ -1059,17 +1021,18 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
                     </div>
                   </div>
 
-                  <textarea 
+                  <label htmlFor="discussion-reply-text" className="ef-discussion-label">{t('reply.heading')}</label>
+                  <textarea id="discussion-reply-text" ref={replyInputRef}
                     value={replyContent}
                     onChange={(e) => setReplyContent(e.target.value)}
                     className="w-full bg-surface-hover border border-line rounded-md p-3 min-h-[140px] text-xs sm:text-sm focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700 text-fg-1 placeholder:text-fg-4 mb-3 leading-relaxed"
                     placeholder={t('reply.placeholder')}
-                    disabled={submitting}
+                    disabled={!interactive||submitting||!canReply}
                   />
                   <div className="flex justify-end">
                     <button 
                       type="submit"
-                      disabled={submitting || !replyContent.trim()}
+                      disabled={!interactive||readOnly||!canReply||submitting||isRecording||recordingBusy||!replyContent.trim()}
                       className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-5 h-9 rounded-md text-xs font-semibold transition-all shadow-md flex items-center gap-2 cursor-pointer"
                     >
                       {submitting ? (
@@ -1089,33 +1052,16 @@ export default function DiscussionDetailClient({ initialTopic, initialComments }
               ) : (
                 <div className="text-center py-6">
                   <p className="text-fg-4 text-xs sm:text-sm mb-3">{t('reply.loginRequired')}</p>
-                  <Link href="/login" className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-md text-xs font-semibold transition-colors inline-block">
+                  <Link href={'/login?returnTo='+encodeURIComponent('/discussions/'+topic.id)} className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-md text-xs font-semibold transition-colors inline-flex min-h-[44px] items-center">
                     {t('reply.loginLink')}
                   </Link>
                 </div>
               )}
             </div>
-          </div>
+          </section>
 
-          {/* Bottom Breadcrumbs */}
-          <div className="bg-surface-raised px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-fg-4 border border-line rounded-md mt-4">
-            <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 flex items-center gap-1 font-medium transition-colors">
-              <Home size={12} />
-                        {t('breadcrumb.home')}
-            </Link>
-            <span className="opacity-40">/</span>
-                      <Link href="/" className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{t('breadcrumb.forums')}</Link>
-            {topic.category && (
-              <>
-                <span className="opacity-40">/</span>
-                <Link href={`/discussions?kategori=${topic.category.slug}`} className="hover:text-indigo-400 light:hover:text-indigo-700 font-medium transition-colors">{topic.category.name}</Link>
-              </>
-            )}
-            <span className="opacity-40">/</span>
-            <span className="font-semibold text-fg-2 truncate max-w-[200px] sm:max-w-xs">{topic.title}</span>
-          </div>
-
-          <TopicReaders summary={readers} />
+          <div className="ef-discussion-bottom"><Link className="ef-text-link" href="/discussions">{tx('Tüm tartışmalara dön','Back to discussions')}</Link><Link className="ef-text-link" href="#discussion-reply">{tx('Yanıt alanı','Reply area')}</Link></div>
+          {!readOnly&&<TopicReaders summary={readers}/>}
 
         </div>
 

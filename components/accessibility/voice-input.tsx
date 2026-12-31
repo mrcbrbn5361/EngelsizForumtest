@@ -1,156 +1,43 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Mic, MicOff, AlertCircle, Loader2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { toast } from 'sonner';
-
-interface VoiceInputProps {
-  onTranscript: (text: string) => void;
-  lang?: string;
-  label?: string;
-}
-
-/**
- * Speech-to-Text component for hands-free forum interaction.
- * Uses Web Speech API (WCAG 2.2 AAA support for Motor Impairments).
- */
-export function VoiceInput({ onTranscript, lang = 'tr-TR', label = 'Sesle Yaz' }: VoiceInputProps) {
-  const [isListening, setIsListening] = useState(false);
-  const [sttTimeLeft, setSttTimeLeft] = useState(30);
-  const [isSupported, setIsSupported] = useState(true);
-  const [recognition, setRecognition] = useState<any>(null);
-  const timerRef = React.useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setIsSupported(false);
-      return;
-    }
-
-    const recognitionInstance = new SpeechRecognition();
-    recognitionInstance.continuous = false;
-    recognitionInstance.interimResults = false;
-    recognitionInstance.lang = lang;
-
-    recognitionInstance.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      onTranscript(transcript);
-      stopListening();
-      toast.success('Ses başarıyla metne dönüştürüldü.');
-    };
-
-    recognitionInstance.onerror = (event: any) => {
-      console.error('Speech recognition error', event.error);
-      stopListening();
-      if (event.error === 'not-allowed') {
-        toast.error('Mikrofon erişimi reddedildi.');
-      } else {
-        toast.error('Ses algılanamadı, lütfen tekrar deneyin.');
-      }
-    };
-
-    recognitionInstance.onend = () => {
-      stopListening();
-    };
-
-    setRecognition(recognitionInstance);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (recognitionInstance) {
-        try { recognitionInstance.abort(); } catch {}
-      }
-    };
-  }, [lang, onTranscript]);
-
-  const stopListening = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (recognition) {
-      try {
-        recognition.stop();
-        recognition.abort();
-      } catch {}
-    }
-    setIsListening(false);
-  };
-
-  const toggleListening = useCallback(() => {
-    if (!recognition) return;
-
-    if (isListening) {
-      stopListening();
-    } else {
-      try {
-        recognition.start();
-        setIsListening(true);
-        setSttTimeLeft(30);
-        toast.info('Sesle yazma başladı (30 saniye süre kotası).');
-
-        if (timerRef.current) clearInterval(timerRef.current);
-        timerRef.current = setInterval(() => {
-          setSttTimeLeft((prev) => {
-            if (prev <= 1) {
-              stopListening();
-              toast.warning('30 saniyelik sesli yazma süre kotanız doldu.');
-              return 0;
-            }
-            return prev - 1;
-          });
-        }, 1000);
-      } catch (e) {
-        console.error('Recognition start error', e);
-        stopListening();
-      }
-    }
-  }, [recognition, isListening]);
-
-  if (!isSupported) return null;
-
-  return (
-    <div className="relative inline-block">
-      <button
-        onClick={toggleListening}
-        className={`vibe-button-primary !p-3 rounded-full transition-all flex items-center gap-2 group relative ${
-          isListening ? 'bg-error shadow-error/40 animate-pulse' : 'bg-muted hover:bg-primary/20 text-foreground'
-        }`}
-        title={isListening ? 'Dinlemeyi Durdur' : label}
-        aria-label={isListening ? 'Dinlemeyi durdur' : `${label} özelliğini başlat`}
-        aria-pressed={isListening}
-      >
-        <AnimatePresence mode="wait">
-          {isListening ? (
-            <motion.div
-              key="listening"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              className="flex items-center gap-2"
-            >
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span className="text-[10px] font-black uppercase tracking-tighter sm:inline hidden">Dinleniyor ({sttTimeLeft}s)</span>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="idle"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-            >
-              <Mic className={`w-5 h-5 ${isListening ? 'text-fg' : 'text-primary'}`} />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </button>
-
-      {/* Visual Indicator for Screen Readers */}
-      <div className="sr-only" aria-live="polite">
-        {isListening ? 'Sistem sesinizi dinliyor, lütfen konuşun.' : ''}
-      </div>
-    </div>
-  );
+import {useEffect,useRef,useState} from 'react';
+import {Mic,MicOff} from 'lucide-react';
+import {useUiText} from '@/hooks/use-ui-text';
+import {useIntlLocale} from '@/hooks/use-locale-format';
+interface VoiceInputProps{onTranscript:(text:string)=>void;lang?:string;label?:string;disabled?:boolean}
+/** Explicit browser speech recognition, with stable callback, timeout and cleanup. */
+export function VoiceInput({onTranscript,lang,label,disabled=false}:VoiceInputProps){
+ const tx=useUiText(),locale=useIntlLocale(),title=label||tx('Sesle yaz','Dictate text');
+ const [supported,setSupported]=useState<boolean|null>(null),[listening,setListening]=useState(false),[left,setLeft]=useState(30),[feedback,setFeedback]=useState('');
+ const ref=useRef<any>(null),callback=useRef(onTranscript),timer=useRef<ReturnType<typeof setInterval>|null>(null),generation=useRef(0);
+ callback.current=onTranscript;
+ const finish=()=>{if(timer.current){clearInterval(timer.current);timer.current=null}setListening(false)};
+ useEffect(()=>{
+  const Ctor=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
+  setSupported(Boolean(Ctor));if(!Ctor||disabled){setListening(false);return}
+  const current=++generation.current,instance=new Ctor();ref.current=instance;
+  instance.continuous=false;instance.interimResults=false;instance.lang=lang||locale;
+  const active=()=>current===generation.current;
+  instance.onresult=(e:any)=>{if(!active())return;const text=e.results?.[0]?.[0]?.transcript;if(text){callback.current(text);setFeedback(tx('Ses metne dönüştürüldü.','Speech converted to text.'))}finish()};
+  instance.onerror=(e:any)=>{if(!active())return;finish();if(e.error!=='aborted')setFeedback(e.error==='not-allowed'?tx('Mikrofon erişimi reddedildi.','Microphone access denied.'):tx('Ses algılanamadı. Tekrar deneyin.','Speech was not recognized. Try again.'))};
+  instance.onend=()=>{if(active())finish()};
+  return()=>{generation.current++;ref.current=null;if(timer.current){clearInterval(timer.current);timer.current=null}try{instance.abort()}catch{}};
+ // Locale and explicit disabled state are the only lifecycle changes.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[lang,locale,disabled]);
+ const toggle=()=>{
+  if(!ref.current||disabled)return;
+  if(listening){try{ref.current.stop()}catch{}finish();return}
+  setFeedback('');
+  try{
+   ref.current.start();setListening(true);setLeft(30);let remaining=30;
+   if(timer.current)clearInterval(timer.current);
+   timer.current=setInterval(()=>{remaining--;setLeft(Math.max(0,remaining));if(remaining<=0){try{ref.current?.stop()}catch{}finish();setFeedback(tx('30 saniyelik süre doldu.','The 30-second limit was reached.'))}},1000)
+  }catch{finish();setFeedback(tx('Sesle yazma başlatılamadı.','Could not start dictation.'))}
+ };
+ return <div className="ef-voice-dictation">
+  <button type="button" className="ef-profile-secondary" disabled={disabled||supported!==true} aria-pressed={listening} aria-label={listening?tx('Dinlemeyi durdur','Stop dictation'):title} onClick={toggle}>{listening?<MicOff size={18} aria-hidden="true"/>:<Mic size={18} aria-hidden="true"/>}<span>{listening?tx('Durdur','Stop')+ ` (${left}s)`:title}</span></button>
+  {supported===false&&!disabled&&<small>{tx('Bu tarayıcı konuşmayı metne çevirmeyi desteklemiyor.','This browser does not support speech recognition.')}</small>}
+  <span className={listening?'sr-only':'ef-subtle'} role="status">{listening?tx('Dinleniyor.','Listening.'):feedback}</span>
+ </div>
 }
