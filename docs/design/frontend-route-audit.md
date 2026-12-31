@@ -290,3 +290,8 @@ The upload of the discussion AI server route source was rejected because it cont
 ### V24.1 — Member role control
 - The existing administrator member panel no longer offers role assignment. Current role is read-only; verification and badge actions remain. No separate owner capability is assumed.
 - 24 preview and 26 local synthetic UI checks passed; 144 unit tests and exact build passed. No live member was modified. The existing server action and database policies were not modified; actual authorization enforcement must be reviewed in the separately approved backend phase.
+
+### V24.2 — Actual standalone widget runtime
+- One canonical public widget now backs the two existing JavaScript API URLs. Public SDK methods, the global/meta/DOM signatures and existing installation attributes retained. Invalid configuration/storage values are bounded; no external font download; manual init supported.
+- Closed controls leave keyboard order; non-modal panel uses honest semantics, expanded/pressed state, Escape and focus restoration. 90–140% root/body text scaling, five contrast modes, six toggle controls, color filters, explicit opt-in read-on-click, reset/persistence and compact mobile/landscape behavior. Browser speech stub used, no real provider. Bionic reading was never implemented by the old widget; no claim of it or automatic AAA conformance.
+- Standalone synthetic host 57 passing observations across four positions, TR/EN, six viewport sizes and controls; 5 passing endpoint/isolated forum demo checks; exact build and 144 unit tests. Total 206. Generator/SDK documentation and isolated developer preview are the next focused widget pass.

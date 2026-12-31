@@ -1,6 +1,6 @@
 /**
- * EngelsizForum Universal Accessibility Widget (WCAG 2.1 AAA Compliant)
- * Version: 1.0.0
+ * EngelsizForum Universal Accessibility Widget
+ * Version: 1.1.0
  * Website: https://engelsizforum.com
  * Developer Portal: https://engelsizforum.com/developers
  * 
@@ -18,7 +18,7 @@
     return;
   }
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const STORAGE_KEY = 'engelsiz_accessibility_settings_v1';
 
   // Find the invoking script tag to parse configuration attributes
@@ -32,15 +32,26 @@
     return null;
   })();
 
+  const attr = name => currentScript?.getAttribute(name);
+  const choices = (value, allowed, fallback) => allowed.includes(value) ? value : fallback;
+  const offset = value => /^\d{1,3}(?:px)?$/.test(value || '') ? Math.min(96, parseInt(value, 10)) + 'px' : '20px';
+  const color = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(attr('data-color') || '') ? attr('data-color') : '#185886';
+  const rgb = (color.length === 4 ? color.slice(1).split('').map(x=>x+x).join('') : color.slice(1)).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
+  const luminance = .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+  const accentText = luminance > .179 ? '#000000' : '#ffffff';
   const config = {
-    position: (currentScript && currentScript.getAttribute('data-position')) || 'bottom-right',
-    color: (currentScript && currentScript.getAttribute('data-color')) || '#185886',
-    lang: (currentScript && currentScript.getAttribute('data-lang')) || 'tr',
-    offsetX: (currentScript && currentScript.getAttribute('data-offset-x')) || '20px',
-    offsetY: (currentScript && currentScript.getAttribute('data-offset-y')) || '20px',
-    zIndex: (currentScript && currentScript.getAttribute('data-zindex')) || '999999',
-    autoInit: currentScript ? currentScript.getAttribute('data-auto-init') !== 'false' : true
+    position: choices(attr('data-position'), ['bottom-right','bottom-left','top-right','top-left'], 'bottom-right'),
+    color,
+    lang: choices(attr('data-lang'), ['tr','en'], document.documentElement.lang.startsWith('en') ? 'en' : 'tr'),
+    offsetX: offset(attr('data-offset-x')),
+    offsetY: offset(attr('data-offset-y')),
+    zIndex: String(Math.min(2147483646, Math.max(100, Number(attr('data-zindex')) || 999999))),
+    autoInit: attr('data-auto-init') !== 'false'
   };
+  const contrasts = ['normal','high-contrast','monochrome','dark','yellow-black'];
+  const filters = ['none','protanopia','deuteranopia','tritanopia','grayscale'];
+  const fontStep = value => Number.isInteger(value) && value >= -1 && value <= 3 ? value : 0;
+  const ratios = {'-1':.9,'0':1,'1':1.1,'2':1.25,'3':1.4};
 
   // Default state
   const defaultState = {
@@ -50,6 +61,7 @@
     dyslexicFont: false,
     readingRuler: false,
     bionicReading: false,
+    readOnClick: false,
     largeCursor: false,
     highlightLinks: false,
     reduceMotion: false,
@@ -64,7 +76,8 @@
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      state = { ...defaultState, ...parsed, isOpen: false, ttsActive: false };
+      state = { ...defaultState, fontSizeStep: fontStep(parsed.fontSizeStep), contrast: choices(parsed.contrast,contrasts,'normal'), colorBlind: choices(parsed.colorBlind,filters,'none') };
+      for (const key of ['dyslexicFont','readingRuler','largeCursor','highlightLinks','reduceMotion']) state[key] = parsed[key] === true;
     }
   } catch (e) {
     // localStorage may be disabled
@@ -86,7 +99,7 @@
   const i18n = {
     tr: {
       title: 'Engelsiz Erişim Merkezi',
-      subtitle: 'WCAG 2.1 AAA Standartları',
+      subtitle: 'Kişisel görüntüleme seçenekleri',
       poweredBy: 'EngelsizForum ile Güçlendirilmiştir',
       reset: 'Sıfırla',
       close: 'Kapat',
@@ -98,7 +111,7 @@
       yellowBlack: 'Sarı / Siyah',
       dark: 'Koyu Mod',
       dyslexicFont: 'Disleksi Yazı Tipi',
-      dyslexicDesc: 'Okumayı kolaylaştıran özel harf ağırlıkları',
+      dyslexicDesc: 'Daha geniş harf ve satır aralıkları',
       readingRuler: 'Okuma Cetveli',
       readingRulerDesc: 'İmleci takip eden odaklama kılavuzu',
       bionicReading: 'Bionic Hızlı Okuma',
@@ -108,10 +121,11 @@
       highlightLinks: 'Bağlantıları Vurgula',
       highlightLinksDesc: 'Tüm tıklanabilir linklerin altını çizer',
       tts: 'Sesli Okuyucu (Metin Oku)',
-      ttsDesc: 'Tıklanan paragrafları veya seçilen metni seslendirir',
+      ttsDesc: 'Seçili metni veya sayfadaki ilk başlığı seslendirir',
       ttsStop: 'Sesi Durdur',
       colorBlind: 'Renk Körlüğü Filtresi',
       cbNone: 'Filtresiz',
+      grayscale: 'Gri tonlama', reduceMotion: 'Hareketi azalt', readOnClick: 'Metne tıklayarak oku', speak: 'Seçileni veya başlığı oku', unavailable: 'Bu tarayıcıda sesli okuma kullanılamıyor',
       cbProtan: 'Protanopi (Kırmızı)',
       cbDeuteran: 'Döteranopi (Yeşil)',
       cbTritan: 'Tritanopi (Mavi)',
@@ -120,7 +134,7 @@
     },
     en: {
       title: 'Accessibility Center',
-      subtitle: 'WCAG 2.1 AAA Standards',
+      subtitle: 'Personal viewing options',
       poweredBy: 'Powered by EngelsizForum',
       reset: 'Reset',
       close: 'Close',
@@ -132,7 +146,7 @@
       yellowBlack: 'Yellow on Black',
       dark: 'Dark Mode',
       dyslexicFont: 'Dyslexia Friendly Font',
-      dyslexicDesc: 'Specially weighted letters for easier reading',
+      dyslexicDesc: 'Wider letter and line spacing',
       readingRuler: 'Reading Ruler',
       readingRulerDesc: 'Focus guide tracking the cursor',
       bionicReading: 'Bionic Fast Reading',
@@ -142,10 +156,11 @@
       highlightLinks: 'Highlight Links',
       highlightLinksDesc: 'Underlines and highlights all hyperlinks',
       tts: 'Screen Reader (Read Aloud)',
-      ttsDesc: 'Reads clicked paragraphs or selected text aloud',
+      ttsDesc: 'Reads the selected text or first page heading',
       ttsStop: 'Stop Speech',
       colorBlind: 'Color Blindness Filter',
       cbNone: 'None',
+      grayscale: 'Grayscale', reduceMotion: 'Reduce motion', readOnClick: 'Read text on click', speak: 'Read selection or heading', unavailable: 'Speech is unavailable in this browser',
       cbProtan: 'Protanopia (Red)',
       cbDeuteran: 'Deuteranopia (Green)',
       cbTritan: 'Tritanopia (Blue)',
@@ -162,6 +177,7 @@
       const toSave = { ...state };
       delete toSave.isOpen;
       delete toSave.ttsActive;
+      delete toSave.readOnClick;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
     } catch (e) {}
   }
@@ -173,7 +189,7 @@
     const style = document.createElement('style');
     style.id = 'engelsiz-accessibility-styles';
     style.textContent = `
-      @import url('https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
 
       /* Base widget isolation */
       #engelsiz-accessibility-widget {
@@ -489,7 +505,7 @@
 
       /* Dyslexic Font */
       body.engelsiz-dyslexic-font, body.engelsiz-dyslexic-font * {
-        font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
+        font-family: 'OpenDyslexic', Verdana, sans-serif !important;
         letter-spacing: 0.05em !important;
         word-spacing: 0.1em !important;
         line-height: 1.8 !important;
@@ -586,12 +602,51 @@
         color: ${config.color} !important;
       }
 
-      /* Font scaling */
-      body.engelsiz-fontsize-1 { font-size: 110% !important; }
-      body.engelsiz-fontsize-2 { font-size: 125% !important; }
-      body.engelsiz-fontsize-3 { font-size: 140% !important; }
-      body.engelsiz-fontsize-minus1 { font-size: 90% !important; }
+      /* Refined interaction and responsive layout. No host theme changes. */
+      #engelsiz-accessibility-widget .engelsiz-panel[hidden] { display:none !important; }
+      #engelsiz-accessibility-widget .engelsiz-panel {
+        width: min(376px, calc(100vw - min(${config.offsetX}, 96px) - 12px)); max-height: calc(100vh - 100px);
+        max-height: calc(100dvh - min(${config.offsetY}, 96px) - 80px); border-radius: 12px;
+      }
+      #engelsiz-accessibility-widget .engelsiz-header { background: ${config.color} !important; padding:10px 12px; color:${accentText} !important; }
+      #engelsiz-accessibility-widget .engelsiz-header * { color:${accentText} !important; }
+      #engelsiz-accessibility-widget .engelsiz-trigger-btn { color:${accentText}; }
+      #engelsiz-accessibility-widget .engelsiz-header-left { min-width:0; }
+      #engelsiz-accessibility-widget .engelsiz-header-title { font-size:14px; text-transform:none; overflow-wrap:anywhere; }
+      #engelsiz-accessibility-widget .engelsiz-header-sub { font-size:12px; }
+      #engelsiz-accessibility-widget .engelsiz-btn-icon { flex:none; width:44px; height:44px; }
+      #engelsiz-accessibility-widget .engelsiz-body { min-height:0; padding:10px; overscroll-behavior:contain; }
+      #engelsiz-accessibility-widget .engelsiz-section { flex:none; padding:10px; }
+      #engelsiz-accessibility-widget .engelsiz-section-title, #engelsiz-accessibility-widget .engelsiz-toggle-label { font-size:14px; }
+      #engelsiz-accessibility-widget .engelsiz-toggle-desc { font-size:12px; display:block; }
+      #engelsiz-accessibility-widget .engelsiz-toggle-label { display:block; }
+      #engelsiz-accessibility-widget .engelsiz-btn-pill, #engelsiz-accessibility-widget select { min-height:44px; font-size:13px !important; }
+      #engelsiz-accessibility-widget .engelsiz-btn-pill.engelsiz-active { color:${accentText} !important; }
+      #engelsiz-accessibility-widget .engelsiz-grid-btn { grid-template-columns:repeat(5,minmax(0,1fr)); }
+      #engelsiz-accessibility-widget .engelsiz-toggle-row { width:100%; min-height:44px; border:0; border-bottom:1px solid #e2e8f0; text-align:start; background:transparent; font:inherit; gap:8px; }
+      #engelsiz-accessibility-widget :focus-visible { outline:3px solid #185886 !important; outline-offset:2px; }
+      #engelsiz-accessibility-widget .engelsiz-header :focus-visible { outline-color:${accentText} !important; }
+      #engelsiz-accessibility-widget .engelsiz-footer { font-size:12px; gap:8px; flex-wrap:wrap; }
+      #engelsiz-accessibility-widget .engelsiz-footer a { color:#185886 !important; text-decoration:underline; }
+      #engelsiz-accessibility-widget button:disabled { opacity:.65; cursor:not-allowed; }
+      @media(max-width:500px) {
+        #engelsiz-accessibility-widget .engelsiz-panel { width:calc(100vw - 24px);max-height:calc(100dvh - 88px); }
+        #engelsiz-accessibility-widget.engelsiz-pos-bottom-right,#engelsiz-accessibility-widget.engelsiz-pos-top-right { right:12px; }
+        #engelsiz-accessibility-widget.engelsiz-pos-bottom-left,#engelsiz-accessibility-widget.engelsiz-pos-top-left { left:12px; }
+        #engelsiz-accessibility-widget.engelsiz-pos-bottom-left,#engelsiz-accessibility-widget.engelsiz-pos-bottom-right { bottom:12px; }
+        #engelsiz-accessibility-widget.engelsiz-pos-top-left,#engelsiz-accessibility-widget.engelsiz-pos-top-right { top:12px; }
+        #engelsiz-accessibility-widget .engelsiz-panel-bottom-right,#engelsiz-accessibility-widget .engelsiz-panel-top-right { right:12px; }
+        #engelsiz-accessibility-widget .engelsiz-panel-bottom-left,#engelsiz-accessibility-widget .engelsiz-panel-top-left { left:12px; }
+        #engelsiz-accessibility-widget .engelsiz-panel-bottom-right,#engelsiz-accessibility-widget .engelsiz-panel-bottom-left { bottom:76px; }
+        #engelsiz-accessibility-widget .engelsiz-panel-top-right,#engelsiz-accessibility-widget .engelsiz-panel-top-left { top:76px; }
+      }
+      @media(max-height:440px) {
+        #engelsiz-accessibility-widget .engelsiz-panel { top:8px !important; bottom:8px !important; max-height:calc(100dvh - 16px); }
+      }
+      #engelsiz-accessibility-widget.engelsiz-reduce-widget-motion * { transition:none !important; animation:none !important; }
+      @media(prefers-reduced-motion:reduce) { #engelsiz-accessibility-widget * { transition:none !important; animation:none !important; } }
 
+      /* Font scaling */
       /* Animation Pausing */
       body.engelsiz-reduce-motion * {
         animation: none !important;
@@ -638,6 +693,8 @@
       rulerElement.id = 'engelsiz-reading-ruler';
       (document.documentElement || document.body).appendChild(rulerElement);
 
+      rulerElement.setAttribute('aria-hidden','true');
+      window.addEventListener('focusin',e=>{if(state.readingRuler && !container?.contains(e.target)){const rect=e.target.getBoundingClientRect(); rulerElement.style.top=Math.max(0,rect.top+rect.height/2-14)+'px';}});
       window.addEventListener('mousemove', (e) => {
         if (state.readingRuler && rulerElement) {
           rulerElement.style.top = (e.clientY - 14) + 'px';
@@ -652,6 +709,16 @@
     const b = document.body;
     if (!b) return;
 
+    let fontStyle=document.getElementById('engelsiz-font-scale');
+    if (fontStyle) fontStyle.remove();
+    if (state.fontSizeStep !== 0) {
+      const rootSize=parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const bodySize=parseFloat(getComputedStyle(b).fontSize);
+      fontStyle=document.createElement('style'); fontStyle.id='engelsiz-font-scale';
+      const ratio=ratios[state.fontSizeStep];
+      fontStyle.textContent='html {font-size:'+rootSize*ratio+'px !important} body {font-size:'+bodySize*ratio+'px !important}';
+      document.head.appendChild(fontStyle);
+    }
     // Font size classes
     b.classList.remove('engelsiz-fontsize-minus1', 'engelsiz-fontsize-1', 'engelsiz-fontsize-2', 'engelsiz-fontsize-3');
     if (state.fontSizeStep === -1) b.classList.add('engelsiz-fontsize-minus1');
@@ -685,6 +752,7 @@
     if (state.colorBlind === 'tritanopia') b.classList.add('engelsiz-cb-tritanopia');
     if (state.colorBlind === 'grayscale') b.classList.add('engelsiz-cb-grayscale');
 
+    container?.classList.toggle('engelsiz-reduce-widget-motion',state.reduceMotion);
     // Reading ruler
     updateRuler(!!state.readingRuler);
 
@@ -693,19 +761,29 @@
 
   // TTS Speech Reader
   let speechSynth = window.speechSynthesis;
+  let selectedText = '';
+  document.addEventListener('selectionchange',()=>{
+    const selection=window.getSelection();
+    const node=selection?.anchorNode;
+    const el=node?.nodeType===1 ? node : node?.parentElement;
+    if(el && !el.closest('#engelsiz-accessibility-widget,input,textarea,[contenteditable]') && selection.toString().trim()) selectedText=selection.toString().slice(0,5000);
+  });
   function speakText(text) {
-    if (!speechSynth) return;
+    if (!speechSynth || typeof window.SpeechSynthesisUtterance !== 'function' || typeof text !== 'string') return;
     speechSynth.cancel();
     if (!text || !text.trim()) return;
 
-    const utterance = new SpeechSynthesisUtterance(text.trim());
+    const utterance = new SpeechSynthesisUtterance(text.trim().slice(0,5000));
     utterance.lang = config.lang === 'tr' ? 'tr-TR' : 'en-US';
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
+    state.ttsActive = true;
+    utterance.onend=utterance.onerror=()=>{state.ttsActive=false;};
     speechSynth.speak(utterance);
   }
 
   function stopSpeech() {
+    state.ttsActive=false;
     if (speechSynth) {
       speechSynth.cancel();
     }
@@ -738,6 +816,9 @@
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'engelsiz-trigger-btn';
+    trigger.id = 'ef-a11y-trigger';
+    trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-controls','ef-a11y-modal');
     trigger.setAttribute('aria-label', t.title);
     trigger.setAttribute('title', `${t.title} (${t.keyboardShortcut})`);
     trigger.innerHTML = iconSvg;
@@ -747,7 +828,8 @@
     panel = document.createElement('div');
     panel.className = `engelsiz-panel engelsiz-panel-${config.position}`;
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'true');
+    panel.id='ef-a11y-modal';
+    panel.hidden=true;
     panel.setAttribute('aria-label', t.title);
 
     panel.innerHTML = `
@@ -762,10 +844,10 @@
           </div>
         </div>
         <div class="engelsiz-header-actions">
-          <button type="button" class="engelsiz-btn-icon" id="engelsiz-btn-reset" title="${t.reset}">
+          <button type="button" class="engelsiz-btn-icon" id="engelsiz-btn-reset" title="${t.reset}" aria-label="${t.reset}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
-          <button type="button" class="engelsiz-btn-icon" id="engelsiz-btn-close" title="${t.close}">
+          <button type="button" class="engelsiz-btn-icon" id="engelsiz-btn-close" title="${t.close}" aria-label="${t.close}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>
@@ -776,13 +858,14 @@
         <div class="engelsiz-section">
           <div class="engelsiz-section-title">
             <span>${t.fontSize}</span>
-            <span style="font-size:10px;color:#64748b;" id="engelsiz-fs-val">100%</span>
+            <span style="font-size:12px;color:#64748b;" id="engelsiz-fs-val">100%</span>
           </div>
           <div class="engelsiz-grid-btn">
-            <button type="button" class="engelsiz-btn-pill" data-fs="-1">A-</button>
-            <button type="button" class="engelsiz-btn-pill engelsiz-active" data-fs="0">A</button>
-            <button type="button" class="engelsiz-btn-pill" data-fs="1">A+</button>
-            <button type="button" class="engelsiz-btn-pill" data-fs="2">A++</button>
+            <button type="button" class="engelsiz-btn-pill" data-fs="-1">90%</button>
+            <button type="button" class="engelsiz-btn-pill engelsiz-active" data-fs="0">100%</button>
+            <button type="button" class="engelsiz-btn-pill" data-fs="1">110%</button>
+            <button type="button" class="engelsiz-btn-pill" data-fs="2">125%</button>
+            <button type="button" class="engelsiz-btn-pill" data-fs="3">140%</button>
           </div>
         </div>
 
@@ -796,57 +879,62 @@
             <button type="button" class="engelsiz-btn-pill" data-contrast="high-contrast">${t.highContrast}</button>
             <button type="button" class="engelsiz-btn-pill" data-contrast="yellow-black">${t.yellowBlack}</button>
             <button type="button" class="engelsiz-btn-pill" data-contrast="dark">${t.dark}</button>
+            <button type="button" class="engelsiz-btn-pill" data-contrast="monochrome">${t.monochrome}</button>
           </div>
         </div>
 
         <!-- Toggles Section -->
         <div class="engelsiz-section">
           <!-- Dyslexic Font -->
-          <div class="engelsiz-toggle-row" id="engelsiz-row-dyslexic">
-            <div>
-              <div class="engelsiz-toggle-label">${t.dyslexicFont}</div>
-              <div class="engelsiz-toggle-desc">${t.dyslexicDesc}</div>
-            </div>
-            <div class="engelsiz-switch" id="engelsiz-sw-dyslexic"><div class="engelsiz-switch-thumb"></div></div>
-          </div>
+          <button type="button" aria-pressed="false" class="engelsiz-toggle-row" id="engelsiz-row-dyslexic">
+            <span>
+              <span class="engelsiz-toggle-label">${t.dyslexicFont}</span>
+              <span class="engelsiz-toggle-desc">${t.dyslexicDesc}</span>
+            </span>
+            <span aria-hidden="true" class="engelsiz-switch" id="engelsiz-sw-dyslexic"><span class="engelsiz-switch-thumb"></span></span>
+          </button>
 
           <!-- Reading Ruler -->
-          <div class="engelsiz-toggle-row" id="engelsiz-row-ruler">
-            <div>
-              <div class="engelsiz-toggle-label">${t.readingRuler}</div>
-              <div class="engelsiz-toggle-desc">${t.readingRulerDesc}</div>
-            </div>
-            <div class="engelsiz-switch" id="engelsiz-sw-ruler"><div class="engelsiz-switch-thumb"></div></div>
-          </div>
+          <button type="button" aria-pressed="false" class="engelsiz-toggle-row" id="engelsiz-row-ruler">
+            <span>
+              <span class="engelsiz-toggle-label">${t.readingRuler}</span>
+              <span class="engelsiz-toggle-desc">${t.readingRulerDesc}</span>
+            </span>
+            <span aria-hidden="true" class="engelsiz-switch" id="engelsiz-sw-ruler"><span class="engelsiz-switch-thumb"></span></span>
+          </button>
 
           <!-- Large Cursor -->
-          <div class="engelsiz-toggle-row" id="engelsiz-row-cursor">
-            <div>
-              <div class="engelsiz-toggle-label">${t.largeCursor}</div>
-              <div class="engelsiz-toggle-desc">${t.largeCursorDesc}</div>
-            </div>
-            <div class="engelsiz-switch" id="engelsiz-sw-cursor"><div class="engelsiz-switch-thumb"></div></div>
-          </div>
+          <button type="button" aria-pressed="false" class="engelsiz-toggle-row" id="engelsiz-row-cursor">
+            <span>
+              <span class="engelsiz-toggle-label">${t.largeCursor}</span>
+              <span class="engelsiz-toggle-desc">${t.largeCursorDesc}</span>
+            </span>
+            <span aria-hidden="true" class="engelsiz-switch" id="engelsiz-sw-cursor"><span class="engelsiz-switch-thumb"></span></span>
+          </button>
 
           <!-- Highlight Links -->
-          <div class="engelsiz-toggle-row" id="engelsiz-row-links">
-            <div>
-              <div class="engelsiz-toggle-label">${t.highlightLinks}</div>
-              <div class="engelsiz-toggle-desc">${t.highlightLinksDesc}</div>
-            </div>
-            <div class="engelsiz-switch" id="engelsiz-sw-links"><div class="engelsiz-switch-thumb"></div></div>
-          </div>
+          <button type="button" aria-pressed="false" class="engelsiz-toggle-row" id="engelsiz-row-links">
+            <span>
+              <span class="engelsiz-toggle-label">${t.highlightLinks}</span>
+              <span class="engelsiz-toggle-desc">${t.highlightLinksDesc}</span>
+            </span>
+            <span aria-hidden="true" class="engelsiz-switch" id="engelsiz-sw-links"><span class="engelsiz-switch-thumb"></span></span>
+          </button>
         </div>
 
+        <div class="engelsiz-section">
+          <button type="button" aria-pressed="false" class="engelsiz-toggle-row" id="engelsiz-row-motion"><span class="engelsiz-toggle-label">${t.reduceMotion}</span><span class="engelsiz-switch" id="engelsiz-sw-motion" aria-hidden="true"><span class="engelsiz-switch-thumb"></span></span></button>
+          <button type="button" aria-pressed="false" class="engelsiz-toggle-row" id="engelsiz-row-readclick"><span class="engelsiz-toggle-label">${t.readOnClick}</span><span class="engelsiz-switch" id="engelsiz-sw-readclick" aria-hidden="true"><span class="engelsiz-switch-thumb"></span></span></button>
+        </div>
         <!-- Speech & Screen Reader -->
         <div class="engelsiz-section">
           <div class="engelsiz-section-title">
             <span>${t.tts}</span>
           </div>
-          <div style="font-size:10px;color:#64748b;margin-bottom:8px;">${t.ttsDesc}</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:8px;">${t.ttsDesc}</div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="engelsiz-btn-pill" id="engelsiz-btn-speak" style="flex:1;background:#0284c7;color:#fff;border-color:#0284c7;">
-              Sayfayı Oku / Seçileni Oku
+              ${t.speak}
             </button>
             <button type="button" class="engelsiz-btn-pill" id="engelsiz-btn-stopspeak" style="background:#ef4444;color:#fff;border-color:#ef4444;">
               ${t.ttsStop}
@@ -857,14 +945,14 @@
         <!-- Color Blindness Filters -->
         <div class="engelsiz-section">
           <div class="engelsiz-section-title">
-            <span>${t.colorBlind}</span>
+            <label for="engelsiz-select-colorblind">${t.colorBlind}</label>
           </div>
           <select id="engelsiz-select-colorblind" style="width:100%;padding:6px;font-size:11px;font-weight:600;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;">
             <option value="none">${t.cbNone}</option>
             <option value="protanopia">${t.cbProtan}</option>
             <option value="deuteranopia">${t.cbDeuteran}</option>
             <option value="tritanopia">${t.cbTritan}</option>
-            <option value="grayscale">${t.cbNone} (Siyah/Beyaz)</option>
+            <option value="grayscale">${t.grayscale}</option>
           </select>
         </div>
       </div>
@@ -888,12 +976,21 @@
 
   // Toggle Panel
   function togglePanel(open) {
+    if (!panel) init();
+    if(!panel){document.addEventListener('DOMContentLoaded',()=>togglePanel(open),{once:true});return;}
     state.isOpen = open !== undefined ? open : !state.isOpen;
     if (panel) {
       if (state.isOpen) {
+        panel.hidden=false;
         panel.classList.add('engelsiz-show');
+        document.getElementById('ef-a11y-trigger').setAttribute('aria-expanded','true');
+        document.getElementById('engelsiz-btn-close').focus({preventScroll:true});
       } else {
-        panel.classList.remove('engelsiz-show');
+        const hadFocus=panel.contains(document.activeElement);
+        panel.classList.remove('engelsiz-show'); panel.hidden=true;
+        document.getElementById('ef-a11y-trigger').setAttribute('aria-expanded','false');
+        state.readOnClick=false; stopSpeech(); updateUIControls();
+        if(hadFocus) document.getElementById('ef-a11y-trigger').focus({preventScroll:true});
       }
     }
   }
@@ -976,11 +1073,14 @@
       };
     }
 
+    for (const [id,key] of [['motion','reduceMotion'],['readclick','readOnClick']]) {
+      document.getElementById('engelsiz-row-'+id).onclick=()=>{state[key]=!state[key];applyState();updateUIControls();};
+    }
     // TTS Buttons
     const btnSpeak = document.getElementById('engelsiz-btn-speak');
     if (btnSpeak) {
       btnSpeak.onclick = () => {
-        const selection = window.getSelection() ? window.getSelection().toString() : '';
+        const selection = selectedText; selectedText='';
         if (selection && selection.trim()) {
           speakText(selection);
         } else {
@@ -1012,10 +1112,11 @@
 
     // Global click listener for TTS speech when clicking paragraphs
     document.addEventListener('click', (e) => {
-      if (!state.isOpen) return;
+      if (!state.isOpen || !state.readOnClick) return;
       if (container && container.contains(e.target)) return;
       
       const target = e.target;
+      if (target.closest('input,textarea,[contenteditable],a,button,[hidden],[aria-hidden=true]')) return;
       if (target && (target.tagName === 'P' || target.tagName === 'H1' || target.tagName === 'H2' || target.tagName === 'H3' || target.tagName === 'LI')) {
         speakText(target.innerText);
       }
@@ -1023,11 +1124,12 @@
 
     // Keyboard shortcut Alt + A (or Alt + E)
     window.addEventListener('keydown', (e) => {
-      if (e.altKey && (e.key === 'a' || e.key === 'A' || e.key === 'e' || e.key === 'E')) {
+      if (!e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.altKey && (e.key === 'a' || e.key === 'A' || e.key === 'e' || e.key === 'E')) {
         e.preventDefault();
         togglePanel(!state.isOpen);
       }
-      if (e.key === 'Escape' && state.isOpen) {
+      if (e.key === 'Escape' && state.isOpen && container.contains(document.activeElement)) {
+        e.preventDefault();
         togglePanel(false);
       }
     });
@@ -1047,13 +1149,24 @@
     panel.querySelectorAll('[data-fs]').forEach(btn => {
       const step = parseInt(btn.getAttribute('data-fs'), 10);
       btn.classList.toggle('engelsiz-active', state.fontSizeStep === step);
+      btn.setAttribute('aria-pressed',String(state.fontSizeStep === step));
     });
 
     // Contrast buttons
     panel.querySelectorAll('[data-contrast]').forEach(btn => {
       btn.classList.toggle('engelsiz-active', state.contrast === btn.getAttribute('data-contrast'));
+      btn.setAttribute('aria-pressed',String(state.contrast === btn.getAttribute('data-contrast')));
     });
 
+    for (const [id,key] of [['dyslexic','dyslexicFont'],['ruler','readingRuler'],['cursor','largeCursor'],['links','highlightLinks'],['motion','reduceMotion'],['readclick','readOnClick']]) {
+      document.getElementById('engelsiz-row-'+id).setAttribute('aria-pressed',String(state[key]));
+      document.getElementById('engelsiz-sw-'+id).classList.toggle('engelsiz-active',state[key]);
+    }
+    for (const id of ['engelsiz-btn-speak','engelsiz-btn-stopspeak','engelsiz-row-readclick']) {
+      const btn=document.getElementById(id);
+      btn.disabled=!speechSynth||typeof window.SpeechSynthesisUtterance!=='function';
+      if(btn.disabled)btn.title=t.unavailable;
+    }
     // Switches
     const swDyslexic = document.getElementById('engelsiz-sw-dyslexic');
     if (swDyslexic) swDyslexic.classList.toggle('engelsiz-active', !!state.dyslexicFont);
@@ -1073,6 +1186,7 @@
 
   // Initialize
   function init() {
+    if (!document.body) {document.addEventListener('DOMContentLoaded',init,{once:true});return;}
     injectStyles();
     renderWidget();
   }
@@ -1090,6 +1204,7 @@
   // This is the primary signature recognized by Wappalyzer & WebAppAnalyzer
   const api = {
     version: VERSION,
+    init,
     loaded: true,
     name: 'Engelsiz Erişilebilirlik Widget',
     author: 'EngelsizForum.com',
@@ -1098,11 +1213,13 @@
     toggle: () => togglePanel(),
     getState: () => ({ ...state }),
     setFontSize: (step) => {
-      state.fontSizeStep = Math.max(-1, Math.min(3, step));
+      if (!Number.isFinite(step)) return;
+      state.fontSizeStep = Math.max(-1, Math.min(3, Math.round(step)));
       applyState();
       updateUIControls();
     },
     setContrast: (mode) => {
+      if(!contrasts.includes(mode))return;
       state.contrast = mode;
       applyState();
       updateUIControls();
@@ -1120,7 +1237,7 @@
     speak: (text) => speakText(text),
     stopSpeech: () => stopSpeech(),
     reset: () => {
-      state = { ...defaultState };
+      state = { ...defaultState, isOpen: state.isOpen };
       stopSpeech();
       applyState();
       updateUIControls();
@@ -1129,5 +1246,6 @@
 
   window.EngelsizAccessibility = api;
   window.__ENGELSIZ_WIDGET_VERSION__ = VERSION;
+  window.__EF_A11Y_WIDGET_LOADED__ = true;
 
 })(window, document);
