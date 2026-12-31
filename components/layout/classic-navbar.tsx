@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { openEngelsizAI } from '@/lib/assistant-ui';
+import { useUiText } from '@/hooks/use-ui-text';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { 
@@ -36,6 +38,7 @@ export default function ClassicNavbar() {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations('nav.navbar');
+  const ui=useUiText();
 
   // Navigation states
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -219,6 +222,7 @@ export default function ClassicNavbar() {
               <span>{t('links.admin')}</span>
             </Link>
           )}
+        <button type="button" onClick={openEngelsizAI} className="ef-ai-nav-trigger" aria-haspopup="dialog"><Sparkles size={16} aria-hidden="true"/>{ui('AI Asistan','AI assistant')}</button>
         </nav>
 
         {/* Search Bar */}

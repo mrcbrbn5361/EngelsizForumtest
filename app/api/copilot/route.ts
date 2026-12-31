@@ -9,6 +9,7 @@ const MAX_MESSAGE_CHARS = 2000;
 const MAX_HISTORY = 10;
 
 export async function POST(req: NextRequest) {
+  if(process.env.VERCEL_ENV==='preview')return NextResponse.json({error:"preview_read_only"},{status:403});
   const refused = checkLimits(getClientKey(req), [perMinute, perHour]);
   if (refused) return tooManyRequests(refused.retryAfterSeconds);
 
@@ -21,7 +22,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { message, history } = await req.json();
+    const { message, history, locale } = await req.json();
+    const responseLanguage=locale==="en"?"İngilizce":"Türkçe";
     if (!message || typeof message !== 'string') {
       return NextResponse.json(
         { error: "Mesaj alanı boş olamaz." },
@@ -52,7 +54,7 @@ export async function POST(req: NextRequest) {
       config: {
         systemInstruction: `Sen EngelsizForum yapay zeka asistanı ve erişilebilirlik rehberisin.
 Görevin, engelli hakları, erişilebilirlik standartları (WCAG 2.1), yardımcı teknolojiler (NVDA, JAWS, ekran okuyucular, braille ekranlar), bilişsel kısıtlılıklar (disleksi, DEHB, otizm) ve dijital engelsiz yaşam hakkında kullanıcılara nazik, empati dolu ve bilgilendirici yanıtlar vermektir.
-Her zaman Türkçe yanıt ver. Cevapların net, samimi, erişilebilir ve yapay zeka jargonu içermeyen akıcı bir üslupla olsun.
+Yanıt dili: ${responseLanguage}. Kullanıcının kişisel veya sağlık bilgilerini isteme; resmi veya profesyonel karar yerine geçtiğini iddia etme. Cevapların net, samimi, erişilebilir ve yapay zeka jargonu içermeyen akıcı bir üslupla olsun.
 EngelsizForum topluluğunu destekleyici ve kapsayıcı bir dille konuş.`
       }
     });
@@ -62,7 +64,7 @@ EngelsizForum topluluğunu destekleyici ve kapsayıcı bir dille konuş.`
   } catch (error: any) {
     console.error("Copilot API Hatası:", error);
     return NextResponse.json(
-      { error: error.message || "İstek işlenirken sunucu tarafında bir hata oluştu." },
+      { error: "assistant_unavailable" },
       { status: 500 }
     );
   }

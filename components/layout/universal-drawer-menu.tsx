@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { openEngelsizAI } from '@/lib/assistant-ui';
+import { useUiText } from '@/hooks/use-ui-text';
 import { ModalSurface } from './modal-surface';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -45,6 +47,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations('nav.drawer');
+  const ui=useUiText();
   const { user, profile, signOut } = useAuth();
   const role: string = profile?.role || 'guest';
   const isAdmin = role === 'admin';
@@ -97,7 +100,8 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             <span>{t('newTopic')}</span>
           </Link>
 
-          {/* 1. Temel Sayfalar (Herkes) */}
+          <button type="button" className="ef-secondary w-full" aria-haspopup="dialog" onClick={()=>{onClose();requestAnimationFrame(openEngelsizAI);}}><Sparkles size={17} aria-hidden="true"/>{ui('EngelsizAI asistanını aç','Open EngelsizAI assistant')}</button>
+                    {/* 1. Temel Sayfalar (Herkes) */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
               {t('sections.community')}

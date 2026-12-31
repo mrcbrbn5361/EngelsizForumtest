@@ -1,410 +1,82 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  Sparkles, MessageSquare, X, Send, Loader2, Volume2, VolumeX, Mic, MicOff,
-  CornerDownLeft, Shield, Accessibility, HelpCircle
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { toast } from 'sonner';
-import { base64ToBlobUrl } from '@/lib/utils';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
+import {Sparkles,X,Send,Loader2,Volume2,VolumeX,Mic,MicOff,ShieldCheck,HelpCircle,Trash2} from 'lucide-react';
+import {ModalSurface} from './modal-surface';
+import {useUiText} from '@/hooks/use-ui-text';
+import {useIntlLocale} from '@/hooks/use-locale-format';
+import {useAuth} from '@/components/providers/auth-provider';
+import {base64ToBlobUrl} from '@/lib/utils';
 
-interface Message {
-  id: string;
-  role: 'user' | 'model';
-  text: string;
-  isReading?: boolean;
-}
-
-export function EngelsizAI() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome',
-      role: 'model',
-      text: 'Merhaba! Ben EngelsizAI, EngelsizForum\'un yapay zeka asistanıyım. Size engelli hakları, erişilebilirlik standartları, Balthazard hesaplama veya forum kullanımı hakkında nasıl yardımcı olabilirim?'
-    }
-  ]);
-  const [inputValue, setInputValue] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
-  const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const chatInputRef = useRef<HTMLInputElement>(null);
-  const speechRecognitionRef = useRef<any>(null);
-
-  // Auto scroll to bottom
-  useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, isOpen]);
-
-  // Initialize Speech Recognition for Voice Input
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = 'tr-TR';
-
-      recognition.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        setInputValue(prev => (prev + ' ' + transcript).trim());
-        setIsListening(false);
-        toast.success('Sesiniz başarıyla yazıldı.');
-      };
-
-      recognition.onerror = () => {
-        setIsListening(false);
-        toast.error('Sesinizi alamadım, lütfen tekrar deneyin.');
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      speechRecognitionRef.current = recognition;
-    }
-  }, []);
-
-  const toggleListening = () => {
-    if (!speechRecognitionRef.current) {
-      toast.error('Ses tanıma tarayıcınızda desteklenmiyor.');
-      return;
-    }
-
-    if (isListening) {
-      speechRecognitionRef.current.stop();
-      setIsListening(false);
-    } else {
-      try {
-        speechRecognitionRef.current.start();
-        setIsListening(true);
-        toast.info('Dinleniyor, konuşun...');
-      } catch (e) {
-        console.error(e);
-      }
-    }
-  };
-
-  // Stop any playing TTS audio
-  const stopAudio = useCallback(() => {
-    if (audioElement) {
-      audioElement.pause();
-      audioElement.currentTime = 0;
-    }
-    setCurrentlyPlayingId(null);
-  }, [audioElement]);
-
-  // Clean audio on unmount
-  useEffect(() => {
-    return () => {
-      if (audioElement) {
-        audioElement.pause();
-      }
-    };
-  }, [audioElement]);
-
-  // Text-To-Speech using Yeterly AI TTS API
-  const handleTTS = async (messageId: string, text: string) => {
-    if (currentlyPlayingId === messageId) {
-      stopAudio();
-      return;
-    }
-
-    stopAudio();
-    setCurrentlyPlayingId(messageId);
-
-    try {
-      const response = await fetch('/api/yeterly/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
-      });
-
-      const data = await response.json();
-
-      if (data.success && data.audio_base64) {
-        const audioSrc = base64ToBlobUrl(data.audio_base64);
-        const audio = new Audio(audioSrc);
-        setAudioElement(audio);
-        audio.play();
-        audio.onended = () => {
-          setCurrentlyPlayingId(null);
-        };
-      } else if (data.fallback === 'web_speech' || !data.success) {
-        // Fallback to Web Speech API
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'tr-TR';
-        utterance.onend = () => {
-          setCurrentlyPlayingId(null);
-        };
-        utterance.onerror = () => {
-          setCurrentlyPlayingId(null);
-          toast.error('Seslendirme başarısız oldu.');
-        };
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      }
-    } catch (error) {
-      console.error('TTS Error:', error);
-      // Native Web Speech Fallback on Network Error
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'tr-TR';
-      utterance.onend = () => {
-        setCurrentlyPlayingId(null);
-      };
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-    }
-  };
-
-  const handleSendMessage = async (textToSend: string) => {
-    const text = textToSend.trim();
-    if (!text) return;
-
-    stopAudio();
-
-    const userMsgId = Date.now().toString();
-    const newUserMessage: Message = { id: userMsgId, role: 'user', text };
-    setMessages(prev => [...prev, newUserMessage]);
-    setInputValue('');
-    setLoading(true);
-
-    try {
-      const chatHistory = messages.map(m => ({
-        role: m.role === 'model' ? 'ai' : 'user',
-        content: m.text
-      }));
-
-      const response = await fetch('/api/copilot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          history: chatHistory
-        })
-      });
-
-      const data = await response.json();
-
-      if (data.error) {
-        // Show the server's message (e.g. "Çok fazla istek gönderdiniz…") instead of a generic one.
-        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', text: data.error }]);
-        return;
-      }
-
-      const replyText = data.text || 'Üzgünüm, şu an yanıt veremiyorum.';
-      const modelMsgId = (Date.now() + 1).toString();
-      setMessages(prev => [...prev, { id: modelMsgId, role: 'model', text: replyText }]);
-    } catch (error: any) {
-      console.error('Chat AI Error:', error);
-      toast.error('Asistan bağlantı hatası.');
-      setMessages(prev => [...prev, { 
-        id: Date.now().toString(), 
-        role: 'model', 
-        text: 'Bir hata oluştu. Lütfen daha sonra tekrar deneyin.' 
-      }]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const suggestions = [
-    'Balthazard formülü nedir?',
-    'ÖTV muafiyet sınırı 2026',
-    'Ekran okuyucu uyumluluğu',
-    'Engelli hakları nelerdir?'
-  ];
-
-  return (
-    <>
-      {/* Floating Chat Trigger Button */}
-      <div className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 pointer-events-none">
-        <button
-          onClick={() => {
-            setIsOpen(!isOpen);
-            stopAudio();
-          }}
-          className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl shadow-xl pointer-events-auto flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 text-white transition-transform hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none relative group border-2 border-white/20"
-          aria-label="EngelsizAI Yapay Zeka Asistanı"
-          aria-expanded={isOpen}
-        >
-          {isOpen ? <X size={22} /> : <Sparkles size={22} className="animate-pulse" />}
-          
-          <span className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-900 text-fg text-[10px] py-1 px-2.5 rounded shadow-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap font-bold uppercase tracking-wider">
-            EngelsizAI
-          </span>
-        </button>
-      </div>
-
-      {/* Chat Window Panel */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-20 left-4 sm:bottom-24 sm:left-6 w-[calc(100vw-2rem)] sm:w-[390px] h-[520px] max-h-[calc(100dvh-7rem)] bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl z-[60] flex flex-col overflow-hidden text-slate-800 dark:text-fg-1"
-            role="dialog"
-            aria-label="EngelsizAI Yapay Zeka Asistanı Sohbet Penceresi"
-          >
-            {/* Header */}
-            <div className="bg-surface-raised text-fg py-3.5 px-4 flex items-center justify-between border-b border-line">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
-                  <Sparkles size={16} className="text-amber-300 light:text-amber-800 animate-pulse" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                    EngelsizAI
-                    <span className="text-[9px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded">AKTİF</span>
-                  </h3>
-                  <p className="text-[10px] text-fg-2 dark:text-fg-4">Erişilebilirlik ve Forum Asistanı</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => {
-                  setIsOpen(false);
-                  stopAudio();
-                }}
-                className="text-fg/80 hover:text-fg p-1 rounded-lg hover:bg-white/10 transition-colors"
-                aria-label="Asistanı Kapat"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Chat History Messages Stream */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50 dark:bg-slate-950/50">
-              {messages.map((msg) => (
-                <div 
-                  key={msg.id}
-                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div 
-                    className={`max-w-[85%] rounded-xl p-3 text-xs sm:text-sm shadow-xs border relative group ${
-                      msg.role === 'user' 
-                        ? 'bg-indigo-600 text-white border-indigo-500' 
-                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-fg-1 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <div className="leading-relaxed whitespace-pre-wrap">{msg.text}</div>
-                    
-                    {/* TTS Read Aloud Icon Button */}
-                    <div className="mt-2 flex justify-end gap-1.5 items-center opacity-85">
-                      <button
-                        onClick={() => handleTTS(msg.id, msg.text)}
-                        className={`p-1 rounded transition-colors ${
-                          msg.role === 'user'
-                            ? 'text-fg/80 hover:text-fg hover:bg-white/10'
-                            : 'text-fg-5 dark:text-fg-4 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-700'
-                        }`}
-                        title={currentlyPlayingId === msg.id ? 'Seslendirmeyi durdur' : 'Sesli oku (Yeterly AI)'}
-                        aria-label={currentlyPlayingId === msg.id ? 'Seslendirmeyi durdur' : 'Mesajı seslendir'}
-                      >
-                        {currentlyPlayingId === msg.id ? (
-                          <VolumeX size={13} className="animate-bounce" />
-                        ) : (
-                          <Volume2 size={13} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {loading && (
-                <div className="flex justify-start">
-                  <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-fg-6 dark:text-fg-3 text-xs flex items-center gap-2 shadow-xs">
-                    <Loader2 size={14} className="animate-spin text-indigo-600 dark:text-indigo-400" />
-                    <span>EngelsizAI düşünüyor...</span>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Prompt Quick Suggestions */}
-            {messages.length === 1 && !loading && (
-              <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-                <p className="text-[10px] font-bold text-fg-5 dark:text-fg-4 uppercase tracking-wider mb-2 flex items-center gap-1">
-                  <HelpCircle size={11} /> Önerilen Sorular
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {suggestions.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => handleSendMessage(s)}
-                      className="text-[10px] font-semibold text-slate-700 dark:text-fg-3 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-lg px-2 py-1 text-left transition-all"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Input Action Form */}
-            <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-              <form 
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendMessage(inputValue);
-                }}
-                className="flex items-center gap-1.5"
-              >
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  className={`p-2.5 rounded-xl border transition-all shrink-0 ${
-                    isListening 
-                      ? 'bg-rose-50 border-rose-300 light:border-rose-700 text-rose-600 animate-pulse shadow-xs' 
-                      : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-fg-6 dark:text-fg-3 hover:text-indigo-600 hover:border-indigo-500'
-                  }`}
-                  title={isListening ? 'Dinlemeyi Durdur' : 'Sesle Soru Sor'}
-                  aria-label={isListening ? 'Mikrofonu durdur' : 'Sesle yazmayı etkinleştir'}
-                >
-                  <Mic size={15} />
-                </button>
-
-                <input
-                  ref={chatInputRef}
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  placeholder={isListening ? 'Konuşmanız dinleniyor...' : 'Asistana sorun...'}
-                  disabled={loading}
-                  className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-fg placeholder:text-fg-4"
-                  aria-label="Asistana gönderilecek mesaj"
-                />
-
-                <button
-                  type="submit"
-                  disabled={loading || !inputValue.trim()}
-                  className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 transition-all shadow-sm shrink-0 cursor-pointer"
-                  aria-label="Gönder"
-                >
-                  <Send size={15} />
-                </button>
-              </form>
-              <div className="mt-1.5 flex items-center justify-between text-[9px] text-fg-5 dark:text-fg-4 font-medium px-1">
-                <span className="flex items-center gap-1">
-                  <Shield size={10} className="text-emerald-500" />
-                  Erişilebilir Yapay Zeka Rehberi
-                </span>
-                <span>Powered by Gemini</span>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
+type Message={id:string;role:'user'|'model';text:string};
+export function EngelsizAI(){
+ const ui=useUiText(),locale=useIntlLocale(),{readOnly}=useAuth();
+ const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(''),[loading,setLoading]=useState(false),[error,setError]=useState(''),[speaking,setSpeaking]=useState<string|null>(null),[listening,setListening]=useState(false),[voiceSupported,setVoiceSupported]=useState(false);
+ const chat=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null),audio=useRef<HTMLAudioElement|null>(null),audioUrl=useRef<string|null>(null),ttsRequest=useRef<AbortController|null>(null),recognition=useRef<any>(null),sendRequest=useRef<AbortController|null>(null),busy=useRef(false),speechGeneration=useRef(0);
+ const welcome=ui('Merhaba! Erişilebilirlik, forum kullanımı ve haklar konusunda bilgiye ulaşmanıza yardımcı olabilirim.','Hello! I can help you find information about accessibility, using the forum, and disability rights.');
+ const questions=[ui('Balthazard formülü nedir?','What is the Balthazard formula?'),ui('ÖTV muafiyetini nereden öğrenebilirim?','Where can I learn about vehicle tax exemptions?'),ui('Ekran okuyucu ayarları nasıl yapılır?','How do I set up screen reader preferences?'),ui('Forumda nasıl konu açarım?','How do I start a discussion?')];
+ const stopAudio=useCallback(()=>{
+  speechGeneration.current++;ttsRequest.current?.abort();ttsRequest.current=null;
+  audio.current?.pause();audio.current=null;
+  if(audioUrl.current)URL.revokeObjectURL(audioUrl.current);audioUrl.current=null;
+  if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();
+  setSpeaking(null);
+ },[]);
+ const stopListening=()=>{const r=recognition.current;recognition.current=null;try{r?.stop();}catch{}setListening(false);};
+ useEffect(()=>{
+  const show=()=>{delete document.documentElement.dataset.engelsizAiRequested;setOpen(true);};
+  if(document.documentElement.dataset.engelsizAiRequested==='true')show();
+  window.addEventListener('engelsiz:open-ai',show);
+  setVoiceSupported(Boolean((window as any).SpeechRecognition||(window as any).webkitSpeechRecognition));
+  return()=>{window.removeEventListener('engelsiz:open-ai',show);sendRequest.current?.abort();ttsRequest.current?.abort();audio.current?.pause();if(audioUrl.current)URL.revokeObjectURL(audioUrl.current);try{recognition.current?.abort();}catch{};if('speechSynthesis' in window)window.speechSynthesis.cancel();};
+ },[]);
+ useEffect(()=>{if(open&&chat.current)chat.current.scrollTop=chat.current.scrollHeight;},[messages,loading,open]);
+ const close=()=>{setOpen(false);stopAudio();stopListening();};
+ const voice=()=>{
+  if(listening){stopListening();return;}
+  const API=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
+  if(!API)return;
+  try{const r=new API();recognition.current=r;r.lang=locale;r.continuous=false;r.interimResults=false;
+   r.onstart=()=>setListening(true);r.onend=()=>{setListening(false);recognition.current=null;};r.onerror=()=>{setListening(false);setError(ui('Mikrofona erişilemedi.','Microphone access failed.'));};
+   r.onresult=(event:any)=>{const result=String(event.results?.[0]?.[0]?.transcript||'').trim();setDraft(old=>(old+' '+result).trim().slice(0,2000));};
+   r.start();
+  }catch{setListening(false);setError(ui('Ses tanıma başlatılamadı.','Could not start dictation.'));}
+ };
+ const speak=async(id:string,text:string)=>{
+  if(speaking===id){stopAudio();return;}stopAudio();const generation=speechGeneration.current;setSpeaking(id);setError('');
+  const native=()=>{if(generation!==speechGeneration.current)return;if(!('speechSynthesis' in window)){setSpeaking(null);setError(ui('Tarayıcı seslendirmeyi desteklemiyor.','This browser does not support text-to-speech.'));return;}
+   const u=new SpeechSynthesisUtterance(text);u.lang=locale;u.onend=()=>{if(generation===speechGeneration.current)setSpeaking(null);};u.onerror=()=>{if(generation===speechGeneration.current){setSpeaking(null);setError(ui('Seslendirme tamamlanamadı.','Could not read the message aloud.'));}};window.speechSynthesis.speak(u);};
+  if(readOnly){native();return;}
+  const request=new AbortController();ttsRequest.current=request;const timeout=setTimeout(()=>request.abort(),15000);
+  try{const res=await fetch('/api/yeterly/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:request.signal});const data=await res.json();if(generation!==speechGeneration.current)return;
+   if(res.ok&&data.success&&data.audio_base64){const url=base64ToBlobUrl(data.audio_base64);audioUrl.current=url;const a=new Audio(url);audio.current=a;a.onended=()=>{if(generation===speechGeneration.current){setSpeaking(null);URL.revokeObjectURL(url);audioUrl.current=null;audio.current=null;}};await a.play();}else native();
+  }catch{native();}finally{clearTimeout(timeout);}
+ };
+ const send=async(textToSend:string)=>{
+  const text=textToSend.trim().slice(0,2000);if(!text||busy.current)return;
+  stopAudio();stopListening();setError('');setDraft('');input.current?.focus();
+  const user:Message={id:crypto.randomUUID(),role:'user',text};
+  if(readOnly){setMessages(prev=>[...prev,user,{id:crypto.randomUUID(),role:'model',text:ui('Bu, yalnızca arayüzü denemeniz için örnek yanıttır. Canlı AI hizmetine mesaj gönderilmedi. Hesaplamalar ve rehber sayfalarındaki bilgileri inceleyebilirsiniz.','This sample reply demonstrates the interface only. No message was sent to the live AI service. Explore the calculators and guide pages for information.')}]);return;}
+  busy.current=true;setMessages(prev=>[...prev,user]);setLoading(true);const request=new AbortController();sendRequest.current=request;const timeout=setTimeout(()=>request.abort(),30000);
+  try{
+   const res=await fetch('/api/copilot',{method:'POST',headers:{'Content-Type':'application/json'},signal:request.signal,body:JSON.stringify({message:text,history:messages.slice(-10).map(m=>({role:m.role==='model'?'ai':'user',content:m.text})),locale:locale.startsWith('en')?'en':'tr'})});const data=await res.json();
+   if(!res.ok||typeof data.text!=='string'||!data.text.trim())throw Error(res.status===429?'rate':'failed');
+   setMessages(prev=>[...prev,{id:crypto.randomUUID(),role:'model',text:data.text}]);
+  }catch(err){setMessages(prev=>prev.filter(m=>m.id!==user.id));setDraft(current=>current||text);setError(err instanceof Error&&err.message==='rate'?ui('Çok fazla istek gönderdiniz. Biraz bekleyin.','Too many requests. Wait a moment and try again.'):ui('Asistan yanıt veremedi. Mesajınız kutuda duruyor; yeniden deneyin.','The assistant could not respond. Your draft is still in the field; try again.'));}
+  finally{clearTimeout(timeout);busy.current=false;setLoading(false);sendRequest.current=null;}
+ };
+ const clear=()=>{stopAudio();setMessages([]);setError('');setDraft('');input.current?.focus();};
+ const renderMessage=(msg:Message)=> <article key={msg.id} className="ef-ai-message" data-role={msg.role}><span className="ef-ai-author">{msg.role==='user'?ui('Siz','You'):'EngelsizAI'}</span><p>{msg.text}</p><button type="button" className="ef-ai-read" onClick={()=>speak(msg.id,msg.text)} aria-label={speaking===msg.id?ui('Seslendirmeyi durdur','Stop reading'):ui('Mesajı seslendir','Read message aloud')} aria-pressed={speaking===msg.id}>{speaking===msg.id?<VolumeX size={17} aria-hidden="true"/>:<Volume2 size={17} aria-hidden="true"/>}</button></article>;
+ return <ModalSurface id="engelsiz-ai-dialog" open={open} onClose={close} className="ef-ai-modal" label={ui('EngelsizAI sohbet asistanı','EngelsizAI chat assistant')}>
+  <div className="ef-ai-panel"><header className="ef-ai-heading"><span className="ef-path-icon"><Sparkles size={23} aria-hidden="true"/></span><div><h2>EngelsizAI</h2><p>{ui('Erişilebilirlik ve forum asistanı','Accessibility and forum assistant')}</p></div><button type="button" className="ef-ai-icon" onClick={close} aria-label={ui('Asistanı kapat','Close assistant')}><X size={22} aria-hidden="true"/></button></header>
+   <div className="ef-ai-notice"><ShieldCheck size={19} aria-hidden="true"/><p>{readOnly?ui('Tasarım önizlemesi: örnek yanıtlar gösterilir, harici AI hizmetine mesaj gönderilmez.','Design preview: sample replies are displayed without sending messages to an external AI service.'):ui('Kişisel veya sağlık verisi paylaşmayın. Yanıtlar bilgilendirme amaçlıdır; resmi veya profesyonel danışmanlığın yerine geçmez. Mesajlar AI hizmetine işlenmek üzere gönderilir.','Do not share personal or health data. Replies are informational, not official or professional advice. Messages are sent to an AI service for processing.')}</p></div>
+   <div className="ef-ai-log" ref={chat} role="log" aria-live="polite" aria-relevant="additions" aria-label={ui('Sohbet geçmişi','Chat history')}>{renderMessage({id:'welcome',role:'model',text:welcome})}{messages.map(renderMessage)}{loading&&<p className="ef-ai-loading" role="status"><Loader2 size={18} className="animate-spin" aria-hidden="true"/>{ui('Yanıt hazırlanıyor…','Preparing a reply…')}</p>}</div>
+   {!messages.length&&!loading&&<section className="ef-ai-suggestions" aria-label={ui('Önerilen sorular','Suggested questions')}><h3><HelpCircle size={17} aria-hidden="true"/>{ui('Önerilen sorular','Suggested questions')}</h3><div>{questions.map(q=><button type="button" className="ef-secondary" key={q} onClick={()=>send(q)}>{q}</button>)}</div></section>}
+   {error&&<p role="alert" className="ef-ai-error">{error}</p>}
+   <div className="ef-ai-composer"><form onSubmit={e=>{e.preventDefault();void send(draft);}}><button type="button" className="ef-ai-icon" onClick={voice} disabled={!voiceSupported||loading||readOnly} aria-label={listening?ui('Dinlemeyi durdur','Stop dictation'):ui('Sesle yaz','Dictate message')} aria-pressed={listening}>{listening?<MicOff size={20} aria-hidden="true"/>:<Mic size={20} aria-hidden="true"/>}</button><input ref={input} aria-label={ui('Asistana mesaj','Message to the assistant')} value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} className="ef-field" placeholder={ui('Bir soru yazın…','Ask a question…')}/><button type="submit" className="ef-primary" disabled={loading||!draft.trim()} aria-label={ui('Gönder','Send')}><Send size={19} aria-hidden="true"/></button></form>
+    {listening&&<p role="status" className="ef-subtle">{ui('Dinleniyor…','Listening…')}</p>}
+    <div className="ef-ai-bottom"><span>{draft.length}/2000</span><button type="button" className="ef-text-link" disabled={loading||!messages.length} onClick={clear}><Trash2 size={15} aria-hidden="true"/>{ui('Sohbeti temizle','Clear chat')}</button></div>
+   </div>
+  </div>
+ </ModalSurface>;
 }
