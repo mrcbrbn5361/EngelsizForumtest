@@ -53,7 +53,7 @@ export default function PreferencesPage() {
   const notificationEnglish = {comment:{title:"When someone replies to my topic",desc:"A new reply to a topic you started"},like:{title:"When someone likes my topic",desc:"A new like on a topic you started"},follow:{title:"When someone follows me",desc:"A new follower"},message:{title:"When I get a direct message",desc:"A new private message"}};
   const { user, profile, loading: authLoading, readOnly } = useAuth();
   const personalAccount=accountProfileForView(user?.id,profile,authLoading);
-  const { showReadingPresence, updateSettings, syncStatus, retrySync } = useAccessibility();
+  const { showReadingPresence, readingPresenceAllowed, updateSettings, syncStatus, retrySync } = useAccessibility();
   const [notifications, setNotifications] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
   const [privacy, setPrivacy] = useState<PrivacyPrefs>(DEFAULT_PRIVACY_PREFS);
   const [loadedAccount,setLoadedAccount]=useState<string|null>(null),[loadError,setLoadError]=useState(false),[loadRevision,setLoadRevision]=useState(0),[accountBusy,setAccountBusy]=useState(false);
@@ -214,6 +214,7 @@ export default function PreferencesPage() {
             }}
           />
           <p role="status" className="ef-subtle">{readingStatus}</p>
+          {showReadingPresence&&!readingPresenceAllowed&&<p role="status" className="ef-subtle">{t("Hesap seçiminiz doğrulanana kadar okuma adınız gizli kalır.","Your reader name stays hidden until your account choice is verified.")}</p>}
           <p role="status" className="ef-subtle">{readOnly?t('Bu cihaz · Önizleme','This device · Preview'):syncStatus==='loading'?t('Hesap tercihi yükleniyor…','Loading account preference…'):syncStatus==='saving'?t('Hesapla eşitleniyor…','Syncing to account…'):syncStatus==='synced'?t('Hesapla eşitlendi','Synced to account'):syncStatus==='error'?t('Hesap eşitlemesi başarısız. Cihaz tercihi korunuyor.','Account sync failed. Device preference is retained.'):t('Bu cihaz','This device')}{!readOnly&&syncStatus==='error'&&<button type="button" className="ef-secondary ml-2" onClick={retrySync}>{t('Tekrar eşitle','Retry sync')}</button>}</p>
         </Section>
       )}

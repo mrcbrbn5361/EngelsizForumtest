@@ -22,3 +22,17 @@ export function normalizeAccessibilitySettings(input:unknown,base=defaultAccessi
  for(const key of booleans)if(typeof record[key]==='boolean')out[key]=record[key] as boolean;
  return out;
 }
+
+/** Preserve only keys intentionally edited during this account's cloud load. */
+export function mergeAccessibilityEdits(cloud:AccessibilitySettings,local:AccessibilitySettings,dirty:ReadonlySet<keyof AccessibilitySettings>):AccessibilitySettings{
+ const patch=Object.fromEntries([...dirty].map(key=>[key,local[key]]));
+ return normalizeAccessibilitySettings(patch,cloud);
+}
+
+/** Compare the persisted values, not normalized fallbacks or a nonmatching row. */
+export function accessibilityWriteVerified(row:unknown,account:string,expected:AccessibilitySettings):boolean{
+ if(!row||typeof row!=='object'||Array.isArray(row))return false;
+ const record=row as Record<string,unknown>,prefs=record.accessibility_prefs;
+ if(record.id!==account||!prefs||typeof prefs!=='object'||Array.isArray(prefs))return false;
+ return Object.entries(expected).every(([key,value])=>Object.prototype.hasOwnProperty.call(prefs,key)&&(prefs as Record<string,unknown>)[key]===value);
+}

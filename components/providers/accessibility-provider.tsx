@@ -6,7 +6,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from './auth-provider';
 import { RouteAnnouncer } from './route-announcer';
 import { resolveTheme, resolveReadingFont, type ThemePreference, type ReadingFont } from '@/lib/theme';
-import { defaultAccessibilitySettings,normalizeAccessibilitySettings,type AccessibilitySettings,type FontSize } from '@/lib/accessibility-settings';
+import { defaultAccessibilitySettings,normalizeAccessibilitySettings,mergeAccessibilityEdits,accessibilityWriteVerified,type AccessibilitySettings,type FontSize } from '@/lib/accessibility-settings';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 
 export { resolveTheme, type ThemePreference, type ReadingFont };
@@ -18,6 +18,7 @@ interface AccessibilityContextType extends AccessibilitySettings{
  resetSettings:()=>void;
  triggerVisualAlert:(type?:'info'|'success'|'warning')=>void;
  syncStatus:AccessibilitySyncStatus;
+ readingPresenceAllowed:boolean;
  retrySync:()=>void;
 }
 const defaultSettings=defaultAccessibilitySettings;
@@ -41,53 +42,63 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   const [isInitialLoad,setIsInitialLoad]=useState(true);
   const [syncStatus,setSyncStatus]=useState<AccessibilitySyncStatus>('device');
   const [readyAccount,setReadyAccount]=useState<string|null>(null);
+  const [confirmedPresence,setConfirmedPresence]=useState<{account:string;generation:number;value:boolean}|null>(null);
   const [retryNonce,setRetryNonce]=useState(0);
   const [saveVersion,setSaveVersion]=useState(0);
   const [visualFlash,setVisualFlash]=useState<string|null>(null);
   const [rulerY,setRulerY]=useState(200);
   const account=readOnly?null:user?.id||null;
-  const accountRef=React.useRef<string|null>(null),edited=React.useRef(false),lastSyncedSettings=React.useRef<string|null>(null);
+  const accountRef=React.useRef<string|null>(null),renderedAccount=React.useRef(account),generation=React.useRef(0);
+  const dirtyKeys=React.useRef(new Set<keyof AccessibilitySettings>()),lastSyncedSettings=React.useRef<string|null>(null);
+  renderedAccount.current=account;
   const latestSettings=React.useRef(settings);
+  const applySettings=React.useCallback((next:AccessibilitySettings)=>{latestSettings.current=next;setSettings(next)},[]);
   const writeQueue=React.useRef<Promise<void>>(Promise.resolve());
   const flashTimer=React.useRef<ReturnType<typeof setTimeout>|null>(null);
   latestSettings.current=settings;
 
   useEffect(()=>{
-    try{const saved=localStorage.getItem('engelsiz_a11y_prefs');if(saved)setSettings(normalizeAccessibilitySettings(JSON.parse(saved)));}
+    try{const saved=localStorage.getItem('engelsiz_a11y_prefs');if(saved)applySettings(normalizeAccessibilitySettings(JSON.parse(saved)));}
     catch{setSyncStatus('session');}
     setIsInitialLoad(false);
-  },[]);
+  },[applySettings]);
 
-  // Account-specific hydration, with local edits preserved if a fetch is slow or retried.
-  // A design preview never reads or writes account accessibility preferences.
+  // Presentation stays available on this device, but named reading presence
+  // requires an exact current-account cloud preference or verified explicit save.
   useEffect(()=>{
     if(isInitialLoad)return;
     let cancelled=false;
-    if(accountRef.current!==account){accountRef.current=account;edited.current=false;lastSyncedSettings.current=null;}
-    setReadyAccount(null);
+    const ticket=++generation.current;
+    const active=()=>!cancelled&&renderedAccount.current===account&&generation.current===ticket;
+    if(accountRef.current!==account){
+      accountRef.current=account;dirtyKeys.current.clear();lastSyncedSettings.current=null;
+      if(account)applySettings({...latestSettings.current,showReadingPresence:false});
+    }
+    setConfirmedPresence(null);setReadyAccount(null);
     if(!account||!isSupabaseConfigured){setSyncStatus('device');return;}
     setSyncStatus('loading');
+    const deviceSnapshot={...latestSettings.current,showReadingPresence:false};
     const load=async()=>{
       try{
-        const {data,error}=await supabase.from('profiles').select('accessibility_prefs').eq('id',account).maybeSingle();
-        if(cancelled||accountRef.current!==account)return;
-        if(error||!data)throw Error();
-        if(data.accessibility_prefs){
-          const cloud=normalizeAccessibilitySettings(data.accessibility_prefs);
-          lastSyncedSettings.current=JSON.stringify(cloud);
-          if(!edited.current)setSettings(cloud);
-          setSyncStatus(edited.current&&JSON.stringify(latestSettings.current)!==lastSyncedSettings.current?'saving':'synced');
-        }else{
-          // New accounts with no explicit preferences keep this device's settings.
-          lastSyncedSettings.current=edited.current?null:JSON.stringify(latestSettings.current);
-          setSyncStatus(edited.current?'saving':'device');
-        }
+        const {data,error}=await supabase.from('profiles').select('id,accessibility_prefs').eq('id',account).maybeSingle();
+        if(!active())return;
+        if(error||data?.id!==account)throw Error();
+        const raw=data.accessibility_prefs;
+        if(raw!==null&&(!raw||typeof raw!=='object'||Array.isArray(raw)))throw Error();
+        // No explicit stored privacy choice is not permission to announce the name.
+        const cloud=raw===null?deviceSnapshot:normalizeAccessibilitySettings(raw);
+        cloud.showReadingPresence=raw?.showReadingPresence===true;
+        const merged=mergeAccessibilityEdits(cloud,latestSettings.current,dirtyKeys.current);
+        lastSyncedSettings.current=JSON.stringify(cloud);
+        applySettings(merged);
+        setConfirmedPresence({account,generation:ticket,value:cloud.showReadingPresence});
+        setSyncStatus(JSON.stringify(merged)!==lastSyncedSettings.current?'saving':raw===null?'device':'synced');
         setReadyAccount(account);
-      }catch{if(!cancelled&&accountRef.current===account)setSyncStatus('error');}
+      }catch{if(active()){setConfirmedPresence(null);setSyncStatus('error');}}
     };
     void load();
-    return()=>{cancelled=true;};
-  },[account,isInitialLoad,retryNonce]);
+    return()=>{cancelled=true;if(generation.current===ticket)generation.current++;};
+  },[account,isInitialLoad,retryNonce,applySettings]);
 
   useEffect(() => {
     if (settings.theme !== 'system') return;
@@ -128,26 +139,29 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
 
   }, [settings,isInitialLoad,account]);
 
-  // Debounce rapid settings changes and serialize writes so old responses cannot
-  // overwrite newer preferences. Never mark an unsuccessful or zero-row write as saved.
+  // Debounce edits; serialize writes. Only explicit current-account edits
+  // can cause a write, and success requires exact returned identity and values.
   useEffect(()=>{
-    if(isInitialLoad||!account||readyAccount!==account||!isSupabaseConfigured)return;
+    if(isInitialLoad||!account||readyAccount!==account||!isSupabaseConfigured||!dirtyKeys.current.size)return;
     const serialized=JSON.stringify(settings);
     if(serialized===lastSyncedSettings.current)return;
-    const snapshot=settings;
+    const ticket=generation.current,snapshot=settings;
+    const active=()=>renderedAccount.current===account&&generation.current===ticket;
     setSyncStatus('saving');
     const timer=setTimeout(()=>{
       writeQueue.current=writeQueue.current.catch(()=>{}).then(async()=>{
-        if(accountRef.current!==account||JSON.stringify(latestSettings.current)!==serialized||lastSyncedSettings.current===serialized)return;
+        if(!active()||JSON.stringify(latestSettings.current)!==serialized||lastSyncedSettings.current===serialized)return;
         setSyncStatus('saving');
         try{
-          const {data,error}=await supabase.from('profiles').update({accessibility_prefs:snapshot,updated_at:new Date().toISOString()}).eq('id',account).select('id').maybeSingle();
-          if(accountRef.current!==account)return;
-          if(error||!data)throw Error();
+          const {data,error}=await supabase.from('profiles').update({accessibility_prefs:snapshot,updated_at:new Date().toISOString()}).eq('id',account).select('id,accessibility_prefs').maybeSingle();
+          if(!active())return;
+          if(error||!accessibilityWriteVerified(data,account,snapshot))throw Error();
           lastSyncedSettings.current=serialized;
+          setConfirmedPresence({account,generation:ticket,value:snapshot.showReadingPresence});
+          for(const key of dirtyKeys.current)if(latestSettings.current[key]===snapshot[key])dirtyKeys.current.delete(key);
           if(JSON.stringify(latestSettings.current)===serialized)setSyncStatus('synced');
           else{setSyncStatus('saving');setSaveVersion(v=>v+1);}
-        }catch{if(accountRef.current===account)setSyncStatus('error');}
+        }catch{if(active()){setConfirmedPresence(null);setSyncStatus('error');}}
       });
     },400);
     return()=>clearTimeout(timer);
@@ -237,25 +251,31 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   }, [settings.audioGuide,isInitialLoad,locale]);
 
   const updateSettings = React.useCallback((newSettings: Partial<AccessibilitySettings>) => {
-    if(accountRef.current)edited.current=true;
-    setSettings(prev=>normalizeAccessibilitySettings(newSettings,prev));
-  }, []);
+    const previous=latestSettings.current,next=normalizeAccessibilitySettings(newSettings,previous);
+    if(renderedAccount.current&&renderedAccount.current===accountRef.current){
+      for(const key of Object.keys(newSettings) as (keyof AccessibilitySettings)[]){
+        if(Object.prototype.hasOwnProperty.call(defaultSettings,key)&&next[key]===newSettings[key])dirtyKeys.current.add(key);
+      }
+    }
+    applySettings(next);
+  }, [applySettings]);
 
   const resetSettings = React.useCallback(() => {
-    if(accountRef.current)edited.current=true;
     // Reading presence is a privacy preference, not a presentation preset.
-    setSettings(prev=>({...defaultSettings,showReadingPresence:prev.showReadingPresence}));
-  }, []);
+    const {showReadingPresence:_,...presentation}=defaultSettings;
+    updateSettings(presentation);
+  }, [updateSettings]);
   const retrySync=React.useCallback(()=>setRetryNonce(n=>n+1),[]);
 
   const accessibilityClasses = !isInitialLoad && settings.highContrast ? 'contrast-more' : '';
 
+  const readingPresenceAllowed=Boolean(account&&confirmedPresence?.account===account&&confirmedPresence.generation===generation.current&&confirmedPresence.value&&settings.showReadingPresence);
   const contextValue = React.useMemo(() => ({
     ...settings,
     updateSettings,
     resetSettings,
-    triggerVisualAlert,syncStatus,retrySync
-  }), [settings, updateSettings, resetSettings, triggerVisualAlert,syncStatus,retrySync]);
+    triggerVisualAlert,syncStatus,retrySync,readingPresenceAllowed
+  }), [settings, updateSettings, resetSettings, triggerVisualAlert,syncStatus,retrySync,readingPresenceAllowed]);
 
   return (
     <AccessibilityContext.Provider value={contextValue}>

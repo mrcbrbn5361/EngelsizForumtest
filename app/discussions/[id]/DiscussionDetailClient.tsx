@@ -113,11 +113,11 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
   const activeProfile=Boolean(profile&&(profile.account_status==null||profile.account_status==='active'));
   const staff=activeProfile&&(profile?.role==='admin'||profile?.role==='moderator');
   const canReply=!authLoading&&(!initialTopic.is_locked||staff);
-  const { showReadingPresence } = useAccessibility();
+  const { readingPresenceAllowed } = useAccessibility();
   const readers = useTopicReaders(
     readOnly?undefined:initialTopic?.id,
     user&&!authLoading ? { userId: user.id, username: profile?.username || t('memberFallback') } : null,
-    !showReadingPresence
+    !readingPresenceAllowed
   );
   const [interactive,setInteractive]=useState(false);
   const [topic, setTopic] = useState<TopicData>(initialTopic);
