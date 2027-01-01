@@ -25,3 +25,21 @@ describe('auth context current session/profile ownership contract',()=>{
   expect(provider).toContain('await fetchProfile(user)');
  });
 });
+
+describe('auth notification deferral contract',()=>{
+ it('never awaits PostgREST inside the SDK auth notification callback',()=>{
+  const listener=provider.split('supabase.auth.onAuthStateChange(')[1].split('return () => {disposed=true;')[0];
+  expect(listener).toContain('(event, session) => {');
+  expect(listener).not.toContain('await fetchProfile');
+  expect(listener).not.toContain('async (event, session)');
+  expect(listener).toContain('const queuedProfileRequest=++profileRequest.current');
+  expect(listener).toContain('if(profileRequest.current!==queuedProfileRequest)');
+  expect(listener).toContain('void fetchProfile(authUser).finally');
+ });
+ it('bounds pending recovery navigation and sign-out to the current event',()=>{
+  expect(provider).toContain("currentSession(ticket)&&window.location.pathname !== '/auth/reset-password'");
+  expect(provider).toContain("if(event==='SIGNED_OUT'&&!session)");
+  expect(provider).toContain('if(!currentSession(ticket))return;\n              void supabase.auth.signOut()');
+  expect(provider).toContain('if(!error&&currentSession(ticket))');
+ });
+});

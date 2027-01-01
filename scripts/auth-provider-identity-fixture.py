@@ -26,17 +26,19 @@ export default defineConfig({{
 const actor=(index:number)=>({id:'10000000-0000-4000-8000-'+String(index).padStart(12,'0'),email:'synthetic'+index+'@example.invalid',user_metadata:{}});
 const row=(index:number,version='fresh')=>({id:actor(index).id,username:'synthetic_'+index+'_'+version,full_name:'Synthetic '+index,avatar_url:'',role:'user',xp:0,level:1,created_at:'2027-01-01T00:00:00Z'});
 const sessions:any[]=[],reads:any[]=[],inserts:any[]=[],channels:any[]=[],writes:any[]=[];
-let listener:any=null;
+let listener:any=null,notifying=false,eventCompleted=0,signOutCalls:boolean[]=[],failSignOut=false;
+const notificationWaiters:Array<()=>void>=[];
+const underNotificationLock=()=>notifying?new Promise<void>(resolve=>notificationWaiters.push(resolve)):Promise.resolve();
 function deferred(list:any[],id?:string){return new Promise(resolve=>list.push({id,resolve}));}
 export const isSupabaseConfigured=true;
 export const supabase={
  auth:{
   getSession:()=>deferred(sessions),
   onAuthStateChange:(cb:any)=>{listener=cb;return {data:{subscription:{unsubscribe(){if(listener===cb)listener=null;}}}};},
-  signOut:async()=>({error:null})
+  signOut:async()=>{signOutCalls.push(notifying);return {error:failSignOut?{message:"synthetic failure"}:null};}
  },
  from:(table:string)=>{if(table!=='profiles')throw Error('unexpected synthetic table');return {
-  select:()=>({eq:(_key:string,id:string)=>({maybeSingle:()=>deferred(reads,id)})}),
+  select:()=>({eq:(_key:string,id:string)=>({maybeSingle:()=>new URLSearchParams(location.search).has('lock')?underNotificationLock().then(()=>deferred(reads,id)):deferred(reads,id)})}),
   insert:(rows:any[])=>{writes.push({kind:'insert',id:rows[0]?.id});return {select:()=>({maybeSingle:()=>deferred(inserts,rows[0]?.id)})};},
   update:(_patch:any)=>({eq:(_key:string,id:string)=>{writes.push({kind:'update',id});return Promise.resolve({error:null});}})
  };},
@@ -44,10 +46,11 @@ export const supabase={
  removeChannel:(channel:any)=>{channel.removed=true;}
 };
 w.fixture={
- actor,row,
- state:()=>({sessions:sessions.length,reads:reads.map(r=>r.id),inserts:inserts.map(r=>r.id),channels:channels.map(c=>({name:c.name,removed:c.removed})),writes}),
+ actor,row,failSignOut:()=>{failSignOut=true;},
+ state:()=>({sessions:sessions.length,reads:reads.map(r=>r.id),inserts:inserts.map(r=>r.id),channels:channels.map(c=>({name:c.name,removed:c.removed})),writes,notifying,eventCompleted,signOutCalls}),
  session:(index:number|null)=>sessions.shift().resolve({data:{session:index===null?null:{user:actor(index)}},error:null}),
  event:(index:number|null,kind?:string)=>{void listener?.(kind||(index===null?'SIGNED_OUT':'SIGNED_IN'),index===null?null:{user:actor(index)});},
+ notify:async(index:number|null,kind='TOKEN_REFRESHED')=>{notifying=true;try{await listener?.(kind,index===null?null:{user:actor(index)});eventCompleted++;}finally{notifying=false;notificationWaiters.splice(0).forEach(release=>release());}},
  read:(index:number,version='fresh',result='success',actualIndex?:number)=>{const i=reads.findIndex(r=>r.id===actor(index).id);if(i<0)throw Error('No pending read');const r=reads.splice(i,1)[0];r.resolve({data:result==='missing'||result==='error'?null:row(actualIndex??index,version),error:result==='error'?{message:'Failed to fetch'}:null});},
  readLatest:(index:number,version='fresh')=>{const i=reads.findLastIndex(r=>r.id===actor(index).id);if(i<0)throw Error('No pending read');reads.splice(i,1)[0].resolve({data:row(index,version),error:null});},
  insert:(index:number,ok:boolean,actualIndex?:number)=>{const i=inserts.findIndex(r=>r.id===actor(index).id);if(i<0)throw Error('No pending insert');inserts.splice(i,1)[0].resolve({data:ok?row(actualIndex??index,'created'):null,error:ok?null:{message:'synthetic failure'}});},
@@ -78,13 +81,15 @@ createRoot(document.getElementById('root')!).render(<AuthProvider readOnly={{rea
                         results=[];failures=[]
                         cases=["old-profile","late-session","signout","realtime","wrong-id","fake-insert","same-account-race"]
                         if "--primary-only" not in sys.argv:cases += ["refresh","created","preview-missing","switch-clears","stale-missing","wrong-insert","stale-insert","recovery","same-account-realtime"]
+                        if "--event-only" in sys.argv:cases=["event-not-blocked","event-lock","event-superseded","recovery-redirect-canceled","recovery-redirect-valid","recovery-signout-deferred","recovery-signout-failed","event-signout-before-work"]
+                        else:cases += ["event-not-blocked","event-lock","event-superseded","recovery-redirect-canceled","recovery-redirect-valid","recovery-signout-deferred","recovery-signout-failed","event-signout-before-work"]
                         for scenario in cases:
                             context=browser.new_context()
                             context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
                             page=context.new_page();errors=[]
                             page.on("pageerror",lambda err:errors.append(str(err)))
                             try:
-                                page.goto(origin+"/?write="+("true" if scenario in ("fake-insert","created","stale-missing","wrong-insert","stale-insert") else "false"),wait_until="domcontentloaded")
+                                page.goto(origin+"/?write="+("true" if scenario in ("fake-insert","created","stale-missing","wrong-insert","stale-insert") else "false")+("&lock" if scenario=="event-lock" else ""),wait_until="domcontentloaded")
                                 page.wait_for_function("window.fixture?.state().sessions===1")
                                 js=lambda source,args=None:page.evaluate(source,args) if args is not None else page.evaluate(source)
                                 wait=lambda expr:page.wait_for_function(expr)
@@ -94,8 +99,45 @@ createRoot(document.getElementById('root')!).render(<AuthProvider readOnly={{rea
                                 def profile_wait(index):
                                     wait(f"document.querySelector('#probe').dataset.profile===fixture.actor({index}).id")
                                 def data():
-                                    return js("({...document.querySelector('#probe').dataset})")
-                                if scenario=="late-session":
+                                    return js("({...document.querySelector('#probe')?.dataset})")
+                                if scenario in ("event-not-blocked","event-lock","event-superseded","recovery-redirect-canceled","recovery-redirect-valid","recovery-signout-deferred","recovery-signout-failed","event-signout-before-work"):
+                                    js("fixture.session(null)");wait("document.querySelector('#probe').dataset.loading==='false'")
+                                    if scenario=="recovery-redirect-canceled":
+                                        js("fixture.event(1,'PASSWORD_RECOVERY');fixture.event(null,'SIGNED_OUT')")
+                                        page.wait_for_timeout(200)
+                                        success=js("location.pathname")=="/" and data()["user"]=="" and data()["profile"]==""
+                                    elif scenario=="recovery-redirect-valid":
+                                        js("fixture.event(1,'PASSWORD_RECOVERY')")
+                                        page.wait_for_url("**/auth/reset-password",timeout=3000)
+                                        wait("document.querySelector('#probe')")
+                                        success=data()["user"]=="" and data()["profile"]=="" and js("sessionStorage.getItem('password_recovery_active')")=="true"
+                                    elif scenario in ("recovery-signout-deferred","recovery-signout-failed"):
+                                        js("sessionStorage.setItem('password_recovery_active','true')")
+                                        if scenario=="recovery-signout-failed":js("fixture.failSignOut()")
+                                        js("void fixture.notify(1,'SIGNED_IN')")
+                                        wait("fixture.state().signOutCalls.length===1")
+                                        wait("document.querySelector('#probe').dataset.loading==='false'")
+                                        expected="true" if scenario=="recovery-signout-failed" else None
+                                        success=js("fixture.state().signOutCalls[0]===false") and data()["user"]=="" and data()["profile"]=="" and js("sessionStorage.getItem('password_recovery_active')")==expected
+                                    elif scenario=="event-signout-before-work":
+                                        js("fixture.event(1);fixture.event(null,'SIGNED_OUT')")
+                                        page.wait_for_timeout(100)
+                                        success=not js("fixture.state().reads.length") and data()["user"]=="" and data()["profile"]==""
+                                    elif scenario=="event-superseded":
+                                        js("fixture.event(1);fixture.event(2)")
+                                        read_wait(2);js("fixture.read(2)");profile_wait(2)
+                                        success=not js("fixture.state().reads.includes(fixture.actor(1).id)") and data()["user"]==id2
+                                    else:
+                                        js("void fixture.notify(1)")
+                                        # Awaited callback should complete before the profile read is released.
+                                        try:page.wait_for_function("fixture.state().eventCompleted===1",timeout=1500)
+                                        except Exception:pass
+                                        completed=js("fixture.state().eventCompleted===1")
+                                        if completed:read_wait(1)
+                                        if js("fixture.state().reads.includes(fixture.actor(1).id)"):
+                                            js("fixture.read(1)");profile_wait(1)
+                                        success=completed and data()["profile"]==id1
+                                elif scenario=="late-session":
                                     js("fixture.event(2)");read_wait(2);js("fixture.read(2)");profile_wait(2)
                                     js("fixture.session(1)");page.wait_for_timeout(100)
                                     # The baseline invokes the stale read. Resolve it to expose the wrong actor.

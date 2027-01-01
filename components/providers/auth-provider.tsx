@@ -201,7 +201,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
     checkSession();
 
     if (isSupabaseConfigured) {
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         if (typeof window === 'undefined'||disposed) return;
         const ticket=++sessionRequest.current;
 
@@ -220,7 +220,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
           // We wait a bit to ensure session is stored in localStorage by Supabase
           setTimeout(() => {
              // Only redirect if we are not already on the reset-password page
-             if (!disposed&&window.location.pathname !== '/auth/reset-password') {
+             if (currentSession(ticket)&&window.location.pathname !== '/auth/reset-password') {
                window.location.href = '/auth/reset-password';
              }
           }, 100);
@@ -231,6 +231,13 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
           return;
         }
         
+        if(event==='SIGNED_OUT'&&!session){
+          try { sessionStorage.removeItem('password_recovery_active'); } catch (e) {}
+          applyUser(null);
+          setLoading(false);
+          return;
+        }
+
         // If they are on the reset-password page but the event is not PASSWORD_RECOVERY,
         // and they just landed there with a recovery token, we shouldn't show them as logged in.
         if (path === '/auth/reset-password' || hash.includes('type=recovery')) {
@@ -247,23 +254,45 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
           return;
         }
 
-        // If they navigate away from reset-password while recovery is active, sign them out immediately!
-        // This prevents the security flaw where clicking the reset link logs them in to the whole app.
+        // Leave the SDK notification before another auth or PostgREST call.
+        // The SDK awaits subscribers; a nested token refresh can wait on itself.
         if (isRecoveryActive && path !== '/auth/reset-password') {
-          try {
-            sessionStorage.removeItem('password_recovery_active');
-          } catch (e) {}
-          supabase.auth.signOut();
           applyUser(null);
           setLoading(false);
+          if(session){
+            setTimeout(() => {
+              if(!currentSession(ticket))return;
+              void supabase.auth.signOut().then(({error})=>{
+                if(!error&&currentSession(ticket)){
+                  try { sessionStorage.removeItem('password_recovery_active'); } catch (e) {}
+                }
+              }).catch(()=>{ /* Keep recovery isolated if sign-out fails. */ });
+            },0);
+          } else {
+            try { sessionStorage.removeItem('password_recovery_active'); } catch (e) {}
+          }
           return;
         }
 
         applyUser(session?.user ?? null);
         if (session?.user) {
-          await fetchProfile(session.user);
+          const authUser=session.user;
+          // Reserve this profile generation before deferral so a newer event,
+          // manual refresh or Realtime update cannot be overwritten.
+          const queuedProfileRequest=++profileRequest.current;
+          setTimeout(() => {
+            if(!currentSession(ticket))return;
+            if(profileRequest.current!==queuedProfileRequest){
+              setLoading(false);
+              return;
+            }
+            void fetchProfile(authUser).finally(()=>{
+              if(currentSession(ticket))setLoading(false);
+            });
+          },0);
+        } else {
+          setLoading(false);
         }
-        if(currentSession(ticket))setLoading(false);
       });
 
       return () => {disposed=true;sessionRequest.current++;profileRequest.current++;subscription.unsubscribe();};
