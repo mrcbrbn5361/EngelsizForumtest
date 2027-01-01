@@ -31,6 +31,7 @@ import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type Quote
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
 import './discussion-detail.css';
 import { createNotificationAction } from '@/app/actions';
+import { toggleTopicSolutionAction } from '@/app/discussions/solution-actions';
 
 function DiscussionAudioPlayer({base64,onPlay}:{base64:string;onPlay:()=>void}){
  const t=useTranslations('discussions.detail.audio'),ui=useUiText(),[blobUrl,setBlobUrl]=useState(''),[error,setError]=useState(false);
@@ -79,6 +80,7 @@ interface TopicData {
   is_pinned: boolean;
   is_locked: boolean;
   is_solved?: boolean;
+  solution_comment_id?: string|null;
   created_at: string;
   author?: ProfileData;
   category?: {
@@ -106,7 +108,8 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   const { user, profile: sessionProfile, loading: authLoading, readOnly } = useAuth();
   const profile=accountProfileForView(user?.id,sessionProfile,authLoading);
   const en=intlLocale.startsWith("en"),tx=(tr:string,english:string)=>en?english:tr;
-  const staff=profile?.role==='admin'||profile?.role==='moderator';
+  const activeProfile=Boolean(profile&&(profile.account_status==null||profile.account_status==='active'));
+  const staff=activeProfile&&(profile?.role==='admin'||profile?.role==='moderator');
   const canReply=!authLoading&&(!initialTopic.is_locked||staff);
   const { showReadingPresence } = useAccessibility();
   const readers = useTopicReaders(
@@ -116,7 +119,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   );
   const [interactive,setInteractive]=useState(false);
   const [topic, setTopic] = useState<TopicData>(initialTopic);
-  const [comments, setComments] = useState<CommentData[]>(initialComments);
+  const [comments, setComments] = useState<CommentData[]>(()=>initialComments.map(comment=>({...comment,is_solution:initialTopic.is_solved===true&&initialTopic.solution_comment_id===comment.id})));
   const [replyContent, setReplyContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [likedTopic, setLikedTopic] = useState(false);
@@ -384,39 +387,28 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
     }
   };
 
-  // Mark Comment as Solution
-  const handleToggleSolution = async (commentId: string, currentStatus: boolean) => {
-    if(readOnly||authLoading||solutionBusy)return;
-    // Only author or admin/moderator can mark solution
-    const canManage = !authLoading&&(user?.id===topic.author_id||staff);
-    if (!canManage) return;
+  // Change the single canonical solution through the authenticated server action.
+  const handleToggleSolution = async (commentId: string) => {
+    if(readOnly||authLoading||solutionBusy||!user||!activeProfile)return;
+    if(user.id!==topic.author_id&&!staff)return;
     setSolutionBusy(commentId);
     try {
-      // Toggle solution in comments table
-      const { error: commentError } = await supabase
-        .from('comments')
-        .update({ is_solution: !currentStatus })
-        .eq('id', commentId);
-
-      if (commentError) throw commentError;
-
-      // Update topic solved flag
-      const anyOtherSolved = comments.some(c => c.id !== commentId && c.is_solution);
-      const isTopicSolved = !currentStatus || anyOtherSolved;
-
-      const { error: topicError } = await supabase
-        .from('topics')
-        .update({ is_solved: isTopicSolved })
-        .eq('id', topic.id);
-
-      if (topicError) throw topicError;
-
-      // Update local state
-      setComments(prev => prev.map(c => c.id === commentId ? { ...c, is_solution: !currentStatus } : c));
-      setTopic(prev => ({ ...prev, is_solved: isTopicSolved }));
-    } catch (err) {
-      toast.error(tx('Çözüm durumu güncellenemedi.','Could not update the solution status.'));
-    }finally{setSolutionBusy(null)}
+      const result=await toggleTopicSolutionAction({
+        topicId:topic.id,commentId,expectedUserId:user.id,
+        expectedSolutionId:topic.is_solved===true?topic.solution_comment_id||null:null,
+      });
+      if(ownerRef.current!==user.id)return;
+      if(!result.success){
+        toast.error(result.error==='SOLUTION_CHANGED'||result.error==='SOLUTION_UNVERIFIED'
+          ?tx('Çözüm durumu değişmiş veya doğrulanamamış olabilir. Sayfayı yenileyin ve tekrar deneyin.','The solution may have changed or could not be verified. Refresh the page and try again.')
+          :tx('Çözüm durumu güncellenemedi.','Could not update the solution status.'));
+        return;
+      }
+      setComments(prev=>prev.map(c=>({...c,is_solution:result.isSolved&&result.solutionCommentId===c.id})));
+      setTopic(prev=>({...prev,is_solved:result.isSolved,solution_comment_id:result.solutionCommentId}));
+    }catch{
+      if(ownerRef.current===user.id)toast.error(tx('Çözüm durumu güncellenemedi.','Could not update the solution status.'));
+    }finally{if(ownerRef.current===user.id)setSolutionBusy(null)}
   };
 
   // Render Role with color mapping
@@ -739,9 +731,13 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
           {/* Solution & Comments Section */}
           <div className="space-y-4">
+            {!readOnly&&activeProfile&&(user?.id===topic.author_id||staff)&&comments.length>0&&
+              <p className="ef-subtle" role="status">{topic.is_solved&&!topic.solution_comment_id
+                ?tx('Eski çözüm bir yanıtla eşleşmiyor. Bir yanıt seçerek çözümü güncelleyebilirsiniz.','The previous solution is not linked to a reply. Select a reply to update it.')
+                :tx('Her konuda bir çözüm seçilebilir. Başka bir yanıt seçmek mevcut çözümün yerini alır.','A discussion has one solution. Selecting another reply replaces the current solution.')}</p>}
             {comments.map((comment, index) => {
               const isCommentAuthorOp = comment.author_id === topic.author_id;
-              const isOpOrAdmin = !authLoading&&(user?.id===topic.author_id||staff);
+              const isOpOrAdmin = !authLoading&&activeProfile&&(user?.id===topic.author_id||staff);
 
               return (
                 <article 
@@ -836,7 +832,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
                       <div className="flex items-center gap-3">
                         {isOpOrAdmin && (
                           <button 
-                            onClick={() => handleToggleSolution(comment.id, comment.is_solution)} disabled={!interactive||readOnly||Boolean(solutionBusy)} aria-pressed={comment.is_solution}
+                            onClick={() => handleToggleSolution(comment.id)} disabled={!interactive||readOnly||Boolean(solutionBusy)} aria-pressed={comment.is_solution}
                             className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded transition-all border cursor-pointer ${
                               comment.is_solution 
                                 ? 'bg-emerald-950/40 light:bg-emerald-50/40 border-emerald-800/60 text-emerald-300 light:text-emerald-700' 

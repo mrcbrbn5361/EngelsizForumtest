@@ -4,6 +4,7 @@ export type Profile = {
   full_name: string | null;
   avatar_url: string | null;
   role: 'admin' | 'moderator' | 'user';
+  account_status?: string | null;
   level: number;
   xp: number;
   reputation_points: number;
