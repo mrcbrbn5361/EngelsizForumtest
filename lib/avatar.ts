@@ -27,6 +27,24 @@ export function avatarPublicPrefix(supabaseUrl: string, userId: string): string 
 }
 
 /**
+ * Return an exact owned avatar object path, never a supplied URL or arbitrary
+ * folder contents. Used for authenticated registration and narrowly scoped cleanup.
+ */
+export function ownedAvatarObjectPath(url: unknown, supabaseUrl: string, userId: string): string | null {
+  if (typeof url !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) return null;
+  try {
+    const project = new URL(supabaseUrl.trim());
+    if (project.protocol !== 'https:' || project.username || project.password || project.search || project.hash || project.pathname !== '/') return null;
+    const prefix = avatarPublicPrefix(project.origin, userId);
+    if (!url.startsWith(prefix)) return null;
+    const filename = url.slice(prefix.length);
+    return /^avatar-\d{1,16}\.(webp|jpg|png)$/.test(filename) ? `${userId}/${filename}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Accepts only pictures uploaded by this user to our own bucket (or no picture).
  * Arbitrary external URLs are refused: every visitor would request them, leaking IP addresses
  * to whoever runs that server. An external URL the profile already had is kept as-is.

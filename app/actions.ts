@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer, getSupabaseServer } from '@/lib/supabase-server';
 import { generateUUID, slugify, generateUniqueSlug } from '@/lib/utils';
 import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persistence';
-import { AVATAR_BUCKET, avatarPublicPrefix, isAllowedAvatarUrl } from '@/lib/avatar';
+import { AVATAR_BUCKET, ownedAvatarObjectPath, isAllowedAvatarUrl } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
@@ -469,40 +469,73 @@ export async function updatePreferencesAction(input: { notifications?: Notificat
 }
 
 /**
- * Server Action: Sets (or clears) the profile picture. Only pictures this user uploaded to the
- * "avatars" bucket are accepted, then older pictures in the user's folder are removed.
+ * Set or clear the expected signed-in account's avatar. Cleanup is restricted to
+ * the confirmed previous owned object, never to arbitrary contents of a folder.
  */
-export async function updateAvatarAction(avatarUrl: string | null) {
-  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  const supabase = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return { success: false, error: 'Profil resmini değiştirmek için oturum açmalısınız.' };
-  }
+export async function updateAvatarAction(avatarUrl: string | null, expectedUserId: string, expectedAvatarUrl: string | null) {
+  const failed = (error: string) => ({success:false as const,error});
+  if (process.env.VERCEL_ENV === 'preview') return failed('PREVIEW_READ_ONLY');
+  if ((avatarUrl !== null && typeof avatarUrl !== 'string') ||
+      (expectedAvatarUrl !== null && typeof expectedAvatarUrl !== 'string')) return failed('INVALID_REQUEST');
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  if (!isAllowedAvatarUrl(avatarUrl, { supabaseUrl, userId: user.id })) {
-    return { success: false, error: 'Geçersiz profil resmi.' };
-  }
+  try {
+    const supabase = await getSupabaseServerClient();
+    const {data:{user},error:authError}=await supabase.auth.getUser();
+    if (authError || !user) return failed('FORBIDDEN');
+    if (typeof expectedUserId !== 'string' || expectedUserId !== user.id) return failed('SESSION_CHANGED');
 
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
-    .eq('id', user.id);
-  if (updateError) {
-    return { success: false, error: 'Profil resmi kaydedilemedi. Lütfen tekrar deneyin.' };
-  }
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const newPath = avatarUrl === null ? null : ownedAvatarObjectPath(avatarUrl,supabaseUrl,user.id);
+    if (avatarUrl !== null && !newPath) return failed('INVALID_AVATAR');
 
-  const keep = avatarUrl ? avatarUrl.slice(avatarPublicPrefix(supabaseUrl, user.id).length) : null;
-  const { data: files } = await supabase.storage.from(AVATAR_BUCKET).list(user.id, { limit: 100 });
-  const stale = (files || []).map((f) => f.name).filter((name) => name !== keep).map((name) => `${user.id}/${name}`);
-  if (stale.length) {
-    await supabase.storage.from(AVATAR_BUCKET).remove(stale);
-  }
+    const current = await supabase.from('profiles').select('id,avatar_url').eq('id',user.id).maybeSingle();
+    if (current.error || !current.data || current.data.id !== user.id ||
+        (current.data.avatar_url !== null && typeof current.data.avatar_url !== 'string')) return failed('AVATAR_UNVERIFIED');
+    const previous = current.data.avatar_url;
+    // An empty legacy avatar was displayed by the UI as no picture.
+    if ((previous || null) !== expectedAvatarUrl) return failed('AVATAR_CHANGED');
+    if (previous === avatarUrl) return {success:true as const,cleanup:'not_needed' as const};
 
-  revalidatePath('/profile');
-  revalidatePath(`/profile/${user.id}`);
-  return { success: true };
+    if (newPath) {
+      const {data,error}=await supabase.storage.from(AVATAR_BUCKET).exists(newPath);
+      if (error || data !== true) return failed('AVATAR_OBJECT_UNVERIFIED');
+    }
+
+    // Compare-and-set the exact persisted previous value, including legacy empty string.
+    let update = supabase.from('profiles').update({avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq('id',user.id);
+    update = previous === null ? update.is('avatar_url',null) : update.eq('avatar_url',previous);
+    const saved = await update.select('id,avatar_url').maybeSingle();
+    if (saved.error || !saved.data || saved.data.id !== user.id || saved.data.avatar_url !== avatarUrl) return failed('AVATAR_UNVERIFIED');
+
+    const oldPath = ownedAvatarObjectPath(previous,supabaseUrl,user.id);
+    let cleanup: 'not_needed'|'removed'|'retained' = 'not_needed';
+    if (oldPath && oldPath !== newPath) {
+      cleanup = 'retained';
+      try {
+        // A second auth and exact persisted-value check precede any irreversible
+        // operation. Do not remove if another request changed the selected image.
+        const latestAuth=await supabase.auth.getUser();
+        if (!latestAuth.error && latestAuth.data.user?.id===user.id) {
+          const latest=await supabase.from('profiles').select('id,avatar_url').eq('id',user.id).maybeSingle();
+          if (!latest.error && latest.data?.id===user.id && latest.data.avatar_url===avatarUrl) {
+            const removed=await supabase.storage.from(AVATAR_BUCKET).remove([oldPath]);
+            const filename=oldPath.slice(user.id.length+1);
+            if (!removed.error && Array.isArray(removed.data) &&
+                removed.data.some(file=>file.name===oldPath||file.name===filename)) cleanup='removed';
+          }
+        }
+      } catch {
+        // The profile change is already verified. Never claim cleanup or retry an
+        // unverified destructive request; leave the old object for safe review.
+      }
+    }
+
+    revalidatePath('/profile');
+    revalidatePath(`/profile/${user.id}`);
+    return {success:true as const,cleanup};
+  } catch {
+    return failed('AVATAR_UNVERIFIED');
+  }
 }
 
 /**

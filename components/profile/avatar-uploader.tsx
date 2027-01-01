@@ -43,12 +43,12 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
 
   const save = async (url: string | null, success: string) => {
     if(!currentAccount())return;
-    const result = await updateAvatarAction(url);
+    const result = await updateAvatarAction(url,userId,avatarUrl);
     if(!currentAccount())return;
     if (!result.success) throw new Error(result.error);
     await onChanged();
     if(!currentAccount())return;
-    setStatus({ type: 'success', text: success });
+    setStatus({ type: 'success', text: result.cleanup==='retained' ? success+' '+t('Önceki dosya güvenle temizlenemedi.','The previous file could not be safely cleaned up.') : success });
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
