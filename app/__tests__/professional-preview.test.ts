@@ -8,12 +8,13 @@ vi.mock('@/lib/supabase-server',()=>({getSupabaseServer:mocks.getServer}));
 import { updateMemberAction, updateReportAction, listReportsAction, createBadgeAction, setBadgeAwardAction, saveCategoryAction, updateTopicModerationAction, listMemberDashboardAction } from '@/app/admin/actions';
 const admin='00000000-0000-0000-0000-000000000001';
 const target='00000000-0000-0000-0000-000000000002';
+const reviewed={username:'synthetic_member',role:'user',account_status:'active',is_verified:false};
 describe('Professional preview safety',()=>{
- beforeEach(()=>{vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','synthetic-test');vi.stubEnv('VERCEL_ENV','production');mocks.staff.mockReset();mocks.from.mockReset();mocks.update.mockReset();mocks.getServer.mockReset();mocks.getServer.mockReturnValue({from:mocks.from});mocks.staff.mockResolvedValue({id:admin,role:'admin'});const builder={eq:vi.fn().mockReturnThis(),select:vi.fn().mockReturnThis(),maybeSingle:vi.fn().mockImplementation(async()=>({data:{id:target,is_verified:mocks.update.mock.lastCall?.[0]?.is_verified},error:null}))};mocks.update.mockReturnValue(builder);mocks.from.mockReturnValue({update:mocks.update});});
+ beforeEach(()=>{vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','synthetic-test');vi.stubEnv('VERCEL_ENV','production');mocks.staff.mockReset();mocks.from.mockReset();mocks.update.mockReset();mocks.getServer.mockReset();mocks.getServer.mockReturnValue({from:mocks.from});mocks.staff.mockResolvedValue({id:admin,role:'admin'});const builder={eq:vi.fn().mockReturnThis(),select:vi.fn().mockReturnThis(),maybeSingle:vi.fn().mockImplementation(async()=>({data:{id:target,...reviewed,is_verified:mocks.update.mock.lastCall?.[0]?.is_verified},error:null}))};mocks.update.mockReturnValue(builder);mocks.from.mockReturnValue({update:mocks.update});});
  afterEach(()=>vi.unstubAllEnvs());
  it('rejects anonymous role assignment and reports',async()=>{mocks.staff.mockResolvedValue(null);expect((await updateMemberAction(target,{role:'admin'},admin)).ok).toBe(false);expect((await listReportsAction(admin)).ok).toBe(false);expect(mocks.from).not.toHaveBeenCalled();});
  it('rejects moderator role assignment',async()=>{mocks.staff.mockResolvedValue({id:admin,role:'moderator'});expect((await updateMemberAction(target,{role:'admin'},admin)).ok).toBe(false);expect(mocks.from).not.toHaveBeenCalled();});
- it('keeps preview member and report changes read-only',async()=>{vi.stubEnv('VERCEL_ENV','preview');expect((await updateMemberAction(target,{role:'moderator'},admin)).error).toBe('PREVIEW_READ_ONLY');expect((await updateReportAction(target,'resolved',admin)).error).toBe('PREVIEW_READ_ONLY');expect(mocks.from).not.toHaveBeenCalled();});
+ it('keeps preview member and report changes read-only',async()=>{vi.stubEnv('VERCEL_ENV','preview');expect(await updateMemberAction(target,{role:'moderator'},admin)).toEqual({ok:false,error:'PREVIEW_READ_ONLY'});expect((await updateReportAction(target,'resolved',admin)).error).toBe('PREVIEW_READ_ONLY');expect(mocks.from).not.toHaveBeenCalled();});
  it('blocks badge, category and topic flag mutations in the shared-data preview',async()=>{
    vi.stubEnv('VERCEL_ENV','preview');
    const badge={name:'Synthetic badge',slug:'synthetic-badge',description:'Fixture',icon:'award'};
@@ -43,8 +44,8 @@ describe('Professional preview safety',()=>{
    expect(mocks.getServer).not.toHaveBeenCalled();expect(mocks.from).not.toHaveBeenCalled();expect(mocks.update).not.toHaveBeenCalled();
  });
  it('preserves admin verification-only changes in both directions',async()=>{
-   expect(await updateMemberAction(target,{is_verified:true},admin)).toEqual({ok:true});
-   expect(await updateMemberAction(target,{is_verified:false},admin)).toEqual({ok:true});
+   expect(await updateMemberAction(target,{is_verified:true},admin,reviewed)).toEqual({ok:true,changed:true,member:{id:target,...reviewed,is_verified:true}});
+   expect(await updateMemberAction(target,{is_verified:false},admin,{...reviewed,is_verified:true})).toEqual({ok:true,changed:true,member:{id:target,...reviewed,is_verified:false}});
    expect(mocks.getServer).toHaveBeenCalledTimes(2);expect(mocks.update.mock.calls).toEqual([[{is_verified:true}],[{is_verified:false}]]);
  });
  it('rejects untrusted claimed owner privilege and malformed or extra verification fields',async()=>{

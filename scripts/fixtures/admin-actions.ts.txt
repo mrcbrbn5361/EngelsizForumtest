@@ -11,7 +11,17 @@ const readOnly=()=>process.env.VERCEL_ENV==='preview';
 export async function listMemberDashboardAction(expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,members:[],badges:[],awards:[],count:null};return {ok:true,members,badges,awards,count:members.length}}
 export async function listCategoriesAdminAction(expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,categories:[]};return {ok:true,categories}}
 export async function listReportsAction(expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,reports:[]};return {ok:true,reports}}
-export async function updateMemberAction(id:string,patch:any,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};if('role' in patch)return{ok:false,error:'ROLE_ASSIGNMENT_RESTRICTED'};members=members.map(m=>m.id===id?{...m,...patch}:m);return{ok:true}}
+export async function updateMemberAction(id:string,patch:any,expectedStaffId:string,reviewed?:any){
+ if(expectedStaffId!==me)return {ok:false as const,error:'FORBIDDEN'};
+ if(readOnly())return {ok:false as const,error:'FIXTURE_READ_ONLY'};
+ if('role' in patch)return {ok:false as const,error:'ROLE_ASSIGNMENT_RESTRICTED'};
+ const current=members.find(m=>m.id===id);
+ if(!current||!reviewed||['username','role','account_status','is_verified'].some(key=>(current as any)[key]!==reviewed[key]))return {ok:false as const,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+ if(typeof patch.is_verified!=='boolean'||Object.keys(patch).some(k=>k!=='is_verified'))return {ok:false as const,error:'INVALID_REQUEST'};
+ const changed=current.is_verified!==patch.is_verified;
+ if(changed)members=members.map(m=>m.id===id?{...m,is_verified:patch.is_verified}:m);
+ return {ok:true as const,changed,member:{id,username:current.username,role:current.role,account_status:current.account_status,is_verified:patch.is_verified}};
+}
 export async function updateReportAction(id:string,status:string,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};reports=reports.map(r=>r.id===id?{...r,status}:r);return{ok:true}}
 export async function createBadgeAction(input:any,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};badges.push({id:uid(210+badges.length),...input});return{ok:true}}
 export async function setBadgeAwardAction(memberId:string,b:string,value:boolean,expectedStaffId:string){

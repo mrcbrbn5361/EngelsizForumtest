@@ -5,21 +5,44 @@ import { createClient } from '@/lib/supabase/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
 import {isTopicFlag,topicFlagsKnown,type TopicModerationFlags} from '@/lib/topic-moderation-state';
 import {categoryId,categoryVisibilitySnapshot,sameCategoryVisibility,type CategoryVisibilitySnapshot} from '@/lib/admin-category-visibility';
+import {memberReviewKeys,memberVerificationReview,sameMemberVerificationReview,type MemberVerificationReview} from '@/lib/member-verification-review';
 
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
-export async function updateMemberAction(id: string, patch: { role?: 'user'|'moderator'|'admin'; is_verified?: boolean }, expectedStaffId: string) {
+type MemberVerificationResult={ok:true;changed:boolean;member:{id:string}&MemberVerificationReview}|{ok:false;error:string};
+export async function updateMemberAction(id: string, patch: { role?: 'user'|'moderator'|'admin'; is_verified?: boolean }, expectedStaffId: string, reviewed?:MemberVerificationReview):Promise<MemberVerificationResult> {
   const staff = await getStaffAccess();
   if (!staff || staff.role !== 'admin' || staff.id !== expectedStaffId) return { ok:false, error:'FORBIDDEN' };
   if (process.env.VERCEL_ENV === 'preview') return { ok:false,error:'PREVIEW_READ_ONLY' };
   if (typeof id !== 'string' || !uuidPattern.test(id) || !process.env.SUPABASE_SERVICE_ROLE_KEY || !patch || typeof patch !== 'object' || Array.isArray(patch)) return {ok:false,error:'INVALID_REQUEST'};
   // Admin is a moderation role, not a verified role-grant authority.
-  // Retain the legacy input shape solely to reject it explicitly. Until a
-  // separately verified grant capability exists, reject mixed patches too.
   if ('role' in patch) return {ok:false,error:'ROLE_ASSIGNMENT_RESTRICTED'};
   if (!Object.prototype.hasOwnProperty.call(patch,'is_verified') || typeof patch.is_verified !== 'boolean' || Object.keys(patch).some(key=>key!=='is_verified')) return {ok:false,error:'INVALID_REQUEST'};
-  const { data, error } = await getSupabaseServer().from('profiles').update({is_verified:patch.is_verified}).eq('id',id).select('id,is_verified').maybeSingle();
-  return error || data?.id !== id || data.is_verified !== patch.is_verified ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
+  const observed=memberVerificationReview(reviewed);
+  if(!observed||!reviewed||Object.keys(reviewed).length!==memberReviewKeys.length)return {ok:false,error:'INVALID_REQUEST'};
+  const fields='id,username,role,account_status,is_verified';
+  const changed=observed.is_verified!==patch.is_verified;
+  try{
+    const db=getSupabaseServer();
+    let result;
+    if(changed){
+      // The reviewed identity, role, account state and prior flag must match
+      // in the same update. Only is_verified can ever be written here.
+      let query=db.from('profiles').update({is_verified:patch.is_verified}).eq('id',id);
+      for(const key of memberReviewKeys){const value=observed[key];query=value===null?query.is(key,null):query.eq(key,value);}
+      result=await query.select(fields).maybeSingle();
+    }else{
+      // Explicit same-prior request is read-only, not a fabricated update.
+      let query=db.from('profiles').select(fields).eq('id',id);
+      for(const key of memberReviewKeys){const value=observed[key];query=value===null?query.is(key,null):query.eq(key,value);}
+      result=await query.maybeSingle();
+    }
+    if(result.error)return {ok:false,error:'UPDATE_FAILED'};
+    if(!result.data)return {ok:false,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+    const canonical=memberVerificationReview(result.data);
+    if(result.data.id!==id||!canonical||!sameMemberVerificationReview(canonical,{...observed,is_verified:patch.is_verified}))return {ok:false,error:'UPDATE_FAILED'};
+    return {ok:true,changed,member:{id,...canonical}};
+  }catch{return {ok:false,error:'UPDATE_FAILED'};}
 }
 
 export async function listReportsAction(expectedStaffId: string) {
