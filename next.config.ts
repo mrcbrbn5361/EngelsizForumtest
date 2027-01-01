@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   generateEtags: true,
+  // Keep the route title coherent for the native App Router announcer.
+  // Streaming page content and loading boundaries remain enabled.
+  htmlLimitedBots: /.*/,
   allowedDevOrigins: ['ais-dev-ix4syl6g7zxz77ys7mkpvf-91223103933.europe-west2.run.app', '*.run.app', 'ai.studio', '*.ai.studio', '*.google.com', 'localhost:3000', '127.0.0.1:3000'],
   images: {
     dangerouslyAllowSVG: true,

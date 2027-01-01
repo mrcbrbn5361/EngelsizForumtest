@@ -84,7 +84,9 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 | V59 | Ana forum kategori başlıkları ve sayaçların erişilebilir adları; 108 hedefli kontrol, 12 axe, 217 birim | [Ana forum Preview](https://engelsizforumtest-hbpykl4ky-mrcbrbn5361s-projects.vercel.app/) |
 
-| V60 | Yedi hesaplayıcıda sonuç duyurusu ve geçerli giriş, 420 hedefli gözlem + 42 axe, 217 birim | Preview doğrulama bekliyor |
+| V60 | Yedi hesaplayıcıda sonuç duyurusu ve geçerli giriş, 420 hedefli gözlem + 42 axe, 217 birim | [Hesaplama Preview](https://engelsizforumtest-3hlco01sa-mrcbrbn5361s-projects.vercel.app/hesaplama) |
+
+| V61 | Tek erişilebilir rota duyurusu ve %200 navbar reflow; 14 geçiş, 288 navbar, 168 renk/geçiş, 217 birim | Preview doğrulama bekliyor |
 
 ## V40 yeniden denetimi
 

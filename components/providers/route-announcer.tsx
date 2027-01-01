@@ -3,7 +3,7 @@ import {usePathname} from 'next/navigation';
 import {useLocale} from 'next-intl';
 import {useEffect,useState} from 'react';
 
-/** Wait until the streamed route content is visible instead of announcing a stale title. */
+/** Synchronize theme chrome and expose a silent DOM readiness marker. Next App Router owns the single live route announcement. */
 export function RouteAnnouncer(){
  const path=usePathname(),locale=useLocale(),[announcement,setAnnouncement]=useState('');
  // Keep mobile browser chrome in sync with the already-applied theme.
@@ -33,5 +33,5 @@ export function RouteAnnouncer(){
   const fallback=setTimeout(()=>{if(!done&&active&&!visible(main?.querySelector('.ef-route-loading')||null)){done=true;const title=document.title.split('|')[0].trim()||(locale==='en'?'Page':'Sayfa');setAnnouncement(locale==='en'?`${title} page loaded`:`${title} sayfası yüklendi`)}},5000);
   return()=>{active=false;clearTimeout(quiet);clearTimeout(fallback);observer.disconnect()};
  },[path,locale]);
- return <div data-route-status="announcement" data-route-path={path} role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</div>;
+ return <div data-route-status="announcement" data-route-path={path} hidden aria-hidden="true">{announcement}</div>;
 }

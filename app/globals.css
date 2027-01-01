@@ -830,10 +830,16 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 .ef-admin-form label{display:grid;gap:.35rem;font-size:.9rem;color:var(--ef-fg-2);font-weight:650;}
 .ef-admin-form :is(input,textarea,select){width:100%;min-width:0;}
 @media(max-width:680px){.ef-admin-record{grid-template-columns:1fr;}.ef-admin-record-actions{justify-content:flex-start;}}
-@media(min-width:900px) and (max-width:1250px){
- .ef-quick-bar:not(.ef-quick-bar-panel) .ef-profile-choice{display:flex;}
+/* Desktop profiles stay visible and wrap at their intrinsic text size.
+   A fixed viewport breakpoint cannot detect user/browser text enlargement:
+   a non-wrapping flex row aligned to the end clips its first controls. */
+@media(min-width:900px){
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-profile-choice{display:flex;max-width:100%;white-space:normal;}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-profile-choice>span{min-width:0;overflow-wrap:anywhere;}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-profile-choice>svg{flex-shrink:0;}
  .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-current{display:none;}
  .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-options{flex-wrap:wrap;justify-content:flex-start;}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;max-width:100%;min-width:0;}
  .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-reset{margin-left:0;}
 }
 /* Long code samples must not set the intrinsic width of information pages. */
