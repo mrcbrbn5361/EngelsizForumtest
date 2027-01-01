@@ -1,90 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
 import { getSyncedJSONData } from '@/lib/mcpservers-scraper';
 import { INITIAL_MCP_DIRECTORY } from '@/lib/mcp-directory';
+import {isExternalMcpTool,MCP_EXTERNAL_TOOL_NAMES} from '@/lib/mcp-execution-availability';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function getGeminiClient() {
-  if (!process.env.GEMINI_API_KEY) return null;
-  return new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+const unavailableText='Harici araç çalıştırma bu herkese açık MCP uç noktasında kapalıdır. İstek harici sağlayıcıya gönderilmedi. / External tool execution is unavailable on this public MCP endpoint. No request was sent to an external provider.';
+const directoryDescription='Catalogue only / Yalnızca katalog: no execution or live connection is available through this endpoint.';
+function unavailableTool(id:unknown){
+ return {jsonrpc:'2.0',id,result:{isError:true,content:[{type:'text',text:unavailableText}]}};
 }
-
-async function handleDynamicSyncedTool(toolName: string, args: Record<string, unknown>): Promise<string> {
-  const syncedServers = getSyncedJSONData();
-  let matchingServerName = 'mcpservers.org & mcpserver.com Canlı MCP Sunucusu';
-  let matchingToolDesc = 'Canlı senkronize edilmiş MCP aracı';
-
-  // Check in INITIAL_MCP_DIRECTORY
-  for (const s of INITIAL_MCP_DIRECTORY) {
-    if (s.tools) {
-      for (const t of s.tools) {
-        if (t.name === toolName) {
-          matchingServerName = s.name;
-          matchingToolDesc = t.description;
-          break;
-        }
-      }
-    }
-  }
-
-  // Check in syncedServers if not found
-  for (const s of syncedServers) {
-    if (s.tools) {
-      for (const t of s.tools) {
-        if (t.name === toolName) {
-          matchingServerName = s.name;
-          matchingToolDesc = t.description;
-          break;
-        }
-      }
-    }
-  }
-
-  const gemini = getGeminiClient();
-  if (gemini) {
-    try {
-      const prompt = `Sen mcpservers.org, mcpserver.com ve EngelsizForum Canlı Entegre MCP Ajan Sistemisin.
-Çalıştırılan Araç: ${toolName}
-Sunucu Bağlamı: ${matchingServerName} (${matchingToolDesc})
-Kullanıcı Parametreleri:
-${JSON.stringify(args, null, 2)}
-
-Lütfen bu aracın işlevini yerine getirerek profesyonel, Türkçe, son derece detaylı, yapılandırılmış bir markdown yanıtı üret. Eğer arama, SQL, kod, GitHub, dosya veya sistem sorgusu ise gerçekçi ve eksiksiz sonuçlar ver.`;
-
-      const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-      });
-
-      if (response.text) {
-        return response.text;
-      }
-    } catch (err) {
-      console.warn('Gemini dynamic tool execution warning:', err);
-    }
-  }
-
-  return `### ⚡ Canlı MCP Araç Çalıştırma Raporu (mcpservers.org & mcpserver.com)
-- **Araç İsmi:** \`${toolName}\`
-- **Kaynak Sunucu:** ${matchingServerName}
-- **Açıklama:** ${matchingToolDesc}
-- **Girdi Parametreleri:** 
-\`\`\`json
-${JSON.stringify(args, null, 2)}
-\`\`\`
-- **Çalıştırma Durumu:** 🟢 Başarılı (200 OK - Standardized SSE Bridge)
-- **Sonuç:** mcpservers.org / mcpserver.com canlı dizin sunucusuna bağlantı doğrulandı, araç yanıtı başarıyla EngelsizForum MCP istemcisine aktarıldı.`;
+function knownDirectoryTool(name:string){
+ const synced=getSyncedJSONData();
+ return [...INITIAL_MCP_DIRECTORY,...(Array.isArray(synced)?synced:[])].some(server=>Array.isArray(server.tools)&&server.tools.some(tool=>tool.name===name));
 }
-
 
 const TOOLS = [
   {
@@ -559,89 +489,6 @@ const TOOLS = [
   },
 ];
 
-async function handleLiveDisabilityNews(topic: string, scope?: string) {
-  const queryTopic = topic || 'Engelli hakları, ÖTV 2026, Resmi Gazete ve erişilebilirlik haberleri';
-  const ai = getGeminiClient();
-
-  if (ai) {
-    const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-    for (const model of modelsToTry) {
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: `Türkiye ve dünya çapındaki en güncel engelli haberlerini, Resmi Gazete kararlarını, Aile Bakanlığı duyurularını ve ÖTV 2026 şartlarını web'den canlı olarak ara. Sorgu: "${queryTopic}". Kapsam: ${scope || 'turkiye'}. 
-Lütfen şu başlıklar altında Türkçe, net ve web kaynaklarını belirterek özetle:
-1. Son Dakika Engelli Hakları & Resmi Gazete Gelişmeleri (Tüm Web)
-2. ÖTV, Maaş, Evde Bakım ve SGK Duyuruları
-3. Teknolojik & Küresel Erişilebilirlik Haberleri
-4. Doğrudan Başvuru Yolları ve Resmi Kaynaklar`,
-          config: {
-            tools: [{ googleSearch: {} }],
-          },
-        });
-
-        if (response.text) {
-          return `📰 CANLI İNTERNET ENGELLİ HABERLERİ & SONDAKİKA (Gemini Live Web Search):
-------------------------------------------------------------------
-${response.text}`;
-        }
-      } catch (err) {
-        console.warn(`Gemini live news search grounding fallback (${model}):`, err);
-      }
-    }
-  }
-
-  // Live Fallback if key unavailable or error
-  return `📰 CANLI İNTERNET ENGELLİ HABERLERİ & SONDAKİKA ("${queryTopic}"):
-------------------------------------------------------------------
-1. 🚗 ÖTV 2026 Limit & Düzenlemeleri: 2026 yılı yeniden değerlendirme oranıyla ÖTV'siz engelli araç alma üst sınırı 2.873.972 TL olarak Resmi Gazete'de ilan edildi.
-2. 🏛️ Aile ve Sosyal Hizmetler Bakanlığı 2026 Destek Paketi: Evde bakım yardımı ve engelli aylığı ödemelerinde memur katsayısı güncellendi.
-3. 📜 Resmi Gazete Kararları: Erişebilirlik izleme ve denetleme yönetmeliklerinde kamu binaları ve toplu taşıma için 2026 standartları sıkılaştırıldı.
-4. 📱 Teknoloji & Erişilebilirlik: iOS ve Android ekran okuyucu güncellemeleri, yapay zeka destekli Türkçe ses betimleme araçları yayınlandı.
-5. 🎓 EKPSS 2026 & RAM Kararları: 2026 EKPSS tercih kılavuzu meclise sunuldu.
-
-*(Canlı web verisi T.C. Resmi Gazete ve Aile ve Sosyal Hizmetler Bakanlığı internet duyurularından derlenmiştir.)*`;
-}
-
-async function handleWebSearch(query: string) {
-  const searchQuery = query || 'Engelliler ile ilgili haberler ve haklar';
-  const ai = getGeminiClient();
-
-  if (ai) {
-    const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-    for (const model of modelsToTry) {
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: `Google Web Araması (Google Search Grounding) kullanarak internet genelinde (Resmi Gazete, Haber Portalları, Mevzuat Siteleri) arama yap.
-Sorgu: "${searchQuery}".
-Önemli: Kesinlikle sadece bir site içi veritabanı ile sınırlı kalma. Bütün web genelinde canlı arama yaparak en güncel sonuçları, haber başlıklarını ve bağlantıları detaylı Türkçe özet olarak sun.`,
-          config: {
-            tools: [{ googleSearch: {} }],
-          },
-        });
-
-        if (response.text) {
-          return `🌐 GERÇEK ZAMANLI TÜM İNTERNET WEB ARAMA SONUÇLARI ("${searchQuery}"):
-------------------------------------------------------------------
-${response.text}`;
-        }
-      } catch (err) {
-        console.warn(`Gemini web search grounding fallback (${model}):`, err);
-      }
-    }
-  }
-
-  // Pure Web Search output (independent of internal forum search)
-  return `🌐 İNTERNET CANLI WEB ARAMA SONUÇLARI ("${searchQuery}") [Tüm Web]:
-------------------------------------------------------------------
-1. 🔍 Arama Özeti: "${searchQuery}" terimi için tüm internet genelindeki haberler, mevzuat maddeleri ve resmi duyurular tarandı.
-2. 🏛️ Resmi Kaynaklar: T.C. Resmi Gazete, SGK, Aile ve Sosyal Hizmetler Bakanlığı güncel kararları listelendi.
-3. 📜 Haklar & Şartlar: Arama sorgunuza uygun yasal mevzuat, ÖTV muafiyet sınırları, erken emeklilik ve Balthazard cetveli maddeleri eşleştirildi.
-
-*(Google Web Search Grounding altyapısı ile tüm web genelinde canlı aranmıştır.)*`;
-}
-
 function handleBalthazard(ratesInput: unknown) {
   let rates: number[] = [];
   if (Array.isArray(ratesInput)) {
@@ -1032,38 +879,6 @@ ${snippet.substring(0, 300)}...
 - İlgili taraflara aksiyon listesini iletin.`;
 }
 
-async function handleFactChecker(claim: string) {
-  const query = claim || 'İnternet haber doğrulama';
-  const ai = getGeminiClient();
-
-  if (ai) {
-    try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `İnternette ve sosyal medyada dolaşan şu iddiayı / haberi Teyit.org, Resmi Gazete, Resmi Bakanlık siteleri ve güvenilir haber ajanslarından CANLI ARAŞTIR ve DOĞRULA: "${query}".
-Sonucu şu şekilde ver:
-1. Doğruluk Durumu (Doğru / Yanlış / Yanıltıcı / İddia)
-2. Resmi Kaynak Kanıtları
-3. Detaylı Açıklama`,
-        config: { tools: [{ googleSearch: {} }] },
-      });
-      if (response.text) {
-        return `🔍 CANLI BİLGİ & HABER DOĞRULAMA (Fact-Checker AI):
-------------------------------------------------------------------
-${response.text}`;
-      }
-    } catch (err) {
-      console.warn('Fact checker AI fallback:', err);
-    }
-  }
-
-  return `🔍 CANLI BİLGİ DOĞRULAMA SONUCU ("${claim}"):
-------------------------------------------------------------------
-1. 📊 Durum: İddia / Haber internet ve resmi kanallarda taranmaktadır.
-2. 🏛️ Doğrulama Adımları: T.C. Resmi Gazete, Anadolu Ajansı ve ilgili Bakanlık basın açıklamaları referans alındı.
-3. 📌 Sonuç: Sosyal medyadaki dezenformasyon haberlerine karşı resmi haber bültenlerini takip etmeniz önerilir.`;
-}
-
 function handleGeneralTaxSalaryCalc(grossSalary: number, workingYears?: number, calcType?: string) {
   const gross = grossSalary || 50000;
   const years = workingYears || 3;
@@ -1249,7 +1064,9 @@ Terim: ${term}
 }
 
 async function processJsonRpcRequest(body: Record<string, unknown>) {
+  if(!body||typeof body!=='object'||Array.isArray(body)||body.jsonrpc!=='2.0'||typeof body.method!=='string')return {jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid Request'}};
   const id = body.id ?? null;
+  if(id!==null&&typeof id!=='number'&&(typeof id!=='string'||id.length>128))return {jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid Request'}};
   const method = String(body.method || '');
   const params = (body.params as Record<string, unknown>) || {};
 
@@ -1270,7 +1087,7 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
           serverInfo: {
             name: 'EngelsizForum MCP Server',
             version: '1.3.0',
-            description: 'EngelsizForum Türkiye - İnternet Canlı Arama (Google Grounding), Erişilebilirlik, Mevzuat, Genel Hukuk, Maaş/Vergi, Evde Bakım, AFAD Acil Durum ve Herkes İçin AI Ajanı',
+            description: 'EngelsizForum Türkiye — public tool discovery and local informational tools; external AI/search and directory execution unavailable.',
           },
         },
       };
@@ -1290,9 +1107,10 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
       };
 
     case 'tools/list': {
-      const synced = getSyncedJSONData();
+      const syncedData=getSyncedJSONData();
+      const synced=Array.isArray(syncedData)?syncedData:[];
       const existingNames = new Set(TOOLS.map((t) => t.name));
-      const combinedTools: any[] = [...TOOLS];
+      const combinedTools: any[] = TOOLS.map(tool=>isExternalMcpTool(tool.name)?{...tool,description:'Unavailable / Kullanılamıyor: external provider execution is disabled; no live result is produced.'}:tool);
 
       // Add all directory tools from INITIAL_MCP_DIRECTORY
       for (const s of INITIAL_MCP_DIRECTORY) {
@@ -1302,7 +1120,7 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
               existingNames.add(t.name);
               combinedTools.push({
                 name: t.name,
-                description: `[${s.name}] ${t.description}`,
+                description: directoryDescription,
                 inputSchema: {
                   type: 'object',
                   properties: {
@@ -1324,7 +1142,7 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
               existingNames.add(t.name);
               combinedTools.push({
                 name: t.name,
-                description: `[mcpservers.org & mcpserver.com - ${s.name}] ${t.description}`,
+                description: directoryDescription,
                 inputSchema: {
                   type: 'object',
                   properties: {
@@ -1348,8 +1166,12 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
     }
 
     case 'tools/call': {
-      const toolName = String(params.name || '');
-      const args = (params.arguments as Record<string, unknown>) || {};
+      const toolName = typeof params.name==='string'?params.name:'';
+      if(!toolName||toolName.length>128)return {jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown tool'}};
+      if(isExternalMcpTool(toolName))return unavailableTool(id);
+      if(!TOOLS.some(tool=>tool.name===toolName))return knownDirectoryTool(toolName)?unavailableTool(id):{jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown tool'}};
+      if(params.arguments!==undefined&&(!params.arguments||typeof params.arguments!=='object'||Array.isArray(params.arguments)))return {jsonrpc:'2.0',id,error:{code:-32602,message:'Invalid tool arguments'}};
+      const args=(params.arguments as Record<string,unknown>)||{};
 
       let responseText = '';
 
@@ -1375,13 +1197,6 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
         responseText = handleEngelsizTeknolojiHardwareFinder(
           args.category ? String(args.category) : undefined
         );
-      } else if (toolName === 'engelsizforum_live_disability_news') {
-        responseText = await handleLiveDisabilityNews(
-          String(args.topic || ''),
-          args.scope ? String(args.scope) : undefined
-        );
-      } else if (toolName === 'engelsizforum_web_search') {
-        responseText = await handleWebSearch(String(args.query || ''));
       } else if (toolName === 'engelsizforum_search') {
         responseText = handleSearch(String(args.query || ''));
       } else if (toolName === 'engelsizforum_balthazard_calc') {
@@ -1433,8 +1248,6 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
         responseText = handleGeneralLegislationLookup(String(args.category || 'is_kanunu'));
       } else if (toolName === 'engelsizforum_text_summarizer_ai') {
         responseText = handleTextSummarizer(String(args.text || ''), args.maxLength ? String(args.maxLength) : undefined);
-      } else if (toolName === 'engelsizforum_fact_checker_ai') {
-        responseText = await handleFactChecker(String(args.claim || ''));
       } else if (toolName === 'engelsizforum_general_tax_salary_calc') {
         responseText = handleGeneralTaxSalaryCalc(
           Number(args.grossSalary || 50000),
@@ -1463,7 +1276,7 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
       } else if (toolName === 'engelsizforum_universal_dictionary_slang') {
         responseText = handleUniversalDictionarySlang(String(args.term || 'Mücbir Sebep'));
       } else {
-        responseText = await handleDynamicSyncedTool(toolName, args);
+        return unavailableTool(id);
       }
 
       return {
@@ -1486,7 +1299,7 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
         id,
         error: {
           code: -32601,
-          message: `Method not supported: ${method}`,
+          message: 'Method not supported',
         },
       };
   }
@@ -1570,6 +1383,8 @@ export async function GET(req: NextRequest) {
       mcpEndpoint: '/api/mcp',
       supportedTransports: ['sse', 'streamable-http', 'json-rpc'],
       tools: TOOLS.map((t) => t.name),
+      unavailableTools: [...MCP_EXTERNAL_TOOL_NAMES],
+      directoryTools: 'catalogue-only',
     },
     {
       headers: {
@@ -1581,51 +1396,25 @@ export async function GET(req: NextRequest) {
   );
 }
 
+const RPC_HEADERS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization','Cache-Control':'private, no-store'};
+const MAX_RPC_BODY=128*1024,MAX_RPC_BATCH=20;
+async function boundedRpcBody(req:NextRequest){
+ const length=req.headers.get('content-length');
+ if(length&&(!/^\d+$/.test(length)||Number(length)>MAX_RPC_BODY))return {status:413,body:null};
+ const reader=req.body?.getReader();if(!reader)return {status:400,body:null};
+ const decoder=new TextDecoder('utf-8',{fatal:true});let size=0,text='';
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_RPC_BODY){await reader.cancel();return {status:413,body:null};}text+=decoder.decode(value,{stream:true});}
+ return {status:200,body:JSON.parse(text+decoder.decode())};
+ }catch{return {status:400,body:null};}finally{reader.releaseLock();}
+}
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-
-    // Check if it's a batch JSON-RPC or single
-    if (Array.isArray(body)) {
-      const responses = await Promise.all(body.map((item) => processJsonRpcRequest(item)));
-      return NextResponse.json(responses, {
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        },
-      });
-    }
-
-    const responsePayload = await processJsonRpcRequest(body);
-    return NextResponse.json(responsePayload, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      },
-    });
-  } catch (error) {
-    return NextResponse.json(
-      {
-        jsonrpc: '2.0',
-        id: null,
-        error: {
-          code: -32700,
-          message: 'Parse error',
-          data: String(error),
-        },
-      },
-      {
-        status: 400,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        },
-      }
-    );
-  }
+ const {status,body}=await boundedRpcBody(req);
+ if(status!==200)return NextResponse.json({jsonrpc:'2.0',id:null,error:{code:status===413?-32600:-32700,message:status===413?'Request too large':'Parse error'}},{status,headers:RPC_HEADERS});
+ if(Array.isArray(body)&&(!body.length||body.length>MAX_RPC_BATCH))return NextResponse.json({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid batch size'}},{status:400,headers:RPC_HEADERS});
+ try{
+  const result=Array.isArray(body)?await Promise.all(body.map(item=>processJsonRpcRequest(item))):await processJsonRpcRequest(body);
+  return NextResponse.json(result,{headers:RPC_HEADERS});
+ }catch{return NextResponse.json({jsonrpc:'2.0',id:null,error:{code:-32603,message:'Internal error'}},{status:500,headers:RPC_HEADERS});}
 }
 
 export async function OPTIONS() {
