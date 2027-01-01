@@ -2,7 +2,7 @@
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
 **Güncellenen çalışma süresi:** 1 Ocak 2027, 20:00'ye kadar  
-**Son doğrulama:** 1 Ocak 2027, 06:17 (Türkiye saati)
+**Son doğrulama:** 1 Ocak 2027, 06:49 (Türkiye saati)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
@@ -34,11 +34,13 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V36 | Giriş/kayıt dönüş hedefi, politika bağlantıları; 180 arayüz, 163 birim | [Kayıt önizlemesi](https://engelsizforumtest-i4zlhajwc-mrcbrbn5361s-projects.vercel.app/register) |
 
+| V36b | Erişilebilirlik bölüm odağı, doğru kart hedefi; 394 yeni arayüz, 163 birim | [Erişilebilirlik önizlemesi](https://engelsizforumtest-cgauv85x0-mrcbrbn5361s-projects.vercel.app/accessibility) |
+
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
 ## Şu anki odak
 
-- V36b erişilebilirlik bölüm bağlantıları ve menü regresyonu doğrulandı; Preview bekleniyor.
+- V37 okuyucu görünümü ve çeviri sözleşmesi yerelde doğrulandı; Preview bekleniyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

@@ -32,12 +32,15 @@ export function useTopicReaders(
   me: { userId: string; username: string } | null,
   hideMe: boolean
 ): ReaderSummary | null {
-  const [summary, setSummary] = useState<ReaderSummary | null>(null);
+  const [snapshot, setSnapshot] = useState<{key:string;summary:ReaderSummary} | null>(null);
   const userId = me?.userId;
   const username = me?.username;
+  const viewKey=topicId?JSON.stringify([topicId,userId??null,username??null,hideMe]):null;
 
   useEffect(() => {
-    if (!topicId || !isSupabaseConfigured) return;
+    setSnapshot(null);
+    if (!topicId || !viewKey || !isSupabaseConfigured) return;
+    let active=true;
     const key = userId && !hideMe ? `m:${userId}` : anonymousReaderId();
     const meta: ReaderMeta = !userId
       ? { kind: 'guest' }
@@ -47,17 +50,18 @@ export function useTopicReaders(
 
     const channel = supabase.channel(topicPresenceChannel(topicId), { config: { presence: { key } } });
     channel.on('presence', { event: 'sync' }, () => {
-      setSummary(summarizeReaders(channel.presenceState() as unknown as Record<string, ReaderMeta[]>));
+      if(active)setSnapshot({key:viewKey,summary:summarizeReaders(channel.presenceState() as unknown as Record<string, ReaderMeta[]>)});
     });
     channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') channel.track(meta);
+      if (active && status === 'SUBSCRIBED') channel.track(meta);
     });
 
     return () => {
+      active=false;
       channel.untrack();
       supabase.removeChannel(channel);
     };
-  }, [topicId, userId, username, hideMe]);
+  }, [topicId, userId, username, hideMe, viewKey]);
 
-  return summary;
+  return viewKey&&snapshot?.key===viewKey?snapshot.summary:null;
 }
