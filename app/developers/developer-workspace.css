@@ -46,3 +46,7 @@
 @media(max-width:480px){.ef-dev-app-actions :is(button,a){flex:1 1 8rem;}.ef-dev-app-status{margin:.4rem;padding:.65rem;}}
 
 .ef-dev-app-actions button:disabled,.ef-dev-app-registry button:disabled{opacity:.55;cursor:not-allowed;}
+.ef-dev-redirect-value{display:block;overflow-wrap:anywhere;word-break:break-word;max-width:100%;color:var(--ef-fg-2);font-size:.85rem}
+.ef-dev-button-preview{display:flex;justify-content:center;min-width:0;width:100%;padding:.6rem}
+.ef-dev-button-preview button[style]{max-width:100%;height:auto}
+.ef-dev-snippet-note{padding:.6rem .75rem;font-size:.9rem;color:var(--ef-fg-3);background:var(--ef-surface);border-bottom:1px solid var(--ef-line)}

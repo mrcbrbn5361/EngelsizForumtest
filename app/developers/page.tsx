@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale } from 'next-intl';
 import { 
   Key, 
@@ -48,7 +49,8 @@ import { useUiText } from '@/hooks/use-ui-text';
 import { getConsoleRequestPath } from '@/lib/developer-console';
 import { useAuth } from '@/components/providers/auth-provider';
 import { SiteLayout } from '@/components/layout/site-layout';
-import { EngelsizForumLogo, EngelsizForumLoginButton } from '@/components/ui/engelsizforum-brand';
+import { EngelsizForumLogo } from '@/components/ui/engelsizforum-brand';
+import { developerButtonDesign, developerButtonSnippet, consentPreviewHref, validDeveloperRedirect } from '@/lib/developer-button-snippet';
 import { cn } from '@/lib/utils';
 import './developer-workspace.css';
 import widgetFingerprint from '@/public/widget/wappalyzer-engelsiz-accessibility.json';
@@ -178,6 +180,16 @@ widget.close();`;
   const [btnLayout, setBtnLayout] = useState<'split' | 'solid' | 'badge'>('split');
   const [btnAppClientId, setBtnAppClientId] = useState<string>('');
   const [btnCodeType, setBtnCodeType] = useState<'html' | 'react' | 'svg' | 'logo'>('html');
+  const [btnRedirectUri,setBtnRedirectUri]=useState('');
+  const [btnTestState,setBtnTestState]=useState('');
+  const [btnPreviewClicked,setBtnPreviewClicked]=useState(false);
+  useEffect(()=>{if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')setBtnTestState(crypto.randomUUID());},[]);
+  const selectedButtonApp=apps.find(app=>app.client_id===btnAppClientId);
+  const buttonRedirect=selectedButtonApp?(selectedButtonApp.redirect_uris.includes(btnRedirectUri)?btnRedirectUri:selectedButtonApp.redirect_uris[0]||''):btnRedirectUri.trim();
+  const buttonOptions={theme:btnTheme,size:btnSize,layout:btnLayout,locale,clientId:btnAppClientId,redirectUri:buttonRedirect};
+  const buttonDesign=developerButtonDesign(buttonOptions);
+  const buttonSnippet=developerButtonSnippet(btnCodeType,buttonOptions);
+
 
   // Canlı API Test Konsolu State
   const [consoleEndpoint, setConsoleEndpoint] = useState<'balthazard' | 'discussions' | 'userinfo' | 'openid' | 'webmcp'>('balthazard');
@@ -289,6 +301,9 @@ widget.close();`;
 
   // Kopyalama geri bildirimi
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  useEffect(()=>{setBtnPreviewClicked(false);setCopiedKey(key=>key==='btn-snippet'?null:key);},[btnTheme,btnSize,btnLayout,btnAppClientId,btnRedirectUri,btnCodeType]);
+  const buttonConsentHref=!loading&&!loadError&&selectedButtonApp?consentPreviewHref(selectedButtonApp.client_id,buttonRedirect,btnTestState):null;
+
 
   const copyToClipboard = async (text: string, keyId: string) => {
     try {
@@ -313,11 +328,12 @@ widget.close();`;
       const res=await fetch('/api/developer/apps',{signal:request.signal,cache:'no-store'});
       const data=await res.json().catch(()=>null);
       if(!current())return;
-      if(res.status===401||res.status===403){setApps([]);setBtnAppClientId('');setLoadError('access');return;}
+      if(res.status===401||res.status===403){setApps([]);setBtnAppClientId('');setBtnRedirectUri('');setLoadError('access');return;}
       if(!res.ok){setLoadError('unavailable');return;}
       const loadedApps=parseOAuthApps(data?.apps);
       if(!loadedApps){setLoadError('invalid');return;}
       setApps(loadedApps);
+      if(loadedApps.length===0)setBtnRedirectUri('');
       setBtnAppClientId(prev=>loadedApps.some(app=>app.client_id===prev)?prev:loadedApps[0]?.client_id||'');
       setLoadError(null);
     } catch {
@@ -328,7 +344,7 @@ widget.close();`;
   },[userId]);
 
   useEffect(()=>{
-    loadSequence.current++;consoleSequence.current++;setApps([]);setBtnAppClientId('');setSecretModalData(null);setIsCreateModalOpen(false);setIsEditModalOpen(false);setEditingApp(null);setConsoleToken('');setConsoleResponse(null);setConsoleLoading(false);setLoadError(null);
+    loadSequence.current++;consoleSequence.current++;setApps([]);setBtnAppClientId('');setBtnRedirectUri('');setSecretModalData(null);setIsCreateModalOpen(false);setIsEditModalOpen(false);setEditingApp(null);setConsoleToken('');setConsoleResponse(null);setConsoleLoading(false);setLoadError(null);
     if(authLoading)setLoading(true);else if(userId)void loadData();else setLoading(false);
     return()=>{loadSequence.current++;appLoadAbort.current?.abort();};
   },[userId,authLoading,loadData]);
@@ -957,11 +973,11 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Tema Seçimi */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">Tema &amp; Renk Paleti:</label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <p id="dev-button-themes" className="text-xs font-bold text-fg-3">{tx("Tema ve renk paleti:","Theme and colours:")}</p>
+                      <div role="group" aria-labelledby="dev-button-themes" className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() => setBtnTheme('green')}
+                          onClick={() => setBtnTheme('green')} aria-pressed={btnTheme === 'green'}
                           className={`p-2 rounded-md border text-left flex items-center gap-2 cursor-pointer transition-all ${
                             btnTheme === 'green'
                               ? 'border-emerald-500 bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-300 light:text-emerald-700 font-bold ring-1 ring-emerald-500'
@@ -973,7 +989,7 @@ $result = json_decode(curl_exec($ch), true);`}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setBtnTheme('blue')}
+                          onClick={() => setBtnTheme('blue')} aria-pressed={btnTheme === 'blue'}
                           className={`p-2 rounded-md border text-left flex items-center gap-2 cursor-pointer transition-all ${
                             btnTheme === 'blue'
                               ? 'border-indigo-500 bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 font-bold ring-1 ring-indigo-500'
@@ -981,11 +997,11 @@ $result = json_decode(curl_exec($ch), true);`}
                           }`}
                         >
                           <span className="w-3.5 h-3.5 rounded-full bg-indigo-500 shrink-0"></span>
-                          <span className="text-xs">{tx("İndigo (Resmi)","Indigo (official)")}</span>
+                          <span className="text-xs">{tx("Kurumsal mavi","Brand blue")}</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setBtnTheme('dark')}
+                          onClick={() => setBtnTheme('dark')} aria-pressed={btnTheme === 'dark'}
                           className={`p-2 rounded-md border text-left flex items-center gap-2 cursor-pointer transition-all ${
                             btnTheme === 'dark'
                               ? 'border-slate-500 bg-slate-800 text-white font-bold ring-1 ring-slate-500'
@@ -997,7 +1013,7 @@ $result = json_decode(curl_exec($ch), true);`}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setBtnTheme('white')}
+                          onClick={() => setBtnTheme('white')} aria-pressed={btnTheme === 'white'}
                           className={`p-2 rounded-md border text-left flex items-center gap-2 cursor-pointer transition-all ${
                             btnTheme === 'white'
                               ? 'border-white bg-white text-slate-950 font-bold ring-1 ring-white'
@@ -1012,20 +1028,20 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Boyut Seçimi */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">{tx("Buton Boyutu:","Button size:")}</label>
-                      <div className="grid grid-cols-3 gap-2">
+                      <p id="dev-button-sizes" className="text-xs font-bold text-fg-3">{tx("Buton Boyutu:","Button size:")}</p>
+                      <div role="group" aria-labelledby="dev-button-sizes" className="grid grid-cols-3 gap-2">
                         {(['sm', 'md', 'lg'] as const).map((sz) => (
                           <button
                             key={sz}
                             type="button"
-                            onClick={() => setBtnSize(sz)}
+                            onClick={() => setBtnSize(sz)} aria-pressed={btnSize === sz}
                             className={`py-2 px-2 rounded-md border text-center text-xs cursor-pointer transition-all ${
                               btnSize === sz
                                 ? 'border-indigo-500 bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 font-bold ring-1 ring-indigo-500'
                                 : 'border-line bg-surface-hover text-fg-3 hover:text-fg'
                             }`}
                           >
-                            {sz === 'sm' ? 'Küçük (36px)' : sz === 'md' ? 'Standart (44px)' : 'Büyük (52px)'}
+                            {sz === 'sm' ? tx('Kompakt','Compact') : sz === 'md' ? tx('Standart','Standard') : tx('Büyük','Large')}
                           </button>
                         ))}
                       </div>
@@ -1033,31 +1049,31 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Logo Düzeni */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">{tx("Logo Düzeni:","Logo layout:")}</label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <p id="dev-button-layouts" className="text-xs font-bold text-fg-3">{tx("Logo Düzeni:","Logo layout:")}</p>
+                      <div role="group" aria-labelledby="dev-button-layouts" className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() => setBtnLayout('split')}
+                          onClick={() => setBtnLayout('split')} aria-pressed={btnLayout === 'split'}
                           className={`p-2 rounded-md border text-left text-xs cursor-pointer transition-all ${
                             btnLayout === 'split'
                               ? 'border-indigo-500 bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 font-bold ring-1 ring-indigo-500'
                               : 'border-line bg-surface-hover text-fg-3 hover:text-fg'
                           }`}
                         >
-                          <span className="block font-bold">Logo Rozeti + Metin</span>
-                          <span className="text-[10px] text-fg-4 font-normal">Kompakt kurumsal rozet</span>
+                          <span className="block font-bold">{tx("Logo Rozeti + Metin","Icon + text")}</span>
+                          <span className="text-[10px] text-fg-4 font-normal">{tx("Kompakt kurumsal rozet","Compact brand mark")}</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setBtnLayout('badge')}
+                          onClick={() => setBtnLayout('badge')} aria-pressed={btnLayout === 'badge'}
                           className={`p-2 rounded-md border text-left text-xs cursor-pointer transition-all ${
                             btnLayout === 'badge'
                               ? 'border-indigo-500 bg-indigo-950/40 light:bg-indigo-50/40 text-indigo-300 light:text-indigo-700 font-bold ring-1 ring-indigo-500'
                               : 'border-line bg-surface-hover text-fg-3 hover:text-fg'
                           }`}
                         >
-                          <span className="block font-bold">Tam Wordmark Logo</span>
-                          <span className="text-[10px] text-fg-4 font-normal">Tam kurumsal logo</span>
+                          <span className="block font-bold">{tx("Tam Wordmark Logo","Full wordmark")}</span>
+                          <span className="text-[10px] text-fg-4 font-normal">{tx("Tam kurumsal logo","Full brand logo")}</span>
                         </button>
                       </div>
                     </div>
@@ -1068,7 +1084,7 @@ $result = json_decode(curl_exec($ch), true);`}
                       {apps.length > 0 ? (
                         <select
                           id="dev-button-client" value={btnAppClientId}
-                          onChange={(e) => setBtnAppClientId(e.target.value)}
+                          onChange={(e) => {setBtnAppClientId(e.target.value);setBtnRedirectUri('');}}
                           className="w-full text-xs p-2 bg-surface-hover border border-line rounded-md text-fg focus:outline-none focus:border-indigo-500"
                         >
                           {apps.map((app) => (
@@ -1080,12 +1096,19 @@ $result = json_decode(curl_exec($ch), true);`}
                       ) : (
                         <input
                           type="text"
-                          id="dev-button-client" value={btnAppClientId || 'YOUR_CLIENT_ID'}
+                          id="dev-button-client" value={btnAppClientId}
                           onChange={(e) => setBtnAppClientId(e.target.value)}
-                          placeholder="client_id giriniz"
+                          placeholder={tx("Client ID giriniz","Enter client ID")}
                           className="w-full text-xs p-2 bg-surface-hover border border-line rounded-md font-mono text-fg placeholder:text-fg-5 focus:outline-none focus:border-indigo-500"
                         />
                       )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="dev-button-redirect" className="text-xs font-bold text-fg-3 block">{tx("Yönlendirme adresi","Redirect URI")}</label>
+                      {selectedButtonApp ? <select id="dev-button-redirect" value={buttonRedirect} onChange={e=>setBtnRedirectUri(e.target.value)} aria-describedby="dev-button-redirect-help" className="ef-field w-full">{selectedButtonApp.redirect_uris.length===0&&<option value="">{tx("Kayıtlı adres yok","No registered URI")}</option>}{selectedButtonApp.redirect_uris.map(uri=><option key={uri} value={uri}>{uri}</option>)}</select>:
+                        <input id="dev-button-redirect" type="url" value={btnRedirectUri} onChange={e=>setBtnRedirectUri(e.target.value)} aria-describedby="dev-button-redirect-help" aria-invalid={!!btnRedirectUri.trim()&&!validDeveloperRedirect(btnRedirectUri.trim())||undefined} placeholder="https://example.com/callback" className="ef-field w-full"/>}
+                      <p id="dev-button-redirect-help" className="text-fg-3 text-xs">{tx("Kayıtlı uygulamada tam eşleşen adresi seçin. Örnek kod bir sunucuda oluşturulan ve doğrulanan state gerektirir.","Choose the exact registered URI. The example requires state generated and verified by your app server.")}</p>
+                      {buttonRedirect&&<code className="ef-dev-redirect-value">{buttonRedirect}</code>}
                     </div>
                   </div>
 
@@ -1097,35 +1120,27 @@ $result = json_decode(curl_exec($ch), true);`}
                         {tx("Canlı Buton Önizlemesi","Live button preview")}
                       </span>
 
-                      <div className="p-4 flex items-center justify-center">
-                        <EngelsizForumLoginButton
-                          theme={btnTheme}
-                          size={btnSize}
-                          layout={btnLayout}
-                          clientId={btnAppClientId || 'YOUR_CLIENT_ID'}
-                          label={tx("ile Giriş Yap","Sign in")}
-                        />
+                      <div className="ef-dev-button-preview">
+                        <button type="button" data-button-preview aria-label={buttonDesign.accessibleLabel} style={buttonDesign.button} onClick={()=>setBtnPreviewClicked(true)}>
+                          <Image src={buttonDesign.asset} alt="" width={buttonDesign.width} height={buttonDesign.height} unoptimized style={buttonDesign.image}/>
+                          <span>{buttonDesign.showBrandText?"EngelsizForum ":""}{buttonDesign.label}</span>
+                        </button>
                       </div>
-
+                      {btnPreviewClicked&&<p role="status" className="text-sm text-fg-2">{tx("Bu yalnızca görünüm önizlemesidir. Ayarlarınız korunur; onay ekranını aşağıdaki ayrı bağlantıdan inceleyebilirsiniz.","This is an appearance-only preview. Your settings stay in place; use the separate consent-screen link below.")}</p>}
                       <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                        <a
-                          href={`/oauth/authorize?client_id=${encodeURIComponent(btnAppClientId || 'YOUR_CLIENT_ID')}&redirect_uri=http://localhost:3000/api/auth/callback/engelsizforum&response_type=code&scope=read&state=preview_test`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs text-indigo-400 light:text-indigo-700 hover:text-indigo-300 light:hover:text-indigo-700 hover:underline font-bold"
-                        >
-                          <ExternalLink size={13} />
-                          <span>{tx("Onay Ekranını Test Et (Canlı Logo Önizleme)","Test the consent screen")}</span>
-                        </a>
+                        {buttonConsentHref?<a href={buttonConsentHref} target="_blank" rel="noopener noreferrer" className="ef-secondary min-h-11" onClick={()=>{if(typeof crypto.randomUUID==='function')setBtnTestState(crypto.randomUUID());}}>
+                          <ExternalLink size={16} aria-hidden="true"/><span>{tx("Onay ekranını incele (yeni sekme)","Inspect consent screen (new tab)")}</span>
+                        </a>:<p className="text-sm text-fg-3">{tx("Onay ekranı testi için kayıtlı uygulama ve geçerli yönlendirme adresi seçin.","Choose a registered app and valid redirect URI to inspect the consent screen.")}</p>}
                       </div>
+                      <p className="text-xs text-fg-3">{tx("Bu ekran tasarım ve onay görünümünü incelemek içindir. Gerçek uygulamanızda yetkilendirmeyi kendi sunucunuzdan başlatıp state doğrulayın.","This is for inspecting the design and consent screen. Start real authorization from your app server and verify state there.")}</p>
                     </div>
 
                     {/* Kod Kopyalama Sekmeleri */}
                     <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
                       <div className="bg-surface-hover text-fg p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-line">
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tx("Kod biçimi","Code format")}>
                           <button
-                            onClick={() => setBtnCodeType('html')}
+                            type="button" onClick={() => setBtnCodeType('html')} aria-pressed={btnCodeType === 'html'}
                             className={`px-2.5 py-1.5 rounded-md font-bold uppercase text-[11px] cursor-pointer transition-colors ${
                               btnCodeType === 'html' ? 'bg-indigo-600 text-white' : 'text-fg-3 hover:bg-surface-raised'
                             }`}
@@ -1133,7 +1148,7 @@ $result = json_decode(curl_exec($ch), true);`}
                             HTML &amp; CSS
                           </button>
                           <button
-                            onClick={() => setBtnCodeType('react')}
+                            type="button" onClick={() => setBtnCodeType('react')} aria-pressed={btnCodeType === 'react'}
                             className={`px-2.5 py-1.5 rounded-md font-bold uppercase text-[11px] cursor-pointer transition-colors ${
                               btnCodeType === 'react' ? 'bg-indigo-600 text-white' : 'text-fg-3 hover:bg-surface-raised'
                             }`}
@@ -1141,7 +1156,7 @@ $result = json_decode(curl_exec($ch), true);`}
                             React / Next.js
                           </button>
                           <button
-                            onClick={() => setBtnCodeType('svg')}
+                            type="button" onClick={() => setBtnCodeType('svg')} aria-pressed={btnCodeType === 'svg'}
                             className={`px-2.5 py-1.5 rounded-md font-bold uppercase text-[11px] cursor-pointer transition-colors ${
                               btnCodeType === 'svg' ? 'bg-indigo-600 text-white' : 'text-fg-3 hover:bg-surface-raised'
                             }`}
@@ -1149,165 +1164,28 @@ $result = json_decode(curl_exec($ch), true);`}
                             {tx("Doğrudan İmaj (SVG Link)","Direct image (SVG link)")}
                           </button>
                           <button
-                            onClick={() => setBtnCodeType('logo')}
+                            type="button" onClick={() => setBtnCodeType('logo')} aria-pressed={btnCodeType === 'logo'}
                             className={`px-2.5 py-1.5 rounded-md font-bold uppercase text-[11px] cursor-pointer transition-colors ${
                               btnCodeType === 'logo' ? 'bg-indigo-600 text-white' : 'text-fg-3 hover:bg-surface-raised'
                             }`}
                           >
-                            Resmi Logo (Image 2 SVG)
+                            {tx("Resmî logo (SVG)","Official logo (SVG)")}
                           </button>
                         </div>
 
                         <button
-                          onClick={() => {
-                            let snippet = '';
-                            const curClientId = btnAppClientId || 'YOUR_CLIENT_ID';
-                            const bgColor = btnTheme === 'green' ? '#007a52' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff';
-                            const textColor = btnTheme === 'white' ? '#0f172a' : '#ffffff';
-                            const borderColor = btnTheme === 'green' ? '#006644' : btnTheme === 'blue' ? '#12466b' : btnTheme === 'dark' ? '#1e293b' : '#cbd5e1';
-
-                            if (btnCodeType === 'html') {
-                              snippet = `<!-- EngelsizForum ile Giriş Yap - Logolu Resmi Buton -->
-<a href="https://engelsizforum.com/api/oauth/authorize?client_id=${curClientId}&redirect_uri=YOUR_REDIRECT_URI&response_type=code&scope=read&state=xyz"
-   style="display:inline-flex;align-items:center;gap:10px;background:${bgColor};color:${textColor};padding:10px 16px;border-radius:4px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:700;border:1px solid ${borderColor};box-shadow:0 1px 2px rgba(0,0,0,0.06);transition:opacity 0.15s ease;"
-   onmouseover="this.style.opacity='0.92'"
-   onmouseout="this.style.opacity='1'">
-  <!-- EngelsizForum Resmi Logo Rozeti -->
-  <span style="display:inline-flex;align-items:center;justify-content:center;background:#185886;width:28px;height:28px;border-radius:3px;border:1px solid rgba(255,255,255,0.25);">
-    <svg viewBox="0 0 32 32" width="20" height="20" fill="none">
-      <path d="M6 8h14v3.5H10v3.5h7v3.5h-7V23h10V26H6V8z" fill="#FFFFFF"/>
-      <circle cx="24" cy="9.5" r="2.5" fill="#38BDF8"/>
-      <path d="M21 14h6v3h-3.5v9H21V14z" fill="#7DD3FC"/>
-    </svg>
-  </span>
-  <span>EngelsizForum <span style="font-weight:400;opacity:0.9;">ile Giriş Yap</span></span>
-</a>`;
-                            } else if (btnCodeType === 'react') {
-                              snippet = `// React / Next.js Bileşeni
-import React from 'react';
-
-export function LoginWithEngelsizForum() {
-  const authUrl = "https://engelsizforum.com/api/oauth/authorize?client_id=${curClientId}&redirect_uri=" + 
-    encodeURIComponent(window.location.origin + "/api/auth/callback/engelsizforum") + 
-    "&response_type=code&scope=read&state=ef_state";
-
-  return (
-    <a
-      href={authUrl}
-      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded bg-[${bgColor}] hover:opacity-90 text-[${textColor}] font-bold text-sm border border-[${borderColor}] shadow-xs transition-all select-none"
-    >
-      <div className="w-7 h-7 rounded bg-[#185886] flex items-center justify-center border border-white/20">
-        <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none">
-          <path d="M6 8h14v3.5H10v3.5h7v3.5h-7V23h10V26H6V8z" fill="#FFFFFF" />
-          <circle cx="24" cy="9.5" r="2.5" fill="#38BDF8" />
-          <path d="M21 14h6v3h-3.5v9H21V14z" fill="#7DD3FC" />
-        </svg>
-      </div>
-      <span>EngelsizForum <span className="font-normal opacity-90">ile Giriş Yap</span></span>
-    </a>
-  );
-}`;
-                            } else if (btnCodeType === 'svg') {
-                              snippet = `<!-- Hosted Dinamik SVG Buton (Tek Satır) -->
-<a href="https://engelsizforum.com/api/oauth/authorize?client_id=${curClientId}&redirect_uri=YOUR_REDIRECT_URI&response_type=code">
-  <img src="https://engelsizforum.com/api/brand/button?theme=${btnTheme}&text=full" alt="EngelsizForum ile Giriş Yap" width="250" height="44" />
-</a>`;
-                            } else {
-                              snippet = `<!-- EngelsizForum Resmi Logosu (Image 2 Vektör) -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 36" width="196" height="36">
-  <rect width="196" height="36" rx="3" fill="#185886"/>
-  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
-    <text x="12" y="25.5" fill="#FFFFFF" font-size="21" font-weight="900" letter-spacing="-0.3px">ENGELS</text>
-    <text x="100.5" y="25.5" fill="#FFFFFF" font-size="21" font-weight="900">I</text>
-    <circle cx="104.5" cy="10.5" r="2.5" fill="#38BDF8"/>
-    <text x="110.5" y="25.5" fill="#FFFFFF" font-size="21" font-weight="900" letter-spacing="-0.3px">Z</text>
-    <text x="126" y="25.5" fill="#7DD3FC" font-size="21" font-weight="300" letter-spacing="0.4px">FORUM</text>
-  </g>
-</svg>`;
-                            }
-
-                            copyToClipboard(snippet, 'btn-snippet');
-                          }}
+                          type="button" onClick={()=>copyToClipboard(buttonSnippet,'btn-snippet')}
                           className="px-2.5 py-1 bg-surface-hover hover:bg-surface-active text-fg rounded-xs font-bold text-[11px] flex items-center gap-1 cursor-pointer"
                         >
                           {copiedKey === 'btn-snippet' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
                           <span>{tx("Kodu Kopyala","Copy code")}</span>
                         </button>
+                        <span role="status" className="sr-only">{copiedKey==='btn-snippet'?tx("Kod kopyalandı.","Code copied."):""}</span>
                       </div>
 
-                      <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="p-3 bg-surface text-fg-2 font-mono text-[11px] overflow-x-auto max-h-[220px]">
-                        {btnCodeType === 'html' && (
-                          <pre className="leading-relaxed">
-{`<!-- EngelsizForum ile Giriş Yap - Logolu Resmi Buton -->
-<a href="https://engelsizforum.com/api/oauth/authorize?client_id=${btnAppClientId || 'YOUR_CLIENT_ID'}&redirect_uri=YOUR_REDIRECT_URI&response_type=code&scope=read&state=xyz"
-   style="display:inline-flex;align-items:center;gap:10px;background:${btnTheme === 'green' ? '#007a52' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff'};color:${btnTheme === 'white' ? '#0f172a' : '#ffffff'};padding:10px 16px;border-radius:4px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:700;border:1px solid ${btnTheme === 'green' ? '#006644' : btnTheme === 'blue' ? '#12466b' : btnTheme === 'dark' ? '#1e293b' : '#cbd5e1'};box-shadow:0 1px 2px rgba(0,0,0,0.06);"
-   onmouseover="this.style.opacity='0.92'"
-   onmouseout="this.style.opacity='1'">
-  <span style="display:inline-flex;align-items:center;justify-content:center;background:#185886;width:28px;height:28px;border-radius:3px;border:1px solid rgba(255,255,255,0.25);">
-    <svg viewBox="0 0 32 32" width="20" height="20" fill="none">
-      <path d="M6 8h14v3.5H10v3.5h7v3.5h-7V23h10V26H6V8z" fill="#FFFFFF"/>
-      <circle cx="24" cy="9.5" r="2.5" fill="#38BDF8"/>
-      <path d="M21 14h6v3h-3.5v9H21V14z" fill="#7DD3FC"/>
-    </svg>
-  </span>
-  <span>EngelsizForum <span style="font-weight:400;opacity:0.9;">ile Giriş Yap</span></span>
-</a>`}
-                          </pre>
-                        )}
-
-                        {btnCodeType === 'react' && (
-                          <pre className="leading-relaxed">
-{`// React / Next.js Bileşeni
-import React from 'react';
-
-export function LoginWithEngelsizForum() {
-  const authUrl = "https://engelsizforum.com/api/oauth/authorize?client_id=${btnAppClientId || 'YOUR_CLIENT_ID'}&redirect_uri=" + 
-    encodeURIComponent(window.location.origin + "/api/auth/callback/engelsizforum") + 
-    "&response_type=code&scope=read&state=ef_state";
-
-  return (
-    <a
-      href={authUrl}
-      className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded bg-[${btnTheme === 'green' ? '#007a52' : btnTheme === 'blue' ? '#185886' : btnTheme === 'dark' ? '#0f172a' : '#ffffff'}] text-[${btnTheme === 'white' ? '#0f172a' : '#ffffff'}] font-bold text-sm shadow-xs transition-all"
-    >
-      <div className="w-7 h-7 rounded bg-[#185886] flex items-center justify-center border border-white/20">
-        <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none">
-          <path d="M6 8h14v3.5H10v3.5h7v3.5h-7V23h10V26H6V8z" fill="#FFFFFF" />
-          <circle cx="24" cy="9.5" r="2.5" fill="#38BDF8" />
-          <path d="M21 14h6v3h-3.5v9H21V14z" fill="#7DD3FC" />
-        </svg>
-      </div>
-      <span>EngelsizForum <span className="font-normal opacity-90">ile Giriş Yap</span></span>
-    </a>
-  );
-}`}
-                          </pre>
-                        )}
-
-                        {btnCodeType === 'svg' && (
-                          <pre className="leading-relaxed">
-{`<!-- Hosted Dinamik SVG Buton (Tek Satır, Her Yerde Çalışır) -->
-<a href="https://engelsizforum.com/api/oauth/authorize?client_id=${btnAppClientId || 'YOUR_CLIENT_ID'}&redirect_uri=YOUR_REDIRECT_URI&response_type=code">
-  <img src="https://engelsizforum.com/api/brand/button?theme=${btnTheme}&text=full" alt="EngelsizForum ile Giriş Yap" width="250" height="44" />
-</a>`}
-                          </pre>
-                        )}
-
-                        {btnCodeType === 'logo' && (
-                          <pre className="leading-relaxed">
-{`<!-- EngelsizForum Resmi Logo Wordmark (2. Görseldeki Orijinal Vektör) -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 36" width="196" height="36">
-  <rect width="196" height="36" rx="3" fill="#185886"/>
-  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
-    <text x="12" y="25.5" fill="#FFFFFF" font-size="21" font-weight="900" letter-spacing="-0.3px">ENGELS</text>
-    <text x="100.5" y="25.5" fill="#FFFFFF" font-size="21" font-weight="900">I</text>
-    <circle cx="104.5" cy="10.5" r="2.5" fill="#38BDF8"/>
-    <text x="110.5" y="25.5" fill="#FFFFFF" font-size="21" font-weight="900" letter-spacing="-0.3px">Z</text>
-    <text x="126" y="25.5" fill="#7DD3FC" font-size="21" font-weight="300" letter-spacing="0.4px">FORUM</text>
-  </g>
-</svg>`}
-                          </pre>
-                        )}
+                      <p className="ef-dev-snippet-note">{btnCodeType==='svg'?tx("Barındırılan SVG’nin düzeni sabit 250×44, metni Türkçedir; tema seçimini kullanır. AUTHORIZATION_URL değerini uygulamanızda oluşturun.","The hosted SVG uses your theme but has a fixed 250×44 layout and Turkish text. Generate AUTHORIZATION_URL in your app."):btnCodeType==='logo'?tx("Bu yalnızca mevcut marka SVG dosyasıdır.","This is the existing brand SVG asset only."):btnCodeType==='react'?tx("authorizationUrl özelliğine uygulama sunucunuzun oluşturduğu yetkilendirme adresini verin.","Pass the server-generated authorization URL as the authorizationUrl prop."):tx("Kod numunedir. AUTHORIZATION_URL değerini, uygulamanızın sunucusunda üretilen güvenli yetkilendirme URL’si ile değiştirin.","This is example code. Replace AUTHORIZATION_URL with the authorization URL generated by your app server.")}</p>
+                      <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir kod","Scrollable code")} className="p-3 bg-surface text-fg-2 font-mono text-xs overflow-x-auto max-h-[280px]">
+                        <pre className="leading-relaxed" data-button-snippet>{buttonSnippet}</pre>
                       </div>
                     </div>
                   </div>
