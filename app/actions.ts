@@ -9,6 +9,7 @@ import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persisten
 import { AVATAR_BUCKET, ownedAvatarObjectPath } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
+import {isDirectChatId,parseDirectChatTarget,matchesDirectChatTarget} from '@/lib/direct-chat-target';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
 import { v5 as uuidv5 } from 'uuid';
 import { publicCategoryIds } from '@/lib/public-category-boundary';
@@ -781,110 +782,72 @@ export async function sendMessageAction(params: {
  */
 export async function createOrGetConversationAction(targetUserId: string, expectedUserId: string) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  if (!targetUserId) {
-    return { success: false, error: 'Hedef kullanıcı belirtilmedi.' };
-  }
+  const unverified={success:false as const,error:'Sohbet doğrulanamadı / Direct conversation could not be verified.'};
+  const target=parseDirectChatTarget(targetUserId);
+  if(!target)return unverified;
+  const supabaseUserClient=await getSupabaseServerClient();
+  const {data:{user},error:authError}=await supabaseUserClient.auth.getUser();
+  if(authError||!user)return {success:false,error:'Sohbet başlatmak için oturum açmalısınız.'};
+  if(expectedUserId!==user.id)return {success:false,error:'SESSION_CHANGED'};
+  if(!isDirectChatId(user.id))return unverified;
 
-  const supabaseUserClient = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
+  const db=getSupabaseServer(),actor=user.id;
+  try{
+    // Exactly the requested identifier, one unambiguous active target.
+    const {data:profile,error:profileError}=await db.from('profiles')
+      .select('id,username,full_name,avatar_url,last_seen_at,account_status')
+      .eq(target.kind==='id'?'id':'username',target.value).maybeSingle();
+    if(profileError||!profile||!matchesDirectChatTarget(target,profile)||(profile.account_status!=='active'&&profile.account_status!==null))return unverified;
+    const other=profile.id as string;
+    if(other.toLowerCase()===actor.toLowerCase())return {success:false,error:'Kendinizle sohbet başlatamazsınız.'};
+    const optional=(value:unknown)=>typeof value==='string'?value:null;
+    const otherUser={id:other,username:optional(profile.username)||'',full_name:optional(profile.full_name),avatar_url:optional(profile.avatar_url),last_seen_at:optional(profile.last_seen_at)};
 
-  if (authError || !user) {
-    return { success: false, error: 'Sohbet başlatmak için oturum açmalısınız.' };
-  }
-
-  if (expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
-
-  const serviceClient = getSupabaseServer();
-
-  // Resolve target user
-  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId);
-  let profQuery = serviceClient.from('profiles').select('id,username,full_name,avatar_url,last_seen_at,account_status');
-  if (isUUID) {
-    profQuery = profQuery.eq('id', targetUserId);
-  } else {
-    profQuery = profQuery.eq('username', targetUserId);
-  }
-
-  let { data: otherProfile } = await profQuery.maybeSingle();
-  if (!otherProfile && isUUID) {
-    const { data: byUser } = await serviceClient.from('profiles').select('id,username,full_name,avatar_url,last_seen_at,account_status').eq('username', targetUserId).maybeSingle();
-    if (byUser) otherProfile = byUser;
-  }
-
-  if (!otherProfile || otherProfile.account_status && otherProfile.account_status!=='active') {
-    return { success: false, error: 'Kullanıcı profili bulunamadı veya aktif değil.' };
-  }
-
-  const resolvedTargetId = otherProfile.id;
-  if (resolvedTargetId === user.id) {
-    return { success: false, error: 'Kendinizle sohbet başlatamazsınız.' };
-  }
-
-  // Find existing conversation with both users
-  try {
-    const { data: myConvs } = await serviceClient
-      .from('conversation_members')
-      .select('conversation_id')
-      .eq('user_id', user.id);
-
-    if (myConvs && myConvs.length > 0) {
-      const convIds = myConvs.map(m => m.conversation_id);
-      const { data: commonMembers } = await serviceClient
-        .from('conversation_members')
-        .select('conversation_id')
-        .eq('user_id', resolvedTargetId)
-        .in('conversation_id', convIds);
-
-      if (commonMembers && commonMembers.length > 0) {
-        const existingConvId = commonMembers[0].conversation_id;
-        return { success: true, conversationId: existingConvId, otherUser: {id:otherProfile.id,username:otherProfile.username,full_name:otherProfile.full_name,avatar_url:otherProfile.avatar_url,last_seen_at:otherProfile.last_seen_at}, isNew: false };
+    // Only use a complete, exact actor/target membership lookup. Do not treat
+    // a failed/capped lookup as absence and create duplicate conversations.
+    const exactIds=(result:{data:unknown;error:unknown;count:number|null},owner:string):string[]|null=>{
+      if(result.error||!Array.isArray(result.data)||result.count!==result.data.length)return null;
+      const ids:string[]=[];
+      for(const row of result.data){if(!row||row.user_id!==owner||!isDirectChatId(row.conversation_id)||ids.includes(row.conversation_id))return null;ids.push(row.conversation_id);}
+      return ids;
+    };
+    const verifyPair=async(id:string):Promise<'direct'|'group'|'unverified'>=>{
+      const {data:conversation,error:conversationError}=await db.from('conversations').select('id').eq('id',id).maybeSingle();
+      if(conversationError||conversation?.id!==id)return 'unverified';
+      const {data:members,error,count}=await db.from('conversation_members').select('conversation_id,user_id',{count:'exact'}).eq('conversation_id',id);
+      if(error||!Array.isArray(members)||count!==members.length)return 'unverified';
+      const ids=new Set<string>();
+      for(const row of members){if(!row||row.conversation_id!==id||!isDirectChatId(row.user_id)||ids.has(row.user_id))return 'unverified';ids.add(row.user_id);}
+      if(!ids.has(actor)||!ids.has(other))return 'unverified';
+      return ids.size===2?'direct':'group';
+    };
+    const own=await db.from('conversation_members').select('conversation_id,user_id',{count:'exact'}).eq('user_id',actor);
+    const ownIds=exactIds(own,actor);
+    if(!ownIds)return unverified;
+    if(ownIds.length){
+      const common=await db.from('conversation_members').select('conversation_id,user_id',{count:'exact'}).eq('user_id',other).in('conversation_id',ownIds);
+      const candidates=exactIds(common,other);
+      if(!candidates||candidates.some(id=>!ownIds.includes(id))||candidates.length>100)return unverified;
+      for(const id of candidates){
+        const pair=await verifyPair(id);
+        if(pair==='unverified')return unverified;
+        if(pair==='direct')return {success:true as const,conversationId:id,otherUser,isNew:false};
+        // A verified group is not the requested one-to-one conversation.
       }
     }
-  } catch (err) {
-    console.warn('Error checking existing conversations:', err);
-  }
-
-  // Create new conversation
-  const newConvId = generateUUID();
-  const now = new Date().toISOString();
-
-  const { error: convErr } = await serviceClient.from('conversations').insert({
-    id: newConvId,
-    created_at: now,
-    updated_at: now,
-  });
-
-  if (convErr) {
-    console.error('Error creating conversation:', convErr);
-    return { success: false, error: 'Sohbet oluşturulamadı.' };
-  }
-
-  const { error: memErr1 } = await serviceClient.from('conversation_members').insert({
-    conversation_id: newConvId,
-    user_id: user.id,
-    joined_at: now,
-  });
-
-  if (memErr1 && memErr1.code !== '23505') {
-    console.error('Error inserting sender member:', memErr1);
-    await serviceClient.from('conversations').delete().eq('id',newConvId);
-    return { success: false, error: 'Sohbet katılımcısı eklenemedi.' };
-  }
-
-  const { error: memErr2 } = await serviceClient.from('conversation_members').insert({
-    conversation_id: newConvId,
-    user_id: resolvedTargetId,
-    joined_at: now,
-  });
-
-  if (memErr2 && memErr2.code !== '23505') {
-    console.error('Error inserting target member:', memErr2);
-    await serviceClient.from('conversation_members').delete().eq('conversation_id',newConvId).eq('user_id',user.id);
-    await serviceClient.from('conversations').delete().eq('id',newConvId);
-    return { success: false, error: 'Sohbet katılımcısı eklenemedi.' };
-  }
-
-  return { success: true, conversationId: newConvId, otherUser: {id:otherProfile.id,username:otherProfile.username,full_name:otherProfile.full_name,avatar_url:otherProfile.avatar_url,last_seen_at:otherProfile.last_seen_at}, isNew: true };
+    const newId=generateUUID(),now=new Date().toISOString();
+    if(!isDirectChatId(newId))return unverified;
+    const inserted=await db.from('conversations').insert({id:newId,created_at:now,updated_at:now}).select('id').maybeSingle();
+    if(inserted.error||inserted.data?.id!==newId)return unverified;
+    const pairRows=[{conversation_id:newId,user_id:actor,joined_at:now},{conversation_id:newId,user_id:other,joined_at:now}];
+    const membership=await db.from('conversation_members').insert(pairRows).select('conversation_id,user_id');
+    if(membership.error||!Array.isArray(membership.data)||membership.data.length!==2)return unverified;
+    const receiptIds=new Set(membership.data.filter(row=>row?.conversation_id===newId).map(row=>row.user_id));
+    if(receiptIds.size!==2||!receiptIds.has(actor)||!receiptIds.has(other)||await verifyPair(newId)!=='direct')return unverified;
+    // Separate statements cannot be made transactional here. On ambiguous
+    // failure leave state unverified, never issue a blind compensating DELETE.
+    return {success:true as const,conversationId:newId,otherUser,isNew:true};
+  }catch{return unverified;}
 }
 
 /**
