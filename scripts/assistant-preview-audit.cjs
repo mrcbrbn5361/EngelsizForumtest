@@ -8,6 +8,7 @@ if(!/^http:\/\/(127\.0\.0\.1|localhost):/.test(base))throw Error('Local preview 
    const c=await b.newContext({viewport:{width:1366,height:900}});
    await c.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);
    await c.addInitScript(theme=>{localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true}));localStorage.setItem('engelsiz_a11y_prefs',JSON.stringify({theme,fontSize:'xl',highContrast:true,reducedMotion:true}));},theme);
+   await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='synthetic.supabase.invalid')return r.fulfill({status:401,contentType:'application/json',body:'{"message":"Synthetic session"}'});return u.origin===base?r.continue():r.abort();});
    let external=0;await c.route('**/api/copilot',r=>{external++;return r.fulfill({status:403,body:'{"error":"No external AI calls in fixture"}'});});await c.route('**/api/yeterly/tts',r=>{external++;return r.fulfill({status:403,body:'{}'});});
    const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.goto(base+'/help',{waitUntil:'networkidle',timeout:90000});

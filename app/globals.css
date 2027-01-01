@@ -1005,7 +1005,7 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 .ef-ai-composer input{width:100%;min-width:0;font-size:1rem;}
 .ef-ai-composer form>.ef-primary{min-width:44px;padding:.65rem;}
 .ef-ai-bottom{display:flex;align-items:center;justify-content:space-between;gap:.4rem;color:var(--ef-fg-4);font-size:.8rem;margin-top:.35rem;}
-.ef-ai-bottom button{min-height:36px;}.ef-ai-error{margin:0;padding:.5rem .85rem;color:var(--ef-fg);background:var(--ef-surface-hover);border-top:1px solid var(--ef-line);font-size:.85rem;}
+.ef-ai-bottom button{min-height:44px;min-width:44px;}.ef-ai-error{margin:0;padding:.5rem .85rem;color:var(--ef-fg);background:var(--ef-surface-hover);border-top:1px solid var(--ef-line);font-size:.85rem;}
 @media(max-width:420px){.ef-ai-heading,.ef-ai-log{padding:.7rem;}.ef-ai-notice{padding:.6rem .7rem;}.ef-ai-message{max-width:94%;}.ef-ai-suggestions>div{display:grid;grid-template-columns:1fr 1fr;}.ef-ai-suggestions .ef-secondary{font-size:.78rem;overflow-wrap:anywhere;}.ef-ai-composer{padding:.6rem;}}
 @media(max-height:530px){.ef-ai-suggestions{max-height:24%;}.ef-ai-notice{font-size:.76rem;}.ef-ai-heading{padding:.5rem .7rem;}}
 /* V15 full accessibility workspace with one shared immediate-preference model. */
