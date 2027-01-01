@@ -64,7 +64,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V49 | Görünen etiket ile erişilebilir ad uyumu; 1.194 arayüz, 190 birim | [Erişilebilirlik önizlemesi](https://engelsizforumtest-by4apchsv-mrcbrbn5361s-projects.vercel.app/) |
 
-| V50 | MCP kataloğu ve geliştirici kontrol geometrisi; 3.614 arayüz, 194 birim | Vercel READY doğrulaması bekleniyor |
+| V50 | MCP kataloğu ve geliştirici kontrol geometrisi; 3.614 arayüz, 194 birim | [MCP önizlemesi](https://engelsizforumtest-3h6yocmu6-mrcbrbn5361s-projects.vercel.app/webmcp) |
+
+| V51 | 25 özel gün temelli kaynaklı iki dilli takvim, marka örneği; 4.268 arayüz, 198 birim | Vercel READY doğrulaması bekleniyor |
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -74,7 +76,7 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 ## Şu anki odak
 
-- V50 MCP ve geliştirici kontrolleri yerelde test edildi; 384 yönetici durumu tamamlandı. Türkiye ve dünya farkındalık takvimi, kalan roller, DM ve gerçek sayfa bağlantıları sırada.
+- V51 25 özel gün takvimi ve marka örneği yerelde doğrulandı; V50 READY. Kalan roller, DM, widget, OAuth ve gerçek sayfa bağlantıları sırada.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

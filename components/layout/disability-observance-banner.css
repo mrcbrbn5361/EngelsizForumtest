@@ -1,0 +1,19 @@
+/* Use the existing forum palette, respect profile sizes and leave the normal page flow intact. */
+.ef-observance-wrap{box-sizing:border-box;width:100%;max-width:80rem;padding:0 .75rem;margin:1rem auto 0;display:grid;gap:.75rem;min-width:0;color:var(--ef-fg)}
+.ef-observance-card{border:1px solid var(--ef-line-strong);border-inline-start:4px solid var(--ef-accent);border-radius:.5rem;padding:1rem;background:var(--ef-surface);display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;overflow-wrap:anywhere;min-width:0}
+.ef-observance-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.35rem .75rem}
+.ef-observance-kicker{font-weight:650;color:var(--ef-fg);font-size:.85rem}
+.ef-observance-date,.ef-observance-note{font-size:.85rem;color:var(--ef-fg-3)}
+.ef-observance-card h2{font-size:1.2rem;font-weight:750;line-height:1.35;margin:0}
+.ef-observance-card p{margin:0;line-height:1.55}
+.ef-observance-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.35rem 0;min-width:0}
+.ef-observance-figure{min-width:0;padding:.65rem .8rem;border:1px solid var(--ef-line);border-radius:.4rem;background:var(--ef-surface-hover)}
+.ef-observance-figure dt{font-weight:650;font-size:.87rem;color:var(--ef-fg-3)}
+.ef-observance-figure dd{display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem;margin:.25rem 0 0}
+.ef-observance-figure dd strong{font-size:1.15rem;color:var(--ef-fg);line-height:1.4}
+.ef-observance-figure dd span{font-size:.85rem;color:var(--ef-fg-3);line-height:1.5}
+.ef-observance-source{color:var(--ef-link);text-decoration:underline;text-underline-offset:.16em;font-size:.85rem;overflow-wrap:anywhere}
+.ef-observance-source:focus-visible{outline:2px solid var(--ef-accent);outline-offset:3px;border-radius:2px}
+@media(min-width:640px){.ef-observance-wrap{padding-inline:1.5rem}}
+@media(max-width:600px){.ef-observance-stats{grid-template-columns:minmax(0,1fr)}.ef-observance-card{padding:.75rem}}
+@media(forced-colors:active){.ef-observance-card,.ef-observance-figure{border-color:CanvasText}.ef-observance-source{color:LinkText}}

@@ -94,3 +94,12 @@
 @media(max-width:390px){
  html:is([data-font-size="lg"],[data-font-size="xl"]) .ef-developer-portal .ef-dev-button-options{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Static brand comparison: actual mark and the same visual recipe as the generator. */
+.ef-dev-sign-in-comparison{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.7rem;align-items:center;min-width:0;max-width:100%;flex:0 1 25rem}
+.ef-dev-comparison-item{display:grid;justify-items:center;gap:.35rem;min-width:0;overflow-wrap:anywhere}
+.ef-dev-comparison-button{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center;overflow-wrap:anywhere}
+.ef-dev-comparison-button>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ef-dev-comparison-button svg{flex-shrink:0}
+@media(max-width:767px){.ef-dev-sign-in-comparison{flex:0 1 auto;width:100%}}
+@media(max-width:480px){.ef-dev-sign-in-comparison{grid-template-columns:minmax(0,1fr)}.ef-dev-comparison-arrow{transform:rotate(90deg);justify-self:center}}

@@ -14,6 +14,7 @@ import { AuthProvider } from '@/components/providers/auth-provider';
 import { SkipNav } from '@/components/accessibility/skip-nav';
 import ClassicNavbar from '@/components/layout/classic-navbar';
 import { Footer } from '@/components/layout/footer';
+import DisabilityObservanceBanner from '@/components/layout/disability-observance-banner';
 
 import VisitorTracker from '@/components/layout/lazy-visitor-tracker';
 import EngelsizAI from '@/components/layout/lazy-engelsiz-ai';
@@ -312,6 +313,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="flex flex-col min-h-screen">
                 <ClassicNavbar />
                 {process.env.VERCEL_ENV === 'preview' && <div className="ef-preview-note mx-3 sm:mx-6 mt-2 text-center">{locale === 'en' ? 'Design preview • This deployment may share live data. Avoid testing data-changing operations.' : 'Tasarım önizlemesi • Bu dağıtım canlı verileri paylaşabilir. Veri değiştiren işlemleri test etmeyin.'}</div>}
+                <DisabilityObservanceBanner initialTimestamp={Date.now()} />
                 <main id="main-content" className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 min-w-0 overflow-x-hidden outline-none" tabIndex={-1}>
                   {children}
                 </main>

@@ -189,6 +189,7 @@ widget.close();`;
   const buttonRedirect=selectedButtonApp?(selectedButtonApp.redirect_uris.includes(btnRedirectUri)?btnRedirectUri:selectedButtonApp.redirect_uris[0]||''):btnRedirectUri.trim();
   const buttonOptions={theme:btnTheme,size:btnSize,layout:btnLayout,locale,clientId:btnAppClientId,redirectUri:buttonRedirect};
   const buttonDesign=developerButtonDesign(buttonOptions);
+  const comparisonDesign=developerButtonDesign({theme:'blue',size:'sm',layout:'split',locale});
   const buttonSnippet=developerButtonSnippet(btnCodeType,buttonOptions);
 
 
@@ -751,22 +752,20 @@ widget.close();`;
                       {tx("Kullanıcıların giriş sağlayıcısını tanıması için EngelsizForum markalı butonu kullanın.","Use the EngelsizForum branded button so that users can identify the sign-in provider.")}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0 p-2.5 bg-surface rounded-md border border-line shadow-2xs">
-                    <div className="text-center">
+                  <div className="ef-dev-sign-in-comparison p-2.5 bg-surface rounded-md border border-line shadow-2xs" data-sign-in-comparison>
+                    <div className="ef-dev-comparison-item text-center">
                       <span className="text-[10px] font-bold text-fg-5 uppercase block mb-1">{tx("Önceki (Jenerik)","Previous (generic)")}</span>
-                      <div className="bg-slate-800 text-white px-2.5 py-1 text-[11px] font-semibold rounded-md flex items-center gap-1">
-                        <Globe size={11} />
+                      <div className="ef-dev-comparison-button bg-slate-800 text-white px-2.5 py-1 text-[11px] font-semibold rounded-md flex items-center gap-1">
+                        <Globe size={11} aria-hidden="true" />
                         <span>{tx("Giriş Yap","Sign in")}</span>
                       </div>
                     </div>
-                    <span className="text-fg-6 font-bold">&rarr;</span>
-                    <div className="text-center">
+                    <span className="ef-dev-comparison-arrow text-fg-6 font-bold" aria-hidden="true">&rarr;</span>
+                    <div className="ef-dev-comparison-item text-center">
                       <span className="text-[10px] font-bold text-indigo-400 light:text-indigo-700 uppercase block mb-1">{tx("Yeni (Resmi Logolu)","New (official logo)")}</span>
-                      <div className="bg-indigo-600 text-white px-2.5 py-1 text-[11px] font-bold rounded-md flex items-center gap-1.5 shadow-xs">
-                        <div className="w-3.5 h-3.5 rounded-sm bg-indigo-900 light:bg-indigo-100 flex items-center justify-center text-[9px] font-black leading-none">
-                          E
-                        </div>
-                        <span>EngelsizForum</span>
+                      <div className="ef-dev-comparison-button" data-branded-example style={comparisonDesign.button}>
+                        <Image src={comparisonDesign.asset} alt="" width={comparisonDesign.width} height={comparisonDesign.height} unoptimized style={comparisonDesign.image}/>
+                        <span>EngelsizForum {comparisonDesign.label}</span>
                       </div>
                     </div>
                   </div>
