@@ -15,7 +15,15 @@ export async function updateMemberAction(id:string,patch:any,expectedStaffId:str
 export async function updateReportAction(id:string,status:string,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};reports=reports.map(r=>r.id===id?{...r,status}:r);return{ok:true}}
 export async function createBadgeAction(input:any,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};badges.push({id:uid(210+badges.length),...input});return{ok:true}}
 export async function setBadgeAwardAction(memberId:string,b:string,value:boolean,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};awards=awards.filter(a=>a.user_id!==memberId||a.badge_id!==b);if(value)awards.push({user_id:memberId,badge_id:b});return{ok:true}}
-export async function saveCategoryAction(input:any,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};if(input.id)categories=categories.map(c=>c.id===input.id?{...c,...input}:c);else categories.push({id:uid(110+categories.length),is_private:false,...input});return{ok:true}}
+export async function saveCategoryAction(input:any,expectedStaffId:string,observed?:any){
+ if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};
+ if(input.id){
+  const current=categories.find(c=>c.id===input.id);
+  if(!current||!observed||current.parent_id!==observed.parent_id||current.is_private!==observed.is_private)return {ok:false,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+  categories=categories.map(c=>c.id===input.id?{...c,...input}:c);
+ }else categories.push({id:uid(110+categories.length),is_private:false,...input});
+ return{ok:true};
+}
 let moderationTopic={id:uid(123),title:'Synthetic moderation topic',is_pinned:false,is_locked:false,views_count:1,comments_count:2,created_at:'2026-12-31',author:{username:'fixture-author',full_name:null},category:{name:'Fictional category',slug:'fictional-category'}};
 export async function listTopicModerationAction(expectedStaffId:string){
  if(expectedStaffId!==me)return {ok:false,topics:[]};

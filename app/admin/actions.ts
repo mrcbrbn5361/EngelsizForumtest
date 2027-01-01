@@ -4,6 +4,7 @@ import { getStaffAccess } from '@/lib/admin-access';
 import { createClient } from '@/lib/supabase/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
 import {isTopicFlag,topicFlagsKnown,type TopicModerationFlags} from '@/lib/topic-moderation-state';
+import {categoryId,categoryVisibilitySnapshot,sameCategoryVisibility,type CategoryVisibilitySnapshot} from '@/lib/admin-category-visibility';
 
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
@@ -80,31 +81,65 @@ export async function listCategoriesAdminAction(expectedStaffId:string){
  const {data,error}=await getSupabaseServer().from('categories').select('id,name,slug,description,icon,sort_order,parent_id,is_private').order('sort_order').order('name');
  return {ok:!error,categories:data||[]};
 }
-export async function saveCategoryAction(input:{id?:string;name:string;slug:string;description:string;icon:string;sort_order:number;parent_id:string|null},expectedStaffId:string){
+export async function saveCategoryAction(input:{id?:string;name:string;slug:string;description:string;icon:string;sort_order:number;parent_id:string|null},expectedStaffId:string,observed?:CategoryVisibilitySnapshot){
  const staff=await getStaffAccess();if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
- const isId=(value:unknown):value is string=>typeof value==='string'&&uuidPattern.test(value);
- if(!input||typeof input!=='object'||Array.isArray(input)||(input.id!==undefined&&!isId(input.id))||(input.parent_id!==null&&!isId(input.parent_id)))return {ok:false,error:'INVALID_REQUEST'};
+ if(!input||typeof input!=='object'||Array.isArray(input)||(input.id!==undefined&&!categoryId(input.id))||(input.parent_id!==null&&!categoryId(input.parent_id)))return {ok:false,error:'INVALID_REQUEST'};
  const name=typeof input.name==='string'?input.name.trim():'',slug=typeof input.slug==='string'?input.slug.trim().toLowerCase():'',description=typeof input.description==='string'?input.description.trim():'';
  if(name.length<2||name.length>120||slug.length>120||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||description.length>1200||!Number.isInteger(input.sort_order)||input.sort_order<0||input.sort_order>10000)return {ok:false,error:'INVALID_REQUEST'};
+ const expected=input.id?categoryVisibilitySnapshot(observed):null;
+ if(input.id&&(!expected||!observed||Object.keys(observed).length!==2))return {ok:false,error:'INVALID_REQUEST'};
+ if(!input.id&&observed!==undefined)return {ok:false,error:'INVALID_REQUEST'};
  const db=getSupabaseServer();
- if(input.parent_id){
-  const visited=new Set<string>();let parent:string|null=input.parent_id;
-  while(parent){
+ // Bounded exact ancestry reads. A private ancestor makes the whole path private;
+ // missing, malformed, cyclic or ambiguous responses are not permission to publish.
+ const parentVisibility=async(parentId:string|null):Promise<'public'|'private'|'unknown'>=>{
+  const visited=new Set<string>();let parent=parentId;
+  while(parent!==null){
    const key=parent.toLowerCase();
-   if(key===input.id?.toLowerCase()||visited.has(key)||visited.size>=100)return {ok:false,error:'INVALID_PARENT'};
+   if(key===input.id?.toLowerCase()||visited.has(key)||visited.size>=100)return 'unknown';
    visited.add(key);
-   const {data,error}:{data:{id:string;parent_id:string|null;is_private:boolean|null}|null;error:unknown}=await db.from('categories').select('id,parent_id,is_private').eq('id',parent).maybeSingle();
-   if(error||!data||data.id!==parent||(data.is_private!==false&&data.is_private!==null)||(data.parent_id!==null&&!isId(data.parent_id)))return {ok:false,error:'INVALID_PARENT'};
-   parent=data.parent_id;
+   const {data,error}=await db.from('categories').select('id,parent_id,is_private').eq('id',parent).maybeSingle();
+   const row=categoryVisibilitySnapshot(data);
+   if(error||data?.id!==parent||!row)return 'unknown';
+   if(row.is_private===true)return 'private';
+   parent=row.parent_id;
   }
- }
- const patch={name,slug,description,icon:typeof input.icon==='string'?input.icon.slice(0,50):'MessageSquare',sort_order:input.sort_order,parent_id:input.parent_id};
- const fields='id,name,slug,description,icon,sort_order,parent_id,is_private';
- const result=input.id?await db.from('categories').update(patch).eq('id',input.id).select(fields).maybeSingle():await db.from('categories').insert({...patch,is_private:false}).select(fields).maybeSingle();
- const row=result.data;
- if(result.error||!row||!isId(row.id)||(input.id?row.id!==input.id:row.is_private!==false)||Object.entries(patch).some(([key,value])=>(row as Record<string,unknown>)[key]!==value))return {ok:false,error:'SAVE_FAILED'};
- return {ok:true};
+  return 'public';
+ };
+ try{
+  let current:CategoryVisibilitySnapshot|null=null;
+  if(input.id&&expected){
+   const {data,error}=await db.from('categories').select('id,parent_id,is_private').eq('id',input.id).maybeSingle();
+   current=categoryVisibilitySnapshot(data);
+   if(error||data?.id!==input.id||!current)return {ok:false,error:'VISIBILITY_UNVERIFIED'};
+   if(!sameCategoryVisibility(current,expected))return {ok:false,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+   // All permitted destination parents are public. An implicitly private child
+   // cannot move out of its protected chain via this hierarchy-only editor.
+   if(current.is_private!==true){
+    const visibility=await parentVisibility(current.parent_id);
+    if(visibility==='private')return {ok:false,error:'VISIBILITY_CHANGE_RESTRICTED'};
+    if(visibility!=='public')return {ok:false,error:'VISIBILITY_UNVERIFIED'};
+   }
+  }
+  if(await parentVisibility(input.parent_id)!=='public')return {ok:false,error:'INVALID_PARENT'};
+  const patch={name,slug,description,icon:typeof input.icon==='string'?input.icon.slice(0,50):'MessageSquare',sort_order:input.sort_order,parent_id:input.parent_id};
+  const fields='id,name,slug,description,icon,sort_order,parent_id,is_private';
+  let result;
+  if(input.id&&current){
+   let query=db.from('categories').update(patch).eq('id',input.id);
+   // Match the exact observed target parent/privacy in the same update. Ancestor
+   // reads are separate; this does not claim a cross-row transaction.
+   query=current.parent_id===null?query.is('parent_id',null):query.eq('parent_id',current.parent_id);
+   query=current.is_private===null?query.is('is_private',null):query.eq('is_private',current.is_private);
+   result=await query.select(fields).maybeSingle();
+  }else result=await db.from('categories').insert({...patch,is_private:false}).select(fields).maybeSingle();
+  const row=result.data;
+  if(result.error)return {ok:false,error:'SAVE_FAILED'};
+  if(input.id&&!row)return {ok:false,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+  if(!row||!categoryId(row.id)||(input.id?row.id!==input.id||row.is_private!==current?.is_private:row.is_private!==false)||Object.entries(patch).some(([key,value])=>(row as Record<string,unknown>)[key]!==value))return {ok:false,error:'SAVE_FAILED'};
+  return {ok:true};
+ }catch{return {ok:false,error:'SAVE_FAILED'};}
 }
 
 /** List the existing moderator workspace with the same authenticated RLS projection. */
