@@ -3,6 +3,7 @@
 import { getStaffAccess } from '@/lib/admin-access';
 import { createClient } from '@/lib/supabase/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
+import {isTopicFlag,topicFlagsKnown,type TopicModerationFlags} from '@/lib/topic-moderation-state';
 
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
@@ -114,11 +115,22 @@ export async function listTopicModerationAction(expectedStaffId:string){
  const {data,error}=await db.from('topics').select('id,title,is_pinned,is_locked,views_count,comments_count,created_at,author:profiles(username,full_name),category:categories(name,slug)').order('created_at',{ascending:false}).limit(100);
  return {ok:!error,topics:error?[]:data||[]};
 }
-export async function updateTopicModerationAction(id:string,patch:{is_pinned?:boolean;is_locked?:boolean},expectedStaffId:string){
+type TopicModerationResult={ok:true;topic:{id:string}&TopicModerationFlags}|{ok:false;error:string};
+export async function updateTopicModerationAction(id:string,patch:{is_pinned?:boolean;is_locked?:boolean},expectedStaffId:string,observed:Partial<TopicModerationFlags>):Promise<TopicModerationResult>{
  const staff=await getStaffAccess();if(!staff||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
  if(typeof id!=='string'||!uuidPattern.test(id)||!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).length===0||Object.keys(patch).some(key=>!['is_pinned','is_locked'].includes(key)||typeof patch[key as keyof typeof patch]!=='boolean'))return {ok:false,error:'INVALID_REQUEST'};
- const {data,error}=await getSupabaseServer().from('topics').update(patch).eq('id',id).select('id,is_pinned,is_locked').maybeSingle();
- const verified=!error&&data?.id===id&&Object.entries(patch).every(([key,value])=>(data as Record<string,unknown>)[key]===value);
- return verified?{ok:true}:{ok:false,error:'UPDATE_FAILED'};
+ const keys=Object.keys(patch) as (keyof TopicModerationFlags)[];
+ if(!observed||typeof observed!=='object'||Array.isArray(observed)||Object.keys(observed).length!==keys.length||keys.some(key=>!Object.prototype.hasOwnProperty.call(observed,key)||!isTopicFlag(observed[key])))return {ok:false,error:'INVALID_REQUEST'};
+ try{
+  // Atomic compare-and-set of only requested flags; an independent sibling flag
+  // may change concurrently and must be returned as persisted, not overwritten.
+  let query=getSupabaseServer().from('topics').update(patch).eq('id',id);
+  for(const key of keys){const prior=observed[key];query=prior===null?query.is(key,null):query.eq(key,prior);}
+  const {data,error}=await query.select('id,is_pinned,is_locked').maybeSingle();
+  if(error)return {ok:false,error:'UPDATE_FAILED'};
+  if(!data)return {ok:false,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+  if(data.id!==id||!topicFlagsKnown(data)||!keys.every(key=>data[key]===patch[key]))return {ok:false,error:'UPDATE_FAILED'};
+  return {ok:true,topic:{id:data.id,is_pinned:data.is_pinned,is_locked:data.is_locked}};
+ }catch{return {ok:false,error:'UPDATE_FAILED'};}
 }
