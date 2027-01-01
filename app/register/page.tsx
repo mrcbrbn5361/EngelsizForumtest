@@ -17,7 +17,7 @@ export default function RegisterPage(){return <Suspense fallback={<div className
 function RegisterForm(){
  const t=useTranslations('auth.register'),shared=useTranslations('auth.shared'),rulesT=useTranslations('auth.resetPassword'),errors=useTranslations('auth.errors'),formatAuthError=useFormatAuthError();
  const {user,loading:authLoading,readOnly}=useAuth(),router=useRouter(),params=useSearchParams();
- const destination=sanitizeRedirectPath(params.get('returnTo')||params.get('redirect'),'/discussions');
+ const destination=sanitizeRedirectPath(params.get('returnTo')||params.get('redirect')||params.get('redirectTo'),'/discussions');
  const [username,setUsername]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[terms,setTerms]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[pendingEmail,setPendingEmail]=useState<string|null>(null);
  const busy=useRef(false),cleanUsername=username.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
  const strength=validatePasswordStrength(password);
@@ -43,7 +43,11 @@ function RegisterForm(){
    <div className="space-y-2"><label htmlFor="reg-password" className={authLabelClass}>{shared('passwordLabel')} <span aria-hidden="true">*</span></label><PasswordField id="reg-password" value={password} onChange={setPassword} minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" describedBy="registration-rules" disabled={loading}/>
     <ul id="registration-rules" className="ef-auth-rules" aria-label={rulesT('rulesAria')}>{[{ok:strength.hasLength,text:rulesT('ruleMinLength',{min:PASSWORD_MIN_LENGTH})},{ok:strength.hasNumberOrSpecial,text:rulesT('ruleNumberOrSpecial')}].map(r=><li key={r.text} data-met={r.ok}>{r.ok?<CheckCircle2 size={17} aria-hidden="true"/>:<Circle size={17} aria-hidden="true"/>}<span>{r.text}<span className="sr-only"> {r.ok?rulesT('ruleMet'):rulesT('ruleUnmet')}</span></span></li>)}</ul>
    </div>
-   <div className="ef-auth-check"><input type="checkbox" id="terms" checked={terms} onChange={e=>setTerms(e.target.checked)} required disabled={loading}/><label htmlFor="terms">{t.rich('terms',{terms:chunks=><Link href="/terms" className="ef-text-link">{chunks}</Link>,privacy:chunks=><Link href="/privacy" className="ef-text-link">{chunks}</Link>})}</label></div>
+   <div className="space-y-2">
+    <div className="ef-auth-check"><input type="checkbox" id="terms" checked={terms} onChange={e=>setTerms(e.target.checked)} required disabled={loading} aria-describedby="registration-policy-note"/><label htmlFor="terms">{t.rich('terms',{terms:chunks=><>{chunks}</>,privacy:chunks=><>{chunks}</>})}</label></div>
+    <p id="registration-policy-note" className="text-sm text-fg-4">{t('policyNote')}</p>
+    <div className="flex flex-wrap gap-2"><Link href="/terms" target="_blank" rel="noopener noreferrer" className="ef-secondary">{t('termsLink')} <span aria-hidden="true">↗</span><span className="sr-only"> {t('newTab')}</span></Link><Link href="/privacy" target="_blank" rel="noopener noreferrer" className="ef-secondary">{t('privacyLink')} <span aria-hidden="true">↗</span><span className="sr-only"> {t('newTab')}</span></Link></div>
+   </div>
    <button type="submit" className={authPrimaryButtonClass} disabled={readOnly||loading||authLoading}>{loading?<Loader2 size={18} className="animate-spin" aria-hidden="true"/>:<UserPlus size={18} aria-hidden="true"/>}{loading?t('submitting'):t('submit')}</button>
   </form>}
   <p className="text-center text-sm text-fg-3">{t('hasAccount')} <Link href={'/login?returnTo='+encodeURIComponent(destination)} className={authSecondaryLinkClass}>{t('signIn')}</Link></p>
