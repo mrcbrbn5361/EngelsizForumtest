@@ -3,7 +3,6 @@
 import { getStaffAccess } from '@/lib/admin-access';
 import { getSupabaseServer } from '@/lib/supabase-server';
 
-const allowedRoles = ['user','moderator','admin'] as const;
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 export async function updateMemberAction(id: string, patch: { role?: 'user'|'moderator'|'admin'; is_verified?: boolean }) {
@@ -11,17 +10,12 @@ export async function updateMemberAction(id: string, patch: { role?: 'user'|'mod
   if (!staff || staff.role !== 'admin') return { ok:false, error:'FORBIDDEN' };
   if (process.env.VERCEL_ENV === 'preview') return { ok:false,error:'PREVIEW_READ_ONLY' };
   if (!uuidPattern.test(id) || !process.env.SUPABASE_SERVICE_ROLE_KEY || !patch || typeof patch !== 'object' || Array.isArray(patch)) return {ok:false,error:'INVALID_REQUEST'};
-  const allowed: {role?: string; is_verified?: boolean} = {};
-  if ('role' in patch) {
-    if (!patch.role || !allowedRoles.includes(patch.role) || id === staff.id) return {ok:false,error:'INVALID_ROLE'};
-    allowed.role = patch.role;
-  }
-  if ('is_verified' in patch) {
-    if (typeof patch.is_verified !== 'boolean') return {ok:false,error:'INVALID_REQUEST'};
-    allowed.is_verified = patch.is_verified;
-  }
-  if (!Object.keys(allowed).length || Object.keys(patch).some(key=>!Object.prototype.hasOwnProperty.call(allowed,key))) return {ok:false,error:'INVALID_REQUEST'};
-  const { data, error } = await getSupabaseServer().from('profiles').update(allowed).eq('id',id).select('id').maybeSingle();
+  // Admin is a moderation role, not a verified role-grant authority.
+  // Retain the legacy input shape solely to reject it explicitly. Until a
+  // separately verified grant capability exists, reject mixed patches too.
+  if ('role' in patch) return {ok:false,error:'ROLE_ASSIGNMENT_RESTRICTED'};
+  if (!Object.prototype.hasOwnProperty.call(patch,'is_verified') || typeof patch.is_verified !== 'boolean' || Object.keys(patch).some(key=>key!=='is_verified')) return {ok:false,error:'INVALID_REQUEST'};
+  const { data, error } = await getSupabaseServer().from('profiles').update({is_verified:patch.is_verified}).eq('id',id).select('id').maybeSingle();
   return error || !data ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
 }
 

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     // Fetch total profiles count
     const { count: usersCount } = await supabaseServer
       .from('profiles')
-      .select('*', { count: 'exact', head: true });
+      .select('id', { count: 'exact', head: true });
 
     // Fetch total topics count
     const { count: topicsCount } = await supabaseServer

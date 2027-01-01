@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, props: Props) {
   try {
     const { data: profile, error } = await supabaseServer
       .from('profiles')
-      .select('*')
+      .select('id,username,full_name,avatar_url,bio,created_at,level,xp')
       .eq('id', id)
       .single();
 
