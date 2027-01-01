@@ -9,11 +9,8 @@ import { useAccessibility } from '@/components/providers/accessibility-provider'
 import { SwitchRow } from '@/components/ui/switch-row';
 import PersonalFeedPreferences from '@/components/personal-feed/preferences';
 import {accountProfileForView} from '@/lib/account-profile-view';
-import { updatePreferencesAction } from '@/app/actions';
-import {supabase} from '@/lib/supabase';
+import { getPreferencesAction, updatePreferencesAction } from '@/app/actions';
 import {
-  normalizeNotificationPrefs,
-  normalizePrivacyPrefs,
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_PRIVACY_PREFS,
   NOTIFICATION_LABELS,
@@ -29,7 +26,7 @@ type Status = { type: 'saving' | 'saved' | 'error'; text: string } | null;
 
 const VISIBILITY_OPTIONS: { id: ProfileVisibility; label: string; desc: string }[] = [
   { id: 'everyone', label: 'Herkes', desc: 'Giriş yapmamış ziyaretçiler dahil herkes profilinizi görebilir.' },
-  { id: 'members', label: 'Yalnızca üyeler', desc: 'Ziyaretçiler yalnızca kullanıcı adınızı görür; biyografi, istatistikler ve konularınız gizlenir.' },
+  { id: 'members', label: 'Yalnızca üyeler', desc: 'Ziyaretçiler profil sayfanızda yalnızca kullanıcı adınızı görür; profil bilgileriniz ve profilinizdeki konu listesi gösterilmez. Forum paylaşımlarınızın görünürlüğü ayrı kalır.' },
 ];
 
 /**
@@ -86,10 +83,10 @@ export default function PreferencesPage() {
     let cancelled=false;
     void(async()=>{
       try{
-        const result=await supabase.from('profiles').select('notification_prefs,privacy_prefs').eq('id',account).maybeSingle();
+        const result=await getPreferencesAction(account);
         if(cancelled||accountRef.current!==account)return;
-        if(result.error||!result.data){setLoadError(true);return}
-        setNotifications(normalizeNotificationPrefs(result.data.notification_prefs));setPrivacy(normalizePrivacyPrefs(result.data.privacy_prefs));setLoadedAccount(account);
+        if(!result.success){setLoadError(true);return}
+        setNotifications(result.notifications);setPrivacy(result.privacy);setLoadedAccount(account);
       }catch{if(!cancelled&&accountRef.current===account)setLoadError(true)}
     })();
     return()=>{cancelled=true};
@@ -101,10 +98,17 @@ export default function PreferencesPage() {
     const active=()=>accountRef.current===account&&saveTicket.current===ticket;
     setStatus({type:'saving',text:t('Kaydediliyor…','Saving…')});
     try{
-      const result=await updatePreferencesAction(input);if(!active())return;
-      if(!result.success)throw Error(result.error||'save');
+      const result=await updatePreferencesAction(input,account);if(!active())return;
+      if(!result.success){
+        rollback();
+        if(result.error==='PREFERENCES_UNVERIFIED'||result.error==='SESSION_CHANGED'){
+          setLoadedAccount(null);setLoadError(true);
+          setStatus({type:'error',text:t('Kayıt doğrulanamadı. Hesap tercihlerinizi yeniden yükleyin.','The save could not be verified. Reload your account preferences.')});
+        }else setStatus({type:'error',text:t('Tercih kaydedilemedi. Ekrandaki önceki değer geri yüklendi.','Could not save the preference. The previous displayed value was restored.')});
+        return;
+      }
       setStatus({type:'saved',text:t('Hesap tercihiniz kaydedildi.','Account preference saved.')});
-    }catch{if(active()){rollback();setStatus({type:'error',text:t('Tercih kaydedilemedi. Önceki değer geri yüklendi.','Could not save the preference. The previous value was restored.')})}}
+    }catch{if(active()){rollback();setLoadedAccount(null);setLoadError(true);setStatus({type:'error',text:t('Kayıt doğrulanamadı. Hesap tercihlerinizi yeniden yükleyin.','The save could not be verified. Reload your account preferences.')})}}
     finally{if(active()){busyRef.current=false;setAccountBusy(false)}}
   };
   const toggleNotification=(type:NotificationType,value:boolean)=>{
@@ -195,7 +199,7 @@ export default function PreferencesPage() {
                   }`}
                 >
                   <span className="block text-sm font-bold text-fg">{t(opt.label,opt.id==='everyone'?'Everyone':'Members only')}</span>
-                  <span className="block text-xs text-fg-4 mt-0.5">{t(opt.desc,opt.id==='everyone'?'Anyone can view your profile, including signed-out visitors.':'Visitors see only your username; your biography, statistics and topics are hidden.')}</span>
+                  <span className="block text-xs text-fg-4 mt-0.5">{t(opt.desc,opt.id==='everyone'?'Anyone can view your profile, including signed-out visitors.':'Signed-out visitors see only your username on your profile page; your profile details and profile topic list are hidden. Forum post visibility is separate.')}</span>
                 </button>
               ))}
             </div>

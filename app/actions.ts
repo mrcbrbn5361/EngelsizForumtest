@@ -10,6 +10,7 @@ import { AVATAR_BUCKET, avatarPublicPrefix, isAllowedAvatarUrl } from '@/lib/ava
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
+import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
 /**
@@ -417,48 +418,54 @@ export async function updateProfileServerAction(profileData: {
 }
 
 /**
- * Server Action: Returns the signed-in user's notification and privacy preferences.
+ * Server Action: Read the verified current account's notification and privacy preferences only.
+ * Bind the UI account to the authenticated request to avoid stale-account reads.
  */
-export async function getPreferencesAction(): Promise<
+export async function getPreferencesAction(expectedUserId: string): Promise<
   { success: true; notifications: NotificationPrefs; privacy: PrivacyPrefs } | { success: false; error: string }
 > {
-  const supabase = await getSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: 'Tercihlerinizi görmek için oturum açmalısınız.' };
-  const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
-  return {
-    success: true,
-    notifications: normalizeNotificationPrefs(data?.notification_prefs),
-    privacy: normalizePrivacyPrefs(data?.privacy_prefs),
-  };
+  try {
+    const supabase = await getSupabaseServerClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) return { success: false, error: 'FORBIDDEN' };
+    if (typeof expectedUserId !== 'string' || expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
+    const { data, error } = await supabase.from('profiles').select('id,notification_prefs,privacy_prefs').eq('id', user.id).maybeSingle();
+    if (error || !data || data.id !== user.id) return { success: false, error: 'PREFERENCES_UNVERIFIED' };
+    return {
+      success: true,
+      notifications: normalizeNotificationPrefs(data.notification_prefs),
+      privacy: normalizePrivacyPrefs(data.privacy_prefs),
+    };
+  } catch {
+    return { success: false, error: 'PREFERENCES_UNVERIFIED' };
+  }
 }
 
 /**
- * Server Action: Saves notification and/or privacy preferences for the signed-in user.
+ * Server Action: Save only the authenticated UI account's explicitly validated preferences.
+ * Require a returned matching row and values before claiming a successful save.
  */
-export async function updatePreferencesAction(input: { notifications?: NotificationPrefs; privacy?: PrivacyPrefs }) {
-  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  const supabase = await getSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: 'Tercihlerinizi kaydetmek için oturum açmalısınız.' };
+export async function updatePreferencesAction(input: { notifications?: NotificationPrefs; privacy?: PrivacyPrefs }, expectedUserId: string) {
+  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'PREVIEW_READ_ONLY' };
+  const patch = parsePreferencesWrite(input);
+  if (!patch) return { success: false, error: 'INVALID_REQUEST' };
+  try {
+    const supabase = await getSupabaseServerClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) return { success: false, error: 'FORBIDDEN' };
+    if (typeof expectedUserId !== 'string' || expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
-  const updates: Record<string, unknown> = {};
-  if (input.notifications) updates.notification_prefs = normalizeNotificationPrefs(input.notifications);
-  if (input.privacy) updates.privacy_prefs = normalizePrivacyPrefs(input.privacy);
-  if (!Object.keys(updates).length) return { success: true };
-
-  const { error } = await supabase.from('profiles').update(updates).eq('id', user.id);
-  if (error) {
-    const missingColumn = /column|schema cache|42703|PGRST204/i.test(`${error.code} ${error.message}`);
-    return {
-      success: false,
-      error: missingColumn
-        ? 'Tercihler henüz kaydedilemiyor: veritabanı güncellemesi bekleniyor (05_tercih_sutunlari.sql).'
-        : 'Tercihler kaydedilemedi. Lütfen tekrar deneyin.',
-    };
+    const updates: Record<string, unknown> = {};
+    if (patch.notifications) updates.notification_prefs = patch.notifications;
+    if (patch.privacy) updates.privacy_prefs = patch.privacy;
+    const fields = ['id', ...Object.keys(updates)].join(',');
+    const { data, error } = await supabase.from('profiles').update(updates).eq('id', user.id).select(fields).maybeSingle();
+    if (error || !preferencesWriteVerified(data, user.id, patch)) return { success: false, error: 'PREFERENCES_UNVERIFIED' };
+    revalidatePath(`/profile/${user.id}`);
+    return { success: true };
+  } catch {
+    return { success: false, error: 'PREFERENCES_UNVERIFIED' };
   }
-  revalidatePath(`/profile/${user.id}`);
-  return { success: true };
 }
 
 /**
