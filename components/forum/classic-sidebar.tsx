@@ -5,36 +5,43 @@ import {ArrowRight,Percent,Car,FileText,Plus,ShieldCheck,RefreshCw,Users} from '
 import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {useIntlLocale} from '@/hooks/use-locale-format';
-import {supabase,isSupabaseConfigured} from '@/lib/supabase';
 import {UserAvatar} from '@/components/ui/user-avatar';
 
-type StaffProfile={id:string;username:string;role:'admin'|'moderator';avatar_url?:string|null};
-type Stats={topics:number|null;comments:number|null;users:number|null;latestUser:string|null;latestUserId:string|null};
+export type StaffProfile={id:string;username:string;role:'admin'|'moderator';avatar_url?:string|null};
+export type SidebarStats={topics:number|null;comments:number|null;users:number|null;latestUser:string|null;latestUserId:string|null};
 const validCount=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
-const emptyStats:Stats={topics:null,comments:null,users:null,latestUser:null,latestUserId:null};
+const emptyStats:SidebarStats={topics:null,comments:null,users:null,latestUser:null,latestUserId:null};
 export default function ClassicSidebar(){
- const t=useTranslations('forum.sidebar'),locale=useIntlLocale();
- const [stats,setStats]=useState<Stats>(emptyStats),[staff,setStaff]=useState<StaffProfile[]>([]),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[teamFailed,setTeamFailed]=useState(false);
- const request=useRef(0);
+ const [stats,setStats]=useState<SidebarStats>(emptyStats),[staff,setStaff]=useState<StaffProfile[]>([]),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[teamFailed,setTeamFailed]=useState(false);
+ const request=useRef(0),controller=useRef<AbortController|null>(null);
  const loadStats=useCallback(async()=>{
-  const id=++request.current;setLoading(true);setFailed(false);setTeamFailed(false);
-  if(!isSupabaseConfigured){setFailed(true);setTeamFailed(true);setLoading(false);return;}
-  try{
-   const [topics,comments,members,latest,team]=await Promise.all([
-    supabase.from('topics').select('id,category:categories!inner(is_private)',{count:'exact',head:true}).or('is_private.eq.false,is_private.is.null',{referencedTable:'category'}),
-    supabase.from('comments').select('id',{count:'exact',head:true}),
-    supabase.from('profiles').select('id',{count:'exact',head:true}),
-    supabase.from('profiles').select('id,username').not('username','is',null).order('created_at',{ascending:false}).limit(1).maybeSingle(),
-    supabase.from('profiles').select('id,username,role,avatar_url').in('role',['admin','moderator']).not('username','is',null).order('username',{ascending:true}).limit(8)
-   ]);
-   if(id!==request.current)return;
-   setStats({topics:topics.error?null:topics.count,comments:comments.error?null:comments.count,users:members.error?null:members.count,latestUser:latest.error?null:latest.data?.username||null,latestUserId:latest.error?null:latest.data?.id||null});
-   setStaff((Array.isArray(team.data)?team.data:[]).filter(row=>row.role==='admin'||row.role==='moderator') as StaffProfile[]);
-   setTeamFailed(Boolean(team.error)||!Array.isArray(team.data));
-   if(topics.error||comments.error||members.error||latest.error||team.error)setFailed(true);
-  }catch{if(id===request.current){setFailed(true);setTeamFailed(true);}}finally{if(id===request.current)setLoading(false);}
+  controller.current?.abort();const pending=new AbortController();controller.current=pending;
+  const id=++request.current,active=()=>id===request.current&&!pending.signal.aborted;
+  setLoading(true);setFailed(false);setTeamFailed(false);setStats(emptyStats);setStaff([]);
+  const read=async(path:string)=>{const response=await fetch(path,{signal:pending.signal,cache:'no-store'});if(!response.ok)throw Error();return response.json();};
+  const [counts,directory]=await Promise.allSettled([
+   read('/api/forum-home?mode=stats'),read('/api/forum-home?mode=sidebar-directory')
+  ]);
+  if(!active())return;
+  const aggregate=counts.status==='fulfilled'?counts.value.stats:null;
+  const data=directory.status==='fulfilled'?directory.value:null;
+  const latest=data?.latest;
+  const topics=validCount(aggregate?.totalTopics)?aggregate.totalTopics:null;
+  const comments=validCount(aggregate?.totalComments)?aggregate.totalComments:null;
+  const users=validCount(aggregate?.totalMembers)?aggregate.totalMembers:null;
+  const latestKnown=latest&&typeof latest.id==='string'&&typeof latest.username==='string';
+  setStats({topics,comments,users,latestUser:latestKnown?latest.username:null,latestUserId:latestKnown?latest.id:null});
+  const validTeam=Array.isArray(data?.team)&&data.teamFailed===false;
+  setStaff(validTeam?data.team:[]);
+  setTeamFailed(!validTeam);
+  setFailed(topics===null||comments===null||users===null||!data||data.latestFailed!==false||!validTeam);
+  setLoading(false);
  },[]);
- useEffect(()=>{void loadStats();return()=>{request.current++;};},[loadStats]);
+ useEffect(()=>{void loadStats();return()=>{request.current++;controller.current?.abort();};},[loadStats]);
+ return <ClassicSidebarView stats={stats} staff={staff} loading={loading} failed={failed} teamFailed={teamFailed} onRetry={loadStats}/>;
+}
+export function ClassicSidebarView({stats,staff,loading,failed,teamFailed,onRetry}:{stats:SidebarStats;staff:StaffProfile[];loading:boolean;failed:boolean;teamFailed:boolean;onRetry:()=>void}){
+ const t=useTranslations('forum.sidebar'),locale=useIntlLocale();
  const number=new Intl.NumberFormat(locale);
  const incomplete=[stats.topics,stats.comments,stats.users].some(value=>!validCount(value));
  const unavailable=failed||incomplete||teamFailed;
@@ -45,7 +52,7 @@ export default function ClassicSidebar(){
    <section className="ef-sidebar-section" aria-label={t('communityStatus')} aria-busy={loading}>
     <div className="ef-sidebar-title"><h2><Users size={21} aria-hidden="true"/>{t('communityStatus')}</h2>{!loading&&!unavailable&&<span className="ef-sidebar-status"><span aria-hidden="true"/>{t('updated')}</span>}</div>
     <dl className="ef-sidebar-stats">{[[t('topics'),stats.topics],[t('messages'),stats.comments],[t('members'),stats.users]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{validCount(value)?number.format(value):<><span aria-hidden="true">—</span><span className="sr-only">{t(loading?'loading':'unknownCount')}</span></>}</dd></div>)}</dl>
-    {loading&&<p role="status">{t('loading')}</p>}{!loading&&unavailable&&<div className="ef-sidebar-retry"><p role="status">{t('unavailable')} {t('lastLoaded')}</p><button className="ef-secondary" type="button" onClick={loadStats}><RefreshCw size={15} aria-hidden="true"/>{t('retry')}</button></div>}
+    {loading&&<p role="status">{t('loading')}</p>}{!loading&&unavailable&&<div className="ef-sidebar-retry"><p role="status">{t('unavailable')} {t('lastLoaded')}</p><button className="ef-secondary" type="button" onClick={onRetry}><RefreshCw size={15} aria-hidden="true"/>{t('retry')}</button></div>}
     {stats.latestUser&&stats.latestUserId&&<div className="ef-sidebar-latest"><span>{t('latestMember')}</span><Link className="ef-text-link" href={`/profile/${stats.latestUserId}`}>@{stats.latestUser}</Link></div>}
    </section>
    <section className="ef-sidebar-section" aria-label={t('communityTeam')}>

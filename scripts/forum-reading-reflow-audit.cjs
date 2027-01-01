@@ -28,7 +28,7 @@ async function localNetwork(route){
  if(u.origin!==base)return route.abort();
  if(u.pathname==='/api/forum-home'){
   const mode=u.searchParams.get('mode');
-  const body=mode==='topics'?{topics:[topic,longTopic].map(({content,updated_at,...row})=>row)}:mode==='categories'?{categories:[category,child].map(({topic_count,...row})=>row)}:{stats:{totalTopics:2,totalComments:2,totalMembers:1,onlineCount:0},categoryTopicCounts:{[category.id]:2,[child.id]:0}};
+  const body=mode==='topics'?{topics:[topic,longTopic].map(({content,updated_at,...row})=>row)}:mode==='categories'?{categories:[category,child].map(({topic_count,...row})=>row)}:mode==='sidebar-directory'?{latest:{id:publicAuthor.id,username:publicAuthor.username},team:[],latestFailed:false,teamFailed:false}:{stats:{totalTopics:2,totalComments:2,totalMembers:1,onlineCount:0},categoryTopicCounts:{[category.id]:2,[child.id]:0}};
   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
  }
  if(u.pathname==='/api/search'){

@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const base=process.env.BASE_URL||'http://127.0.0.1:3012';
 if(!/^http:\/\/(127\.0\.0\.1|localhost):/.test(base))throw Error('Local fixture required');
 const cats=[{id:'00000000-0000-4000-8000-000000000002',name:'Kategori A',slug:'category-a'},{id:'00000000-0000-4000-8000-000000000003',name:'Kategori B',slug:'category-b'}];
-const profiles=[{id:'staff-one',username:'fixture_admin',role:'admin'},{id:'staff-two',username:'fixture_moderator',role:'moderator'},{id:'ordinary',username:'ordinary_member',role:'user'}];
+const profiles=[{id:'00000000-0000-4000-8000-000000000011',username:'fixture_admin',role:'admin'},{id:'00000000-0000-4000-8000-000000000012',username:'fixture_moderator',role:'moderator'},{id:'00000000-0000-4000-8000-000000000013',username:'ordinary_member',role:'user'}];
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});let passed=0;
 try{for(const locale of ['tr','en']){
  const c=await b.newContext({viewport:{width:390,height:850}});await c.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);await c.addInitScript(()=>localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true})));
@@ -17,6 +17,12 @@ try{for(const locale of ['tr','en']){
   return r.fulfill({status:200,headers,body:'[]'});
  });
  await c.route('**/auth/v1/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
+ await c.route('**/api/forum-home?**',r=>{
+  const mode=new URL(r.request().url()).searchParams.get('mode');
+  if(mode==='sidebar-directory')teamRequest=true;
+  const body=mode==='sidebar-directory'?{latest:{id:'00000000-0000-4000-8000-000000000014',username:'fixture_member'},team:profiles.filter(p=>p.role==='admin'||p.role==='moderator').map(p=>({...p,avatar_url:null})),latestFailed:false,teamFailed:false}:{stats:{totalTopics:5,totalComments:5,totalMembers:5,onlineCount:0},categoryTopicCounts:null};
+  return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+ });
  const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(base+'/discussions/new?kategori=category-b',{waitUntil:'networkidle',timeout:90000});
  await p.locator('#category').waitFor();await p.waitForFunction(()=>document.querySelector('#category')?.value==='00000000-0000-4000-8000-000000000003');

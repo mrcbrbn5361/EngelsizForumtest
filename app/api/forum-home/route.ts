@@ -114,6 +114,67 @@ async function stats(db:SupabaseClient){
  const [content,totalMembers,onlineCount]=await Promise.all([publicContentCounts(db),memberCount(false),memberCount(true)]);
  return {stats:{totalTopics:content.totalTopics,totalComments:content.totalComments,totalMembers,onlineCount},categoryTopicCounts:content.categoryTopicCounts};
 }
+/** Directory visibility is intentionally independent of authenticated
+ * profile viewing. Public discovery does not advertise member-only or
+ * non-discoverable accounts; inactive accounts do not represent current staff. */
+const DIRECTORY_SCOPE='and(or(privacy_prefs.is.null,privacy_prefs->>profileVisibility.is.null,privacy_prefs->>profileVisibility.eq.everyone),or(is_discoverable.is.null,is_discoverable.eq.true),or(account_status.is.null,account_status.eq.active))';
+const DIRECTORY_FIELDS='id,username,privacy_prefs,is_discoverable,account_status';
+const STAFF_FIELDS=DIRECTORY_FIELDS+',role,avatar_url';
+function isPublicDirectoryProfile(row:any){
+ if(!row||!validId(row.id)||typeof row.username!=='string'||!row.username.trim()||
+   (row.is_discoverable!==true&&row.is_discoverable!==null)||(row.account_status!=='active'&&row.account_status!==null))return false;
+ const prefs=row.privacy_prefs;
+ if(prefs===null)return true;
+ if(!prefs||typeof prefs!=='object'||Array.isArray(prefs))return false;
+ // Missing key in a stored legacy preference object uses the documented
+ // default everyone. An explicit unexpected value is not public proof.
+ return !Object.hasOwn(prefs,'profileVisibility')||prefs.profileVisibility==='everyone';
+}
+function uniqueVerifiedDirectoryRows(rows:any[]){
+ const counts=new Map<string,number>();
+ for(const row of rows)if(row&&validId(row.id))counts.set(row.id,(counts.get(row.id)||0)+1);
+ return rows.filter(row=>isPublicDirectoryProfile(row)&&counts.get(row.id)===1);
+}
+const currentStaff=(row:any)=>row.role==='admin'||row.role==='moderator';
+async function sidebarDirectory(db:SupabaseClient){
+ async function readLatest(){
+  try{
+   const {data,error}=await db.from('profiles').select(DIRECTORY_FIELDS+',created_at').not('username','is',null)
+    .or(DIRECTORY_SCOPE).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(20);
+   if(error||!Array.isArray(data))return {rows:[],failed:true};
+   return {rows:uniqueVerifiedDirectoryRows(data).filter(row=>typeof row.created_at==='string'&&Number.isFinite(Date.parse(row.created_at))),failed:false};
+  }catch{return {rows:[],failed:true};}
+ }
+ async function readTeam(){
+  try{
+   const {data,error}=await db.from('profiles').select(STAFF_FIELDS).in('role',['admin','moderator']).not('username','is',null)
+    .or(DIRECTORY_SCOPE).order('username',{ascending:true}).order('id',{ascending:true}).limit(8);
+   if(error||!Array.isArray(data))return {rows:[],failed:true};
+   return {rows:uniqueVerifiedDirectoryRows(data).filter(currentStaff).slice(0,8),failed:false};
+  }catch{return {rows:[],failed:true};}
+ }
+ const [latestRead,teamRead]=await Promise.all([readLatest(),readTeam()]);
+ const candidate=latestRead.rows[0],candidates=teamRead.rows;
+ const ids=[...new Set([...(candidate?[candidate.id]:[]),...candidates.map(row=>row.id)])];
+ let latestFailed=latestRead.failed,teamFailed=teamRead.failed;
+ if(!ids.length)return {latest:null,team:[],latestFailed,teamFailed};
+ try{
+  // Recheck the exact selected identities from the same anonymous public
+  // scope before sending names or avatar URLs to the browser.
+  const {data,error}=await db.from('profiles').select(STAFF_FIELDS+',created_at').in('id',ids).or(DIRECTORY_SCOPE);
+  if(error||!Array.isArray(data))throw Error('Directory unavailable');
+  const verified=new Map(uniqueVerifiedDirectoryRows(data).filter(row=>ids.includes(row.id)).map(row=>[row.id,row]));
+  const latestRow=candidate?verified.get(candidate.id):null;
+  const latest=latestRow&&latestRow.created_at===candidate.created_at?{id:latestRow.id,username:latestRow.username}:null;
+  if(candidate&&!latest)latestFailed=true;
+  const team=candidates.map(row=>verified.get(row.id)).filter(row=>row&&currentStaff(row))
+    .map(row=>({id:row.id,username:row.username,role:row.role,avatar_url:typeof row.avatar_url==='string'?row.avatar_url:null}));
+  return {latest,team,latestFailed,teamFailed};
+ }catch{
+  return {latest:null,team:[],latestFailed:latestFailed||Boolean(candidate),teamFailed:teamFailed||Boolean(candidates.length)};
+ }
+}
+
 export async function GET(request:NextRequest){
  const params=request.nextUrl.searchParams,mode=params.get('mode');
  try{
@@ -124,6 +185,7 @@ export async function GET(request:NextRequest){
   }
   if(mode==='categories')return json({categories:await categories(client())});
   if(mode==='stats')return json(await stats(client()));
+  if(mode==='sidebar-directory')return json(await sidebarDirectory(client()));
   return json({error:'Invalid mode'},400);
  }catch{return json({error:'Forum unavailable'},503)}
 }

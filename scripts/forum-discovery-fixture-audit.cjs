@@ -34,6 +34,11 @@ try{for(const locale of ['tr','en']){
   const body=listMode?{results:results.slice(0,20),hasMore:results.length>20}:{results,truncated:false};
   return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
  });
+ await c.route('**/api/forum-home?**',r=>{
+  const mode=new URL(r.request().url()).searchParams.get('mode');
+  const body=mode==='sidebar-directory'?{latest:null,team:[],latestFailed:false,teamFailed:false}:{stats:{totalTopics:23,totalComments:46,totalMembers:1,onlineCount:0},categoryTopicCounts:null};
+  return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+ });
  await c.route('**/auth/v1/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
  const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(base+'/discussions',{waitUntil:'networkidle',timeout:90000});
