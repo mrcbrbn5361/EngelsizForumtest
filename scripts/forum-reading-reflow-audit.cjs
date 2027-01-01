@@ -26,6 +26,12 @@ async function localNetwork(route){
   return route.fulfill({status:200,contentType:'application/json',headers:{'content-range':count?`0-${count-1}/${count}`:'*/0'},body:method==='HEAD'?'':JSON.stringify(object?(rows[0]||null):rows)});
  }
  if(u.origin!==base)return route.abort();
+ if(u.pathname==='/api/search'){
+  if(method!=='GET')return route.fulfill({status:403,contentType:'application/json',body:'{"error":"fixture_read_only"}'});
+  if(u.searchParams.get('mode')==='categories')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({categories:[category,child].map(({id,name,slug})=>({id,name,slug}))})});
+  const results=[topic,longTopic].map(({id,title,created_at,is_pinned,is_locked,is_solved,author,category,comments_count,views_count,content})=>({id,title,created_at,is_pinned,is_locked,is_solved,author:{id:author.id,username:author.username,avatar_url:author.avatar_url},category:{id:category.id,name:category.name,slug:category.slug},replyCount:comments_count,viewCount:views_count,snippet:content.slice(0,400)}));
+  return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results,truncated:false})});
+ }
  if(u.pathname==='/api/visitor-stats')return route.fulfill({status:method==='GET'?200:403,contentType:'application/json',body:JSON.stringify({total_visitors:37,active_visitors:3,available:true})});
  if(u.pathname==='/api/mcp-directory')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'success',categories:[],servers:[]})});
  if(u.pathname.startsWith('/api/')&&!['GET','HEAD'].includes(method))return route.fulfill({status:403,contentType:'application/json',body:'{"error":"fixture_read_only"}'});

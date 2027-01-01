@@ -8,7 +8,7 @@ const item=n=>({id:'00000000-0000-4000-8000-'+String(n+100).padStart(12,'0'),tit
 try{for(const locale of ['tr','en']){
  const c=await b.newContext({viewport:{width:390,height:760}});await c.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);await c.addInitScript(()=>localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true})));
  await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='synthetic.supabase.invalid')return r.fulfill({status:401,contentType:'application/json',body:'{"message":"Synthetic session"}'});return u.origin===base?r.continue():r.abort()});
- let calls=[],failMore=true,failSearch=false;
+ let calls=[],searchCalls=[],failMore=true,failSearch=false;
  await c.route('**/rest/v1/**',async r=>{
   const req=r.request(),url=new URL(req.url()),p=url.pathname;
   if(!['GET','HEAD','OPTIONS'].includes(req.method()))return r.fulfill({status:403,body:'Fixture read-only'});
@@ -20,6 +20,17 @@ try{for(const locale of ['tr','en']){
   let data=offset>=20?[item(20),item(21),item(22),item(23)]:Array.from({length:21},(_,i)=>item(i+1));
   if(logic.includes('unfindable'))data=[];else if(logic.includes('specialterm'))data=[{...item(27),title:'Synthetic specialterm result'}];
   return r.fulfill({status:200,headers,body:JSON.stringify(data)});
+ });
+ await c.route('**/api/search?**',async r=>{
+  const u=new URL(r.request().url()),params=u.searchParams;
+  if(r.request().method()!=='GET')return r.fulfill({status:403,body:'Fixture read-only'});
+  if(params.get('mode')==='categories')return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({categories:[{id:cat.id,name:cat.name,slug:cat.slug}]})});
+  searchCalls.push(Object.fromEntries(params));
+  const q=params.get('q')||'';
+  if(q.includes('networkfailure')&&failSearch)return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Search unavailable'})});
+  const rows=q.includes('unfindable')?[]:q.includes('specialterm')?[{...item(27),title:'Synthetic specialterm result'}]:Array.from({length:21},(_,i)=>item(i+1));
+  const results=rows.map(({id,title,created_at,is_pinned,is_locked,is_solved,author,category,comments_count,views_count,content})=>({id,title,created_at,is_pinned,is_locked,is_solved,author,category,replyCount:comments_count,viewCount:views_count,snippet:content.slice(0,400)}));
+  return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results,truncated:false})});
  });
  await c.route('**/auth/v1/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
  const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -33,7 +44,7 @@ try{for(const locale of ['tr','en']){
  const q=p.locator('.ef-discussion-search input');await q.fill('specialterm');await p.locator('.ef-discussion-search button[type=submit]').click();await p.getByRole('heading',{name:'Synthetic specialterm result'}).waitFor();assert(calls.some(x=>x.or?.includes('title.ilike.%specialterm%')));passed++;
  for(const w of [320,390,768,1366]){await p.setViewportSize({width:w,height:800});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));passed++;}
  await q.fill('unfindable');await p.locator('.ef-discussion-search button[type=submit]').click();await p.getByRole('button',{name:locale==='en'?'Clear filters':'Filtreleri temizle'}).last().waitFor();await p.waitForFunction(()=>document.querySelectorAll('.ef-thread-record').length===0);passed++;
- await p.goto(base+'/search?q=specialterm&category='+cat.slug,{waitUntil:'networkidle'});await p.getByRole('heading',{name:'Synthetic specialterm result'}).waitFor();await p.setViewportSize({width:390,height:820});await p.screenshot({path:(process.env.AUDIT_SCREENSHOT_PREFIX||'/tmp/ef-v10')+'-'+locale+'-search-390.png'});assert(calls.some(x=>x['category.slug']==='eq.'+cat.slug&&x.or?.includes('specialterm')));passed++;
+ await p.goto(base+'/search?q=specialterm&category='+cat.slug,{waitUntil:'networkidle'});await p.getByRole('heading',{name:'Synthetic specialterm result'}).waitFor();await p.setViewportSize({width:390,height:820});await p.screenshot({path:(process.env.AUDIT_SCREENSHOT_PREFIX||'/tmp/ef-v10')+'-'+locale+'-search-390.png'});assert(searchCalls.some(x=>x.category===cat.slug&&x.q==='specialterm'));passed++;
  failSearch=true;await p.locator('#forum-search-query').fill('networkfailure');await p.locator('.ef-discussion-search button[type=submit]').click();await p.getByRole('alert').filter({hasText:locale==='en'?'The search could not be completed':'Arama şu anda tamamlanamadı'}).waitFor();failSearch=false;await p.getByRole('alert').filter({hasText:locale==='en'?'The search could not be completed':'Arama şu anda tamamlanamadı'}).getByRole('button',{name:locale==='en'?'Try again':'Tekrar dene',exact:true}).click();await p.getByRole('heading',{name:'Synthetic topic 1',exact:true}).waitFor();passed+=2;
  assert.deepEqual(errors,[]);await c.close();
 }}finally{await b.close();}console.log(JSON.stringify({passed}));})().catch(e=>{console.error(e);process.exit(1);});
