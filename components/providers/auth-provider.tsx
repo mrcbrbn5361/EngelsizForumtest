@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import { Profile } from '@/types/database';
@@ -27,26 +27,41 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  // Separate session ordering from profile request ordering. Old account
+  // responses must not become the current account's client-visible profile.
+  const accountIdRef=useRef<string|null>(null);
+  const sessionRequest=useRef(0),profileRequest=useRef(0);
+  const applyUser=useCallback((next:User|null)=>{
+    const nextId=next?.id??null,changed=accountIdRef.current!==nextId;
+    if(changed||!nextId){
+      accountIdRef.current=nextId;profileRequest.current++;setProfile(null);
+    }
+    if(changed&&nextId)setLoading(true);
+    setUser(next);
+  },[]);
 
   const fetchProfile = useCallback(async (authUser: User) => {
+    if(accountIdRef.current!==authUser.id)return;
+    const ticket=++profileRequest.current;
+    const active=()=>accountIdRef.current===authUser.id&&profileRequest.current===ticket;
     if (!isSupabaseConfigured) {
       console.warn('Supabase URL is not configured.');
       return;
     }
 
     const maxAttempts = 3;
-    let lastErr: any = null;
 
     for (let i = 0; i < maxAttempts; i++) {
+      if(!active())return;
       try {
         const { data, error } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', authUser.id)
           .maybeSingle();
+        if(!active())return;
 
         if (error) {
-          lastErr = error;
           const errMsg = error.message || String(error);
           if (errMsg.includes('Failed to fetch') || errMsg.includes('NetworkError') || errMsg.includes('TypeError')) {
             console.warn('Network issue fetching profile from Supabase');
@@ -54,17 +69,18 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
             return;
           }
         } else if (data) {
-          // Verify role from validated profile row
+          // Only an exact verified current-account row is a profile.
+          if(data.id!==authUser.id){setProfile(null);return;}
           let finalProfile = data;
           const userMetaAvatar = (authUser.user_metadata?.avatar_url as string) || (authUser.user_metadata?.picture as string) || null;
           
           // Auto-sync avatar if missing in profile row but present in auth metadata
           if (!data.avatar_url && userMetaAvatar) {
             finalProfile = { ...finalProfile, avatar_url: userMetaAvatar };
-            if (!readOnly) supabase.from('profiles').update({ avatar_url: userMetaAvatar }).eq('id', authUser.id).then();
+            if (!readOnly&&active()) supabase.from('profiles').update({ avatar_url: userMetaAvatar }).eq('id', authUser.id).then();
           }
 
-          setProfile(finalProfile);
+          if(active())setProfile(finalProfile);
           return;
         } else {
           if (readOnly) { setProfile(null); return; }
@@ -82,23 +98,25 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
             level: 1,
             created_at: new Date().toISOString()
           };
+          if(!active())return;
           const { data: insertedData, error: insertError } = await supabase
             .from('profiles')
             .insert([newProfile])
             .select()
             .maybeSingle();
+          if(!active())return;
           
-          if (!insertError && insertedData) {
+          if (!insertError && insertedData?.id===authUser.id) {
             setProfile(insertedData);
             return;
           } else {
-            console.error('Error auto-creating profile:', insertError);
-            setProfile(newProfile as any);
+            // The attempted insert is not a confirmed persisted profile.
+            setProfile(null);
             return;
           }
         }
       } catch (err: any) {
-        lastErr = err;
+        if(!active())return;
         const errMsg = err?.message || String(err);
         if (errMsg.includes('Failed to fetch') || errMsg.includes('TypeError')) {
           console.warn('Network exception while fetching profile');
@@ -113,11 +131,14 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
     }
 
     // If profile row doesn't exist or couldn't be fetched, keep profile null instead of generating synthetic fake role/XP/username
-    setProfile(null);
+    if(active())setProfile(null);
   }, [readOnly]);
 
   useEffect(() => {
+    let disposed=false;
+    const currentSession=(ticket:number)=>!disposed&&sessionRequest.current===ticket;
     const checkSession = async () => {
+      const ticket=++sessionRequest.current;
       if (!isSupabaseConfigured) {
         setLoading(false);
         return;
@@ -125,6 +146,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
 
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
+        if(!currentSession(ticket))return;
         if (error) throw error;
         
         let isRecoveryActive = false;
@@ -145,8 +167,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
                 sessionStorage.setItem('password_recovery_active', 'true');
               } catch (e) {}
             }
-            setUser(null);
-            setProfile(null);
+            applyUser(null);
             setLoading(false);
             if (path !== '/auth/reset-password') {
               window.location.href = '/auth/reset-password' + hash;
@@ -159,21 +180,21 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
               sessionStorage.removeItem('password_recovery_active');
             } catch (e) {}
             await supabase.auth.signOut();
-            setUser(null);
-            setProfile(null);
+            if(!currentSession(ticket))return;
+            applyUser(null);
             setLoading(false);
             return;
           }
         }
 
-        setUser(session?.user ?? null);
+        applyUser(session?.user ?? null);
         if (session?.user) {
           await fetchProfile(session.user);
         }
       } catch (err) {
-        console.error('Session check error:', err);
+        if(currentSession(ticket))console.error('Session check error:', err);
       } finally {
-        setLoading(false);
+        if(currentSession(ticket))setLoading(false);
       }
     };
 
@@ -181,7 +202,8 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
 
     if (isSupabaseConfigured) {
       const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-        if (typeof window === 'undefined') return;
+        if (typeof window === 'undefined'||disposed) return;
+        const ticket=++sessionRequest.current;
 
         let isRecoveryActive = false;
         try {
@@ -198,14 +220,13 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
           // We wait a bit to ensure session is stored in localStorage by Supabase
           setTimeout(() => {
              // Only redirect if we are not already on the reset-password page
-             if (window.location.pathname !== '/auth/reset-password') {
+             if (!disposed&&window.location.pathname !== '/auth/reset-password') {
                window.location.href = '/auth/reset-password';
              }
           }, 100);
           
           // DO NOT set the user context during recovery, so they appear logged out
-          setUser(null);
-          setProfile(null);
+          applyUser(null);
           setLoading(false);
           return;
         }
@@ -218,8 +239,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
               sessionStorage.setItem('password_recovery_active', 'true');
             } catch (e) {}
           }
-          setUser(null);
-          setProfile(null);
+          applyUser(null);
           setLoading(false);
           if (path !== '/auth/reset-password') {
             window.location.href = '/auth/reset-password' + hash;
@@ -234,38 +254,39 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
             sessionStorage.removeItem('password_recovery_active');
           } catch (e) {}
           supabase.auth.signOut();
-          setUser(null);
-          setProfile(null);
+          applyUser(null);
           setLoading(false);
           return;
         }
 
-        setUser(session?.user ?? null);
+        applyUser(session?.user ?? null);
         if (session?.user) {
           await fetchProfile(session.user);
-        } else {
-          setProfile(null);
         }
-        setLoading(false);
+        if(currentSession(ticket))setLoading(false);
       });
 
-      return () => subscription.unsubscribe();
+      return () => {disposed=true;sessionRequest.current++;profileRequest.current++;subscription.unsubscribe();};
     }
-  }, [fetchProfile]);
+    return ()=>{disposed=true;sessionRequest.current++;profileRequest.current++;};
+  }, [fetchProfile,applyUser]);
 
   
 
   useEffect(() => {
     if (readOnly || !user || !isSupabaseConfigured) return;
 
+    let disposed=false;
+    const active=()=>!disposed&&accountIdRef.current===user.id;
     const updateLastSeen = async () => {
+      if(!active())return;
       try {
         const { error } = await supabase
           .from('profiles')
           .update({ last_seen_at: new Date().toISOString() })
           .eq('id', user.id);
         
-        if (error) {
+        if (error&&active()) {
           // Fallback if column last_seen_at doesn't exist yet
           await supabase
             .from('profiles')
@@ -279,20 +300,22 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
 
     updateLastSeen();
     const interval = setInterval(updateLastSeen, 3 * 60 * 1000); // every 3 minutes
-    return () => clearInterval(interval);
+    return () => {disposed=true;clearInterval(interval);};
   }, [user, readOnly]);
 
   // Realtime subscription for current user's profile updates
   useEffect(() => {
     if (!user || !isSupabaseConfigured) return;
 
+    let disposed=false;
     const channel = supabase
       .channel(`profile_update_${user.id}`)
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
         (payload) => {
-          if (payload.new) {
+          if (!disposed&&accountIdRef.current===user.id&&payload.new?.id===user.id) {
+            profileRequest.current++;
             setProfile(payload.new as Profile);
           }
         }
@@ -300,7 +323,7 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      disposed=true;supabase.removeChannel(channel);
     };
   }, [user]);
 
@@ -311,15 +334,16 @@ export function AuthProvider({ children, readOnly = false }: { children: React.R
   }, [user, fetchProfile]);
 
   const signOut = useCallback(async () => {
+    const owner=accountIdRef.current;
     if (isSupabaseConfigured) {
       await supabase.auth.signOut();
     }
-    setUser(null);
-    setProfile(null);
-  }, []);
+    if(accountIdRef.current!==owner)return;
+    sessionRequest.current++;applyUser(null);setLoading(false);
+  }, [applyUser]);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, readOnly, refreshProfile, signOut }}>
+    <AuthContext.Provider value={{ user, profile: user&&profile?.id===user.id?profile:null, loading, readOnly, refreshProfile, signOut }}>
       {children}
     </AuthContext.Provider>
   );
