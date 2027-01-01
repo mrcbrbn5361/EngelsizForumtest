@@ -1206,3 +1206,17 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
   grid-template-columns:minmax(0,1fr);
  }
 }
+
+/* OAuth consent: keep descriptive labels whole on narrow/large-text screens.
+   Only the presentation changes; authorization, redirects, claims and scopes
+   retain their existing contract. */
+.ef-oauth-card>.ef-resource-notice{display:grid;gap:.5rem;min-width:0}
+.ef-oauth-card>.ef-resource-notice>.ef-text-link{display:inline-flex;align-items:center;min-height:44px;justify-self:start;max-width:100%;white-space:normal}
+@media(max-width:440px){
+ .ef-oauth-details{grid-template-columns:minmax(0,1fr);gap:.35rem}
+ .ef-oauth-details dt{font-weight:650;overflow-wrap:normal}
+ .ef-oauth-details dd+dt{margin-block-start:.55rem}
+}
+/* Long localized error headings remain larger than body copy, without splitting
+   complete words on a 320px screen with enlarged text. */
+@media(max-width:360px){.ef-oauth-card h1{font-size:1.35rem;line-height:1.3}}
