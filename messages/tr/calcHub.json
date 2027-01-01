@@ -3,7 +3,7 @@
     "breadcrumbForum": "Forum",
     "breadcrumbCurrent": "Hesaplayıcılar",
     "title": "Engellilik hesaplayıcıları ve rehberler",
-    "subtitle": "Engellilik, vergi, bakım ve çalışma hayatıyla ilgili model hesaplamalarını ve doğrulama rehberlerini inceleyin; güncel hak sahipliği için resmî kaynakları doğrulayın.",
+    "subtitle": "Balthazard engellilik oranı, ÖTV araç fiyatı, vergi, bakım ve çalışma hayatı için tahmini hesaplayıcıları keşfedin. Güncel hak sahipliğini resmî kaynaklardan doğrulayın.",
     "calculate": "Hesapla",
     "tools": {
       "balthazard": {
@@ -105,6 +105,6 @@
   },
   "metadata": {
     "title": "Engellilik hesaplayıcıları ve rehberler | EngelsizForum",
-    "description": "Engellilik, vergi, bakım ve çalışma hayatıyla ilgili model hesaplamalarını ve doğrulama rehberlerini inceleyin; güncel hak sahipliği için resmî kaynakları doğrulayın."
+    "description": "Balthazard engellilik oranı, ÖTV araç fiyatı, vergi, bakım ve çalışma hayatı için tahmini hesaplayıcıları keşfedin. Güncel hak sahipliğini resmî kaynaklardan doğrulayın."
   }
 }

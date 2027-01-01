@@ -1,28 +1,10 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizedSocialMeta } from '@/lib/localized-social-meta';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('calcAylik.disabilityPension.meta');
-  const url = 'https://engelsizforum.com/hesaplama/engelli-ayligi';
-
-  return {
-    title: t('title'),
-    description: t('description'),
-    alternates: {
-      canonical: url,
-    },
-    openGraph: {
-      title: t('title'),
-      description: t('ogDescription'),
-      url,
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: t('twitterTitle'),
-      description: t('twitterDescription'),
-    },
-  };
+  const [t,locale] = await Promise.all([getTranslations('calcAylik.disabilityPension.meta'),getLocale()]);
+  return localizedSocialMeta(locale,'/hesaplama/engelli-ayligi',{title:t('title'),description:t('description'),ogDescription:t('ogDescription'),twitterTitle:t('twitterTitle'),twitterDescription:t('twitterDescription')});
 }
 
 export default function EngelliAyligiLayout({ children }: { children: React.ReactNode }) {

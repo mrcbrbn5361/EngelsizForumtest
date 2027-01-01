@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "title": "Combined disability rating estimate | EngelsizForum",
-    "description": "Combine multiple declared disability rates using the saved Balthazard model; the result is not an official medical board report.",
-    "ogDescription": "Combine multiple declared disability rates using the saved Balthazard model; the result is not an official medical board report.",
-    "twitterTitle": "Combined disability rating estimate"
+    "title": "Balthazard disability rating calculator | EngelsizForum",
+    "description": "Estimate a combined disability rating using the Balthazard model and your declared rates. The result is not an official medical board report.",
+    "ogDescription": "Estimate a combined disability rating using the Balthazard model and your declared rates. The result is not an official medical board report.",
+    "twitterTitle": "Balthazard disability rating calculator"
   },
   "breadcrumb": {
     "forum": "Forum",

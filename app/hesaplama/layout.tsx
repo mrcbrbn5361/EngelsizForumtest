@@ -1,30 +1,11 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizedSocialMeta } from '@/lib/localized-social-meta';
 import HesaplamaNav from '@/components/hesaplama/hesaplama-nav';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('calcHub.metadata');
-  const title = t('title');
-  const description = t('description');
-
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: 'https://engelsizforum.com/hesaplama',
-    },
-    openGraph: {
-      title,
-      description,
-      url: 'https://engelsizforum.com/hesaplama',
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
-  };
+  const [t,locale] = await Promise.all([getTranslations('calcHub.metadata'),getLocale()]);
+  return localizedSocialMeta(locale,'/hesaplama',{title:t('title'),description:t('description')});
 }
 
 export default function HesaplamaLayout({

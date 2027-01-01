@@ -1,21 +1,15 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizedSocialMeta } from '@/lib/localized-social-meta';
 import { ForumIndex } from '@/components/forum/forum-index';
 import { SponsorSection } from '@/components/layout/sponsor-section';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('home.metadata');
-
-  return {
-    title: t('title'),
-    description: t('description'),
-    alternates: {
-      canonical: 'https://engelsizforum.com',
-    },
-  };
+  const [t,locale] = await Promise.all([getTranslations('home.metadata'),getLocale()]);
+  return localizedSocialMeta(locale,'/',{title:t('title'),description:t('description')});
 }
 
 export default function HomePage() {

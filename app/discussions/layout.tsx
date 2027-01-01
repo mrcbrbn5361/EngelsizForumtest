@@ -1,15 +1,10 @@
 import { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizedSocialMeta } from '@/lib/localized-social-meta';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('discussions.metadata.list');
-  return {
-    title: t('title'),
-    description: t('description'),
-    alternates: {
-      canonical: 'https://engelsizforum.com/discussions',
-    },
-  };
+  const [t,locale] = await Promise.all([getTranslations('discussions.metadata.list'),getLocale()]);
+  return localizedSocialMeta(locale,'/discussions',{title:t('title')+' | EngelsizForum',description:t('description')});
 }
 
 export default function DiscussionsLayout({ children }: { children: React.ReactNode }) {

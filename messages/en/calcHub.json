@@ -3,7 +3,7 @@
     "breadcrumbForum": "Forum",
     "breadcrumbCurrent": "Calculators",
     "title": "Disability calculators and guides",
-    "subtitle": "Explore model estimates and verification guides for disability, tax, care and employment; verify current eligibility with official sources.",
+    "subtitle": "Explore Balthazard disability rating, ÖTV vehicle prices, tax, care and employment estimates. Verify current eligibility with official sources.",
     "calculate": "Calculate",
     "tools": {
       "balthazard": {
@@ -105,6 +105,6 @@
   },
   "metadata": {
     "title": "Disability calculators and guides | EngelsizForum",
-    "description": "Explore model estimates and verification guides for disability, tax, care and employment; verify current eligibility with official sources."
+    "description": "Explore Balthazard disability rating, ÖTV vehicle prices, tax, care and employment estimates. Verify current eligibility with official sources."
   }
 }

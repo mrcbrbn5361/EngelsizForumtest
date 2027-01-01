@@ -103,4 +103,6 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 **Supabase aşaması ayrı onay gerektirir.** Gerçek rol verme yetkisi, mesaj okundu sayacı, özel ses depolama, canlı OAuth/AI sağlayıcı işlemleri ve güncel mevzuat tutarları bu frontend çalışmasıyla doğrulanmadı veya değiştirilmedi.
 
-| V62 | 2027 ÖTV resmî fiyat referansı / 2026 tarihsel model ayrımı, 48 sınır gözlemi, 315 bağlantı geçiş gözlemi (tekrar dahil), 217 birim | Preview doğrulaması bekleniyor |
+| V62 | 2027 ÖTV resmî fiyat referansı / 2026 tarihsel model ayrımı, 48 sınır gözlemi, 315 bağlantı geçiş gözlemi (tekrar dahil), 217 birim | [V62 Preview](https://engelsizforumtest-8flaf7cpo-mrcbrbn5361s-projects.vercel.app/hesaplama/otv) |
+
+| V63 | Balthazard doğrudan keşif, TR/EN tam sosyal metadata, 238 birim, 8 keşif + 22 gerçek metadata kontrolü | Preview doğrulaması bekleniyor |

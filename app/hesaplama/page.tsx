@@ -6,8 +6,8 @@ export default async function CalculationIndex() {
  const locale=await getLocale(), en=locale==='en';
  const t=(tr:string,english:string)=>en?english:tr;
  const tools=[
-  {href:'/hesaplama/balthazard',icon:Percent,title:t('Balthazard oran hesaplama','Combined disability rating'),description:t('Birden fazla engellilik oranını birleştiren Balthazard hesaplayıcısı.','Combine multiple disability ratings using the Balthazard calculator.')},
-  {href:'/hesaplama/otv',icon:Car,title:t('ÖTV muafiyetli araç','Vehicle tax exemption'),description:t('Araç fiyatı ve vergi senaryolarını karşılaştırın.','Compare vehicle price and tax scenarios in Türkiye.')},
+  {href:'/hesaplama/balthazard',icon:Percent,title:t('Engellilik oranı hesaplama (Balthazard)','Balthazard disability rating calculator'),description:t('Birden fazla engellilik oranını matematiksel modelle birleştirin. Sonuç resmî sağlık kurulu raporu değildir.','Combine multiple disability ratings using a mathematical model. The result is not an official medical board report.')},
+  {href:'/hesaplama/otv',icon:Car,title:t('ÖTV muafiyetli araç','Vehicle tax exemption'),description:t('Kayıtlı 2026 modeline göre araç fiyatı ve vergi varsayımlarını inceleyin.','Explore vehicle price and tax assumptions using the saved 2026 model.')},
   {href:'/hesaplama/erken-emeklilik',icon:CalendarDays,title:t('Engelli erken emeklilik','Disability retirement'),description:t('Başvuruya hazırlık bilgilerinizi özetleyin; güncel uygunluk hesabı doğrulanıyor.','Prepare your application details; current eligibility calculation is under review.')},
   {href:'/hesaplama/vergi-indirimi',icon:Receipt,title:t('Gelir vergisi indirimi','Income tax relief'),description:t('Engellilik derecesine göre olası vergi indirimi hesaplamaları.','Estimate potential income tax relief by disability grade.')},
   {href:'/hesaplama/engelli-ayligi',icon:HeartHandshake,title:t('Engelli aylığı','Disability allowance'),description:t('Hane geliri ve diğer bilgilerinize göre kriterleri inceleyin.','Explore eligibility criteria based on household income and other information.')},
