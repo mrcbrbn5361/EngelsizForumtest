@@ -43,18 +43,18 @@ describe('crawler and public sitemap boundaries',()=>{
  });
  it('actual sitemap generator uses anonymous client, never includes synthetic private/unknown records, and deduplicates public rows',async()=>{
   const tables:Record<string,unknown[]> = {
-   categories:[{id:'public-cat',slug:'public-category',is_private:false},{id:'private-cat',slug:'private-category',is_private:true},{id:'unknown-cat',slug:'unknown-category'}],
+   categories:[{id:'public-cat',slug:'public-category',is_private:false,parent_id:null},{id:'private-cat',slug:'private-category',is_private:true,parent_id:null},{id:'unknown-cat',slug:'unknown-category',parent_id:null}],
    communities:[{id:'public-community',slug:'community',is_private:false},{id:'private-community',slug:'private-community',is_private:true},{id:'unknown-community',slug:'unknown-community'}],
    topics:[
-    {id:'public-topic',category_id:'public-cat',created_at:'2026-01-02T00:00:00Z'},
-    {id:'public-topic',category_id:'public-cat'},
-    {id:'private-topic',category_id:'private-cat'},
-    {id:'unknown-topic',category_id:'unknown-cat'},
-    {id:'missing-topic',category_id:'missing-cat'},
-    {id:'public-group-topic',category_id:'public-cat',community_id:'public-community'},
-    {id:'private-group-topic',category_id:'public-cat',community_id:'private-community'},
-    {id:'unknown-group-topic',category_id:'public-cat',community_id:'unknown-community'},
-    {id:'missing-group-topic',category_id:'public-cat',community_id:'missing-community'},
+    {id:'public-topic',category_id:'public-cat',created_at:'2026-01-02T00:00:00Z',community_id:null,category:{id:'public-cat',is_private:false}},
+    {id:'public-topic',category_id:'public-cat',community_id:null,category:{id:'public-cat',is_private:false}},
+    {id:'private-topic',category_id:'private-cat',community_id:null,category:{id:'private-cat',is_private:true}},
+    {id:'unknown-topic',category_id:'unknown-cat',community_id:null,category:{id:'unknown-cat'}},
+    {id:'missing-topic',category_id:'missing-cat',community_id:null,category:{id:'missing-cat'}},
+    {id:'public-group-topic',category_id:'public-cat',community_id:'public-community',category:{id:'public-cat',is_private:false}},
+    {id:'private-group-topic',category_id:'public-cat',community_id:'private-community',category:{id:'public-cat',is_private:false}},
+    {id:'unknown-group-topic',category_id:'public-cat',community_id:'unknown-community',category:{id:'public-cat',is_private:false}},
+    {id:'missing-group-topic',category_id:'public-cat',community_id:'missing-community',category:{id:'public-cat',is_private:false}},
    ],
   };
   const query=(rows:unknown[])=>{

@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {publicCategoryIds} from './public-category-boundary';
 export const SITE_ORIGIN='https://engelsizforum.com';
 export const CRAWLER_PRIVATE_PATHS=['/admin','/api','/_next','/auth','/oauth','/messages','/profile','/tercihler','/login','/register','/discussions/new','/search','/accessibility-settings'] as const;
 export const PUBLIC_STATIC_PATHS=['/','/about','/accessibility','/brand','/communities','/developers','/discussions','/help','/hesaplama','/hesaplama/balthazard','/hesaplama/otv','/hesaplama/erken-emeklilik','/hesaplama/vergi-indirimi','/hesaplama/engelli-ayligi','/hesaplama/evde-bakim','/hesaplama/kidem-ihbar','/privacy','/security','/terms','/tools','/webmcp','/widgets','/visitor-stats'] as const;
@@ -45,15 +46,35 @@ export function routeMeta(path:string,locale:string,options:{indexable?:boolean;
  const copy=ROUTE_SEO[path];if(!copy)throw new Error('Unknown metadata route');
  const [title,description]=copy[locale==='en'?'en':'tr'];return pageMeta(locale,title,description,options.canonical||path,options);
 }
-export interface SitemapRow {id?:string;slug?:string|null;is_private?:boolean|null;created_at?:string|null;updated_at?:string|null;category_id?:string|null;community_id?:string|null}
+export interface SitemapRow {id?:string;slug?:string|null;is_private?:boolean|null;created_at?:string|null;updated_at?:string|null;category_id?:string|null;community_id?:string|null;parent_id?:string|null;category?:{id?:string;is_private?:boolean|null}|Array<{id?:string;is_private?:boolean|null}>|null}
 const publicRow=(row:SitemapRow)=>row.is_private===false||row.is_private===null;
 function date(row:SitemapRow){const d=new Date(row.updated_at||row.created_at||'');return Number.isFinite(d.getTime())?d:undefined}
+function publicCommunityIds(communities:SitemapRow[]){
+ const seen=new Set<string>(),duplicates=new Set<string>(),eligible=new Set<string>();
+ for(const row of communities){
+  if(typeof row.id!=='string'||!row.id)continue;
+  if(seen.has(row.id))duplicates.add(row.id);
+  seen.add(row.id);
+  if(publicRow(row))eligible.add(row.id);
+ }
+ for(const id of duplicates)eligible.delete(id);
+ return eligible;
+}
 export function publicSitemap(categories:SitemapRow[],communities:SitemapRow[],topics:SitemapRow[]){
  const result:{url:string;lastModified?:Date}[]=PUBLIC_STATIC_PATHS.map(path=>({url:canonicalUrl(path)})),seen=new Set(result.map(r=>r.url));
- const catIds=new Set(categories.filter(publicRow).map(r=>r.id).filter(Boolean)),communityIds=new Set(communities.filter(publicRow).map(r=>r.id).filter(Boolean));
+ // Same explicit legacy-null public semantics as the web discussion detail.
+ // Missing/duplicate/cyclic/private ancestors deny discovery instead of
+ // treating a locally-public leaf as proof that its entire chain is public.
+ const catIds=publicCategoryIds(categories.map(row=>({...row,is_private:row.is_private===null?false:row.is_private})));
+ const communityIds=publicCommunityIds(communities);
  const add=(path:string,row:SitemapRow)=>{const url=canonicalUrl(path);if(seen.has(url))return;seen.add(url);const lastModified=date(row);result.push({url,...(lastModified?{lastModified}:{})})};
- for(const c of categories)if(publicRow(c)&&c.slug)add('/category/'+encodeURIComponent(c.slug),c);
- for(const c of communities)if(publicRow(c)&&c.id)add('/communities/'+encodeURIComponent(c.slug||c.id),c);
- for(const t of topics)if(t.id&&t.category_id&&catIds.has(t.category_id)&&(!t.community_id||communityIds.has(t.community_id)))add('/discussions/'+encodeURIComponent(t.id),t);
+ for(const c of categories)if(c.id&&catIds.has(c.id)&&c.slug)add('/category/'+encodeURIComponent(c.slug),c);
+ for(const c of communities)if(c.id&&communityIds.has(c.id))add('/communities/'+encodeURIComponent(c.slug||c.id),c);
+ for(const t of topics){
+  const relation=Array.isArray(t.category)&&t.category.length===1?t.category[0]:t.category;
+  if(!t.id||!t.category_id||!catIds.has(t.category_id)||!relation||Array.isArray(relation)||relation.id!==t.category_id||!publicRow(relation))continue;
+  if(t.community_id!==null&&(typeof t.community_id!=='string'||!communityIds.has(t.community_id)))continue;
+  add('/discussions/'+encodeURIComponent(t.id),t);
+ }
  return result;
 }
