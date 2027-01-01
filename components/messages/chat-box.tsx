@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl';
 import { useDateLocale } from '@/hooks/use-locale-format';
 import { toast } from 'sonner';
 import { generateUUID } from '@/lib/utils';
+import {isDirectChatId} from '@/lib/direct-chat-target';
 import { sendMessageAction, getConversationMessagesAction } from '@/app/actions';
 import { AudioMessagePlayer } from './audio-message-player';
 import type { ConversationMember } from './conversation-list';
@@ -75,7 +76,13 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       const res = await getConversationMessagesAction(conversationId, currentUserProfile.id);
       if (!mounted.current || seq !== requestSeq.current) return;
       if (!res.success || !Array.isArray(res.messages)) throw new Error('History unavailable');
-      const normalized = res.messages.filter(m => m.conversation_id === conversationId).map(normalizeChatMessage);
+      const seen=new Set<string>();
+      for(const message of res.messages){
+        if(!message||!isDirectChatId(message.id)||seen.has(message.id)||message.conversation_id!==conversationId||
+          !isDirectChatId(message.sender_id)||typeof message.content!=='string')throw new Error('History unavailable');
+        seen.add(message.id);
+      }
+      const normalized = res.messages.map(normalizeChatMessage);
       const history=historyRef.current;
       const nearBottom=!history||history.scrollHeight-history.scrollTop-history.clientHeight<64;
       const known=new Set(messagesRef.current.map(m=>m.id));
@@ -84,7 +91,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       else if(newlyArrived)setNewSinceScroll(n=>n+newlyArrived);
       setMessages(prev => {
         const oldById = new Map(prev.map(m => [m.id, m]));
-        const merged = normalized.map(m => mergeMessagePreservingVoice(oldById.get(m.id) || null, m));
+        const merged = normalized.map(m => mergeMessagePreservingVoice(oldById.get(m.id)?.sender_id===m.sender_id?oldById.get(m.id)||null:null, m));
         const serverIds = new Set(merged.map(m => m.id));
         const pending = prev.filter(m => pendingIds.current.has(m.id) && !serverIds.has(m.id));
         return [...merged, ...pending].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -92,7 +99,13 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       if (!showLoading) onChangeRef.current?.();
 
     } catch {
-      if (mounted.current && seq === requestSeq.current) setError(errorTextRef.current);
+      if (mounted.current && seq === requestSeq.current) {
+        // The current authoritative read failed. Keep only local, pending
+        // own text sends; never present stale server-derived history as current.
+        setMessages(prev=>prev.filter(m=>pendingIds.current.has(m.id)&&m.conversation_id===conversationId&&m.sender_id===currentUserProfile.id));
+        setNewSinceScroll(0);pendingScroll.current=false;
+        setError(errorTextRef.current);
+      }
     } finally {
       if (mounted.current && seq === requestSeq.current) setLoading(false);
     }

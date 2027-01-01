@@ -17,7 +17,7 @@ const origin='https://synthetic.invalid';
 const file='voice_'+conv+'_1700000000000.webm';
 const publicUrl=origin+'/storage/v1/object/public/voice-messages/'+file;
 const signedUrl=(path:string)=>origin+'/storage/v1/object/sign/voice-messages/'+path+'?token=synthetic.signed';
-const msg={id:'synthetic-message',conversation_id:conv,sender_id:alice,content:'🎤 Sesli Mesaj',created_at:'2027-01-01T00:00:00Z'};
+const msg={id:'00000000-0000-4000-8000-000000000066',conversation_id:conv,sender_id:alice,content:'🎤 Sesli Mesaj',created_at:'2027-01-01T00:00:00Z'};
 
 function query(result:unknown){
   const q:any={then:(resolve:(x:unknown)=>unknown)=>Promise.resolve(result).then(resolve)};
@@ -28,8 +28,12 @@ function query(result:unknown){
 function history(user:string, stored:unknown, sender=alice){
   mocked.getUser.mockResolvedValue({data:{user:{id:user}},error:null});
   mocked.from.mockImplementation((table:string)=>{
-    if(table==='conversation_members')return query({data:user===outsider?null:{conversation_id:conv},error:null});
-    if(table==='messages')return query({data:[msg],error:null});
+    if(table==='conversation_members'){
+      const q=query({data:[{conversation_id:conv,user_id:alice},{conversation_id:conv,user_id:bob}],error:null,count:2});
+      q.maybeSingle=vi.fn().mockResolvedValue({data:user===outsider?null:{conversation_id:conv,user_id:user},error:null});return q;
+    }
+    if(table==='conversations')return query({data:{id:conv},error:null});
+    if(table==='messages')return query({data:[msg],error:null,count:1});
     if(table==='voice_messages')return query({data:[{id:msg.id,conversation_id:conv,user_id:sender,audio_url:stored,duration:3}],error:null});
     throw Error('Unexpected table');
   });
@@ -100,6 +104,17 @@ describe('actual authorized history action',()=>{
     history(alice,publicUrl.replace(conv,foreign));
     const wrong=await getConversationMessagesAction(conv,alice);
     expect(wrong.messages?.[0]).toMatchObject({audio_url:null,media_url:null,voice:{audio_url:null}});
+    expect(mocked.sign).not.toHaveBeenCalled();
+  });
+  test.each(['failed','duplicate'])('ambiguous legacy metadata %s never signs while verified text remains',async(mode)=>{
+    history(alice,publicUrl);
+    const fallback=mocked.from.getMockImplementation()!;
+    const voiceRow={id:msg.id,conversation_id:conv,user_id:alice,audio_url:publicUrl,duration:3};
+    mocked.from.mockImplementation((table:string)=>table==='voice_messages'
+      ?query({data:mode==='duplicate'?[voiceRow,voiceRow]:[voiceRow],error:mode==='failed'?{message:'Synthetic read error'}:null})
+      :fallback(table));
+    const result=await getConversationMessagesAction(conv,alice);
+    expect(result.success).toBe(true);expect(result.messages?.[0]).not.toHaveProperty('audio_url');
     expect(mocked.sign).not.toHaveBeenCalled();
   });
   test('sign failure or unexpectedly public signing response yields explicit unavailable audio',async()=>{

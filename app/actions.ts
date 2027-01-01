@@ -854,92 +854,85 @@ export async function createOrGetConversationAction(targetUserId: string, expect
  * Server Action: Fetches all messages for a specific conversation safely with auth & membership checks.
  */
 export async function getConversationMessagesAction(conversationId: string, expectedUserId: string) {
-  if (!conversationId) {
-    return { success: false, error: 'Geçersiz sohbet ID.' };
-  }
+  if (!isDirectChatId(conversationId)) return { success: false, error: 'Geçersiz sohbet ID.' };
 
   const supabaseUserClient = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: 'Mesajları görmek için oturum açmalısınız.' };
-  }
-
+  if (authError || !user) return { success: false, error: 'Mesajları görmek için oturum açmalısınız.' };
   if (expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
+  const unverified={success:false as const,error:'Mesajlar doğrulanamadı / Message history could not be verified.'};
+  if(!isDirectChatId(user.id))return unverified;
   const serviceClient = getSupabaseServer();
 
   try {
-    // Verify user is a member of this conversation
-    const { data: memberCheck } = await serviceClient
-      .from('conversation_members')
-      .select('conversation_id')
-      .eq('conversation_id', conversationId)
-      .eq('user_id', user.id)
-      .maybeSingle();
+    // Do not allow an ambiguous or unrelated receipt to authorize a privileged
+    // read. The actor and exact conversation must both be known.
+    const memberCheck=await serviceClient.from('conversation_members')
+      .select('conversation_id,user_id').eq('conversation_id',conversationId).eq('user_id',user.id).maybeSingle();
+    if(memberCheck.error||memberCheck.data?.conversation_id!==conversationId||memberCheck.data?.user_id!==user.id)return unverified;
+    const conversation=await serviceClient.from('conversations').select('id').eq('id',conversationId).maybeSingle();
+    if(conversation.error||conversation.data?.id!==conversationId)return unverified;
 
-    if (!memberCheck) {
-      return { success: false, error: 'Bu sohbete erişim yetkiniz yok.' };
+    const readMembers=async():Promise<Set<string>|null>=>{
+      const result=await serviceClient.from('conversation_members')
+        .select('conversation_id,user_id',{count:'exact'}).eq('conversation_id',conversationId);
+      if(result.error||!Array.isArray(result.data)||result.count!==result.data.length)return null;
+      const members=new Set<string>();
+      for(const row of result.data){
+        if(!row||row.conversation_id!==conversationId||!isDirectChatId(row.user_id)||members.has(row.user_id))return null;
+        members.add(row.user_id);
+      }
+      return members.has(user.id)?members:null;
+    };
+    const members=await readMembers();
+    if(!members)return unverified;
+
+    // This endpoint has no pagination contract. Never silently present a
+    // truncated result as complete history.
+    const result=await serviceClient.from('messages')
+      .select('id,conversation_id,sender_id,content,read_at,created_at',{count:'exact'})
+      .eq('conversation_id',conversationId).order('created_at',{ascending:true});
+    if(result.error||!Array.isArray(result.data)||result.count!==result.data.length)return unverified;
+    const msgs: {id:string;conversation_id:string;sender_id:string;content:string;read_at:string|null;created_at:string}[]=[];
+    const senderByMessage=new Map<string,string>();
+    for(const msg of result.data){
+      if(!msg||!isDirectChatId(msg.id)||senderByMessage.has(msg.id)||msg.conversation_id!==conversationId||
+          !members.has(msg.sender_id)||typeof msg.content!=='string')return unverified;
+      senderByMessage.set(msg.id,msg.sender_id);
+      msgs.push({id:msg.id,conversation_id:conversationId,sender_id:msg.sender_id,content:msg.content,
+        read_at:typeof msg.read_at==='string'?msg.read_at:null,created_at:typeof msg.created_at==='string'?msg.created_at:''});
     }
+    // Detect membership changes during history retrieval before returning or
+    // looking up legacy audio. This is not a transactional authorization lock.
+    const current=await readMembers();
+    if(!current||current.size!==members.size||[...members].some(id=>!current.has(id)))return unverified;
 
-    const { data: messages, error: fetchErr } = await serviceClient
-      .from('messages')
-      .select('id,conversation_id,sender_id,content,read_at,created_at')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: true });
-
-    if (fetchErr) {
-      console.error('Error in getConversationMessagesAction:', fetchErr);
-      return { success: false, error: fetchErr.message };
-    }
-
-    const msgs = messages || [];
-    const messageIds = msgs.map(m => m.id);
-    const senderByMessage = new Map(msgs.map(m => [m.id, m.sender_id]));
-
-    let voiceMap = new Map<string, any>();
-    if (messageIds.length > 0) {
-      const { data: voiceRows } = await serviceClient
-        .from('voice_messages')
+    // Existing legacy playback compatibility only; no new recording, storage
+    // upload, or provider capability. Foreign/ambiguous metadata is ignored.
+    const voiceMap = new Map<string, any>();
+    if (msgs.length > 0) {
+      const voiceResult=await serviceClient.from('voice_messages')
         .select('id,user_id,conversation_id,audio_url,duration,file_size,mime_type,created_at')
-        .eq('conversation_id',conversationId)
-        .in('id', messageIds);
-
-      if (voiceRows) {
-        for (const vm of voiceRows) {
-          if (vm.conversation_id !== conversationId || senderByMessage.get(vm.id) !== vm.user_id) continue;
-          const resolvedAudioUrl = await resolveServerAudioUrl(vm.audio_url, serviceClient, conversationId);
-          voiceMap.set(vm.id, {
-            ...vm, audio_url: resolvedAudioUrl || null,
-          });
+        .eq('conversation_id',conversationId).in('id',[...senderByMessage.keys()]);
+      if(!voiceResult.error&&Array.isArray(voiceResult.data)){
+        const occurrences=new Map<string,number>();
+        for(const vm of voiceResult.data)if(vm&&typeof vm.id==='string')occurrences.set(vm.id,(occurrences.get(vm.id)||0)+1);
+        for(const vm of voiceResult.data){
+          if(!vm||occurrences.get(vm.id)!==1||vm.conversation_id!==conversationId||
+              senderByMessage.get(vm.id)!==vm.user_id||!members.has(vm.user_id))continue;
+          const resolvedAudioUrl=await resolveServerAudioUrl(vm.audio_url,serviceClient,conversationId);
+          voiceMap.set(vm.id,{id:vm.id,user_id:vm.user_id,conversation_id:conversationId,audio_url:resolvedAudioUrl||null,
+            duration:vm.duration,file_size:vm.file_size,mime_type:vm.mime_type,created_at:vm.created_at});
         }
       }
     }
-
-    const enrichedMessages = msgs.map(m => {
-      const vm = voiceMap.get(m.id);
-      if (vm) {
-        const resolvedAudioUrl = vm.audio_url;
-        return {
-          ...m,
-          audio_url: resolvedAudioUrl,
-          media_url: resolvedAudioUrl,
-          duration: vm.duration || 1,
-          is_voice_message: true,
-          voice: {
-            ...vm,
-            audio_url: resolvedAudioUrl,
-          },
-        };
-      }
-      return m;
+    const enrichedMessages=msgs.map(m=>{
+      const vm=voiceMap.get(m.id);
+      return vm?{...m,audio_url:vm.audio_url,media_url:vm.audio_url,duration:vm.duration||1,is_voice_message:true,voice:vm}:m;
     });
-
-    return { success: true, messages: enrichedMessages };
-  } catch (err: any) {
-    console.error('Fatal error fetching conversation messages:', err);
-    return { success: false, error: err?.message || 'Mesajlar alınamadı.' };
-  }
+    return {success:true as const,messages:enrichedMessages};
+  }catch{return unverified;}
 }
 
 /**

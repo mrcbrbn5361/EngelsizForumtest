@@ -10,6 +10,12 @@ export function createSyntheticDirectDb(initial='normal'){
  };
  function reset(mode='normal'){
   state.mode=mode;state.startCalls=0;state.actor=SYN_ACTOR;state.profiles=[profile(SYN_ACTOR,'synthetic_actor'),profile(SYN_TARGET,'synthetic_target'),profile(SYN_OTHER,'synthetic_other')];state.conversations=[];state.members=[];state.messages=[];state.writes=[];state.queries=[];
+  if(mode.startsWith('history-')){
+   state.conversations=[{id:SYN_EXISTING,created_at:'2027-01-01T00:00:00Z',updated_at:'2027-01-01T00:00:00Z'}];
+   state.members=[{conversation_id:SYN_EXISTING,user_id:SYN_ACTOR},{conversation_id:SYN_EXISTING,user_id:SYN_TARGET}];
+   if(mode==='history-group')state.members.push({conversation_id:SYN_EXISTING,user_id:SYN_OTHER});
+   if(mode!=='history-empty')state.messages=[{id:id(21),conversation_id:SYN_EXISTING,sender_id:mode==='history-group'?SYN_OTHER:SYN_TARGET,content:'Synthetic history message',created_at:'2027-01-01T00:00:00Z',read_at:null}];
+  }
   if(mode.startsWith('list-')){
    state.conversations=[{id:SYN_EXISTING,created_at:'2027-01-01T00:00:00Z',updated_at:'2027-01-01T00:00:00Z'}];
    state.members=[{conversation_id:SYN_EXISTING,user_id:SYN_ACTOR},{conversation_id:SYN_EXISTING,user_id:SYN_TARGET}];
@@ -43,6 +49,10 @@ export function createSyntheticDirectDb(initial='normal'){
      if(state.mode==='target-error')return bad(single?rows[0]||null:rows);
     }else if(table==='conversations'){
      rows=state.conversations.filter(match);
+     if(!fields.includes('members:conversation_members')){
+      if(state.mode==='history-missing-conversation')rows=[];
+      if(state.mode==='history-wrong-conversation')rows=[{id:SYN_MISSING}];
+     }
      if(fields.includes('members:conversation_members')){
       if(state.mode==='list-missing-conversation')rows=[];
       if(state.mode==='list-foreign-conversation')rows=[{...rows[0],id:SYN_MISSING}];
@@ -70,6 +80,15 @@ export function createSyntheticDirectDb(initial='normal'){
      const common=filters.some(f=>f.key==='user_id'&&f.value===SYN_TARGET)&&filters.some(f=>f.kind==='in');
      const pair=filters.some(f=>f.key==='conversation_id'&&f.kind==='eq')&&!filters.some(f=>f.key==='user_id');
      if(filters.some(f=>f.key==='conversation_id'&&f.kind==='in')&&!filters.some(f=>f.key==='user_id')&&state.mode==='list-members-count-capped')return ok(rows.slice(0,2),rows.length);
+     const member=filters.some(f=>f.key==='conversation_id'&&f.kind==='eq')&&filters.some(f=>f.key==='user_id');
+     if(member&&state.mode==='history-owner-error')return bad({conversation_id:SYN_EXISTING,user_id:SYN_ACTOR});
+     if(member&&state.mode==='history-wrong-owner')rows=[{conversation_id:SYN_EXISTING,user_id:SYN_OTHER}];
+     if(member&&state.mode==='history-wrong-owner-conv')rows=[{conversation_id:SYN_MISSING,user_id:SYN_ACTOR}];
+     if(pair&&state.mode==='history-missing-member')rows=rows.filter(r=>r.user_id!==SYN_ACTOR);
+     if(pair&&state.mode==='history-member-capped')return ok(rows.slice(0,1),rows.length);
+     if(pair&&state.mode==='history-duplicate-member')rows=[...rows,...rows];
+     if(pair&&state.mode==='history-wrong-member-conv')rows=rows.map(r=>({...r,conversation_id:SYN_MISSING}));
+     if(pair&&state.mode==='history-revoked'&&state.queries.some(q=>q.table==='messages'))rows=rows.filter(r=>r.user_id!==SYN_ACTOR);
      if(own&&state.mode==='list-own-error-data')return bad(rows);
      if(own&&state.mode==='list-own-null')return ok(null,0);
      if(own&&state.mode==='list-own-capped')return ok([],1);
@@ -82,7 +101,16 @@ export function createSyntheticDirectDb(initial='normal'){
      if(pair&&state.mode==='pair-error')return bad(rows);
      if(pair&&['partial-pair','final-pair-missing'].includes(state.mode))rows=rows.filter(r=>r.user_id!==SYN_TARGET);
      if(pair&&state.mode==='wrong-pair')rows=rows.map(r=>r.user_id===SYN_TARGET?{...r,user_id:SYN_OTHER}:r);
-    }else if(table==='messages'||table==='voice_messages')rows=[];
+    }else if(table==='messages'){
+     rows=state.messages.filter(match);
+     if(state.mode==='history-message-null')return ok(null,0);
+     if(state.mode==='history-message-capped')return ok(rows,rows.length+1);
+     if(state.mode==='history-message-wrong-conv')rows=rows.map(r=>({...r,conversation_id:SYN_MISSING}));
+     if(state.mode==='history-message-wrong-sender')rows=rows.map(r=>({...r,sender_id:SYN_OTHER}));
+     if(state.mode==='history-message-duplicate')rows=[...rows,...rows];
+     if(state.mode==='history-message-invalid-id')rows=rows.map(r=>({...r,id:'invalid'}));
+     if(state.mode==='history-message-invalid-content')rows=rows.map(r=>({...r,content:null}));
+    }else if(table==='voice_messages')rows=[];
     else throw Error('unexpected synthetic table: '+table);
     const data=rows.map(project);return single?data.length>1?bad():ok(data[0]??null,data.length):ok(data,data.length);
    }

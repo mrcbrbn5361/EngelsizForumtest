@@ -25,9 +25,9 @@ if(url.pathname==='/__fixture/state')return json(fx.state);
 if(url.pathname==='/__fixture/mode'){{fx.state.mode=body.mode;return json({{ok:true}});}}
 if(url.pathname==='/__fixture/start'){{fx.state.startCalls=(fx.state.startCalls||0)+1;const result=await action.createOrGetConversationAction(body.target,body.actor);if(result.success)opened=result;
  if(fx.state.mode==='ui-tamper'&&result.success)return json({{...result,otherUser:{{...result.otherUser,id:svc.SYN_OTHER,username:'synthetic_other',full_name:'synthetic_other'}}}});return json(result);}}
-if(url.pathname==='/__fixture/list'&&fx.state.mode.startsWith('list-'))return json(await action.getUserConversationsAction(body.actor));
+if(url.pathname==='/__fixture/list'&&(fx.state.mode.startsWith('list-')||fx.state.mode.startsWith('history-')))return json(await action.getUserConversationsAction(body.actor));
 if(url.pathname==='/__fixture/list')return json({{success:true,conversations:opened?[{{id:opened.conversationId,other_user:opened.otherUser,updated_at:'2027-01-01T00:00:00Z',last_message:null,unread_count:0}}]:[]}});
-if(url.pathname==='/__fixture/history')return json(await action.getConversationMessagesAction(body.id,body.actor));
+if(url.pathname==='/__fixture/history'){{ const result=await action.getConversationMessagesAction(body.id,body.actor);if(fx.state.mode==='history-ui-tamper'&&result.success)return json({{...result,messages:result.messages.map((m:any)=>({{...m,conversation_id:svc.SYN_OTHER}}))}});return json(result);}}
 res.statusCode=404;return json({{success:false}});
 }}catch(e){{res.statusCode=500;return json({{success:false,fixtureError:String(e)}});}}
 }})}}}}}}"""
@@ -66,6 +66,42 @@ const locale=new URLSearchParams(location.search).get('lang')||'en';createRoot(d
                     try:
                         results=[]
                         target="00000000-0000-4000-8000-000000000002"
+                        if "--history" in sys.argv:
+                            for lang in ["en","tr"]:
+                                for scenario in ["history-valid","history-group","history-owner-error","history-wrong-owner","history-message-wrong-conv","history-message-wrong-sender","history-message-capped","history-ui-tamper","history-refresh-error"]:
+                                    api("reset",{"mode":"history-valid" if scenario=="history-refresh-error" else scenario})
+                                    context=browser.new_context(viewport={"width":390 if lang=="tr" else 1366,"height":800})
+                                    context.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin+"/") else r.abort())
+                                    page=context.new_page();errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+                                    try:
+                                        page.goto(origin+"/?lang="+lang,wait_until="domcontentloaded")
+                                        page.locator(".msp-listpane .msp-conversation").wait_for(timeout=10000)
+                                        page.locator(".msp-listpane .msp-conversation").click()
+                                        history=page.locator(".msp-history")
+                                        history.wait_for()
+                                        for _ in range(100):
+                                            if history.get_attribute("aria-busy")=="false":break
+                                            page.wait_for_timeout(50)
+                                        if scenario=="history-refresh-error":
+                                            history.get_by_text("Synthetic history message",exact=True).wait_for(timeout=10000)
+                                            page.locator(".msp-composer textarea").fill("Synthetic unsent draft")
+                                            api("mode",{"mode":"history-owner-error"})
+                                            page.get_by_role("button",name="Mesajları yenile" if lang=="tr" else "Refresh messages",exact=True).click()
+                                            page.wait_for_timeout(350)
+                                        message=history.get_by_text("Synthetic history message",exact=True).count()>0
+                                        alert=page.locator(".msp-chatbox [role=alert]").count()>0
+                                        good=scenario in ("history-valid","history-group")
+                                        success=(message and not alert) if good else (not message and alert)
+                                        if scenario=="history-refresh-error" and success:
+                                            api("mode",{"mode":"history-valid"})
+                                            history.get_by_role("button",name="Tekrar Dene" if lang=="tr" else "Try again",exact=True).click()
+                                            history.get_by_text("Synthetic history message",exact=True).wait_for(timeout=10000)
+                                            success=history.locator("[role=alert]").count()==0 and page.locator(".msp-composer textarea").input_value()=="Synthetic unsent draft"
+                                        state=api("state");success=success and not state["writes"] and state["startCalls"]==0
+                                        row={"scenario":scenario,"locale":lang,"success":bool(success),"alert":alert,"messageVisible":message};results.append(row);print(json.dumps(row),flush=True);assert not errors,errors
+                                    finally:context.close()
+                            if not all(r["success"] for r in results):raise AssertionError("History identity verification mismatch")
+                            return
                         if "--list" in sys.argv:
                             for lang in ["en","tr"]:
                                 for scenario in ["list-valid","list-group","list-no-actor","list-wrong-owner","list-wrong-profile","list-wrong-message-conv","list-wrong-message-sender","list-capped-conversations","list-refresh-error"]:
