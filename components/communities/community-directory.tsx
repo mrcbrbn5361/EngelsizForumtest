@@ -6,6 +6,7 @@ import { useLocale } from 'next-intl';
 import { Search,Users,MessageSquare,Plus,ArrowRight } from 'lucide-react';
 import { useUiText } from '@/hooks/use-ui-text';
 import { useAuth } from '@/components/providers/auth-provider';
+import { generateUUID } from '@/lib/utils';
 import { categoryLabel } from '@/lib/category-labels';
 import { createCommunityAction } from '@/app/communities/actions';
 import { ResourcePage } from '@/components/layout/resource-page';
@@ -17,12 +18,12 @@ export function CommunityDirectory({categories,groups,preview,categoriesFailed,g
  const t=useUiText(), locale=useLocale(),{user,readOnly,loading}=useAuth(),router=useRouter();
  const [query,setQuery]=useState(''),[formOwner,setFormOwner]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const formId=useId();
- const ownerRef=useRef(user?.id),pending=useRef(false),generation=useRef(0),mounted=useRef(false);ownerRef.current=user?.id;
+ const ownerRef=useRef(user?.id),pending=useRef(false),generation=useRef(0),mounted=useRef(false),operation=useRef<{owner:string;key:string;id:string}|null>(null);ownerRef.current=user?.id;
  const show=Boolean(user&&!loading&&formOwner===user.id);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
- useEffect(()=>{generation.current++;setFormOwner(null);setBusy(false);setError('');pending.current=false},[user?.id]);
+ useEffect(()=>{generation.current++;setFormOwner(null);setBusy(false);setError('');pending.current=false;operation.current=null},[user?.id]);
  const openForm=()=>{if(loading||busy)return;if(!user){router.push('/login?returnTo=%2Fcommunities');return;}setError('');setFormOwner(show?null:user.id)};
- const showError=(message:string)=>message==='Invalid name or description.'?t('Ad ve açıklama uzunluğunu kontrol edin.','Check the name and description lengths.'):message==='Choose a public forum category.'?t('Herkese açık bir kategori seçin.','Choose a public forum category.'):message==='Sign in with an active account.'?t('Aktif bir hesapla giriş yapmanız gerekiyor.','Sign in with an active account.'):t('Topluluk oluşturulamadı. Yeniden deneyin.','Could not create the community. Try again.');
+ const showError=(message:string)=>message==='Invalid name or description.'?t('Ad ve açıklama uzunluğunu kontrol edin.','Check the name and description lengths.'):message==='Choose a public forum category.'?t('Herkese açık bir kategori seçin.','Choose a public forum category.'):message==='Sign in with an active account.'?t('Aktif bir hesapla giriş yapmanız gerekiyor.','Sign in with an active account.'):t('Topluluk kaydı doğrulanamadı. Aynı taslakla yeniden deneyin.','Community creation could not be verified. Retry the same draft.');
  const clean=query.toLocaleLowerCase(locale==='en'?'en':'tr').trim();
  const visibleCategories=useMemo(()=>categories.filter(c=>(categoryLabel(c,locale).name+' '+c.name+' '+(c.description||'')).toLocaleLowerCase(locale==='en'?'en':'tr').includes(clean)),[categories,clean,locale]);
  const visibleGroups=groups.filter(g=>(g.name+' '+(g.description||'')).toLocaleLowerCase(locale==='en'?'en':'tr').includes(clean));
@@ -31,8 +32,11 @@ export function CommunityDirectory({categories,groups,preview,categoriesFailed,g
   const owner=user.id,data=new FormData(e.currentTarget),name=String(data.get('name')||'').trim(),description=String(data.get('description')||'').trim(),categoryId=String(data.get('category')||'');
   if(name.length<3||name.length>80||description.length<10||description.length>1000){setError(showError('Invalid name or description.'));return;}
   if(!categories.some(c=>c.id===categoryId)){setError(showError('Choose a public forum category.'));return;}
+  const draftKey=JSON.stringify([name,description,categoryId]);
+  if(operation.current?.owner!==owner||operation.current.key!==draftKey)operation.current={owner,key:draftKey,id:generateUUID()};
+  const requestId=operation.current.id;
   pending.current=true;setBusy(true);setError('');const ticket=++generation.current,active=()=>mounted.current&&ownerRef.current===owner&&generation.current===ticket;
-  try{const result=await createCommunityAction({name,description,categoryId});if(!active())return;if(result.success)router.push('/communities/'+encodeURIComponent(result.slug));else setError(showError(result.error));}
+  try{const result=await createCommunityAction({name,description,categoryId,expectedUserId:owner,requestId});if(!active())return;if(result.success)router.push('/communities/'+encodeURIComponent(result.slug));else setError(showError(result.error));}
   catch{if(active())setError(showError(''))}finally{if(active()){pending.current=false;setBusy(false)}}
  };
  return <ResourcePage locale={locale} eyebrow={t('Akran desteği','Peer support')} title={t('Topluluklar ve ilgi alanları','Communities and interests')} description={t('Aynı deneyimleri paylaşan insanları keşfedin. Üye toplulukları ve forum kategorileri birbirinden ayrı gösterilir.','Find people with shared experiences. Member communities and forum categories are listed separately.')}>

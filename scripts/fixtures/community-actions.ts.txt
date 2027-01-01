@@ -2,9 +2,10 @@
 // Synthetic fixture-only membership/create state. Never calls a live database.
 import {fixtureCommunityState} from '@/lib/community-fixture-state';
 import {revalidatePath} from 'next/cache';
-export async function createCommunityAction(input:{name:string;description:string;categoryId:string}){
+export async function createCommunityAction(input:{name:string;description:string;categoryId:string;expectedUserId:string;requestId:string}){
  if(process.env.VERCEL_ENV==='preview')return {success:false as const,error:'Unexpected preview write'};
- const {state}=await fixtureCommunityState();state.creates++;
+ if(input.expectedUserId!=='00000000-0000-4000-8000-000000000001'||!input.requestId)return {success:false as const,error:'Could not create the community.'};
+ const {state}=await fixtureCommunityState();if(state.createRequestId!==input.requestId){state.creates++;state.createRequestId=input.requestId;}
  if(input.name.trim().length<3||input.description.trim().length<10)return {success:false as const,error:'Invalid name or description.'};
  return {success:true as const,slug:'fixture-community'};
 }
