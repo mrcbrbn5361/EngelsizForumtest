@@ -10,6 +10,7 @@ import { AVATAR_BUCKET, ownedAvatarObjectPath } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
+import { readFollowRelationship } from '@/lib/follow-relationship';
 import type { ProfilePatch } from '@/lib/profile-draft';
 import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
@@ -616,138 +617,73 @@ export async function recordVisitor(deviceId: string) {
 }
 
 /**
- * Server Action: Toggles following a user safely on the server side with privilege fallback.
+ * Sets the requested follow state for the verified current UI account.
+ * An unknown relationship state never becomes permission to mutate.
  */
-export async function toggleFollowAction(targetUserId: string) {
+export async function toggleFollowAction(targetUserId: string, expectedUserId: string, desiredFollowing: boolean) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  if (!targetUserId) {
-    return { success: false, error: 'Geçersiz kullanıcı hedefi.' };
+  if (typeof targetUserId !== 'string' || !targetUserId || typeof desiredFollowing !== 'boolean') {
+    return { success: false, error: 'Geçersiz takip isteği / Invalid follow request.' };
   }
-
   const supabaseUserClient = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: 'Kullanıcıyı takip etmek için oturum açmalısınız.' };
+  if (authError || !user || user.id !== expectedUserId) {
+    return { success: false, error: 'Hesap doğrulanamadı / Account could not be verified.' };
   }
-
-  if (user.id === targetUserId) {
-    return { success: false, error: 'Kendinizi takip edemezsiniz.' };
-  }
+  if (user.id === targetUserId) return { success: false, error: 'Kendinizi takip edemezsiniz / You cannot follow yourself.' };
 
   const serviceClient = getSupabaseServer();
-
-  let isFollowing = false;
-  let followRecordId: string | null = null;
-
+  const unverified = { success: false, error: 'Takip durumu doğrulanamadı / Follow status could not be verified.' };
   try {
-    const { data: existing } = await serviceClient
-      .from('follows')
-      .select('id')
-      .eq('follower_id', user.id)
-      .eq('following_id', targetUserId)
-      .maybeSingle();
+    const current = await readFollowRelationship(serviceClient, user.id, targetUserId);
+    if (!current.known) return unverified;
+    const { columns } = current;
+    if (Boolean(current.row) === desiredFollowing) return { success: true, following: desiredFollowing };
 
-    if (existing) {
-      isFollowing = true;
-      followRecordId = existing.id;
-    }
-  } catch (err) {
-    try {
-      const { data: existingAlt } = await serviceClient
-        .from('follows')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('target_id', targetUserId)
-        .maybeSingle();
-      if (existingAlt) {
-        isFollowing = true;
-        followRecordId = existingAlt.id;
-      }
-    } catch {}
-  }
-
-  if (isFollowing) {
-    // Unfollow
-    let deleteErr: any = null;
-    if (followRecordId) {
-      const { error } = await serviceClient.from('follows').delete().eq('id', followRecordId);
-      deleteErr = error;
+    if (!desiredFollowing) {
+      const { error } = await serviceClient.from('follows').delete()
+        .eq('id', current.row!.id).eq(columns.actor, user.id).eq(columns.target, targetUserId);
+      if (error) return unverified;
+      const confirmed = await readFollowRelationship(serviceClient, user.id, targetUserId, columns);
+      if (!confirmed.known || confirmed.row) return unverified;
     } else {
-      const { error } = await serviceClient
-        .from('follows')
-        .delete()
-        .eq('follower_id', user.id)
-        .eq('following_id', targetUserId);
-      deleteErr = error;
-    }
-
-    if (deleteErr) {
-      console.error('Error deleting follow:', deleteErr);
-      return { success: false, error: deleteErr.message || 'Takip bırakılamadı.' };
-    }
-
-    revalidatePath(`/profile/${targetUserId}`);
-    revalidatePath(`/profile/${user.id}`);
-    return { success: true, following: false };
-  } else {
-    // Follow
-    const followId = generateUUID();
-    const payload: any = {
-      id: followId,
-      follower_id: user.id,
-      following_id: targetUserId,
-      created_at: new Date().toISOString()
-    };
-
-    let insertErr = null;
-    const { error } = await serviceClient.from('follows').insert(payload);
-    insertErr = error;
-
-    if (insertErr && (insertErr.code === '42703' || insertErr.message?.includes('column'))) {
-      const altPayload = {
-        id: followId,
-        user_id: user.id,
-        target_id: targetUserId,
-        created_at: new Date().toISOString()
-      };
-      const { error: altErr } = await serviceClient.from('follows').insert(altPayload);
-      insertErr = altErr;
-    }
-
-    if (insertErr && insertErr.code !== '23505') {
-      console.error('Error inserting follow:', insertErr);
-      return { success: false, error: insertErr.message || 'Takip edilemedi.' };
-    }
-
-    // Send notification
-    try {
-      const { data: senderProfile } = await serviceClient
-        .from('profiles')
-        .select('full_name, username')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      const senderName = senderProfile?.full_name || senderProfile?.username || user.email?.split('@')[0] || 'Bir üye';
-
-      if (await recipientWantsNotification(serviceClient, targetUserId, 'follow')) await serviceClient.from('notifications').insert({
-        id: generateUUID(),
-        user_id: targetUserId,
-        sender_id: user.id,
-        type: 'follow',
-        title: 'Yeni Takipçi',
-        body: `${senderName} sizi takip etmeye başladı.`,
-        content: `${senderName} sizi takip etmeye başladı.`,
-        data: { link: `/profile/${user.id}` },
+      const followId = generateUUID();
+      const { error } = await serviceClient.from('follows').insert({
+        id: followId, [columns.actor]: user.id, [columns.target]: targetUserId,
         created_at: new Date().toISOString()
       });
-    } catch (notifErr) {
-      console.warn('Could not create follow notification:', notifErr);
+      if (error && error.code !== '23505') return unverified;
+      const confirmed = await readFollowRelationship(serviceClient, user.id, targetUserId, columns);
+      if (!confirmed.known || !confirmed.row) return unverified;
+      if (!error && confirmed.row.id === followId) {
+        try {
+          const { data: senderProfile } = await serviceClient
+            .from('profiles')
+            .select('full_name, username')
+            .eq('id', user.id)
+            .maybeSingle();
+          const senderName = senderProfile?.full_name || senderProfile?.username || user.email?.split('@')[0] || 'Bir üye';
+          if (await recipientWantsNotification(serviceClient, targetUserId, 'follow')) await serviceClient.from('notifications').insert({
+            id: generateUUID(),
+            user_id: targetUserId,
+            sender_id: user.id,
+            type: 'follow',
+            title: 'Yeni Takipçi',
+            body: `${senderName} sizi takip etmeye başladı.`,
+            content: `${senderName} sizi takip etmeye başladı.`,
+            data: { link: `/profile/${user.id}` },
+            created_at: new Date().toISOString()
+          });
+        } catch (notifErr) {
+          console.warn('Could not create follow notification:', notifErr);
+        }
+      }
     }
-
     revalidatePath(`/profile/${targetUserId}`);
     revalidatePath(`/profile/${user.id}`);
-    return { success: true, following: true };
+    return { success: true, following: desiredFollowing };
+  } catch {
+    return unverified;
   }
 }
 

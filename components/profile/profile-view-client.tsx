@@ -15,7 +15,7 @@ interface ProfileViewClientProps {
  targetProfile:{id:string;username:string;full_name?:string|null;avatar_url?:string|null;bio?:string|null;role:'admin'|'moderator'|'user';is_verified?:boolean;created_at:string;xp?:number;level?:number;is_banned?:boolean;reputation_points?:number};
  stats:{topicCount:number;commentCount:number};
  recentTopics:{id:string;title:string;created_at:string;comments_count?:number;views_count?:number}[];
- initialFollowing?:boolean;
+ initialFollowing?:boolean|null;
  viewerId?:string|null;
  membersOnly?:boolean;
  badges?:{name:string;description?:string|null;icon?:string|null}[];
@@ -27,7 +27,8 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const currentViewer=user?.id||null,viewerMatches=currentViewer===viewerId;
  const identity=currentViewer+':'+targetProfile.id,identityRef=useRef(identity),pending=useRef(false),generation=useRef(0);identityRef.current=identity;
  const [state,setState]=useState({identity,following:initialFollowing}),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');
- const following=viewerMatches&&(state.identity===identity?state.following:initialFollowing);
+ const following=viewerMatches&&Boolean(state.identity===identity?state.following:initialFollowing);
+ const followStateKnown=initialFollowing!==null;
  useEffect(()=>{generation.current++;setState({identity,following:viewerMatches?initialFollowing:false});setBusy(false);pending.current=false;setFeedback('');},[identity,viewerMatches,initialFollowing]);
  const own=user?.id===targetProfile.id;
  const moderator=profile?.role==='admin'||profile?.role==='moderator';
@@ -36,10 +37,10 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const signIn=()=>router.push('/login?returnTo='+encodeURIComponent('/profile/'+targetProfile.id));
  const toggle=async()=>{
   if(!user){signIn();return;}
-  if(own||busy||pending.current||readOnly||!viewerMatches)return;
+  if(own||busy||pending.current||readOnly||!viewerMatches||!followStateKnown)return;
   pending.current=true;setBusy(true);setFeedback('');const key=identity,ticket=++generation.current;const active=()=>identityRef.current===key&&generation.current===ticket;
   try{
-   const result=await toggleFollowAction(targetProfile.id);if(!active())return;
+   const result=await toggleFollowAction(targetProfile.id,user.id,!following);if(!active())return;
    if(!result.success){setFeedback(t('Takip isteği tamamlanamadı.','Could not update follow status.'));return;}
    setState({identity:key,following:Boolean(result.following)});toast.success(result.following?t('Takip ediliyor','Following'):t('Takip bırakıldı','Unfollowed'));router.refresh();
   }catch{if(active())setFeedback(t('İşlem tamamlanamadı.','The action could not be completed.'))}finally{if(active()){pending.current=false;setBusy(false);}}
@@ -53,10 +54,11 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
     <div className="min-w-0"><span className="ef-profile-role">{label}{targetProfile.is_verified&&<span className="inline-flex items-center gap-1 ml-2"><CheckCircle2 size={16}/>{t("Doğrulanmış","Verified")}</span>}</span><h1>{targetProfile.full_name||targetProfile.username}</h1><p>@{targetProfile.username}</p><p><Calendar size={15} aria-hidden="true"/> {t('Katılım','Joined')}: {formatDate(targetProfile.created_at)}</p></div>
    </div>
    <div className="ef-profile-actions">
-    {own?<><Link className="ef-resource-action" href="/profile"><Settings size={16}/>{t('Profili düzenle','Edit profile')}</Link><Link className="ef-profile-secondary" href="/messages"><MessageSquare size={16}/>{t('Mesajlarım','My messages')}</Link></>:<><button className="ef-resource-action" onClick={()=>user?router.push('/messages?userId='+targetProfile.id):signIn()}><MessageSquare size={16}/>{t('Mesaj gönder','Message')}</button><button className="ef-profile-secondary" aria-pressed={following} disabled={loading||busy||Boolean(user&&(readOnly||!viewerMatches))} onClick={toggle}>{following?<UserCheck size={16}/>:<UserPlus size={16}/>} {following?t('Takip ediliyor','Following'):t('Takip et','Follow')}</button></>}
+    {own?<><Link className="ef-resource-action" href="/profile"><Settings size={16}/>{t('Profili düzenle','Edit profile')}</Link><Link className="ef-profile-secondary" href="/messages"><MessageSquare size={16}/>{t('Mesajlarım','My messages')}</Link></>:<><button className="ef-resource-action" onClick={()=>user?router.push('/messages?userId='+targetProfile.id):signIn()}><MessageSquare size={16}/>{t('Mesaj gönder','Message')}</button><button className="ef-profile-secondary" aria-pressed={following} disabled={loading||busy||Boolean(user&&(readOnly||!viewerMatches||!followStateKnown))} onClick={toggle}>{following?<UserCheck size={16}/>:<UserPlus size={16}/>} {following?t('Takip ediliyor','Following'):t('Takip et','Follow')}</button></>}
    </div>
   </section>
   {user&&!viewerMatches&&<p role="status" className="ef-resource-notice">{t('Hesap değişti; takip durumunu yenileyin.','Account changed; refresh the follow status.')} <button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></p>}
+  {user&&!own&&viewerMatches&&!followStateKnown&&<p role="status" className="ef-resource-notice">{t('Takip durumu doğrulanamadı.','Follow status could not be verified.')} <button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></p>}
   {feedback&&<p role="alert" className="ef-resource-notice">{feedback}</p>}
   {user&&readOnly&&!own&&<p className="ef-preview-note">{t("Önizlemede takip durumunu değiştiremezsiniz.","Follow status cannot be changed in preview.")}</p>}
   <div className="ef-profile-grid">

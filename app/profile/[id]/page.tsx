@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ProfileViewClient } from '@/components/profile/profile-view-client';
 import { createClient } from '@/lib/supabase/server';
 import { canViewFullProfile, normalizePrivacyPrefs } from '@/lib/preferences';
+import {readFollowRelationship} from '@/lib/follow-relationship';
 import {pageMeta} from '@/lib/site-seo';
 
 const PUBLIC_PROFILE_FIELDS = ['id', 'username', 'full_name', 'avatar_url', 'bio', 'role', 'is_verified', 'created_at', 'xp', 'level', 'is_banned', 'reputation_points'] as const;
@@ -98,10 +99,10 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
 
   const {data:awardRows}=await supabaseServer.from('user_badges').select('badge:badges(name,description,icon)').eq('user_id',profile.id);
   const badges=(awardRows||[]).map(row=>Array.isArray(row.badge)?row.badge[0]:row.badge).filter(Boolean) as {name:string;description?:string|null;icon?:string|null}[];
-  let initialFollowing=false;
+  let initialFollowing: boolean | null = false;
   if(viewer && viewer.id!==profile.id){
-    const {data:follow}=await viewerClient.from('follows').select('id').eq('follower_id',viewer.id).eq('following_id',profile.id).maybeSingle();
-    initialFollowing=Boolean(follow);
+    const follow = await readFollowRelationship(viewerClient,viewer.id,profile.id);
+    initialFollowing=follow.known?Boolean(follow.row):null;
   }
   return (
     <ProfileViewClient viewerId={viewer?.id||null} membersOnly={normalizePrivacyPrefs(profile.privacy_prefs).profileVisibility==='members'} initialFollowing={initialFollowing} badges={badges}
