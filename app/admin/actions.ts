@@ -5,18 +5,18 @@ import { getSupabaseServer } from '@/lib/supabase-server';
 
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
-export async function updateMemberAction(id: string, patch: { role?: 'user'|'moderator'|'admin'; is_verified?: boolean }) {
+export async function updateMemberAction(id: string, patch: { role?: 'user'|'moderator'|'admin'; is_verified?: boolean }, expectedStaffId: string) {
   const staff = await getStaffAccess();
-  if (!staff || staff.role !== 'admin') return { ok:false, error:'FORBIDDEN' };
+  if (!staff || staff.role !== 'admin' || staff.id !== expectedStaffId) return { ok:false, error:'FORBIDDEN' };
   if (process.env.VERCEL_ENV === 'preview') return { ok:false,error:'PREVIEW_READ_ONLY' };
-  if (!uuidPattern.test(id) || !process.env.SUPABASE_SERVICE_ROLE_KEY || !patch || typeof patch !== 'object' || Array.isArray(patch)) return {ok:false,error:'INVALID_REQUEST'};
+  if (typeof id !== 'string' || !uuidPattern.test(id) || !process.env.SUPABASE_SERVICE_ROLE_KEY || !patch || typeof patch !== 'object' || Array.isArray(patch)) return {ok:false,error:'INVALID_REQUEST'};
   // Admin is a moderation role, not a verified role-grant authority.
   // Retain the legacy input shape solely to reject it explicitly. Until a
   // separately verified grant capability exists, reject mixed patches too.
   if ('role' in patch) return {ok:false,error:'ROLE_ASSIGNMENT_RESTRICTED'};
   if (!Object.prototype.hasOwnProperty.call(patch,'is_verified') || typeof patch.is_verified !== 'boolean' || Object.keys(patch).some(key=>key!=='is_verified')) return {ok:false,error:'INVALID_REQUEST'};
-  const { data, error } = await getSupabaseServer().from('profiles').update({is_verified:patch.is_verified}).eq('id',id).select('id').maybeSingle();
-  return error || !data ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
+  const { data, error } = await getSupabaseServer().from('profiles').update({is_verified:patch.is_verified}).eq('id',id).select('id,is_verified').maybeSingle();
+  return error || data?.id !== id || data.is_verified !== patch.is_verified ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
 }
 
 export async function listReportsAction(expectedStaffId: string) {
@@ -36,9 +36,9 @@ export async function updateReportAction(id: string, status: 'resolved'|'dismiss
   return error || data?.id !== id || data.status !== status ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
 }
 
-export async function listMemberDashboardAction() {
+export async function listMemberDashboardAction(expectedStaffId:string) {
  const staff=await getStaffAccess();
- if(staff?.role!=='admin'||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false as const,members:[],badges:[],awards:[],count:null};
+ if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false as const,members:[],badges:[],awards:[],count:null};
  const db=getSupabaseServer();
  const [members,badges,awards]=await Promise.all([
   db.from('profiles').select('id,username,full_name,avatar_url,role,account_status,created_at,is_verified,reputation_points,xp,level',{count:'exact'}).order('created_at',{ascending:false}).limit(1000),
@@ -48,24 +48,29 @@ export async function listMemberDashboardAction() {
  if(members.error||badges.error||awards.error)return {ok:false as const,members:[],badges:[],awards:[],count:null};
  return {ok:true as const,members:members.data||[],badges:badges.data||[],awards:awards.data||[],count:members.count};
 }
-export async function createBadgeAction(input:{name:string;slug:string;description:string;icon:string}){
- const staff=await getStaffAccess();if(staff?.role!=='admin'||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
+export async function createBadgeAction(input:{name:string;slug:string;description:string;icon:string},expectedStaffId:string){
+ const staff=await getStaffAccess();if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
+ if(!input||typeof input!=='object'||Array.isArray(input))return {ok:false,error:'INVALID_REQUEST'};
  const name=typeof input.name==='string'?input.name.trim():'',slug=typeof input.slug==='string'?input.slug.trim().toLowerCase():'',description=typeof input.description==='string'?input.description.trim():'';
  if(name.length<2||name.length>80||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||slug.length>80||description.length>300||!['award','heart','star','shield','book'].includes(input.icon))return {ok:false,error:'INVALID_REQUEST'};
  const db=getSupabaseServer();const {data:existing,error:lookupError}=await db.from('badges').select('id').eq('slug',slug).maybeSingle();
  if(lookupError||existing)return {ok:false,error:'BADGE_EXISTS_OR_LOOKUP_FAILED'};
- const {data,error}=await db.from('badges').insert({name,slug,description,icon:input.icon,criteria:{type:'manual'}}).select('id').maybeSingle();
- return {ok:!error&&!!data,error:error?'CREATE_FAILED':undefined};
+ const {data,error}=await db.from('badges').insert({name,slug,description,icon:input.icon,criteria:{type:'manual'}}).select('id,name,slug,description,icon').maybeSingle();
+ const verified=!error&&typeof data?.id==='string'&&uuidPattern.test(data.id)&&data.name===name&&data.slug===slug&&data.description===description&&data.icon===input.icon;
+ return verified?{ok:true}:{ok:false,error:'CREATE_FAILED'};
 }
-export async function setBadgeAwardAction(memberId:string,badgeId:string,award:boolean){
- const staff=await getStaffAccess();if(staff?.role!=='admin'||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
+export async function setBadgeAwardAction(memberId:string,badgeId:string,award:boolean,expectedStaffId:string){
+ const staff=await getStaffAccess();if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
- if(!uuidPattern.test(memberId)||!uuidPattern.test(badgeId)||typeof award!=='boolean')return {ok:false,error:'INVALID_REQUEST'};
+ if(typeof memberId!=='string'||typeof badgeId!=='string'||!uuidPattern.test(memberId)||!uuidPattern.test(badgeId)||typeof award!=='boolean')return {ok:false,error:'INVALID_REQUEST'};
  const db=getSupabaseServer();const [member,badge]=await Promise.all([db.from('profiles').select('id').eq('id',memberId).maybeSingle(),db.from('badges').select('id').eq('id',badgeId).maybeSingle()]);
- if(member.error||badge.error||!member.data||!badge.data)return {ok:false,error:'NOT_FOUND'};
+ if(member.error||badge.error||member.data?.id!==memberId||badge.data?.id!==badgeId)return {ok:false,error:'NOT_FOUND'};
  const result=award?await db.from('user_badges').upsert({user_id:memberId,badge_id:badgeId},{onConflict:'user_id,badge_id',ignoreDuplicates:true}):await db.from('user_badges').delete().eq('user_id',memberId).eq('badge_id',badgeId);
- return {ok:!result.error,error:result.error?'UPDATE_FAILED':undefined};
+ if(result.error)return {ok:false,error:'UPDATE_FAILED'};
+ const confirmed=await db.from('user_badges').select('user_id,badge_id').eq('user_id',memberId).eq('badge_id',badgeId).maybeSingle();
+ const verified=!confirmed.error&&(award?confirmed.data?.user_id===memberId&&confirmed.data?.badge_id===badgeId:confirmed.data===null);
+ return verified?{ok:true}:{ok:false,error:'UPDATE_FAILED'};
 }
 
 export async function listCategoriesAdminAction(){
