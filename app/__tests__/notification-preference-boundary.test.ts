@@ -1,18 +1,22 @@
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
 const f=vi.hoisted(()=>({pref:{data:{id:'recipient',notification_prefs:null} as Record<string,unknown>|null,error:null as {code:string}|null},throwPref:false,notifications:[] as Record<string,unknown>[],messages:[] as Record<string,unknown>[],follows:[] as Record<string,unknown>[],lookups:[] as Record<string,unknown>[]}));
-const actor='actor',recipient='recipient',conv='conversation',topic='topic';
+const actor='00000000-0000-4000-8000-000000000001',recipient='00000000-0000-4000-8000-000000000002',conv='conversation',topic='00000000-0000-4000-8000-000000000003',event='00000000-0000-4000-8000-000000000004',category='00000000-0000-4000-8000-000000000005';
 vi.mock('next/headers',()=>({cookies:async()=>({getAll:()=>[],get:()=>undefined,set:()=>{}})}));
 vi.mock('next/cache',()=>({revalidatePath:()=>{}}));
-vi.mock('@supabase/ssr',()=>({createServerClient:()=>({auth:{getUser:async()=>({data:{user:{id:actor}},error:null})}})}));
-vi.mock('@/lib/supabase-server',()=>({supabaseServer:{},getSupabaseServer:()=>({from:(table:string)=>{
+vi.mock('@supabase/ssr',()=>({createServerClient:()=>({auth:{getUser:async()=>({data:{user:{id:actor}},error:null})},from:query})}));
+vi.mock('@/lib/supabase-server',()=>({supabaseServer:{},getSupabaseServer:()=>({from:query})}));
+function query(table:string){
  let fields='',op='read',filters:Record<string,unknown>={},patch:Record<string,unknown>={};
  const execute=()=>{
   const ok=(data:unknown)=>({data,error:null});
   if(table==='profiles'){
    if(fields.includes('notification_prefs')){f.lookups.push(filters);if(f.throwPref)throw Error('Synthetic preference read failure');return f.pref;}
-   return ok({username:'Synthetic sender'});
+   return ok({id:actor,username:'Synthetic sender',role:'user',account_status:'active'});
   }
-  if(table==='topics')return ok({id:topic,title:'Synthetic topic',author_id:recipient});
+  if(table==='topics')return ok({id:topic,title:'Synthetic topic',author_id:recipient,category_id:category,community_id:null,is_locked:false});
+  if(table==='categories')return ok([{id:category,parent_id:null,is_private:false}]);
+  if(table==='reactions')return ok({id:event,topic_id:topic,user_id:actor,reaction_type:'like'});
+  if(table==='comments')return ok({id:event,topic_id:topic,author_id:actor,visibility:'public'});
   if(table==='conversations')return ok({id:conv});
   if(table==='conversation_members')return ok(fields==='user_id'?[{user_id:recipient}]:{conversation_id:conv});
   if(table==='messages'&&op==='insert'){f.messages.push(patch);return ok(patch);}
@@ -25,11 +29,11 @@ vi.mock('@/lib/supabase-server',()=>({supabaseServer:{},getSupabaseServer:()=>({
  };
  const q:any={select:(value:string)=>{fields=value;return q;},eq:(key:string,value:unknown)=>{filters[key]=value;return q;},neq:()=>q,insert:(value:Record<string,unknown>)=>{op='insert';patch=value;return q;},update:()=>q,maybeSingle:async()=>execute(),then:(ok:any,bad:any)=>Promise.resolve().then(execute).then(ok,bad)};
  return q;
-}})}));
+}
 const {createNotificationAction,sendMessageAction,toggleFollowAction}=await import('@/app/actions');
 const events=[
- ['like',()=>createNotificationAction({type:'like',topicId:topic})],
- ['comment',()=>createNotificationAction({type:'comment',topicId:topic})],
+ ['like',()=>createNotificationAction({type:'like',topicId:topic,eventId:event,expectedUserId:actor})],
+ ['comment',()=>createNotificationAction({type:'comment',topicId:topic,eventId:event,expectedUserId:actor})],
  ['message',()=>sendMessageAction({conversationId:conv,expectedUserId:actor,content:'Synthetic text',messageId:'message'})],
  ['follow',()=>toggleFollowAction(recipient,actor,true)]
 ] as const;

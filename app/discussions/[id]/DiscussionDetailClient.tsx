@@ -242,13 +242,13 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
         setLikedTopic(false);
       } else {
         // Like
-        const { error } = await supabase
+        const { data: reaction, error } = await supabase
           .from('reactions')
           .insert([{
             user_id: user.id,
             topic_id: topic.id,
             reaction_type: 'like'
-          }]);
+          }]).select('id').maybeSingle();
 
         if (error) throw error;
 
@@ -263,8 +263,8 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
         setLikedTopic(true);
 
         // Send push notification to topic author
-        if (topic.author_id !== user.id) {
-          createNotificationAction({ type: 'like', topicId: topic.id }).catch(notifErr => console.warn("Notification insert warning:", notifErr));
+        if (reaction?.id && topic.author_id !== user.id) {
+          createNotificationAction({ type: 'like', topicId: topic.id, eventId: reaction.id, expectedUserId: owner }).catch(notifErr => console.warn("Notification insert warning:", notifErr));
         }
       }
     } catch (err) {
@@ -339,7 +339,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
         // Notify topic author
         if (topic.author_id !== user.id) {
-          createNotificationAction({ type: 'comment', topicId: topic.id }).catch(notifErr => console.warn("Notification insert warning:", notifErr));
+          createNotificationAction({ type: 'comment', topicId: topic.id, eventId: data.id, expectedUserId: user.id }).catch(notifErr => console.warn("Notification insert warning:", notifErr));
         }
 
         // Check if @EngelsizAI is mentioned

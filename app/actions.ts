@@ -10,6 +10,8 @@ import { AVATAR_BUCKET, ownedAvatarObjectPath } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
+import { v5 as uuidv5 } from 'uuid';
+import { publicCategoryIds } from '@/lib/public-category-boundary';
 import { readFollowRelationship } from '@/lib/follow-relationship';
 import type { ProfilePatch } from '@/lib/profile-draft';
 import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
@@ -1144,41 +1146,72 @@ async function recipientWantsNotification(serviceClient: ReturnType<typeof getSu
 }
 
 /**
- * Server Action: Notifies a topic's author that the current user liked or answered it.
- * The recipient, text and link are built on the server from the topic, so a client cannot
- * send arbitrary notifications (e.g. phishing links) to other members.
+ * Sends an optional notification for a verified actor-owned discussion event.
+ * The user's client verifies the resource before any privileged delivery.
  */
-export async function createNotificationAction(payload: { type: 'like' | 'comment'; topicId: string }) {
+export async function createNotificationAction(payload: {
+  type: 'like' | 'comment'; topicId: string; eventId: string; expectedUserId: string
+}) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const isId = (value: unknown): value is string => typeof value === 'string' && uuidPattern.test(value);
+  const unverified = { success: false, error: 'Bildirim olayı doğrulanamadı / Notification event could not be verified.' };
+  if (!payload || !['like','comment'].includes(payload.type) || !isId(payload.topicId) ||
+      !isId(payload.eventId) || !isId(payload.expectedUserId)) return unverified;
+
   try {
-    if (payload.type !== 'like' && payload.type !== 'comment') {
-      return { success: false, error: 'Geçersiz bildirim türü.' };
-    }
     const supabase = await getSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Oturum açmanız gerekiyor.' };
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user || user.id !== payload.expectedUserId) return unverified;
+
+    const { data: sender, error: senderError } = await supabase.from('profiles')
+      .select('id,full_name,username,role,account_status').eq('id',user.id).maybeSingle();
+    if (senderError || sender?.id !== user.id ||
+        (sender.account_status !== null && sender.account_status !== 'active')) return unverified;
+
+    const { data: topic, error: topicError } = await supabase.from('topics')
+      .select('id,title,author_id,category_id,community_id,is_locked').eq('id',payload.topicId).maybeSingle();
+    if (topicError || topic?.id !== payload.topicId || !isId(topic.author_id) ||
+        typeof topic.title !== 'string') return unverified;
+    if (payload.type === 'comment' && (topic.is_locked !== null && typeof topic.is_locked !== 'boolean' ||
+        topic.is_locked === true && !['admin','moderator'].includes(sender.role))) return unverified;
+
+    const { data: categories, error: categoryError } = await supabase.from('categories').select('id,parent_id,is_private');
+    if (categoryError || !categories ||
+        !publicCategoryIds(categories.map(row=>({...row,is_private:row.is_private===null?false:row.is_private}))).has(topic.category_id)) return unverified;
+    if (topic.community_id !== null) {
+      if (!isId(topic.community_id)) return unverified;
+      const { data: group, error: groupError } = await supabase.from('communities')
+        .select('id,is_private').eq('id',topic.community_id).maybeSingle();
+      if (groupError || group?.id !== topic.community_id ||
+          (group.is_private !== null && group.is_private !== false)) return unverified;
     }
 
-    const serviceClient = getSupabaseServer();
-    const { data: topic } = await serviceClient.from('topics').select('id, title, author_id').eq('id', payload.topicId).maybeSingle();
-    if (!topic?.author_id || topic.author_id === user.id) {
-      return { success: true, skipped: true };
+    if (payload.type === 'like') {
+      const { data: reaction, error } = await supabase.from('reactions')
+        .select('id,user_id,topic_id,reaction_type')
+        .eq('id',payload.eventId).eq('user_id',user.id).eq('topic_id',topic.id).maybeSingle();
+      if (error || reaction?.id !== payload.eventId || reaction.user_id !== user.id ||
+          reaction.topic_id !== topic.id || reaction.reaction_type !== 'like') return unverified;
+    } else {
+      const { data: comment, error } = await supabase.from('comments')
+        .select('id,author_id,topic_id,visibility')
+        .eq('id',payload.eventId).eq('author_id',user.id).eq('topic_id',topic.id).maybeSingle();
+      if (error || comment?.id !== payload.eventId || comment.author_id !== user.id ||
+          comment.topic_id !== topic.id || (comment.visibility !== null && comment.visibility !== 'public')) return unverified;
     }
+    if (topic.author_id === user.id) return { success: true, skipped: true };
+
+    const serviceClient = getSupabaseServer();
     if (!(await recipientWantsNotification(serviceClient, topic.author_id, payload.type))) {
       return { success: true, skipped: true };
     }
 
-    const { data: senderProfile } = await serviceClient
-      .from('profiles')
-      .select('full_name, username')
-      .eq('id', user.id)
-      .maybeSingle();
-    const senderName = senderProfile?.full_name || senderProfile?.username || 'Bir üye';
+    const senderName = sender.full_name || sender.username || 'Bir üye';
     const verb = payload.type === 'like' ? 'konunuzu beğendi' : 'konunuza cevap yazdı';
-
+    const notificationId = uuidv5(JSON.stringify(['engelsizforum-discussion-notification',payload.type,payload.eventId.toLowerCase()]),uuidv5.URL);
     const { error } = await serviceClient.from('notifications').insert({
-      id: generateUUID(),
+      id: notificationId,
       user_id: topic.author_id,
       sender_id: user.id,
       type: payload.type,
@@ -1187,20 +1220,10 @@ export async function createNotificationAction(payload: { type: 'like' | 'commen
       data: { link: `/discussions/${topic.id}` },
       created_at: new Date().toISOString()
     });
-
-    if (error) {
-      console.error('Error inserting notification via serviceClient:', error);
-      return { success: false, error: 'Bildirim gönderilemedi.' };
-    }
-
+    if (error?.code === '23505') return { success: true, skipped: true };
+    if (error) return { success: false, error: 'Bildirim gönderilemedi / Notification could not be sent.' };
     return { success: true };
-  } catch (err: any) {
-    console.error('Fatal error in createNotificationAction:', err);
-    return { success: false, error: 'Bildirim gönderilemedi.' };
+  } catch {
+    return unverified;
   }
 }
-
-
-
-
-
