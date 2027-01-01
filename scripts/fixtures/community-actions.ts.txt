@@ -8,10 +8,11 @@ export async function createCommunityAction(input:{name:string;description:strin
  if(input.name.trim().length<3||input.description.trim().length<10)return {success:false as const,error:'Invalid name or description.'};
  return {success:true as const,slug:'fixture-community'};
 }
-export async function changeCommunityMembershipAction(_id:string,join:boolean){
+export async function changeCommunityMembershipAction(_id:string,join:boolean,expectedUserId:string){
+ if(expectedUserId!=='00000000-0000-4000-8000-000000000001')return {success:false as const,error:'Could not update membership.'};
  if(process.env.VERCEL_ENV==='preview')return {success:false as const,error:'Unexpected preview write'};
  const {state}=await fixtureCommunityState();state.attempts++;
  if(state.attempts===1)return {success:false as const,error:'Could not update membership.'};
- state.joined=join;revalidatePath('/communities/fixture-community');
- return {success:true as const};
+ const changed=state.joined!==join;state.joined=join;revalidatePath('/communities/fixture-community');
+ return {success:true as const,joined:join,changed};
 }

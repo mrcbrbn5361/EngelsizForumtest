@@ -2,15 +2,16 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { supabaseServer } from '@/lib/supabase-server';
+import { readCommunityMembership } from '@/lib/community-membership';
 import { generateUniqueSlug } from '@/lib/utils';
 import { revalidatePath } from 'next/cache';
 
-async function activeUser() {
+async function activeUser(expectedUserId?:string) {
  const viewer=await createClient();
  const {data:{user},error}=await viewer.auth.getUser();
- if(error||!user)return null;
- const {data:profile,error:profileError}=await viewer.from('profiles').select('account_status').eq('id',user.id).maybeSingle();
- return !profileError&&profile&&(!profile.account_status||profile.account_status==='active')?user:null;
+ if(error||!user||(expectedUserId!==undefined&&user.id!==expectedUserId))return null;
+ const {data:profile,error:profileError}=await viewer.from('profiles').select('id,account_status').eq('id',user.id).maybeSingle();
+ return !profileError&&profile?.id===user.id&&(profile.account_status===null||profile.account_status==='active')?user:null;
 }
 const previewError={success:false as const,error:'Önizleme salt okunur / Preview is read-only.'};
 
@@ -34,14 +35,28 @@ export async function createCommunityAction(input:{name:string;description:strin
  return {success:true as const,slug:data.slug};
 }
 
-export async function changeCommunityMembershipAction(id:string,join:boolean){
+export async function changeCommunityMembershipAction(id:string,join:boolean,expectedUserId:string){
  if(process.env.VERCEL_ENV==='preview')return previewError;
- const user=await activeUser();if(!user)return {success:false as const,error:'Sign in with an active account.'};
- const {data:community}=await supabaseServer.from('communities').select('id,slug,creator_id').eq('id',id).or('is_private.eq.false,is_private.is.null').maybeSingle();
- if(!community)return {success:false as const,error:'Public community not found.'};
- if(!join&&community.creator_id===user.id)return {success:false as const,error:'The group creator cannot leave without transferring ownership.'};
- const {error}=join?await supabaseServer.from('community_members').upsert({community_id:id,user_id:user.id,role:'member'},{onConflict:'community_id,user_id',ignoreDuplicates:true}):await supabaseServer.from('community_members').delete().eq('community_id',id).eq('user_id',user.id);
- if(error)return {success:false as const,error:'Could not update membership.'};
- revalidatePath('/communities');revalidatePath('/communities/'+community.slug);
- return {success:true as const};
+ const isId=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+ const unverified={success:false as const,error:'Could not update membership.'};
+ if(!isId(id)||!isId(expectedUserId)||typeof join!=='boolean')return unverified;
+ try{
+  const user=await activeUser(expectedUserId);if(!user)return {success:false as const,error:'Sign in with an active account.'};
+  const {data:community,error:communityError}=await supabaseServer.from('communities')
+   .select('id,slug,creator_id,is_private').eq('id',id).or('is_private.eq.false,is_private.is.null').maybeSingle();
+  if(communityError||community?.id!==id||typeof community.slug!=='string'||!community.slug||
+    (community.creator_id!==null&&!isId(community.creator_id))||(community.is_private!==false&&community.is_private!==null))return {success:false as const,error:'Public community not found.'};
+  if(!join&&community.creator_id===user.id)return {success:false as const,error:'The group creator cannot leave without transferring ownership.'};
+
+  const current=await readCommunityMembership(supabaseServer,id,user.id);
+  if(!current.known)return unverified;
+  if(Boolean(current.row)===join)return {success:true as const,joined:join,changed:false};
+  const {error}=join?await supabaseServer.from('community_members').upsert({community_id:id,user_id:user.id,role:'member'},{onConflict:'community_id,user_id',ignoreDuplicates:true}):
+   await supabaseServer.from('community_members').delete().eq('id',current.row!.id).eq('community_id',id).eq('user_id',user.id);
+  if(error)return unverified;
+  const confirmed=await readCommunityMembership(supabaseServer,id,user.id);
+  if(!confirmed.known||Boolean(confirmed.row)!==join)return unverified;
+  revalidatePath('/communities');revalidatePath('/communities/'+community.slug);
+  return {success:true as const,joined:join,changed:true};
+ }catch{return unverified;}
 }

@@ -1,5 +1,6 @@
 import { notFound,redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import {readCommunityMembership} from '@/lib/community-membership';
 import { supabaseServer } from '@/lib/supabase-server';
 import {getLocale} from 'next-intl/server';
 import {pageMeta} from '@/lib/site-seo';
@@ -18,7 +19,8 @@ export async function generateMetadata({params}:{params:Promise<{id:string}>}){
 export default async function CommunityPage({params}:{params:Promise<{id:string}>}){
  const {id}=await params;
  const key=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)?'id':'slug';
- const client=await createClient(),{data:{user}}=await client.auth.getUser();
+ const client=await createClient(),{data:{user:authUser},error:authError}=await client.auth.getUser();
+ const user=authError?null:authUser;
  const configured=Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
  const result=await (async()=>{
   if(!configured)return {data:null,error:null};
@@ -36,7 +38,7 @@ export default async function CommunityPage({params}:{params:Promise<{id:string}
  const [topics,members,viewer]=await Promise.all([
   client.from('topics').select('id,title,comments_count').eq('community_id',community.id).order('created_at',{ascending:false}).limit(50),
   supabaseServer.from('community_members').select('id',{count:'exact',head:true}).eq('community_id',community.id),
-  user?supabaseServer.from('community_members').select('id').eq('community_id',community.id).eq('user_id',user.id).maybeSingle():Promise.resolve({data:null,error:null})
+  user?readCommunityMembership(supabaseServer,community.id,user.id):Promise.resolve({known:true as const,row:null})
  ]);
- return <CommunityDetail community={community} topics={topics.data||[]} joined={Boolean(viewer.data)} membershipAvailable={!viewer.error} memberCount={members.error?null:(members.count??null)} viewerId={user?.id||null} topicsFailed={Boolean(topics.error)} preview={process.env.VERCEL_ENV==='preview'}/>;
+ return <CommunityDetail community={community} topics={topics.data||[]} joined={viewer.known&&Boolean(viewer.row)} membershipAvailable={viewer.known} memberCount={members.error?null:(members.count??null)} viewerId={user?.id||null} topicsFailed={Boolean(topics.error)} preview={process.env.VERCEL_ENV==='preview'}/>;
 }
