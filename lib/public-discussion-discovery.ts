@@ -9,7 +9,8 @@ export const exactRelation=(value:any,id:string)=>{
  return row&&!Array.isArray(row)&&typeof row==='object'&&row.id===id?row:null;
 };
 export type PublicDiscussionCategory={id:string;name:string;slug:string};
-export async function readCategories(db:SupabaseClient,exactScope=false){
+export type PublicCategoryScopeRow=PublicDiscussionCategory&{parent_id:string|null};
+export async function readCategoryScope(db:SupabaseClient,exactScope=false){
  const fields='id,parent_id,is_private,name,slug';
  const {data,error,count}=await (exactScope?db.from('categories').select(fields,{count:'exact'}):db.from('categories').select(fields)).order('name');
  if(error||!Array.isArray(data))throw Error('Categories unavailable');
@@ -17,8 +18,13 @@ export async function readCategories(db:SupabaseClient,exactScope=false){
    data.some(row=>!validId(row.id)||(row.parent_id!==null&&!validId(row.parent_id))||
     (!publicFlag(row.is_private)&&row.is_private!==true)||typeof row.name!=='string'||typeof row.slug!=='string')))throw Error('Category scope incomplete');
  const eligible=publicCategoryIds(data.map(row=>({...row,is_private:row.is_private===null?false:row.is_private})));
- return new Map<string,PublicDiscussionCategory>(data.filter(row=>validId(row.id)&&eligible.has(row.id)&&typeof row.name==='string'&&typeof row.slug==='string')
-  .map(row=>[row.id,{id:row.id,name:row.name,slug:row.slug}]));
+ return new Map<string,PublicCategoryScopeRow>(data.filter(row=>validId(row.id)&&eligible.has(row.id)&&typeof row.name==='string'&&typeof row.slug==='string')
+   .map(row=>[row.id,{id:row.id,name:row.name,slug:row.slug,parent_id:row.parent_id}]));
+}
+/** Existing list/search clients receive display fields only. */
+export async function readCategories(db:SupabaseClient,exactScope=false){
+ const scope=await readCategoryScope(db,exactScope);
+ return new Map<string,PublicDiscussionCategory>([...scope].map(([id,row])=>[id,{id:row.id,name:row.name,slug:row.slug}]));
 }
 export async function readGroups(db:SupabaseClient,exactScope=false){
  const fields='id,is_private';
