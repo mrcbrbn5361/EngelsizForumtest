@@ -1,6 +1,6 @@
 import {fixtureCommunityState} from './community-fixture-state';
 /** Local synthetic database surface for dynamic frontend fixtures. No network or writes. */
-const author={id:'10000000-0000-4000-8000-000000000001',username:'fixture-author',full_name:'Fixture Author',avatar_url:null,bio:'Synthetic public profile.',role:'user',level:4,xp:300,is_verified:true,reputation_points:8,created_at:'2026-12-22T08:00:00Z',privacy_prefs:{profileVisibility:'public'}};
+const author={id:'10000000-0000-4000-8000-000000000001',username:'fixture-author',full_name:'Fixture Author',avatar_url:null,bio:'Synthetic public profile.',role:'user',level:4,xp:300,is_verified:true,reputation_points:8,created_at:'2026-12-22T08:00:00Z',is_discoverable:true,privacy_prefs:{profileVisibility:'everyone'}};
 const member={...author,id:'10000000-0000-4000-8000-000000000002',username:'fixture-private',full_name:'PRIVATE-NAME-FIXTURE',bio:'PRIVATE-BIO-FIXTURE',privacy_prefs:{profileVisibility:'members'}};
 const cat={id:'20000000-0000-4000-8000-000000000001',slug:'fixture-category',name:'Fixture category',description:'A synthetic public category.',parent_id:null,is_private:false,sort_order:1};
 const child={...cat,id:'20000000-0000-4000-8000-000000000002',slug:'fixture-child',name:'Fixture child category',parent_id:cat.id};
@@ -13,7 +13,7 @@ const topic={id:'40000000-0000-4000-8000-000000000001',slug:'fixture-topic',titl
 const privateTopic={...topic,id:'40000000-0000-4000-8000-000000000002',slug:'fixture-private-topic',title:'PRIVATE-TOPIC-FIXTURE',content:'PRIVATE-CONTENT-FIXTURE',category_id:privateCat.id,category:privateCat};
 const privateGroupTopic={...topic,id:'40000000-0000-4000-8000-000000000003',slug:'fixture-private-group-topic',title:'PRIVATE-GROUP-TOPIC-FIXTURE',community_id:privateCommunity.id};
 const absentCatTopic={...topic,id:'40000000-0000-4000-8000-000000000004',slug:'fixture-absent-category-topic',title:'MISSING-CATEGORY-FIXTURE',category:null,category_id:'missing'};
-const comment={id:'50000000-0000-4000-8000-000000000001',topic_id:topic.id,author_id:author.id,author,content:'Synthetic comment for the frontend fixture.',is_solution:false,likes_count:2,created_at:'2026-12-30T12:00:00Z'};
+const comment={id:'50000000-0000-4000-8000-000000000001',topic_id:topic.id,author_id:author.id,author,content:'Synthetic comment for the frontend fixture.',visibility:null,is_solution:false,likes_count:2,created_at:'2026-12-30T12:00:00Z'};
 const data:Record<string,any[]>={profiles:[author,member],categories:[cat,child,privateCat],communities:[community,privateCommunity],topics:[topic,privateTopic,privateGroupTopic,absentCatTopic],comments:[comment],community_members:[{id:'60000000-0000-4000-8000-000000000001',community_id:community.id,user_id:author.id}],user_badges:[],follows:[]};
 class Query {
  rows:any[]; table:string; equality:[string,any][]=[]; head=false; fields='*'; count=false; max=1000; anonymous:boolean;
@@ -23,7 +23,7 @@ class Query {
  neq(key:string,value:any){this.equality.push([key,value]);this.rows=this.rows.filter(r=>r[key]!==value);return this}
  is(key:string,value:any){return this.eq(key,value)}
  in(key:string,values:any[]){this.rows=this.rows.filter(r=>values.includes(r[key]));return this}
- or(value:string,options?:any){if(value.includes('is_private.eq.false'))this.rows=this.rows.filter(r=>options?.referencedTable==='category'?r.category&&!r.category.is_private:!r.is_private);return this}
+ or(value:string,options?:any){if(value.startsWith('community_id.is.null')){const match=/community_id\.in\.\(([^)]*)\)/.exec(value);const ids=match?match[1].split(','):[];this.rows=this.rows.filter(r=>r.community_id===null||ids.includes(r.community_id));}if(value==='visibility.eq.public,visibility.is.null')this.rows=this.rows.filter(r=>r.visibility==='public'||r.visibility===null);if(value.includes('is_private.eq.false'))this.rows=this.rows.filter(r=>options?.referencedTable==='category'?r.category&&!r.category.is_private:!r.is_private);return this}
  not(){return this}
  order(){return this}
  limit(max:number){this.max=max;return this}

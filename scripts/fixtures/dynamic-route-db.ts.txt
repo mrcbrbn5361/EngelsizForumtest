@@ -1,5 +1,5 @@
 /** Local synthetic database surface for dynamic frontend fixtures. No network or writes. */
-const author={id:'10000000-0000-4000-8000-000000000001',username:'fixture-author',full_name:'Fixture Author',avatar_url:null,bio:'Synthetic public profile.',role:'user',level:4,xp:300,is_verified:true,reputation_points:8,created_at:'2026-12-22T08:00:00Z',privacy_prefs:{profileVisibility:'public'}};
+const author={id:'10000000-0000-4000-8000-000000000001',username:'fixture-author',full_name:'Fixture Author',avatar_url:null,bio:'Synthetic public profile.',role:'user',level:4,xp:300,is_verified:true,reputation_points:8,created_at:'2026-12-22T08:00:00Z',is_discoverable:true,privacy_prefs:{profileVisibility:'everyone'}};
 const member={...author,id:'10000000-0000-4000-8000-000000000002',username:'fixture-private',full_name:'PRIVATE-NAME-FIXTURE',bio:'PRIVATE-BIO-FIXTURE',privacy_prefs:{profileVisibility:'members'}};
 const cat={id:'20000000-0000-4000-8000-000000000001',slug:'fixture-category',name:'Fixture category',description:'A synthetic public category.',parent_id:null,is_private:false,sort_order:1};
 const child={...cat,id:'20000000-0000-4000-8000-000000000002',slug:'fixture-child',name:'Fixture child category',parent_id:cat.id};

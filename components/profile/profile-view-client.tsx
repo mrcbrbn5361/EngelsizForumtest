@@ -12,16 +12,17 @@ import { toast } from 'sonner';
 import { Calendar, MessageSquare, UserPlus, UserCheck, Settings, ArrowRight, ShieldCheck, Eye, Award, CheckCircle2, Heart, Star, BookOpen } from 'lucide-react';
 
 interface ProfileViewClientProps {
- targetProfile:{id:string;username:string;full_name?:string|null;avatar_url?:string|null;bio?:string|null;role:'admin'|'moderator'|'user';is_verified?:boolean;created_at:string;xp?:number;level?:number;is_banned?:boolean;reputation_points?:number};
- stats:{topicCount:number;commentCount:number};
+ targetProfile:{id:string;username:string;full_name?:string|null;avatar_url?:string|null;bio?:string|null;role:'admin'|'moderator'|'user';is_verified?:boolean;created_at:string;xp?:number;level?:number};
+ stats:{topicCount:number|null;commentCount:number|null};
  recentTopics:{id:string;title:string;created_at:string;comments_count?:number;views_count?:number}[];
+ recentTopicsUnavailable?:boolean;
  initialFollowing?:boolean|null;
  viewerId?:string|null;
  membersOnly?:boolean;
  badges?:{name:string;description?:string|null;icon?:string|null}[];
 }
 
-export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollowing=false,badges=[],viewerId=null,membersOnly=false}:ProfileViewClientProps){
+export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollowing=false,badges=[],viewerId=null,membersOnly=false,recentTopicsUnavailable=false}:ProfileViewClientProps){
  const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile:sessionProfile,readOnly,loading}=useAuth();
  const profile=accountProfileForView(user?.id,sessionProfile,loading);
  const currentViewer=user?.id||null,viewerMatches=currentViewer===viewerId;
@@ -34,6 +35,7 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const moderator=profile?.role==='admin'||profile?.role==='moderator';
  const label=targetProfile.role==='admin'?t('Yönetici','Administrator'):targetProfile.role==='moderator'?t('Moderatör','Moderator'):t('Üye','Member');
  const formatDate=(value:string)=>{ const date=new Date(value);return Number.isNaN(date.getTime())?'—':new Intl.DateTimeFormat(locale==='en'?'en-GB':'tr-TR',{dateStyle:'medium'}).format(date); };
+ const count=(value:number|null)=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:<><span aria-hidden="true">—</span><span className="sr-only">{t('Alınamadı','Unavailable')}</span></>;
  const signIn=()=>router.push('/login?returnTo='+encodeURIComponent('/profile/'+targetProfile.id));
  const toggle=async()=>{
   if(!user){signIn();return;}
@@ -63,14 +65,14 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
   {user&&readOnly&&!own&&<p className="ef-preview-note">{t("Önizlemede takip durumunu değiştiremezsiniz.","Follow status cannot be changed in preview.")}</p>}
   <div className="ef-profile-grid">
    <aside className="ef-resource-article"><h2>{t('Hakkında','About')}</h2><p>{targetProfile.bio||t('Henüz biyografi eklenmemiş.','No biography has been added yet.')}</p><dl className="ef-stat-grid">
-    <div><dt>{t('Konular','Topics')}</dt><dd>{stats.topicCount}</dd></div><div><dt>{t('Yanıtlar','Replies')}</dt><dd>{stats.commentCount}</dd></div><div><dt>{t('Seviye','Level')}</dt><dd>{targetProfile.level||1}</dd></div><div><dt>XP</dt><dd>{targetProfile.xp||0}</dd></div>
+    <div><dt>{t('Konular','Topics')}</dt><dd>{count(stats.topicCount)}</dd></div><div><dt>{t('Yanıtlar','Replies')}</dt><dd>{count(stats.commentCount)}</dd></div><div><dt>{t('Seviye','Level')}</dt><dd>{targetProfile.level||1}</dd></div><div><dt>XP</dt><dd>{targetProfile.xp||0}</dd></div>
    </dl>
    {badges.length>0&&<section className="space-y-2 mb-4"><h3 className="font-bold">{t('Başarı rozetleri','Achievement badges')}</h3><ul className="flex flex-wrap gap-2">{badges.map((b,index)=>{const Icon=b.icon==='heart'?Heart:b.icon==='star'?Star:b.icon==='shield'?ShieldCheck:b.icon==='book'?BookOpen:Award;return <li key={index} className="inline-flex items-center gap-1 text-sm bg-surface-hover border border-line rounded-md px-2 py-1" title={b.description||b.name}><Icon size={16} aria-hidden="true"/>{b.name}</li>})}</ul></section>}
    {moderator&&<div className="ef-resource-notice"><ShieldCheck size={19}/><h3>{t('Moderasyon','Moderation')}</h3><p>{t('Hesap ve içerik işlemlerini yetkili yönetim ekranında yapın.','Review account and content actions in the authorized staff workspace.')}</p><Link className="ef-text-link" href={profile?.role==='admin'?'/admin/users':'/admin/content'}>{t('Yönetimi aç','Open staff workspace')}<ArrowRight size={15}/></Link></div>}
    </aside>
    <section className="ef-panel">
-    <div className="ef-panel-heading"><div><h2>{t('Son tartışmalar','Recent discussions')}</h2><p>{t('Görüntüleme yetkiniz bulunan konular.','Topics that you have permission to view.')}</p></div></div>
-    {recentTopics.length?<ul className="ef-feed">{recentTopics.map(topic=><li key={topic.id} className="ef-profile-topic"><Link href={'/discussions/'+topic.id} className="ef-topic-link">{topic.title}</Link><div className="ef-topic-meta"><span>{formatDate(topic.created_at)}</span><span><MessageSquare size={13}/> {topic.comments_count||0} {t('yanıt','replies')}</span><span><Eye size={13}/> {topic.views_count||0} {t('görüntüleme','views')}</span></div></li>)}</ul>:<div className="ef-state">{t('Gösterilecek tartışma yok.','No discussions to show.')}</div>}
+    <div className="ef-panel-heading"><div><h2>{t('Son tartışmalar','Recent discussions')}</h2><p>{t('Herkese açık tartışmalar.','Public discussions.')}</p></div></div>
+    {recentTopicsUnavailable?<div className="ef-state" role="alert">{t('Tartışmalar şu anda yüklenemedi.','Discussions are currently unavailable.')} <button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yeniden dene','Retry')}</button></div>:recentTopics.length?<ul className="ef-feed">{recentTopics.map(topic=><li key={topic.id} className="ef-profile-topic"><Link href={'/discussions/'+topic.id} className="ef-topic-link">{topic.title}</Link><div className="ef-topic-meta"><span>{formatDate(topic.created_at)}</span><span><MessageSquare size={13}/> {topic.comments_count||0} {t('yanıt','replies')}</span><span><Eye size={13}/> {topic.views_count||0} {t('görüntüleme','views')}</span></div></li>)}</ul>:<div className="ef-state">{t('Gösterilecek tartışma yok.','No discussions to show.')}</div>}
    </section>
   </div>
  </div>;
