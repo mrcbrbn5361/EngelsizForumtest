@@ -22,6 +22,7 @@ const FILTERS=['none','protanopia','deuteranopia','tritanopia','achromatopsia'] 
 
 export function AccessibilityMenu({isOpen,onClose}:{isOpen:boolean;onClose:()=>void}){
  const t=useTranslations('a11y.menu'),ui=useUiText(),a=useAccessibility();
+ const closeRef=useRef<HTMLButtonElement>(null);
  const [demo,setDemo]=useState(false),demoTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>{
   if(!isOpen||!a.visualAlerts){setDemo(false);if(demoTimer.current)clearTimeout(demoTimer.current);}
@@ -33,13 +34,13 @@ export function AccessibilityMenu({isOpen,onClose}:{isOpen:boolean;onClose:()=>v
   if(demoTimer.current)clearTimeout(demoTimer.current);
   demoTimer.current=setTimeout(()=>setDemo(false),1600);
  };
- return <ModalSurface open={isOpen} onClose={onClose} label={t('dialogLabel')} id="accessibility-menu-panel" className="ef-accessibility-modal">
+ return <ModalSurface open={isOpen} onClose={onClose} label={t('dialogLabel')} id="accessibility-menu-panel" className="ef-accessibility-modal" initialFocusRef={closeRef}>
   <div className="ef-accessibility-panel" data-notification-demo={demo}>
    <header className="ef-a11y-menu-header">
     <div className="ef-a11y-menu-title"><Accessibility size={24} aria-hidden="true"/><div><h2>{t('title')}</h2><p>{t('subtitle')}</p></div></div>
     <div className="ef-a11y-menu-actions">
      <button type="button" className="ef-secondary" title={t('resetTitle')} aria-label={t('resetAria')} onClick={a.resetSettings}><RotateCcw size={18} aria-hidden="true"/></button>
-     <button type="button" className="ef-secondary" title={t('closeTitle')} aria-label={t('closeAria')} onClick={onClose}><X size={21} aria-hidden="true"/></button>
+     <button ref={closeRef} type="button" className="ef-secondary" title={t('closeTitle')} aria-label={t('closeAria')} onClick={onClose}><X size={21} aria-hidden="true"/></button>
     </div>
    </header>
    <div className="ef-a11y-body">

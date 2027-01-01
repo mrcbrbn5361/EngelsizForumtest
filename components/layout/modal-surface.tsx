@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 
 /** Native modal: focus containment, Escape, top-layer backdrop and focus restoration. */
-export function ModalSurface({ open, onClose, label, className, children, id, describedBy, dismissible = true }: {
+export function ModalSurface({ open, onClose, label, className, children, id, describedBy, dismissible = true, initialFocusRef }: {
   open: boolean; onClose: () => void; label: string; className?: string;
   children: ReactNode; id?: string; describedBy?: string; dismissible?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -13,14 +14,25 @@ export function ModalSurface({ open, onClose, label, className, children, id, de
     if (!dialog || !open) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
+    // Let the native dialog choose an explicitly safe entry point instead of
+    // its first tabbable control (which may modify or reset saved settings).
+    const requestedFocus = initialFocusRef?.current;
+    const safeFocus = requestedFocus && dialog.contains(requestedFocus) &&
+      requestedFocus.tabIndex >= 0 && !requestedFocus.matches(':disabled') &&
+      !requestedFocus.closest('[inert]') ? requestedFocus : null;
+    const hadAutofocus = safeFocus?.hasAttribute('autofocus');
+    safeFocus?.setAttribute('autofocus', '');
     dialog.showModal();
+    if (safeFocus && safeFocus.getClientRects().length && document.activeElement !== safeFocus)
+      safeFocus.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
     return () => {
       if (dialog.open) dialog.close();
+      if (!hadAutofocus) safeFocus?.removeAttribute('autofocus');
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
   return (
     <dialog ref={ref} id={id} aria-label={label} aria-describedby={describedBy}
       className={`ef-modal ${className || ''}`}
