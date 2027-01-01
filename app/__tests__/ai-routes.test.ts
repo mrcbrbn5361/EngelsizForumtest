@@ -23,15 +23,7 @@ beforeEach(() => { generate.mockClear(); currentUser = null; });
 // The mention route's explicit consent, actor/resource, bot, rate and persistence
 // contracts are exercised in ai-mention-safety-boundary.test.ts.
 
-describe('/api/generate-alt-text', () => {
-  it('refuses guests and oversized images', async () => {
-    const { POST } = await import('@/app/api/generate-alt-text/route');
-    expect((await POST(post('/api/generate-alt-text', { imageBase64: 'aGk=' }, '10.0.3.1') as any)).status).toBe(401);
-    currentUser = { id: 'u4' };
-    expect((await POST(post('/api/generate-alt-text', { imageBase64: 'a'.repeat(7_000_001) }, '10.0.3.1') as any)).status).toBe(413);
-    expect((await POST(post('/api/generate-alt-text', { imageBase64: 'aGk=', mimeType: 'image/png' }, '10.0.3.1') as any)).status).toBe(200);
-  });
-});
+// Alt text explicit consent, account and provider boundary tests are in alt-text-safety-boundary.test.ts.
 
 describe('/api/summarize', () => {
   it('limits summaries to 10 a minute per address', async () => {
