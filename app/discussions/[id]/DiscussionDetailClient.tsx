@@ -93,13 +93,14 @@ interface TopicData {
 interface DiscussionDetailClientProps {
   initialTopic: TopicData;
   initialComments: CommentData[];
+  aiMentionEnabled?:boolean;
 }
 
 export default function DiscussionDetailClient(props:DiscussionDetailClientProps){
  const {user}=useAuth();
  return <DiscussionWorkspace key={props.initialTopic.id+':'+(user?.id||'anonymous')} {...props}/>;
 }
-function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetailClientProps) {
+function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=false }: DiscussionDetailClientProps) {
   const t = useTranslations('discussions.detail');
   const tCommon = useTranslations('discussions.common');
   const dateLocale = useDateLocale();
@@ -295,28 +296,35 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
         }
 
         // Check if @EngelsizAI is mentioned
-        if (/@engelsizai/i.test(currentReplyText)) {
-          toast.success(t('toasts.aiTagged'));
+        if (parseForumQuoteTree(currentReplyText).some(node=>node.kind==='text'&&/@engelsizai\b/i.test(node.value))) {
+          if(!aiMentionEnabled||topic.is_locked){
+            toast.info(tx('EngelsizAI şu anda kullanılamıyor. Yorumunuz kaydedildi.','EngelsizAI is currently unavailable. Your comment was saved.'));
+            return;
+          }
+          if(!window.confirm(tx('Alıntılar hariç kendi etiket mesajınız yanıt oluşturmak için Gemini sağlayıcısına gönderilecek. Kişisel sağlık veya kimlik bilgisi paylaşmayın. Yapay zekâ yanıtı herkese açık yayımlanabilir. Devam edilsin mi?','Your own mention text, excluding quotations, will be sent to Gemini to generate a reply. Avoid personal health or identity information. The AI reply may be published publicly. Continue?')))return;
+          toast.success(tx('EngelsizAI isteğiniz gönderiliyor…','Sending your EngelsizAI request…'));
           try {
             const aiRes = await fetch('/api/ai/mention', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 topicId: topic.id,
-                userPrompt: currentReplyText
+                eventId:data.id,
+                expectedUserId:owner,
+                consent:true
               })
             });
             const aiData = await aiRes.json();
             if(!active())return;
             if (!aiRes.ok) {
-              toast.error(aiData.error || t('toasts.aiFailed'));
+              toast.error(t('toasts.aiFailed'));
             } else if (aiData.success && aiData.comment) {
-              setComments(prev => [...prev, aiData.comment as CommentData]);
-              setTopic(prev => ({ ...prev, comments_count: (prev.comments_count || 0) + 1 }));
+              setComments(prev => prev.some(comment=>comment.id===aiData.comment.id)?prev:[...prev, aiData.comment as CommentData]);
+              if(aiData.created===true)setTopic(prev => ({ ...prev, comments_count: (prev.comments_count || 0) + 1 }));
               toast.success(t('toasts.aiReplied'));
             }
-          } catch (aiCallErr) {
-            console.error("Failed to fetch EngelsizAI mention response:", aiCallErr);
+          } catch {
+            if(active())toast.error(t('toasts.aiFailed'));
           }
         }
       }

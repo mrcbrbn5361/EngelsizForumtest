@@ -84,3 +84,10 @@ export async function generateContentWithRetry(params: GeminiGenerateParams) {
   throw new Error(friendlyMessage);
 }
 
+
+/** Explicitly opted-in forum mentions use the existing primary model once.
+ * No retry/fallback fan-out that could consume additional model quota. */
+export async function generateContentOnce(params: GeminiGenerateParams) {
+  if (!ai) throw new Error('Gemini unavailable');
+  return ai.models.generateContent({model:'gemini-2.5-flash',contents:params.contents,config:params.config});
+}
