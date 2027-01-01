@@ -1,18 +1,23 @@
 /** Read-only visual/navigation smoke test. Never use fixture mode outside localhost. */
 const { chromium } = require('playwright');
+const fs=require('node:fs');
 const base = process.env.BASE_URL || 'http://127.0.0.1:3010';
+if(!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base))throw Error('Synthetic localhost only');
+const executable=process.env.BROWSER_EXECUTABLE||(fs.existsSync('/tmp/chromium')?'/tmp/chromium':undefined);
 const widths = [320,390,768,960,1024,1250,1366,1920];
 const results=[];
 const expect=(condition, description)=>{ if(!condition) throw Error(description); };
 (async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE ? {executablePath:process.env.BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+ const browser=await chromium.launch({headless:true,...(executable ? {executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
  try{
  for(const locale of ['tr','en']){
   const context=await browser.newContext({locale:locale==='tr'?'tr-TR':'en-US',viewport:{width:960,height:850}});
   await context.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);
+  await context.route('**/*',r=>{const req=r.request(),u=new URL(req.url());if(u.hostname==='synthetic.supabase.invalid')return r.fulfill({status:401,contentType:'application/json',body:'{"message":"Synthetic anonymous session"}'});if(u.origin!==base)return r.abort();if(u.pathname==='/api/visitor-stats')return r.fulfill({status:200,contentType:'application/json',body:'{}'});if(u.pathname.startsWith('/api/')&&!['GET','HEAD'].includes(req.method()))return r.fulfill({status:403,body:'{}'});return r.continue()});
   await context.addInitScript(()=>localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true})));
   const p=await context.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base+'/',{waitUntil:'domcontentloaded'});await p.locator('.ef-global-nav').waitFor();
+  if(await p.evaluate(()=>window.__efFixtureReady===true)){await p.evaluate(()=>window.dispatchEvent(new CustomEvent('ef-fixture-account-change',{detail:'out'})));await p.waitForFunction(()=>window.__efFixtureMode==='out');}
   for(const width of widths){
    await p.setViewportSize({width,height:850});
    await p.waitForTimeout(100);

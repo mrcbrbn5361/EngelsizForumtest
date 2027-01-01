@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Accessibility, ArrowUp, ExternalLink, Heart, Settings2 } from 'lucide-react';
 import { useUiText } from '@/hooks/use-ui-text';
+import { exactNavigationCurrent } from '@/lib/navigation-current';
 
 type FooterLink = { href: string; label: string };
 
@@ -111,7 +112,7 @@ export function Footer() {
               <ul className="space-y-0.5">
                 {group.links.map(({ href, label }) => (
                   <li key={href} className="min-w-0">
-                    <Link href={href} aria-current={pathname === href ? 'page' : undefined} className={linkClass}>
+                    <Link href={href} aria-current={exactNavigationCurrent(pathname, href)} className={linkClass}>
                       <span className="min-w-0 break-words">{label}</span>
                     </Link>
                   </li>

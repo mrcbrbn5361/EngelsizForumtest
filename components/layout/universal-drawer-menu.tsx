@@ -1,5 +1,7 @@
 'use client';
 
+import { exactNavigationCurrent, type NavigationCurrent } from '@/lib/navigation-current';
+
 import React from 'react';
 import { openEngelsizAI } from '@/lib/assistant-ui';
 import { useUiText } from '@/hooks/use-ui-text';
@@ -45,6 +47,14 @@ interface UniversalDrawerMenuProps {
 
 export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProps) {
   const pathname = usePathname();
+  const current = (href: string): NavigationCurrent => {
+    if (exactNavigationCurrent(pathname, href)) return 'page';
+    if (href === '/' && (pathname === '/search' || pathname?.startsWith('/category/'))) return 'location';
+    if (href === '/discussions' && pathname?.startsWith('/discussions/') && pathname !== '/discussions/new') return 'location';
+    if (href === '/communities' && pathname?.startsWith('/communities/')) return 'location';
+    if (href === '/admin' && pathname?.startsWith('/admin/')) return 'location';
+    return undefined;
+  };
   const router = useRouter();
   const t = useTranslations('nav.drawer');
   const ui=useUiText();
@@ -92,7 +102,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
           
           {/* Quick Action Button */}
           <Link
-            href="/discussions/new"
+            href="/discussions/new" aria-current={current('/discussions/new')}
             onClick={onClose}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors shadow-xs"
           >
@@ -108,10 +118,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </div>
             
             <Link
-              href="/"
+              href="/" aria-current={current('/')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -122,10 +132,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/discussions"
+              href="/discussions" aria-current={current('/discussions')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/discussions' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/discussions') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -136,10 +146,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/communities"
+              href="/communities" aria-current={current('/communities')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname?.startsWith('/communities') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/communities') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -157,10 +167,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </div>
 
             <Link
-              href="/hesaplama"
+              href="/hesaplama" aria-current={current('/hesaplama')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/hesaplama' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/hesaplama') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -171,10 +181,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/hesaplama/balthazard"
+              href="/hesaplama/balthazard" aria-current={current('/hesaplama/balthazard')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/hesaplama/balthazard' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/hesaplama/balthazard') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -185,10 +195,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/hesaplama/otv"
+              href="/hesaplama/otv" aria-current={current('/hesaplama/otv')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/hesaplama/otv' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/hesaplama/otv') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -199,10 +209,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/hesaplama/erken-emeklilik"
+              href="/hesaplama/erken-emeklilik" aria-current={current('/hesaplama/erken-emeklilik')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/hesaplama/erken-emeklilik' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/hesaplama/erken-emeklilik') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -213,10 +223,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/hesaplama/vergi-indirimi"
+              href="/hesaplama/vergi-indirimi" aria-current={current('/hesaplama/vergi-indirimi')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/hesaplama/vergi-indirimi' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/hesaplama/vergi-indirimi') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -227,10 +237,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/hesaplama/engelli-ayligi"
+              href="/hesaplama/engelli-ayligi" aria-current={current('/hesaplama/engelli-ayligi')}
               onClick={onClose}
               className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                pathname === '/hesaplama/engelli-ayligi' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
+                current('/hesaplama/engelli-ayligi') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-fg-2 hover:bg-surface-raised hover:text-fg'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -239,9 +249,8 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </span>
               <span className="text-[10px] font-mono text-fg-5">SYDV</span>
             </Link>
+            <Link href="/hesaplama/evde-bakim" aria-current={current('/hesaplama/evde-bakim')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.homeCare')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/hesaplama/kidem-ihbar" aria-current={current('/hesaplama/kidem-ihbar')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Receipt size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.severance')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
           </div>
-
-<Link href="/hesaplama/evde-bakim" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.homeCare')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/hesaplama/kidem-ihbar" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Receipt size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.severance')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
           {/* 3. Kullanıcı Yetkisi / Özel Alanlar (Üye Girişi Yapıldıysa) */}
           {isLoggedIn && (
             <div className="space-y-1.5 pt-2 border-t border-line">
@@ -250,7 +259,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </div>
 
               <Link
-                href={`/profile/${user.id}`}
+                href={`/profile/${user.id}`} aria-current={current(`/profile/${user.id}`)}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-raised hover:text-fg transition-colors"
               >
@@ -262,7 +271,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/messages"
+                href="/messages" aria-current={current('/messages')}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-raised hover:text-fg transition-colors"
               >
@@ -274,7 +283,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/tercihler"
+                href="/tercihler" aria-current={current('/tercihler')}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-raised hover:text-fg transition-colors"
               >
@@ -286,10 +295,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/developers"
+                href="/developers" aria-current={current('/developers')}
                 onClick={onClose}
                 className={`flex items-center justify-between px-3 py-2 rounded-md font-medium transition-colors ${
-                  pathname === '/developers' ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-indigo-300 light:text-indigo-700 hover:bg-surface-raised hover:text-fg'
+                  current('/developers') ? 'bg-surface-hover text-indigo-400 light:text-indigo-700 border border-line' : 'text-indigo-300 light:text-indigo-700 hover:bg-surface-raised hover:text-fg'
                 }`}
               >
                 <span className="flex items-center gap-2.5">
@@ -312,7 +321,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </div>
 
               <Link
-                href="/admin"
+                href="/admin" aria-current={current('/admin')}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-bold text-amber-300 light:text-amber-800 bg-amber-950/40 light:bg-amber-50/40 border border-amber-800/60 hover:bg-amber-900/60 light:hover:bg-amber-100/60 transition-colors"
               >
@@ -326,7 +335,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/visitor-stats"
+                href="/visitor-stats" aria-current={current('/visitor-stats')}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-raised hover:text-fg transition-colors"
               >
@@ -338,7 +347,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/developers"
+                href="/developers" aria-current={current('/developers')}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-raised hover:text-fg transition-colors"
               >
@@ -350,7 +359,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </Link>
 
               <Link
-                href="/widgets"
+                href="/widgets" aria-current={current('/widgets')}
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-indigo-400 light:text-indigo-700 hover:bg-surface-raised hover:text-indigo-300 light:hover:text-indigo-700 transition-colors"
               >
@@ -372,7 +381,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </div>
 
             <Link
-              href="/about"
+              href="/about" aria-current={current('/about')}
               onClick={onClose}
               className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"
             >
@@ -384,7 +393,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/help"
+              href="/help" aria-current={current('/help')}
               onClick={onClose}
               className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"
             >
@@ -396,7 +405,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/terms"
+              href="/terms" aria-current={current('/terms')}
               onClick={onClose}
               className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"
             >
@@ -408,7 +417,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             </Link>
 
             <Link
-              href="/privacy"
+              href="/privacy" aria-current={current('/privacy')}
               onClick={onClose}
               className="flex items-center justify-between px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"
             >
@@ -418,9 +427,9 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
               </span>
               <ChevronRight size={13} className="text-fg-5" />
             </Link>
+            <Link href="/accessibility-settings" aria-current={current('/accessibility-settings')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><SlidersHorizontal size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.accessibilitySettings')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/accessibility" aria-current={current('/accessibility')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><ShieldCheck size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.accessibilityStatement')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/security" aria-current={current('/security')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Shield size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.security')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
           </div>
-
-<Link href="/accessibility-settings" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><SlidersHorizontal size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.accessibilitySettings')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/accessibility" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><ShieldCheck size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.accessibilityStatement')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/security" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Shield size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.security')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/webmcp" onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Activity size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.webmcp')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
+          <Link href="/webmcp" aria-current={current('/webmcp')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Activity size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.webmcp')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
           {/* 6. Sponsorluk & Destekçiler */}
           <div className="p-3 rounded-md bg-surface-raised border border-line space-y-2">
             <div className="flex items-center justify-between text-[11px] font-bold text-fg">
@@ -473,14 +482,14 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
           ) : (
             <div className="flex items-center gap-2 w-full">
               <Link
-                href="/login"
+                href="/login" aria-current={current('/login')}
                 onClick={onClose}
                 className="flex-1 py-1.5 text-center bg-surface-hover border border-line rounded text-xs font-medium text-fg hover:bg-line transition-colors"
               >
                 {t('login')}
               </Link>
               <Link
-                href="/register"
+                href="/register" aria-current={current('/register')}
                 onClick={onClose}
                 className="flex-1 py-1.5 text-center bg-indigo-600 rounded text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
               >

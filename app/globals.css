@@ -556,7 +556,7 @@ html.achromatopsia {
 .ef-nav-actions :is(a,button) { min-width:44px; min-height:44px; }
 .ef-global-nav .ef-nav-brand button { min-width:44px; min-height:44px; }
 .ef-global-nav .ef-nav-brand a { min-width:44px; min-height:44px; justify-content:center; }
-.ef-global-nav .ef-nav-links a { min-height:40px; padding:.4rem .7rem; }
+.ef-global-nav .ef-nav-links a { min-height:44px; padding:.4rem .7rem; }
 .ef-quick-bar button { min-height:36px; }
 .ef-quick-bar button:focus-visible { outline:2px solid var(--ef-link); outline-offset:1px; }
 .ef-hero-copy { padding:clamp(1.15rem,2.8vw,1.8rem); }
@@ -1130,3 +1130,41 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 
 .ef-a11y-options[data-stacked=true]{grid-template-columns:1fr;}
 .ef-a11y-options button .ef-a11y-font-sample{color:var(--ef-fg);font-size:.92rem;font-weight:600;}
+
+/* Balance small-screen navigation in text-sized rows rather than leaving
+   a single orphaned destination. Icons are decorative; every label stays. */
+@media(max-width:480px){
+ .ef-global-nav .ef-nav-links{display:flex;flex-wrap:wrap;align-items:stretch;gap:.25rem;}
+ .ef-global-nav .ef-nav-links a{flex:1 1 calc((100% - .5rem)/3);min-width:0;max-width:100%;min-height:44px;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;padding:.35rem .3rem;}
+ .ef-global-nav .ef-nav-links a svg{display:none;}
+}
+
+/* Current drawer and footer aliases share the same calm active navigation styling. */
+.ef-drawer-body a[aria-current="page"],
+.ef-drawer-body a[aria-current="location"] {
+  background: var(--ef-surface-hover);
+  color: var(--ef-fg);
+  box-shadow: inset 0 0 0 1px var(--ef-line);
+}
+#site-footer a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 600;
+}
+
+/* At enlarged text sizes, tablet navigation also avoids a lone second-row link. */
+@media(min-width:481px) and (max-width:900px){
+ html[data-font-size="xl"] .ef-global-nav .ef-nav-links{display:flex;flex-wrap:wrap;align-items:stretch;gap:.25rem;}
+ html[data-font-size="xl"] .ef-global-nav .ef-nav-links a{flex:1 1 calc((100% - .5rem)/3);min-width:0;max-width:100%;min-height:44px;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;}
+}
+
+/* The account avatar is a full 44px target without a redundant chevron on phones. */
+@media(max-width:480px){
+ .ef-global-nav .ef-nav-account-trigger{width:44px;min-width:44px;max-width:44px;padding:0;gap:0;justify-content:center;}
+ .ef-global-nav .ef-nav-account-chevron{display:none;}
+}
+@media(max-width:350px){
+ .ef-global-nav .ef-navbar-main{padding-inline:.5rem;column-gap:2px;}
+ .ef-global-nav .ef-nav-brand{gap:4px;}
+ .ef-global-nav .ef-nav-actions{gap:3px;}
+}

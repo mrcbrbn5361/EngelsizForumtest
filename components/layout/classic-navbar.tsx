@@ -32,11 +32,13 @@ import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { useKeyboardShortcuts } from '@/lib/hotkeys';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { primaryNavigationCurrent } from '@/lib/navigation-current';
 
 export default function ClassicNavbar() {
   const { user, profile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const current = (href: string) => primaryNavigationCurrent(pathname, href);
   const t = useTranslations('nav.navbar');
   const ui=useUiText();
 
@@ -146,12 +148,12 @@ export default function ClassicNavbar() {
         </div>
 
         {/* Center Nav Links - High Contrast & Clean Navigation */}
-        <nav className="ef-nav-links items-center gap-1 text-xs">
+        <nav aria-label={ui('Ana gezinme', 'Primary navigation')} className="ef-nav-links items-center gap-1 text-xs">
           <Link 
-            href="/" aria-current={pathname === '/' ? 'page' : undefined}
+            href="/" aria-current={current('/')}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors",
-              pathname === '/' 
+              current('/') 
                 ? "bg-surface-hover text-fg border border-line" 
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
@@ -160,10 +162,10 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/discussions" aria-current={pathname === '/discussions' ? 'page' : undefined}
+            href="/discussions" aria-current={current('/discussions')}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5",
-              pathname === '/discussions' 
+              current('/discussions') 
                 ? "bg-surface-hover text-fg border border-line" 
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
@@ -173,10 +175,10 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/hesaplama" aria-current={pathname?.startsWith('/hesaplama') ? 'page' : undefined}
+            href="/hesaplama" aria-current={current('/hesaplama')}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5",
-              pathname?.startsWith('/hesaplama') 
+              current('/hesaplama') 
                 ? "bg-surface-hover text-fg border border-line" 
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
@@ -186,10 +188,10 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/about" 
+            href="/about" aria-current={current('/about')} 
             className={cn(
               "hidden 2xl:block px-2.5 py-1.5 rounded-md font-medium transition-colors",
-              pathname === '/about' 
+              current('/about') 
                 ? "bg-surface-hover text-fg border border-line" 
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
@@ -198,10 +200,10 @@ export default function ClassicNavbar() {
           </Link>
 
           <Link 
-            href="/help" aria-current={pathname === '/help' ? 'page' : undefined}
+            href="/help" aria-current={current('/help')}
             className={cn(
               "px-2.5 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5",
-              pathname === '/help' 
+              current('/help') 
                 ? "bg-surface-hover text-fg border border-line" 
                 : "text-fg-3 hover:text-fg hover:bg-surface-raised"
             )}
@@ -212,10 +214,10 @@ export default function ClassicNavbar() {
 
           {(profile?.role === 'admin' || profile?.role === 'moderator') && (
             <Link 
-              href="/admin" 
+              href="/admin" aria-current={current('/admin')} 
               className={cn(
                 "px-2.5 py-1 rounded-md font-bold transition-colors flex items-center gap-1 text-amber-300 light:text-amber-800 border border-amber-600/60 bg-amber-950/40 light:bg-amber-50/40",
-                pathname?.startsWith('/admin') && "bg-amber-900/60 light:bg-amber-100/60 text-white border-amber-400 light:border-amber-800"
+                current('/admin') && "bg-amber-900/60 light:bg-amber-100/60 text-white border-amber-400 light:border-amber-800"
               )}
             >
               <ShieldCheck size={14} />
@@ -282,7 +284,7 @@ export default function ClassicNavbar() {
               <button
                 type="button"
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
-                className="h-9 flex items-center gap-2 px-2.5 rounded-md border border-line bg-surface-raised hover:bg-surface-hover cursor-pointer text-xs"
+                className="ef-nav-account-trigger h-9 flex items-center gap-2 px-2.5 rounded-md border border-line bg-surface-raised hover:bg-surface-hover cursor-pointer text-xs"
                 aria-label={t('account.profile')} aria-expanded={isProfileOpen}
               >
                 <UserAvatar
@@ -294,7 +296,7 @@ export default function ClassicNavbar() {
                 <span className="ef-nav-username hidden sm:inline font-semibold text-fg-2 max-w-[90px] truncate">
                   {profile?.username || t('account.fallbackName')}
                 </span>
-                <ChevronDown size={14} className="text-fg-4" />
+                <ChevronDown size={14} className="ef-nav-account-chevron text-fg-4" aria-hidden="true" />
               </button>
 
               {isProfileOpen && (
