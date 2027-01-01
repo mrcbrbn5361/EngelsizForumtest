@@ -21,6 +21,7 @@ function SearchContent(){
  const [categories,setCategories]=useState<Category[]>([]),[categoryError,setCategoryError]=useState(false),[categoryLoading,setCategoryLoading]=useState(true);
  const [results,setResults]=useState<SearchTopic[]>([]),[loading,setLoading]=useState(false),[failure,setFailure]=useState(false),[truncated,setTruncated]=useState(false);
  const [listening,setListening]=useState(false),[voiceSupported,setVoiceSupported]=useState(false);
+ const queryInputRef=useRef<HTMLInputElement>(null);
  const generation=useRef(0),controller=useRef<AbortController|null>(null),recognition=useRef<any>(null);
  const categoryGeneration=useRef(0),categoryController=useRef<AbortController|null>(null);
  const activeSearchKey=JSON.stringify([initialQ,initialCat]);
@@ -71,7 +72,9 @@ function SearchContent(){
   router.replace(newPath,{scroll:false});
  };
  const submit=(e:React.FormEvent)=>{e.preventDefault();updateUrl(query,categoryId);};
- const clear=()=>{setQuery('');setCategoryId('');updateUrl('','');};
+ // Clear buttons disappear when the query is emptied. Return keyboard focus
+ // to the persistent query field before that render, including from empty results.
+ const clear=()=>{queryInputRef.current?.focus();setQuery('');setCategoryId('');updateUrl('','');};
  const startVoice=()=>{
   if(listening){recognition.current?.stop();return;}
   if(!voiceSupported){toast.info(t('toasts.voiceUnsupported'));return;}
@@ -92,7 +95,7 @@ function SearchContent(){
    <header className="ef-panel"><div className="ef-panel-heading"><div><h1 id="search-heading" className="text-2xl sm:text-3xl font-bold font-heading text-fg">{t('heading')}</h1><p>{t('description')}</p></div></div>
     <form role="search" aria-label={t('queryLabel')} className="ef-discussion-filters" onSubmit={submit}>
      <label htmlFor="forum-search-query" className="font-semibold text-fg-2">{t('queryLabel')}</label>
-     <div className="ef-discussion-search"><div className="ef-discussion-searchfield"><Search size={19} aria-hidden="true"/><input id="forum-search-query" type="search" maxLength={160} value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('placeholder')}/></div><button type="submit" className="ef-primary"><Search size={18} aria-hidden="true"/>{t('submit')}</button></div>
+     <div className="ef-discussion-search"><div className="ef-discussion-searchfield"><Search size={19} aria-hidden="true"/><input ref={queryInputRef} id="forum-search-query" type="search" maxLength={160} value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('placeholder')}/></div><button type="submit" className="ef-primary"><Search size={18} aria-hidden="true"/>{t('submit')}</button></div>
      <div className="ef-discussion-category"><label htmlFor="forum-search-category">{t('categoryAria')}</label><select id="forum-search-category" className="ef-field" value={selectedValue} disabled={categoryLoading} onChange={e=>setCategoryId(e.target.value)}><option value="">{t('allForums')}</option>{selectedValue&&!categories.some(c=>c.slug===selectedValue)&&<option value={selectedValue}>{selectedValue}</option>}{categories.map(c=><option key={c.id} value={c.slug||c.id}>{categoryLabel(c,locale).name}</option>)}</select>{categoryError&&<button className="ef-secondary" type="button" onClick={loadCategories}><RefreshCw size={15}/>{t('retry')}</button>}</div>
      <div className="flex flex-wrap gap-2">{voiceSupported&&<button type="button" className="ef-secondary" aria-pressed={listening} onClick={startVoice}>{listening?<MicOff size={18}/>:<Mic size={18}/>} {listening?t('stopVoice'):t('voiceTitle')}</button>}{(query||categoryId||searched)&&<button className="ef-secondary" type="button" onClick={clear}><X size={17}/>{t('clearAria')}</button>}</div>
      {listening&&<p role="status" className="ef-subtle">{t('toasts.listening')}</p>}
