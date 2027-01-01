@@ -167,3 +167,21 @@ export async function generateTTSWithYeterly(params: YeterlyTTSParams) {
   throw lastError || new Error('Yeterly TTS servisine bağlanılamadı.');
 }
 
+
+/** The explicitly opted-in summary flow uses only the existing first endpoint,
+ * never retrying other paths or forwarding credentials through redirects. */
+export async function summarizeWithYeterlyOnce(params:YeterlySummarizeParams){
+ const {apiBase,apiKey}=getApiConfig();
+ if(!apiKey)throw new Error('Summary unavailable');
+ const url=new URL(apiBase);
+ if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw new Error('Summary unavailable');
+ const response=await fetch(apiBase+'/v1/projects/engelsizforum/summarize',{
+  method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
+  body:JSON.stringify({text:params.text,language:params.language||'tr',style:params.style||'short'}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),
+ });
+ if(!response.ok)throw new Error('Summary unavailable');
+ const data=await response.json();
+ const summary=data?.summary||data?.text||data?.result||data?.data?.summary||data?.data?.text;
+ if(typeof summary!=='string'||!summary.trim())throw new Error('Summary unavailable');
+ return {summary:summary.trim().slice(0,4000),model:typeof data.model==='string'?data.model.slice(0,100):'yeterly-ai'};
+}

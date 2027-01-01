@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { pageMeta } from '@/lib/site-seo';
 import { publicCategoryIds } from '@/lib/public-category-boundary';
 import {getMentionConfig} from '@/lib/ai-mention-config';
+import {isExternalSummaryEnabled} from '@/lib/ai-summary-config';
 
 const AUTHOR_FIELDS = 'id,username,avatar_url,role,level,xp,full_name';
 const TOPIC_FIELDS = `id,slug,community_id,category_id,author_id,title,content,likes_count,comments_count,views_count,is_pinned,is_locked,is_solved,solution_comment_id,created_at,author:profiles(${AUTHOR_FIELDS}),category:categories(id,name,slug,is_private)`;
@@ -84,5 +85,5 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
   }catch{/* Retain existing public topic when reply read is unavailable. */}
   // Do not serialize the identifier of a nonpublic/unavailable solution reply.
   const visibleTopic={...topic,solution_comment_id:comments.some(c=>c.id===topic.solution_comment_id)?topic.solution_comment_id:null};
-  return <DiscussionDetailClient initialTopic={visibleTopic} initialComments={comments} aiMentionEnabled={Boolean(getMentionConfig())}/>;
+  return <DiscussionDetailClient initialTopic={visibleTopic} initialComments={comments} aiMentionEnabled={Boolean(getMentionConfig())} aiSummaryEnabled={isExternalSummaryEnabled()}/>;
 }

@@ -26,7 +26,7 @@ import { useDateLocale, useIntlLocale } from '@/hooks/use-locale-format';
 import { VoiceInput } from '@/components/accessibility/voice-input';
 import {useUiText} from '@/hooks/use-ui-text';
 import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
-import {discussionAudioBlob,discussionPlainText,localDiscussionExcerpt} from '@/lib/discussion-preview';
+import {discussionAudioBlob,localDiscussionExcerpt} from '@/lib/discussion-preview';
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
 import './discussion-detail.css';
@@ -94,13 +94,14 @@ interface DiscussionDetailClientProps {
   initialTopic: TopicData;
   initialComments: CommentData[];
   aiMentionEnabled?:boolean;
+  aiSummaryEnabled?:boolean;
 }
 
 export default function DiscussionDetailClient(props:DiscussionDetailClientProps){
  const {user}=useAuth();
  return <DiscussionWorkspace key={props.initialTopic.id+':'+(user?.id||'anonymous')} {...props}/>;
 }
-function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=false }: DiscussionDetailClientProps) {
+function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=false, aiSummaryEnabled=false }: DiscussionDetailClientProps) {
   const t = useTranslations('discussions.detail');
   const tCommon = useTranslations('discussions.common');
   const dateLocale = useDateLocale();
@@ -151,24 +152,27 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
     setReplyContent('');setLikedTopic(false);setLikeBusy(false);setSolutionBusy(null);setSubmitting(false);
   },[user?.id,initialTopic.id,readOnly]);
 
-  const handleSummarizeTopic=async()=>{
+  const canExternalSummary=aiSummaryEnabled&&!readOnly&&!authLoading&&activeProfile&&user?.id===topic.author_id;
+  const handleSummarizeTopic=()=>{
     if(topicSummary){setTopicSummary(null);setSummarySource(null);if(currentlyPlayingId==='summary')stopAudio();return}
     setSummaryError(null);
-    if(readOnly){
-      const excerpt=localDiscussionExcerpt(topic.content);
-      if(!excerpt){setSummaryError(tx('Özetlenecek metin bulunamadı.','No text available to summarize.'));return}
-      setTopicSummary(excerpt);setSummarySource('preview-local');return;
-    }
-    if(loadingSummary)return;
+    const excerpt=localDiscussionExcerpt(topic.content);
+    if(!excerpt){setSummaryError(tx('Özetlenecek metin bulunamadı.','No text available to summarize.'));return}
+    setTopicSummary(excerpt);setSummarySource('local-extractor');
+  };
+  const handleExternalSummary=async()=>{
+    if(!canExternalSummary||loadingSummary||!user)return;
+    if(!window.confirm(tx('Yalnızca kendi herkese açık konunuzun başlığı ve metni özet oluşturmak için Yeterly hizmetine gönderilecektir. Alıntılar hariç tutulur. Kişisel veya sağlık bilgileri içeren konuları göndermeyin. Devam edilsin mi?','Only your own public topic title and text will be sent to Yeterly for a summary. Quotes are excluded. Do not send topics with personal or health data. Continue?')))return;
+    setSummaryError(null);
     const controller=new AbortController();summaryRequest.current?.abort();summaryRequest.current=controller;setLoadingSummary(true);
-    const active=()=>summaryRequest.current===controller&&!controller.signal.aborted&&mounted.current;
+    const active=()=>summaryRequest.current===controller&&!controller.signal.aborted&&mounted.current&&ownerRef.current===user.id;
     try{
-      const response=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:topic.title,content:discussionPlainText(topic.content)}),signal:controller.signal});
+      const response=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'external',topicId:topic.id,expectedUserId:user.id,consent:true,locale:en?'en':'tr'}),signal:controller.signal});
       const data=await response.json();
       if(!active())return;
-      if(!response.ok||typeof(data.summary||data.text)!=='string'||data.source==='error-fallback')throw Error('summary');
-      setTopicSummary(data.summary||data.text);setSummarySource(data.source||null);
-    }catch{if(active())setSummaryError(t('toasts.summaryFailed'))}
+      if(!response.ok||typeof data.summary!=='string'||!['local-extractor','yeterly'].includes(data.source))throw Error('summary');
+      setTopicSummary(data.summary);setSummarySource(data.source);
+    }catch{if(active()){const excerpt=localDiscussionExcerpt(topic.content);if(excerpt){setTopicSummary(excerpt);setSummarySource('local-extractor');}setSummaryError(tx('Harici özet kullanılamadı. Yerel metin özeti kullanılabilir.','External summary unavailable. A local excerpt is available.'));}}
     finally{if(active()){summaryRequest.current=null;setLoadingSummary(false)}}
   };
 
@@ -188,7 +192,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
       utterance.onend=complete;utterance.onerror=()=>{if(active()){setPlaybackError(t('toasts.ttsFailed'));complete()}};
       window.speechSynthesis.speak(utterance);
     };
-    if(readOnly){fallback();return}
+    if(readOnly||id==='summary'){fallback();return}
     const controller=new AbortController();audioRequest.current=controller;
     try{
       const response=await fetch('/api/yeterly/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:content}),signal:controller.signal});
@@ -549,15 +553,16 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
             onClick={handleSummarizeTopic}
             disabled={!interactive||loadingSummary} aria-expanded={Boolean(topicSummary)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-raised hover:bg-surface-hover border border-line text-indigo-400 light:text-indigo-700 text-xs font-semibold transition-colors cursor-pointer"
-            title={readOnly?tx('Yerel metin özeti','Local extracted summary'):t('summary.buttonTitle')}
+            title={tx('Yerel metin özeti','Local extracted summary')}
           >
             {loadingSummary ? (
               <Loader2 size={12} className="animate-spin text-indigo-400 light:text-indigo-700" />
             ) : (
               <Sparkles size={12} className="text-amber-400 light:text-amber-800" />
             )}
-            {topicSummary ? t('summary.hide') : readOnly?tx('Yerel özeti göster','Show local excerpt'):t('summary.show')}
+            {topicSummary ? t('summary.hide') : tx('Yerel özeti göster','Show local excerpt')}
           </button>
+          {canExternalSummary&&<button type="button" className="ef-secondary" disabled={!interactive||loadingSummary} onClick={handleExternalSummary}>{tx('İsteğe bağlı AI özeti','Optional AI summary')}</button>}
         </div>
       </div>
 
@@ -570,7 +575,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
           <div className="flex items-center justify-between mb-2">
             <span className="font-bold text-indigo-400 light:text-indigo-700 uppercase tracking-wider text-xs flex items-center gap-1.5 font-heading">
               <Sparkles size={13} className="text-amber-400 light:text-amber-800" />
-              {summarySource==='preview-local'||summarySource==='local-extractor'?tx('Metinden seçilen özet','Extracted text summary'):t('summary.heading')}
+              {summarySource==='local-extractor'?tx('Metinden seçilen özet','Extracted text summary'):tx('Yeterly AI özeti','Yeterly AI summary')}
             </span>
             <button
               disabled={!interactive} onClick={() => handleTTS('summary', topicSummary)}
