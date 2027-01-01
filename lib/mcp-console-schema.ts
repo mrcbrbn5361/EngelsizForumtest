@@ -4,7 +4,7 @@ export interface MCPToolSchema {name:string;description:string;inputSchema:{type
 export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   {
     name: 'engelsiz_harita_location_finder',
-    description: 'Engelsiz Harita Projesi: Türkiye genelinde tekerlekli sandalye rampası, engelli tuvaleti, şarj istasyonu ve erişilebilir kamu/özel mekanları arar.',
+    description: 'Genel erişilebilir tesis kontrol örnekleri; canlı veya doğrulanmış mekân kaydı yoktur. / Generic facility examples, no verified live locations.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -15,7 +15,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsiz_kariyer_job_search',
-    description: 'Engelsiz Kariyer & İŞKUR Projesi: Engelli bireylere özel iş ilanları, EKPSS kamu kontenjanları, uzaktan çalışma ve girişimcilik hibelerini sorgular.',
+    description: 'Genel iş ve destek arama örnekleri; güncel ilan sorgulanmaz. / General job-search examples, no live listings.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -26,7 +26,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsiz_egitim_burs_rehberi',
-    description: 'Engelsiz Eğitim Projesi: Engelli öğrencilere yönelik burslar, Braille/sesli kitap kütüphaneleri, YÖK engelsiz üniversite destekleri ve materyal yardımlarını sunar.',
+    description: 'Genel eğitim ve burs kaynak örnekleri; güncel başvuru koşulları doğrulanmaz. / General education examples, no live scholarship records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -36,7 +36,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsiz_sanat_etkinlik_rehberi',
-    description: 'Engelsiz Sanat & Kültür Projesi: Sesli betimlemeli tiyatro/sinema, işaret dili müze turları, engelsiz spor kulüpleri ve kültür etkinliklerini listeler.',
+    description: 'Genel erişilebilir etkinlik türleri; canlı takvim değildir. / General event types, not a live calendar.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -46,7 +46,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsiz_teknoloji_hardware_finder',
-    description: 'Engelsiz Yardımcı Teknoloji Projesi: Görme, işitme ve ortopedik engel gruplarına özel en yeni teknolojileri ve SGK SUT geri ödeme tutarlarını sorgular.',
+    description: 'Genel yardımcı teknoloji örnekleri; canlı ürün veya geri ödeme sorgusu değildir. / General assistive technology examples, no live products or reimbursement records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -88,7 +88,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsizforum_search',
-    description: 'EngelsizForum üzerindeki konuları, mevzuatı, ÖTV 2026 şartlarını ve sağlık raporu rehberlerini arar.',
+    description: 'Tarayıcıda forum araması açılır; uzak MCP kayıt okumaz. / Browser search navigation; remote MCP retrieves no records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -166,7 +166,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsizforum_accessibility_toggle',
-    description: 'EngelsizForum WCAG 2.1 AAA erişilebilirlik tercihlerini (yüksek kontrast, disleksi fontu vb.) değiştirir.',
+    description: 'Yalnızca tarayıcıda onaylı erişilebilirlik tercihi; uzak MCP tercihi değiştirmez. / Confirmed browser preference only; remote MCP cannot change preferences.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -184,7 +184,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsizforum_get_categories',
-    description: 'EngelsizForum\'daki 5 ana kategori ve 20 alt kategoriyi listeler.',
+    description: 'Tarayıcıda kategori dizini açılır; uzak MCP kayıt okumaz. / Browser category navigation; remote MCP retrieves no records.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -206,7 +206,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsizforum_accessibility_checker',
-    description: 'Bir web sitesinin, belgenin veya uygulamanın WCAG 2.1 AAA ve TS 13298 dijital erişilebilirlik standartlarına uygunluğunu analiz eder, hata ve çözüm raporu sunar.',
+    description: 'Genel erişilebilirlik kontrol listesi; URL taranmaz veya doğrulanmaz. / Generic checklist, no URL audit.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -324,7 +324,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsizforum_text_summarizer_ai',
-    description: 'Uzun metinleri, raporları, makaleleri veya resmi belgeleri anlaşılır şekilde özetler, anahtar maddeleri ve aksiyon adımlarını çıkarır.',
+    description: 'İlk metin cümlelerinden yerel alıntı; AI analiz veya eylem çıkarımı yapmaz. / Local text excerpt, no AI analysis or action extraction.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -334,7 +334,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
         },
         maxLength: {
           type: 'string',
-          description: 'Özet türü: kisa_ozet | detayli_analiz | aksiyon_maddeleri',
+          description: 'Eski uyumluluk alanı; yerel alıntının AI analiz türünü değiştirmez. / Legacy field; local excerpt only.',
         },
       },
       required: ['text'],
@@ -442,7 +442,7 @@ export const MCP_CONSOLE_SCHEMAS: MCPToolSchema[] = [
   },
   {
     name: 'engelsizforum_code_accessibility_inspector',
-    description: 'Yazılımcılar için HTML, React, Vue, CSS ve mobil uygulama kodlarındaki WCAG erişilebilirlik hatalarını, Clean Code kurallarını ve performans geliştirmelerini inceler.',
+    description: 'Genel kod erişilebilirliği kontrol listesi; kod analiz edilmez veya çalıştırılmaz. / Generic checklist, no code analysis or execution.',
     inputSchema: {
       type: 'object',
       properties: {

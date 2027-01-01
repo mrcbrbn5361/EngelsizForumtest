@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSyncedJSONData } from '@/lib/mcpservers-scraper';
 import { INITIAL_MCP_DIRECTORY } from '@/lib/mcp-directory';
 import {isExternalMcpTool,MCP_EXTERNAL_TOOL_NAMES} from '@/lib/mcp-execution-availability';
+import {localSummary,MAX_SUMMARY_TEXT} from '@/lib/local-summary';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,10 +17,11 @@ function knownDirectoryTool(name:string){
  return [...INITIAL_MCP_DIRECTORY,...(Array.isArray(synced)?synced:[])].some(server=>Array.isArray(server.tools)&&server.tools.some(tool=>tool.name===name));
 }
 
+const staticGuides=new Set(['engelsizforum_disability_rights_guide','engelsizforum_legislation_lookup','engelsizforum_ram_special_education_info','engelsizforum_cozger_calculator','engelsizforum_assistive_tech_finder','engelsizforum_tax_discount_calc','engelsizforum_sgk_prosthesis_coverage','engelsizforum_home_care_allowance_calc','engelsizforum_wheelchair_ramp_standards','engelsizforum_general_legislation_lookup','engelsizforum_general_tax_salary_calc','engelsizforum_universal_ergonomics_checker','engelsizforum_emergency_disaster_info','engelsizforum_turkiye_gov_guide','engelsizforum_career_cv_advisor','engelsizforum_universal_dictionary_slang']);
 const TOOLS = [
   {
     name: 'engelsiz_harita_location_finder',
-    description: 'Engelsiz Harita Projesi: Türkiye genelinde tekerlekli sandalye rampası, engelli tuvaleti, şarj istasyonu ve erişilebilir kamu/özel mekanları arar.',
+    description: 'Genel erişilebilir tesis kontrol örnekleri; canlı veya doğrulanmış mekân kaydı yoktur. / Generic facility examples, no verified live locations.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -30,7 +32,7 @@ const TOOLS = [
   },
   {
     name: 'engelsiz_kariyer_job_search',
-    description: 'Engelsiz Kariyer & İŞKUR Projesi: Engelli bireylere özel iş ilanları, EKPSS kamu kontenjanları, uzaktan çalışma ve girişimcilik hibelerini sorgular.',
+    description: 'Genel iş ve destek arama örnekleri; güncel ilan sorgulanmaz. / General job-search examples, no live listings.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -41,7 +43,7 @@ const TOOLS = [
   },
   {
     name: 'engelsiz_egitim_burs_rehberi',
-    description: 'Engelsiz Eğitim Projesi: Engelli öğrencilere yönelik burslar, Braille/sesli kitap kütüphaneleri, YÖK engelsiz üniversite destekleri ve materyal yardımlarını sunar.',
+    description: 'Genel eğitim ve burs kaynak örnekleri; güncel başvuru koşulları doğrulanmaz. / General education examples, no live scholarship records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -51,7 +53,7 @@ const TOOLS = [
   },
   {
     name: 'engelsiz_sanat_etkinlik_rehberi',
-    description: 'Engelsiz Sanat & Kültür Projesi: Sesli betimlemeli tiyatro/sinema, işaret dili müze turları, engelsiz spor kulüpleri ve kültür etkinliklerini listeler.',
+    description: 'Genel erişilebilir etkinlik türleri; canlı takvim değildir. / General event types, not a live calendar.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -61,7 +63,7 @@ const TOOLS = [
   },
   {
     name: 'engelsiz_teknoloji_hardware_finder',
-    description: 'Engelsiz Yardımcı Teknoloji Projesi: Görme, işitme ve ortopedik engel gruplarına özel en yeni teknolojileri ve SGK SUT geri ödeme tutarlarını sorgular.',
+    description: 'Genel yardımcı teknoloji örnekleri; canlı ürün veya geri ödeme sorgusu değildir. / General assistive technology examples, no live products or reimbursement records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -103,7 +105,7 @@ const TOOLS = [
   },
   {
     name: 'engelsizforum_search',
-    description: 'EngelsizForum üzerindeki konuları, mevzuatı, ÖTV 2026 şartlarını ve sağlık raporu rehberlerini arar.',
+    description: 'Tarayıcıda forum araması açılır; uzak MCP kayıt okumaz. / Browser search navigation; remote MCP retrieves no records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -181,7 +183,7 @@ const TOOLS = [
   },
   {
     name: 'engelsizforum_accessibility_toggle',
-    description: 'EngelsizForum WCAG 2.1 AAA erişilebilirlik tercihlerini (yüksek kontrast, disleksi fontu vb.) değiştirir.',
+    description: 'Yalnızca tarayıcıda onaylı erişilebilirlik tercihi; uzak MCP tercihi değiştirmez. / Confirmed browser preference only; remote MCP cannot change preferences.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -199,7 +201,7 @@ const TOOLS = [
   },
   {
     name: 'engelsizforum_get_categories',
-    description: 'EngelsizForum\'daki 5 ana kategori ve 20 alt kategoriyi listeler.',
+    description: 'Tarayıcıda kategori dizini açılır; uzak MCP kayıt okumaz. / Browser category navigation; remote MCP retrieves no records.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -221,7 +223,7 @@ const TOOLS = [
   },
   {
     name: 'engelsizforum_accessibility_checker',
-    description: 'Bir web sitesinin, belgenin veya uygulamanın WCAG 2.1 AAA ve TS 13298 dijital erişilebilirlik standartlarına uygunluğunu analiz eder, hata ve çözüm raporu sunar.',
+    description: 'Genel erişilebilirlik kontrol listesi; URL taranmaz veya doğrulanmaz. / Generic checklist, no URL audit.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -339,7 +341,7 @@ const TOOLS = [
   },
   {
     name: 'engelsizforum_text_summarizer_ai',
-    description: 'Uzun metinleri, raporları, makaleleri veya resmi belgeleri anlaşılır şekilde özetler, anahtar maddeleri ve aksiyon adımlarını çıkarır.',
+    description: 'İlk metin cümlelerinden yerel alıntı; AI analiz veya eylem çıkarımı yapmaz. / Local text excerpt, no AI analysis or action extraction.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -349,7 +351,7 @@ const TOOLS = [
         },
         maxLength: {
           type: 'string',
-          description: 'Özet türü: kisa_ozet | detayli_analiz | aksiyon_maddeleri',
+          description: 'Eski uyumluluk alanı; yerel alıntının AI analiz türünü değiştirmez. / Legacy field; local excerpt only.',
         },
       },
       required: ['text'],
@@ -457,7 +459,7 @@ const TOOLS = [
   },
   {
     name: 'engelsizforum_code_accessibility_inspector',
-    description: 'Yazılımcılar için HTML, React, Vue, CSS ve mobil uygulama kodlarındaki WCAG erişilebilirlik hatalarını, Clean Code kurallarını ve performans geliştirmelerini inceler.',
+    description: 'Genel kod erişilebilirliği kontrol listesi; kod analiz edilmez veya çalıştırılmaz. / Generic checklist, no code analysis or execution.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -520,18 +522,6 @@ Net Balthazard Toplam Engel Oranı: %${finalScore}
 - %90 ve Üzeri: 2026 ÖTV'siz araç alım muafiyeti (%100 ÖTV muafiyeti, 2.873.972 TL üst limit).
 - %40 - %89 Arası: Engelli Vergi İndirimi, EKPSS'ye Girme Hakkı, Ücretsiz Toplu Taşıma Kartı, Emlak Vergisi Muafiyeti (200m² tek mesken).
 - Ortopedik Engel: Ortopedik engeli olup "Özel Tertibatlı Araç Kullanmalıdır" onaylı sağlık kurulu raporu olanlarda oran aranmaksızın ÖTV muafiyeti geçerlidir.`;
-}
-
-function handleSearch(query: string) {
-  return `🔍 EngelsizForum Arama Sonuçları ("${query}"):
---------------------------------------------------
-1. ÖTV 2026 Şartları & Araç Limiti: 2.873.972 TL üst sınır, %90+ rapor veya ortopedik aparatlı kullanım şartı.
-2. Sağlık Kurulu Raporu & ÇÖZGER: Erişkinler İçin Engellilik Sağlık Kurulu Raporu ve Çocuklar İçin Özel Gereksinim Raporu kılavuzu.
-3. Yaş Şartsız Engelli Erken Emeklilik: 15 yıl 3600 prim gününden başlayan kademeli emeklilik cetveli.
-4. EKPSS 2026 Kamu Atamaları: Ortaöğretim, Önlisans ve Lisans kadroları, kura yöntemi ve nitelik kodları.
-5. Evde Bakım Maaşı & 2022 Aylığı: Kişi başı gelir sınırı ve muhtaçlık kriterleri güncel tutarları.
-
-EngelsizForum canlı veritabanında tüm başlıklar aktif olarak tartışılmaktadır.`;
 }
 
 function handleDisabilityRightsGuide(reportPercentage: number, disabilityType?: string, insuranceStartDate?: string) {
@@ -639,40 +629,6 @@ function handleRAMSpecialEducationInfo(diagnosis?: string) {
 5. Okul Bireyselleştirilmiş Eğitim Programı (BEP): Okullarda BEP planı hazırlanarak sınav ve ders uyarlamaları sağlanır.`;
 }
 
-function handleGetCategories() {
-  return `📁 EngelsizForum Kategori Ağacı (5 Ana Kategori, 20 Alt Kategori):
-------------------------------------------------------------------
-1. Sağlık & Erişilebilirlik
-   - Medikal & Tedavi
-   - Medikal Cihazlar
-   - Dijital Erişilebilirlik (WCAG)
-   - Fiziksel Mimari & Kentsel Ulaşım
-
-2. Yasal Haklar & Mevzuat
-   - Engelli Emekliliği & ÖTV 2026
-   - İstihdam & EKPSS Atamaları
-   - Evde Bakım & Engelli Aylıkları
-   - Hukuki Danışmanlık & Hak Arama
-
-3. Eğitim & Kariyer
-   - Özel Eğitim & RAM Süreçleri
-   - Üniversite Yaşamı & Burslar
-   - İş İlanları & Korumalı İşyerleri
-   - Beceri & Sertifika Kursları
-
-4. Sosyal Yaşam & Dayanışma
-   - Paralimpik Spor & Sanat
-   - Engelsiz Turizm & Tatil
-   - Kullanıcı Deneyimleri & Hikayeler
-   - 2. El Medikal Cihaz & Ekipman Paylaşımı
-
-5. Teknoloji & Yapay Zeka
-   - Ekran Okuyucular (NVDA, JAWS, TalkBack)
-   - Akıllı Ev & Erişilebilir Donanım
-   - Yapay Zeka Seslendirme & Betimleme
-   - Mobil Uygulama İncelemeleri`;
-}
-
 function handleCozgerCalc(degreeStr: string) {
   const d = degreeStr.toLowerCase();
   if (d.includes('belirgin') || d.includes('90')) {
@@ -699,11 +655,10 @@ function handleCozgerCalc(degreeStr: string) {
 - Yasal Haklar: MEB RAM Özel eğitim kurumlarında ücretsiz aylık ders desteği, Okul BEP (Bireyselleştirilmiş Eğitim Programı) sınav uyarlaması, Çocuk yakını vergi indirimi, Toplu taşıma indirimi/ücretsiz kullanım.`;
 }
 
-function handleAccessibilityChecker(input: string, level?: string) {
-  return `♿ WCAG 2.1 AAA & TS 13298 Erişilebilirlik Analiz Raporu:
+function handleAccessibilityChecker() {
+  return `♿ Genel erişilebilirlik kontrol listesi / General accessibility checklist
+URL alınmadı veya denetlenmedi. No URL was fetched or audited. Bu örnekler uygunluk belgesi veya doğrulanmış bulgu değildir. / These examples are not verified findings or certification.
 ------------------------------------------------------------------
-Girdi / URL: ${input.substring(0, 80)}...
-Hedef Seviye: ${level || 'WCAG 2.1 AAA'}
 
 1. 👁️ Görme & Ekran Okuyucu (NVDA/JAWS/VoiceOver):
    - Tüm img ve icon öğelerine anlamlı alt metinler (alt attribute) atanmalıdır.
@@ -860,23 +815,9 @@ function handleGeneralLegislationLookup(category: string) {
 - Trafik Mevzuatı: Sürücü belgesi yenileme, ceza puanları, araç muayene ve zorunlu trafik sigortası hakları.`;
 }
 
-function handleTextSummarizer(text: string, maxLength?: string) {
-  const snippet = text.substring(0, 1500);
-  return `📝 AI Metin & Belge Özetleme Raporu (${maxLength || 'Detaylı Analiz'}):
-------------------------------------------------------------------
-Girdi Boyutu: ${text.length} karakter
-
-📌 Temal Özet:
-${snippet.substring(0, 300)}...
-
-🎯 Anahtar Maddeler:
-1. Metinde öne çıkan temel fikirler ve tespitler analiz edildi.
-2. Önemli tarihler, yasal referanslar ve eylem gerektiren hususlar ayrıştırıldı.
-3. Karmaşık teknik / hukuki terimler sadeleştirildi.
-
-✅ Önerilen Aksiyon Adımları:
-- İlgili belge veya metnin Resmi Gazete / resmi mevzuat ile uyuşmasını doğrulayın.
-- İlgili taraflara aksiyon listesini iletin.`;
+function handleTextSummarizer(text:string){
+ const summary=localSummary(text,'',false);
+ return 'Metinden seçilen yerel özet / Local text excerpt. AI analizi veya eylem çıkarımı yapılmadı. / No AI analysis or action extraction was performed.\n\n'+summary.text;
 }
 
 function handleGeneralTaxSalaryCalc(grossSalary: number, workingYears?: number, calcType?: string) {
@@ -972,13 +913,10 @@ function handleCareerCvAdvisor(jobTitle: string, experienceYears?: number) {
 - Situation (Durum), Task (Görev), Action (Aldığınız Aksiyon), Result (Elde Edilen Somut Sonuç) formatında örnekler hazırlayın.`;
 }
 
-function handleCodeAccessibilityInspector(codeSnippet: string, framework?: string) {
-  const fw = framework || 'React/HTML';
-  return `💻 Kod Erişilebilirlik (WCAG) & Clean Code İnceleme Raporu (${fw}):
+function handleCodeAccessibilityInspector() {
+  return `💻 Genel kod erişilebilirliği kontrol listesi / General code accessibility checklist
+Kod analiz edilmedi veya çalıştırılmadı. No code was analyzed or executed. Bunlar gerçek bulgular değil, gözden geçirme örnekleridir. / These are checklist items, not actual findings.
 ------------------------------------------------------------------
-Girdi Parçacığı: ${codeSnippet.substring(0, 100)}...
-
-🔍 Bulunan Erişilebilirlik & Kod İyileştirmeleri:
 1. <img> & SVG İkonları: Tüm görsellere anlamlı 'alt' metni, dekoratif ikonlara 'aria-hidden="true"' eklenmelidir.
 2. Etkileşimli Elemanlar: Tıklanabilir <div> yerine <button> kullanılmalı veya role="button" tabindex="0" ve onKeyDown eklenmelidir.
 3. Form Etiketleri: Her <input> öğesinin açıkça eşleşen bir <label htmlFor="..."> bileşeni veya aria-label olmalıdır.
@@ -988,26 +926,28 @@ Girdi Parçacığı: ${codeSnippet.substring(0, 100)}...
 function handleEngelsizHaritaLocationFinder(city?: string, facilityType?: string) {
   const c = city || 'Tüm Türkiye';
   const f = facilityType || 'rampa_asansor';
-  return `🗺️ Engelsiz Harita Projesi - Erişilebilir Mekan & Tesis Arama (${c}):
+  return `🗺️ Engelsiz Harita — genel kontrol örnekleri (${c})
+Hiçbir mekân doğrulanmadı. No locations were verified. Erişilebilirlik ve güncel tesis durumunu yerinde veya resmî kaynaktan doğrulayın.
 ------------------------------------------------------------------
-Tesis/Erişim Türü: ${f}
+İstenen tesis/erişim türü: ${f}
 
-📍 Öne Çıkan Engelsiz Mekanlar & Tesisler:
-1. 🏢 Kamu Binaları & Hastaneler: Rampa eğimi TS 9111 uyumlu (%6), sesli asansör ve Braille yönlendirme tabelaları aktif.
-2. 🦽 Akülü Sandalye Şarj İstasyonları: Şehir merkezleri, metro istasyonları ve AVM girişlerinde ücretsiz 220V hızlı şarj noktaları.
+📍 Kontrol edilebilecek tesis türleri (örnekler):
+1. 🏢 Kamu Binaları & Hastaneler: Rampa, sesli asansör ve Braille yönlendirme varlığı kontrol edilmelidir. Eski örnekteki TS 9111 (%6) bilgisi doğrulanmamıştır.
+2. 🦽 Akülü Sandalye Şarj İstasyonları: Şehir merkezleri, metro istasyonları ve AVM girişlerinde uygun şarj noktası olup olmadığı, güvenli kullanım ve ücret koşulları doğrulanmalıdır.
 3. ♿ Engelli Tuvaletleri: Fotoselli kapı, acil çağrı ipi ve çift taraflı tutunma barları olan standart erişilebilir wc'ler.
 4. 🚌 Engelsiz Toplu Taşıma: Alçak tabanlı otobüsler ve tekerlekli sandalye rampa alanı olan metro hattı durakları.
 5. 🏖️ Engelsiz Plajlar & Parklar: Yüzme sandalyesi ve ahşap yürüyüş yolu bulunan erişilebilir sahil ve rekreasyon alanları.
 
-*(Engelsiz Harita Topluluk Veri Tabanı ile canlı senkronize edilmiştir.)*`;
+*(Canlı veri tabanı bağlantısı veya kayıt sorgusu yapılmadı. / No live database connection or record query was performed.)*`;
 }
 
 function handleEngelsizKariyerJobSearch(category?: string, city?: string) {
   const cat = category || 'Tüm Sektörler';
   const c = city || 'Türkiye Geneli';
-  return `💼 Engelsiz Kariyer & İŞKUR Engelli İstihdam Projesi (${cat} - ${c}):
+  return `💼 Engelsiz Kariyer — genel başvuru örnekleri (${cat} - ${c})
+İş ilanı okunmadı. No job listings were retrieved. Güncel kontenjan ve hakları resmî kaynaktan doğrulayın.
 ------------------------------------------------------------------
-🎯 Aktif İlanlar & Fırsatlar:
+🎯 Aranabilecek pozisyon ve destek türleri (örnekler):
 1. 🏢 Kamuda EKPSS Kadro Atamaları: Memur, Hizmetli, Veri Hazırlama ve Kontrol İşletmeni (VHKİ) kadroları.
 2. 💻 Evden / Remote Çalışma İlanları: Yazılım geliştirme, müşteri temsilciliği, veri girişi ve içerik editörlüğü.
 3. 🏭 Özel Sektör %3 Zorunlu Engelli Kontenjanı: Bilişim, finans, perakende ve hizmet sektörlerinde engelli personel alımları.
@@ -1018,7 +958,8 @@ function handleEngelsizKariyerJobSearch(category?: string, city?: string) {
 
 function handleEngelsizEgitimBursRehberi(educationLevel?: string) {
   const level = educationLevel || 'Lisans / Yükseköğretim';
-  return `🎓 Engelsiz Eğitim & Burs Rehberi Projesi (${level}):
+  return `🎓 Engelsiz Eğitim — genel kaynak örnekleri (${level})
+Canlı burs veya başvuru kaydı okunmadı. No scholarship or application records were retrieved. Güncel şartlar doğrulanmamıştır.
 ------------------------------------------------------------------
 📚 Eğitim Destekleri & Burs Kaynakları:
 1. 💵 Engelli Öğrenci Bursları: KYK Başarısızlık Şartsız Öncelikli Burs, Aile Bakanlığı Eğitim Yardımı ve Vakıf bursları.
@@ -1029,9 +970,10 @@ function handleEngelsizEgitimBursRehberi(educationLevel?: string) {
 
 function handleEngelsizSanatEtkinlikRehberi(eventCategory?: string) {
   const cat = eventCategory || 'Tiyatro & Sinema';
-  return `🎭 Engelsiz Sanat & Kültür Etkinlik Rehberi Projesi (${cat}):
+  return `🎭 Engelsiz Sanat — genel etkinlik örnekleri (${cat})
+Etkinlik kaydı okunmadı. No event records were retrieved. Güncel tarih, erişilebilirlik ve bilet koşullarını organizatörden doğrulayın.
 ------------------------------------------------------------------
-🎨 Erişilebilir Etkinlik Takvimi:
+🎨 Erişilebilir etkinlik türleri (örnekler):
 1. 🎬 Sesli Betimlemeli Film & Tiyatro: Görmeyenler İçin Kulaklıkla Sesli Betimleme ve İşitme Engelliler İçin Ayrıntılı Altyazı.
 2. 🖐️ İşaret Dili Çevirili Müze Turları: Müze örenyerlerinde TİD rehberli dijital turlar ve dokunulabilir kabartma sergi alanları.
 3. ⚽ Kapsayıcı Spor Etkinlikleri: Ampute Futbol, Tekerlekli Sandalye Basketbol, Goalball ve Para-Yüzme müsabakaları.
@@ -1040,7 +982,8 @@ function handleEngelsizSanatEtkinlikRehberi(eventCategory?: string) {
 
 function handleEngelsizTeknolojiHardwareFinder(category?: string) {
   const cat = category || 'Görme & İşitme';
-  return `🤖 Engelsiz Yardımcı Teknoloji & SGK Protez Rehberi (${cat}):
+  return `🤖 Engelsiz Yardımcı Teknoloji — örnek rehber (${cat})
+Canlı ürün, stok veya SGK geri ödeme kaydı okunmadı. No live product, availability or reimbursement records were retrieved. Güncel koşullar doğrulanmamıştır.
 ------------------------------------------------------------------
 💡 Teknolojik Çözümler & SGK SUT Desteği:
 1. 👁️ Görme Teknolojileri: OrCam MyEye (yapay zeka metin ve yüz okuma), WeWALK Akıllı Baston, Braille Sense Not Alma Cihazları.
@@ -1110,7 +1053,7 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
       const syncedData=getSyncedJSONData();
       const synced=Array.isArray(syncedData)?syncedData:[];
       const existingNames = new Set(TOOLS.map((t) => t.name));
-      const combinedTools: any[] = TOOLS.map(tool=>isExternalMcpTool(tool.name)?{...tool,description:'Unavailable / Kullanılamıyor: external provider execution is disabled; no live result is produced.'}:tool);
+      const combinedTools: any[] = TOOLS.map(tool=>isExternalMcpTool(tool.name)?{...tool,description:'Unavailable / Kullanılamıyor: external provider execution is disabled; no live result is produced.'}:staticGuides.has(tool.name)?{...tool,description:'Static guide only / Statik rehber; current official data not verified. '+tool.description}:tool.name==='engelsizforum_balthazard_calc'?{...tool,description:'Mathematical estimate / Matematiksel tahmin; current legal eligibility not verified. '+tool.description}:tool);
 
       // Add all directory tools from INITIAL_MCP_DIRECTORY
       for (const s of INITIAL_MCP_DIRECTORY) {
@@ -1172,6 +1115,14 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
       if(!TOOLS.some(tool=>tool.name===toolName))return knownDirectoryTool(toolName)?unavailableTool(id):{jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown tool'}};
       if(params.arguments!==undefined&&(!params.arguments||typeof params.arguments!=='object'||Array.isArray(params.arguments)))return {jsonrpc:'2.0',id,error:{code:-32602,message:'Invalid tool arguments'}};
       const args=(params.arguments as Record<string,unknown>)||{};
+      // Remote MCP cannot read current forum records or operate browser preferences.
+      // Browser-local WebMCP still performs its existing confirmed navigation/actions.
+      const browserOnly:Record<string,string>={
+        engelsizforum_search:'Forum kaydı okunmadı. Tarayıcıda /search sayfasını açın. / No forum records were retrieved. Open /search in the browser.',
+        engelsizforum_get_categories:'Kategori kaydı okunmadı. Tarayıcıda /communities sayfasını açın. / No category records were retrieved. Open /communities in the browser.',
+        engelsizforum_accessibility_toggle:'Hiçbir tercih değiştirilmedi. /accessibility-settings sayfasını veya onaylı tarayıcı aracını kullanın. / No preference was changed. Use /accessibility-settings or the confirmed browser tool.',
+      };
+      if(Object.hasOwn(browserOnly,toolName))return {jsonrpc:'2.0',id,result:{isError:true,content:[{type:'text',text:browserOnly[toolName]}]}};
 
       let responseText = '';
 
@@ -1197,8 +1148,6 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
         responseText = handleEngelsizTeknolojiHardwareFinder(
           args.category ? String(args.category) : undefined
         );
-      } else if (toolName === 'engelsizforum_search') {
-        responseText = handleSearch(String(args.query || ''));
       } else if (toolName === 'engelsizforum_balthazard_calc') {
         responseText = handleBalthazard(args.rates);
       } else if (toolName === 'engelsizforum_disability_rights_guide') {
@@ -1211,19 +1160,10 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
         responseText = handleLegislationLookup(String(args.category || 'otv_2026'));
       } else if (toolName === 'engelsizforum_ram_special_education_info') {
         responseText = handleRAMSpecialEducationInfo(args.diagnosis ? String(args.diagnosis) : undefined);
-      } else if (toolName === 'engelsizforum_accessibility_toggle') {
-        const feature = String(args.feature || 'highContrast');
-        const enabled = Boolean(args.enabled);
-        responseText = `Erişilebilirlik ayarı güncellendi: ${feature} = ${enabled ? 'Aktif' : 'Pasif'}.`;
-      } else if (toolName === 'engelsizforum_get_categories') {
-        responseText = handleGetCategories();
       } else if (toolName === 'engelsizforum_cozger_calculator') {
         responseText = handleCozgerCalc(String(args.degree || 'belirgin'));
       } else if (toolName === 'engelsizforum_accessibility_checker') {
-        responseText = handleAccessibilityChecker(
-          String(args.urlOrContent || 'https://www.engelsizforum.com'),
-          args.targetLevel ? String(args.targetLevel) : 'WCAG_AAA'
-        );
+        responseText = handleAccessibilityChecker();
       } else if (toolName === 'engelsizforum_assistive_tech_finder') {
         responseText = handleAssistiveTechFinder(
           String(args.disabilityCategory || 'gorme'),
@@ -1247,7 +1187,8 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
       } else if (toolName === 'engelsizforum_general_legislation_lookup') {
         responseText = handleGeneralLegislationLookup(String(args.category || 'is_kanunu'));
       } else if (toolName === 'engelsizforum_text_summarizer_ai') {
-        responseText = handleTextSummarizer(String(args.text || ''), args.maxLength ? String(args.maxLength) : undefined);
+        if(typeof args.text!=='string'||!args.text.trim()||args.text.length>MAX_SUMMARY_TEXT)return {jsonrpc:'2.0',id,error:{code:-32602,message:'Invalid summary text'}};
+        responseText = handleTextSummarizer(args.text);
       } else if (toolName === 'engelsizforum_general_tax_salary_calc') {
         responseText = handleGeneralTaxSalaryCalc(
           Number(args.grossSalary || 50000),
@@ -1269,16 +1210,15 @@ async function processJsonRpcRequest(body: Record<string, unknown>) {
           args.experienceYears ? Number(args.experienceYears) : 2
         );
       } else if (toolName === 'engelsizforum_code_accessibility_inspector') {
-        responseText = handleCodeAccessibilityInspector(
-          String(args.codeSnippet || '<button>Tıkla</button>'),
-          args.framework ? String(args.framework) : 'React'
-        );
+        responseText = handleCodeAccessibilityInspector();
       } else if (toolName === 'engelsizforum_universal_dictionary_slang') {
         responseText = handleUniversalDictionarySlang(String(args.term || 'Mücbir Sebep'));
       } else {
         return unavailableTool(id);
       }
 
+      if(staticGuides.has(toolName))responseText='Statik rehber veya tahmin / Static guide or estimate. Canlı kayıt veya güncel resmî kaynak sorgulanmadı; haklar, tutarlar ve koşullar doğrulanmamıştır. / No live records or current official sources were consulted; entitlements, amounts and conditions are not verified.\n\n'+responseText;
+      if(toolName==='engelsizforum_balthazard_calc')responseText='Matematiksel tahmin / Mathematical estimate. Mevzuat ve uygunluk bilgileri güncel olarak doğrulanmamıştır. / Legal and eligibility notes are not verified as current.\n\n'+responseText;
       return {
         jsonrpc: '2.0',
         id,
