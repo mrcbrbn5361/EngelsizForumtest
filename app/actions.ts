@@ -168,55 +168,55 @@ export async function createTopicAction(formData: {
 }
 
 /**
- * Server Action: Creates a reply comment to a topic safely verifying user session.
+ * Creates a canonical forum reply only for the verified account and visible current topic.
  */
 export async function createCommentAction(formData: {
   topicId: string;
   content: string;
+  expectedUserId: string;
   parentCommentId?: string | null;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
+  const unverified={success:false,error:'Yorum veya konu doğrulanamadı / Reply or topic could not be verified.'};
+  if (!formData || typeof formData.content!=='string') return unverified;
   if (containsRecordedAudioAttachment(formData.content)) return {success:false,error:'RECORDED_AUDIO_DISABLED'};
-  const supabase = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: 'Yorum yazmak için lütfen oturum açın.' };
-  }
-
-  const topicId = (formData.topicId || '').trim();
-  const content = (formData.content || '').trim();
-
-  if (!topicId) {
-    return { success: false, error: 'Geçersiz tartışma konusu.' };
-  }
-  if (!content) {
-    return { success: false, error: 'Yorum içeriği boş bırakılamaz.' };
-  }
-
-  const commentId = generateUUID();
-  const payload = {
-    id: commentId,
-    topic_id: topicId,
-    author_id: user.id,
-    content,
-    parent_comment_id: formData.parentCommentId || null
-  };
-
-  const { error: commentErr } = await supabase
-    .from('comments')
-    .insert(payload);
-
-  if (commentErr) {
-    // Fallback for posts view
-    const { error: postErr } = await supabase.from('posts').insert(payload);
-    if (postErr) {
-      return { success: false, error: commentErr.message || 'Cevap gönderilemedi.' };
+  const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const isId=(value:unknown): value is string=>typeof value==='string'&&uuidPattern.test(value);
+  const {topicId,expectedUserId}=formData;
+  const content=formData.content.trim(),parentCommentId=formData.parentCommentId??null;
+  if(!isId(topicId)||!isId(expectedUserId)||!content||(parentCommentId!==null&&!isId(parentCommentId)))return unverified;
+  try {
+    const db=await getSupabaseServerClient();
+    const {data:{user},error:authError}=await db.auth.getUser();
+    if(authError||!user||user.id!==expectedUserId)return unverified;
+    const {data:profile,error:profileError}=await db.from('profiles').select('id,role,account_status').eq('id',user.id).maybeSingle();
+    if(profileError||profile?.id!==user.id||(profile.account_status!==null&&profile.account_status!=='active'))return unverified;
+    const {data:topic,error:topicError}=await db.from('topics').select('id,category_id,community_id,is_locked').eq('id',topicId).maybeSingle();
+    if(topicError||topic?.id!==topicId||(topic.is_locked!==null&&typeof topic.is_locked!=='boolean')||
+      (topic.is_locked===true&&!['admin','moderator'].includes(profile.role)))return unverified;
+    const {data:categories,error:categoryError}=await db.from('categories').select('id,parent_id,is_private');
+    if(categoryError||!categories||!publicCategoryIds(categories.map(row=>({...row,is_private:row.is_private===null?false:row.is_private}))).has(topic.category_id))return unverified;
+    if(topic.community_id!==null){
+      if(!isId(topic.community_id))return unverified;
+      const {data:group,error}=await db.from('communities').select('id,is_private').eq('id',topic.community_id).maybeSingle();
+      if(error||group?.id!==topic.community_id||(group.is_private!==false&&group.is_private!==null))return unverified;
     }
+    if(parentCommentId!==null){
+      const {data:parent,error}=await db.from('comments').select('id,topic_id,visibility').eq('id',parentCommentId).eq('topic_id',topicId).maybeSingle();
+      if(error||parent?.id!==parentCommentId||parent.topic_id!==topicId||(parent.visibility!==null&&parent.visibility!=='public'))return unverified;
+    }
+    const commentId=generateUUID();
+    const payload={id:commentId,topic_id:topicId,author_id:user.id,content,parent_comment_id:parentCommentId,is_solution:false,created_at:new Date().toISOString()};
+    const {data:comment,error}=await db.from('comments').insert(payload)
+      .select('id,topic_id,author_id,content,parent_comment_id,is_solution,created_at,visibility,author:profiles(id,username,avatar_url,role,level,xp)').maybeSingle();
+    if(error||comment?.id!==commentId||comment.topic_id!==topicId||comment.author_id!==user.id||
+      comment.content!==content||comment.parent_comment_id!==parentCommentId||comment.is_solution!==false||
+      typeof comment.created_at!=='string'||(comment.visibility!==null&&comment.visibility!=='public'))return unverified;
+    revalidatePath(`/discussions/${topicId}`);
+    return {success:true,commentId,comment};
+  } catch {
+    return unverified;
   }
-
-  revalidatePath(`/discussions/${topicId}`);
-  return { success: true, commentId };
 }
 
 /**

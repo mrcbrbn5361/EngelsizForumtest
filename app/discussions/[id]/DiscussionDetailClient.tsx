@@ -30,7 +30,7 @@ import {discussionAudioBlob,discussionPlainText,localDiscussionExcerpt} from '@/
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
 import './discussion-detail.css';
-import { createNotificationAction } from '@/app/actions';
+import { createNotificationAction,createCommentAction } from '@/app/actions';
 import { toggleTopicSolutionAction } from '@/app/discussions/solution-actions';
 
 function DiscussionAudioPlayer({base64,onPlay}:{base64:string;onPlay:()=>void}){
@@ -284,40 +284,25 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
     if (!currentReplyText) return;
     if (containsRecordedAudioAttachment(currentReplyText)) {toast.error(tx('Ses kaydı ekleme kapalıdır. Metin olarak yanıtlayın.','Recorded audio attachments are disabled. Reply with text.'));return;}
 
+    const owner=user.id;
+    const active=()=>mounted.current&&ownerRef.current===owner;
     setSubmitting(true);
     try {
-      const newCommentRow = {
-        topic_id: topic.id,
-        author_id: user.id,
-        content: currentReplyText,
-        is_solution: false,
-        created_at: new Date().toISOString()
-      };
+      const result=await createCommentAction({topicId:topic.id,content:currentReplyText,expectedUserId:owner});
+      if(!active())return;
+      if(!result.success||!result.comment)throw Error('Reply could not be verified');
+      const data=result.comment;
 
-      const { data, error } = await supabase
-        .from('comments')
-        .insert([newCommentRow])
-        .select(`
-          *,
-          author:profiles(id, username, avatar_url, role, level, xp)
-        `)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (data&&ownerRef.current===user.id) {
-        setComments(prev => [...prev, data as CommentData]);
+      if (active()) {
+        setComments(prev => prev.some(comment=>comment.id===data.id)?prev:[...prev,data as unknown as CommentData]);
         setReplyContent('');
 
-        // Increment comments count on topic
-        await supabase
-          .from('topics')
-          .update({ comments_count: (topic.comments_count || 0) + 1 })
-          .eq('id', topic.id);
-
+        try {
+          await supabase.from('topics').update({ comments_count: (topic.comments_count || 0) + 1 }).eq('id', topic.id);
+        } catch {}
+        if(!active())return;
         setTopic(prev => ({ ...prev, comments_count: (prev.comments_count || 0) + 1 }));
 
-        // Award XP to replier securely
         if (profile) {
           const addedXp = 15;
           const currentXp = (profile.xp || 0) + addedXp;
@@ -325,16 +310,14 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
           const threshold = currentLevel * 100;
           let newXp = currentXp;
           let newLevel = currentLevel;
-
           if (currentXp >= threshold) {
             newLevel += 1;
             newXp = currentXp - threshold;
           }
-
-          await supabase
-            .from('profiles')
-            .update({ xp: newXp, level: newLevel })
-            .eq('id', user.id);
+          try {
+            await supabase.from('profiles').update({ xp: newXp, level: newLevel }).eq('id', owner);
+          } catch {}
+          if(!active())return;
         }
 
         // Notify topic author
@@ -355,6 +338,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
               })
             });
             const aiData = await aiRes.json();
+            if(!active())return;
             if (!aiRes.ok) {
               toast.error(aiData.error || t('toasts.aiFailed'));
             } else if (aiData.success && aiData.comment) {
@@ -369,9 +353,9 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
       }
     } catch (err) {
       console.error('Failed to submit reply:', err);
-      toast.error(t('alerts.replyFailed'));
+      if(active())toast.error(t('alerts.replyFailed'));
     } finally {
-      if(ownerRef.current===user.id)setSubmitting(false);
+      if(active())setSubmitting(false);
     }
   };
 
