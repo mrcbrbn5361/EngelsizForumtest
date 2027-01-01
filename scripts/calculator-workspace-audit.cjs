@@ -1,6 +1,9 @@
 /** Read-only client calculation UI checks; no production writes or external requests. */
 const {chromium}=require('playwright');
+const fs=require('node:fs');
 const base=process.env.BASE_URL||'http://127.0.0.1:3010';
+if(!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base))throw Error('Synthetic localhost only');
+const executable=process.env.BROWSER_EXECUTABLE||(fs.existsSync('/tmp/chromium')?'/tmp/chromium':undefined);
 const tools={
  balthazard:{input:'input[type=number]',edit:'25'},
  otv:{input:'input[type=number]',edit:'1450000'},
@@ -12,12 +15,13 @@ const tools={
 };
 const rows=[];
 (async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+ const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
  try{
   for(const locale of ['tr','en']){
    const ctx=await browser.newContext({locale:locale==='tr'?'tr-TR':'en-US'});
    await ctx.addCookies([{name:'NEXT_LOCALE',value:locale,url:base}]);
    await ctx.addInitScript(()=>localStorage.setItem('engelsizforum_cookie_consent_v2',JSON.stringify({necessary:true})));
+   await ctx.route('**/*',r=>{const req=r.request(),u=new URL(req.url());if(u.hostname==='synthetic.supabase.invalid')return r.fulfill({status:401,contentType:'application/json',body:'{"message":"Synthetic session"}'});if(u.origin!==base)return r.abort();if(u.pathname==='/api/visitor-stats')return r.fulfill({status:200,contentType:'application/json',body:'{}'});if(u.pathname.startsWith('/api/')&&!['GET','HEAD'].includes(req.method()))return r.fulfill({status:403,body:'{}'});return r.continue()});
    const page=await ctx.newPage();
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    for(const [slug,sample] of Object.entries(tools)){
@@ -27,7 +31,7 @@ const rows=[];
     const field=page.locator('.ef-calc-detail:visible .ef-calc-fields '+sample.input+':visible').first();
     await field.waitFor();
     const original=await field.inputValue();
-    const live=page.locator('.ef-calc-detail:visible [aria-live="polite"].sr-only').first();
+    const live=page.locator('.ef-calc-detail:visible [data-calculation-summary]').first();
     const before=await live.textContent();
     if(sample.input.startsWith('select'))await field.selectOption(sample.edit);
     else await field.fill(sample.edit);

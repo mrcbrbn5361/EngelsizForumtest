@@ -1168,3 +1168,11 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
  .ef-global-nav .ef-nav-brand{gap:4px;}
  .ef-global-nav .ef-nav-actions{gap:3px;}
 }
+
+/* Native fragment and skip links account for the actual, changing sticky header. */
+#main-content,#main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply,.ef-a11y-choice[id],#preferences){scroll-margin-block-start:1rem;}
+@media(min-width:1024px) and (min-height:551px){
+ #main-content,#main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply,.ef-a11y-choice[id],#preferences){scroll-margin-block-start:calc(var(--ef-sticky-header-height,14rem) + .75rem);}
+}
+@media(max-height:550px){.ef-global-nav{position:relative;}}
+#main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply):focus-visible{outline:2px solid var(--ef-link);outline-offset:3px;}

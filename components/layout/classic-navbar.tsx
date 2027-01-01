@@ -39,6 +39,21 @@ export default function ClassicNavbar() {
   const router = useRouter();
   const pathname = usePathname();
   const current = (href: string) => primaryNavigationCurrent(pathname, href);
+  const headerRef=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const header=headerRef.current;
+    if(!header)return;
+    const root=document.documentElement;
+    const measure=()=>{
+      const position=getComputedStyle(header).position;
+      root.style.setProperty('--ef-sticky-header-height',(position==='sticky'||position==='fixed'?Math.ceil(header.getBoundingClientRect().height):0)+'px');
+    };
+    measure();
+    const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(measure):null;
+    observer?.observe(header);window.addEventListener('resize',measure);
+    return()=>{observer?.disconnect();window.removeEventListener('resize',measure);root.style.removeProperty('--ef-sticky-header-height');};
+  },[]);
+
   const t = useTranslations('nav.navbar');
   const ui=useUiText();
 
@@ -113,7 +128,7 @@ export default function ClassicNavbar() {
   };
 
   return (
-    <header className="ef-global-nav w-full flex flex-col sticky top-0 z-40 bg-surface border-b border-line text-fg-1">
+    <header ref={headerRef} className="ef-global-nav w-full flex flex-col sticky top-0 z-40 bg-surface border-b border-line text-fg-1">
       
       {/* 1. Quick Disability Type Profile Selector */}
       <DisabilityQuickBar onOpen={() => { setIsDrawerOpen(false); setIsAccessibilityOpen(true); }} />

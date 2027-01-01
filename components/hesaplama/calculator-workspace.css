@@ -133,3 +133,17 @@
 .ef-calc-detail-more td[class*="bg-emerald"]{color:var(--ef-fg);background:var(--ef-surface-active);font-weight:700}
 /* Warning text carries meaning through its label, not low-opacity color. */
 .ef-calc-detail :is([class*="text-amber-200/80"],[class*="text-rose-200/80"]){color:var(--ef-fg-2)}
+
+.ef-calc-result-note{font-size:.9rem;line-height:1.5;color:var(--ef-fg-3);margin:0;overflow-wrap:anywhere;}
+.ef-calc-live{white-space:normal;text-align:center;overflow-wrap:anywhere;}
+
+/* Service duration fields retain whole unit labels at narrow and enlarged-text widths. */
+.ef-calc-fields .ef-service-duration {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));gap:.65rem;min-width:0;}
+.ef-calc-fields .ef-service-field {display:grid;gap:.3rem;min-width:0;align-content:start;}
+.ef-calc-fields .ef-service-field label {text-align:start;overflow-wrap:normal;word-break:normal;}
+.ef-calc-fields .ef-service-field input {width:100%;min-width:0;}
+
+.ef-calc-table-shell{min-width:0;}
+.ef-calc-table-hint{display:flex;align-items:flex-start;gap:.5rem;padding:.6rem .75rem;background:var(--ef-surface);color:var(--ef-fg-3);border-bottom:1px solid var(--ef-line);font-size:.85rem;line-height:1.45;}
+.ef-calc-table-hint svg{flex-shrink:0;margin-top:.1rem;}
+.ef-calc-table-scroll{min-width:0;max-width:100%;}

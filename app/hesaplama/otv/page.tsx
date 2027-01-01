@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import { CalculatorScrollableTable } from '@/components/hesaplama/calculator-scrollable-table';
 import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
@@ -112,7 +113,7 @@ export default function OtvHesaplamaPage() {
   }, [listPrice, currentEngine]);
 
   return (
-    <CalculatorDetail
+    <CalculatorDetail isExample={listPrice===1850000 && selectedEngine==='ice_1600'}
       modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.legal')}
@@ -315,7 +316,7 @@ export default function OtvHesaplamaPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.title')}>
+        <CalculatorScrollableTable label={t('table.title')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
@@ -382,7 +383,7 @@ export default function OtvHesaplamaPage() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </CalculatorScrollableTable>
       </div>
 
       {/* YASAL MEVZUAT BLOKLARI */}

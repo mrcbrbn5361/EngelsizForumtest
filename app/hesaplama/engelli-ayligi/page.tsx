@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import { CalculatorScrollableTable } from '@/components/hesaplama/calculator-scrollable-table';
 import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
@@ -93,7 +94,7 @@ export default function EngelliAyligiPage() {
   }, [householdSize, totalIncome, disabilityRate, hasSgk, receivesEvdeBakim, kisiBasiSinir]);
 
   return (
-    <CalculatorDetail
+    <CalculatorDetail isExample={householdSize===3 && totalIncome===18000 && disabilityRate===55 && !hasSgk && !receivesEvdeBakim}
       modelYear={2026}
       title={t('title')}
       subtitle={t('subtitle')}
@@ -321,7 +322,7 @@ export default function EngelliAyligiPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.heading')}>
+        <CalculatorScrollableTable label={t('table.heading')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
@@ -358,7 +359,7 @@ export default function EngelliAyligiPage() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </CalculatorScrollableTable>
       </div>
       </>}
     />

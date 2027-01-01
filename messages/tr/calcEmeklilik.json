@@ -54,7 +54,7 @@
       "badge": "YAŞ ŞARTI ARANMAZ"
     },
     "form": {
-      "startDate": { "label": "İşe Giriş Tarihi", "hint": "İlk primin yattığı gün" },
+      "startDate": { "label": "İşe Giriş Tarihi", "hint": "İlk primin yattığı gün. Tarih biçimi tarayıcı ayarına göre değişebilir." },
       "insuranceType": {
         "label": "Sigorta Statüsü",
         "hint": "Son 2520 gün ağırlığı",

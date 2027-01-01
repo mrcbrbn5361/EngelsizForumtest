@@ -2,7 +2,7 @@
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
 **Güncellenen çalışma süresi:** 1 Ocak 2027, 20:00'ye kadar  
-**Son doğrulama:** 1 Ocak 2027, 05:04 (Türkiye saati)
+**Son doğrulama:** 1 Ocak 2027, 05:23 (Türkiye saati)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
@@ -23,12 +23,13 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 | V29c | Forum okuma genişliği ve sayaçlar; 882 matris + 26 keşif regresyonu, 148 birim | [Tartışmalar](https://engelsizforumtest-p2lux4110-mrcbrbn5361s-projects.vercel.app/discussions) |
 | V30 | Geliştirici merkezi kayıt durumları ve yedi sekme; 756 matris, 20 kayıt, 104 regresyon, 148 birim | [Geliştirici merkezi](https://engelsizforumtest-9h2o9pc7t-mrcbrbn5361s-projects.vercel.app/developers) |
 | V31a | Asistan hesap sınırları, ses ve dikte iptali; 94 sentetik, 148 birim | [Asistan önizlemesi](https://engelsizforumtest-5svc9cnxl-mrcbrbn5361s-projects.vercel.app/) |
+| V31b | Mobil gezinme, rota konumu ve yönetici başlığı; 232 arayüz kontrolü, 163 birim | [Gezinme önizlemesi](https://engelsizforumtest-7h1kp5iav-mrcbrbn5361s-projects.vercel.app/) |
 
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
 ## Şu anki odak
 
-- V31b mobil menü ve rota durumları: yerel son derleme, 163 birim, 72+120+24+16 kontrol geçti; Preview dağıtım doğrulaması bekleniyor.
+- V32 yerel son doğrulama: 840 hesaplayıcı, 210 doğrulama, 42 çalışma alanı, 632 bölüm/atla bağlantısı ve 163 birim testi geçti. Preview dağıtım doğrulaması bekleniyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

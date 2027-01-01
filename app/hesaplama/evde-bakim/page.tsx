@@ -66,7 +66,7 @@ export default function EvdeBakimPage() {
   }, [householdSize, totalIncome, isTamBagimli, hasReport, kisiBasiGelirSiniri]);
 
   return (
-    <CalculatorDetail
+    <CalculatorDetail isExample={householdSize===4 && totalIncome===45000 && isTamBagimli && hasReport}
       modelYear={2026}
       title={t('title')}
       subtitle={t('subtitle')}
@@ -86,14 +86,14 @@ export default function EvdeBakimPage() {
               <CalculatorInput
                 type="number"
                 min="1"
-                max="20" id="calc-evde-bakim-form-householdSize" aria-label={t('form.householdSize')}
+                max="20" id="calc-evde-bakim-form-householdSize" aria-describedby="calc-evde-bakim-form-householdSize-hint" aria-label={t('form.householdSize')}
                 value={householdSize}
                 onChange={(e) => setHouseholdSize(Math.max(1, Number(e.target.value) || 1))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase               tracking-tighter">{t('form.persons')}</span>
             </div>
-                          <span className="text-[10px] text-fg-5 italic block">{t('form.householdSizeHint')}</span>
+                          <span id="calc-evde-bakim-form-householdSize-hint" className="text-[10px] text-fg-5 italic block">{t('form.householdSizeHint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -105,14 +105,14 @@ export default function EvdeBakimPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="1" id="calc-evde-bakim-form-totalIncome" aria-label={t('form.totalIncome')}
+                step="1" id="calc-evde-bakim-form-totalIncome" aria-describedby="calc-evde-bakim-form-totalIncome-hint" aria-label={t('form.totalIncome')}
                 value={totalIncome}
                 onChange={(e) => setTotalIncome(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.totalIncomeHint')}</span>
+            <span id="calc-evde-bakim-form-totalIncome-hint" className="text-[10px] text-fg-5 italic block">{t('form.totalIncomeHint')}</span>
           </div>
 
         </div>

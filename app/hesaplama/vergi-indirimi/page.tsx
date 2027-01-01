@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import { CalculatorScrollableTable } from '@/components/hesaplama/calculator-scrollable-table';
 import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
@@ -106,7 +107,7 @@ export default function VergiIndirimiPage() {
   }, [grossSalary, discountAmount, taxRate]);
 
   return (
-    <CalculatorDetail
+    <CalculatorDetail isExample={grossSalary===45000 && selectedDegree===2 && taxRate===20 && customDiscount===''}
       modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.legal')}
@@ -127,14 +128,14 @@ export default function VergiIndirimiPage() {
                 type="number"
                 min="1"
                 max="1000000"
-                step="1" id="calc-vergi-indirimi-form-grossLabel" aria-label={t('form.grossLabel')}
+                step="1" id="calc-vergi-indirimi-form-grossLabel" aria-describedby="calc-vergi-indirimi-form-grossLabel-hint" aria-label={t('form.grossLabel')}
                 value={grossSalary}
                 onChange={(e) => setGrossSalary(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold               text-[10px]">{t('form.currencyUnit')}</span>
             </div>
-                          <span className="text-[10px] text-fg-5 italic block">{t('form.grossHint')}</span>
+                          <span id="calc-vergi-indirimi-form-grossLabel-hint" className="text-[10px] text-fg-5 italic block">{t('form.grossHint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -142,7 +143,7 @@ export default function VergiIndirimiPage() {
               {t('form.degreeLabel')}
             </label>
             <div className="relative">
-              <select id="calc-vergi-indirimi-form-degreeLabel" aria-label={t('form.degreeLabel')}
+              <select id="calc-vergi-indirimi-form-degreeLabel" aria-describedby="calc-vergi-indirimi-form-degreeLabel-hint" aria-label={t('form.degreeLabel')}
                 value={selectedDegree}
                 onChange={(e) => setSelectedDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -157,7 +158,7 @@ export default function VergiIndirimiPage() {
                 <ChevronRight size={14} className="rotate-90" />
               </div>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.degreeHint')}</span>
+            <span id="calc-vergi-indirimi-form-degreeLabel-hint" className="text-[10px] text-fg-5 italic block">{t('form.degreeHint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -165,7 +166,7 @@ export default function VergiIndirimiPage() {
               {t('form.bracketLabel')}
             </label>
             <div className="relative">
-              <select id="calc-vergi-indirimi-form-bracketLabel" aria-label={t('form.bracketLabel')}
+              <select id="calc-vergi-indirimi-form-bracketLabel" aria-describedby="calc-vergi-indirimi-form-bracketLabel-hint" aria-label={t('form.bracketLabel')}
                 value={taxRate}
                 onChange={(e) => setTaxRate(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -180,7 +181,7 @@ export default function VergiIndirimiPage() {
                 <ChevronRight size={14} className="rotate-90" />
               </div>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.bracketHint')}</span>
+            <span id="calc-vergi-indirimi-form-bracketLabel-hint" className="text-[10px] text-fg-5 italic block">{t('form.bracketHint')}</span>
           </div>
 
         </div>
@@ -276,7 +277,7 @@ export default function VergiIndirimiPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.title')}>
+        <CalculatorScrollableTable label={t('table.title')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
@@ -337,7 +338,7 @@ export default function VergiIndirimiPage() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </CalculatorScrollableTable>
       </div>
 
       {/* BAŞVURU REHBERİ */}

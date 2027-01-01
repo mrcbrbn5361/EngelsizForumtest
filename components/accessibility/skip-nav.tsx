@@ -13,9 +13,10 @@ export function SkipNav({ targetId = 'main-content' }: { targetId?: string }) {
     const target = document.getElementById(targetId);
     if (target) {
       target.setAttribute('tabindex', '-1');
-      target.focus();
+      target.focus({preventScroll:true});
       // Smooth scroll if possible, but immediate focus is critical for a11y
-      target.scrollIntoView({ behavior: 'smooth' });
+      const reduced=document.documentElement.classList.contains('reduced-motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced?'instant':'smooth', block:'start' });
     }
   };
 

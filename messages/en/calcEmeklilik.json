@@ -54,7 +54,7 @@
       "badge": "NO AGE REQUIREMENT"
     },
     "form": {
-      "startDate": { "label": "Insurance Start Date", "hint": "The day your first premium was paid" },
+      "startDate": { "label": "Insurance Start Date", "hint": "The day your first premium was paid. Date formatting follows browser settings." },
       "insuranceType": {
         "label": "Insurance Status",
         "hint": "Weight of the last 2,520 days",

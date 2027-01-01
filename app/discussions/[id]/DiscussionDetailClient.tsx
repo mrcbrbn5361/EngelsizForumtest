@@ -990,7 +990,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
           </div>
 
           {/* Quick Reply Form */}
-          <section id="discussion-reply" className="border border-line bg-surface-raised rounded-md mt-6 overflow-hidden">
+          <section id="discussion-reply" tabIndex={-1} className="border border-line bg-surface-raised rounded-md mt-6 overflow-hidden">
             <h2 className="bg-surface-hover border-b border-line text-indigo-400 light:text-indigo-700 font-semibold uppercase text-xs tracking-wider py-2.5 px-4 m-0 font-heading">
               {t('reply.heading')}
             </h2>
@@ -1060,7 +1060,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
             </div>
           </section>
 
-          <div className="ef-discussion-bottom"><Link className="ef-text-link" href="/discussions">{tx('Tüm tartışmalara dön','Back to discussions')}</Link><Link className="ef-text-link" href="#discussion-reply">{tx('Yanıt alanı','Reply area')}</Link></div>
+          <div className="ef-discussion-bottom"><Link className="ef-text-link" href="/discussions">{tx('Tüm tartışmalara dön','Back to discussions')}</Link><a className="ef-text-link" href="#discussion-reply">{tx('Yanıt alanı','Reply area')}</a></div>
           {!readOnly&&<TopicReaders summary={readers}/>}
 
         </div>

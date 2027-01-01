@@ -19,11 +19,12 @@ interface CalculatorDetailProps {
   summary?: string;
   onReset?: () => void;
   modelYear?: number;
+  isExample: boolean;
 }
 
 /** A consistent, accessible workspace for all seven client-side calculators. */
 export function CalculatorDetail({
-  title, subtitle, icon: Icon, meta, notice, controls, results, details, summary, onReset, modelYear,
+  title, subtitle, icon: Icon, meta, notice, controls, results, details, summary, onReset, modelYear, isExample,
 }: CalculatorDetailProps) {
   const text = useUiText();
   const [revision,setRevision]=useState(0),[issues,setIssues]=useState<Record<string,CalcFieldIssue>>({});
@@ -32,6 +33,7 @@ export function CalculatorDetail({
   const reset=()=>{onReset?.();setIssues({});setRevision(v=>v+1)};
   const inputsTitle = text('Hesaplama bilgileri', 'Calculation inputs');
   const resultsTitle = text('Hesaplama sonucu', 'Calculation result');
+  const resultKind=invalid.length?text('Değerleri düzeltin','Correct inputs'):isExample?text('Örnek sonuç','Example result'):text('Tahmini sonuç','Estimated result');
   return (
     <article className="ef-calc-detail">
       <header className="ef-calc-hero">
@@ -61,14 +63,15 @@ export function CalculatorDetail({
             <div><span className="ef-calc-step" aria-hidden="true">01</span><h2 id="ef-calc-input-heading">{inputsTitle}</h2></div>
             {onReset && <button type="button" className="ef-calc-reset" onClick={reset}><RotateCcw size={16} aria-hidden="true" />{text('Sıfırla','Reset')}</button>}
           </div>
-          <p className="ef-calc-hint">{text('Bilgileri değiştirin; sonuçlar otomatik olarak güncellenir.', 'Change the values and the results update automatically.')}</p>
+          <p className="ef-calc-hint">{isExample?text('Örnek değerler önceden dolduruldu. Kendi bilgilerinize göre değiştirin; sonuç otomatik güncellenir.','Example values are prefilled. Adjust them for your situation; results update automatically.'):text('Bilgiler değiştirildiğinde sonuç otomatik güncellenir. Sıfırlama örnek değerleri geri getirir.','Results update automatically. Reset restores the example values.')}</p>
           <CalcValidationContext.Provider value={{revision,report}}><div className="ef-calc-fields">{controls}</div></CalcValidationContext.Provider>
           {invalid.length>0&&<div className="ef-calc-field-issues" role="status"><p>{text('Hesaplamadan önce aşağıdaki alanları düzeltin.','Correct the following fields before calculating.')}</p><ul>{invalid.map(field=><li key={field.id} id={field.id}>{field.label}: {field.message}</li>)}</ul></div>}
           <a href="#ef-calc-output" className="ef-calc-jump">{text('Sonucu görüntüle', 'View result')} <ArrowDown size={15} aria-hidden="true" /></a>
         </section>
-        <section id="ef-calc-output" className="ef-calc-result-panel" aria-labelledby="ef-calc-results-heading">
-          <div className="ef-calc-section-heading"><div><span className="ef-calc-step" aria-hidden="true">02</span><h2 id="ef-calc-results-heading">{resultsTitle}</h2></div><span className="ef-calc-live">{text('Canlı hesaplama','Live calculation')}</span></div>
-          {!invalid.length&&summary && <p className="sr-only" aria-live="polite" aria-atomic="true">{summary}</p>}
+        <section id="ef-calc-output" tabIndex={-1} className="ef-calc-result-panel" aria-labelledby="ef-calc-results-heading">
+          <div className="ef-calc-section-heading"><div><span className="ef-calc-step" aria-hidden="true">02</span><h2 id="ef-calc-results-heading">{resultsTitle}</h2></div><span className="ef-calc-live" data-result-kind={invalid.length?'invalid':isExample?'example':'estimate'}>{resultKind}</span></div>
+          {!invalid.length&&summary && <p className="sr-only" aria-live="polite" aria-atomic="true"><span>{resultKind}. </span><span data-calculation-summary>{summary}</span><span> {text('Resmî hak sahipliği kararı değildir.','Not an official eligibility decision.')}</span></p>}
+          <p className="ef-calc-result-note" role="note">{modelYear?text('Bu sonuç kayıtlı '+modelYear+' modeline göre bir tahmindir; resmî hak sahipliği veya başvuru kararı değildir.','This is an estimate based on the recorded '+modelYear+' model, not an official eligibility or application decision.'):text('Bu hesaplama resmî rapor veya hak sahipliği kararının yerine geçmez.','This calculation does not replace an official report or eligibility decision.')}</p>
           <div className="ef-calc-result-content">{invalid.length?<p className="ef-calc-pending">{text('Geçerli değerleri girdiğinizde sonuç burada görünecek.','The result will appear here when valid values are entered.')}</p>:results}</div>
         </section>
       </div>

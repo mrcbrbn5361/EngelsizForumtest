@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useMemo } from 'react';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
+import { CalculatorScrollableTable } from '@/components/hesaplama/calculator-scrollable-table';
 import {CalculatorInput} from '@/components/hesaplama/calculator-input';
 import { useTranslations } from 'next-intl';
 import { useIntlLocale } from '@/hooks/use-locale-format';
@@ -115,7 +116,7 @@ export default function KidemIhbarPage() {
   }, [years, months, days, grossSalary, regularPerks, includeIhbar, isHealthResignation]);
 
   return (
-    <CalculatorDetail
+    <CalculatorDetail isExample={years===4 && months===6 && days===15 && grossSalary===38000 && regularPerks===4500 && includeIhbar && !isHealthResignation}
       modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.subtitle')}
@@ -147,8 +148,9 @@ export default function KidemIhbarPage() {
           <legend className="block text-[11px] font-semibold text-fg-2">
             {t('form.serviceDuration.label')}
           </legend>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-1">
+          <div className="ef-service-duration">
+            <div className="ef-service-field">
+              <label htmlFor="calc-service-years" className="block text-center">{t('form.serviceDuration.years')}</label>
               <CalculatorInput
                 type="number"
                 min="0"
@@ -157,9 +159,9 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setYears(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <label htmlFor="calc-service-years" className="block text-center">{t('form.serviceDuration.years')}</label>
             </div>
-            <div className="space-y-1">
+            <div className="ef-service-field">
+              <label htmlFor="calc-service-months" className="block text-center">{t('form.serviceDuration.months')}</label>
               <CalculatorInput
                 type="number"
                 min="0"
@@ -168,9 +170,9 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setMonths(Math.min(11, Math.max(0, Number(e.target.value) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <label htmlFor="calc-service-months" className="block text-center">{t('form.serviceDuration.months')}</label>
             </div>
-            <div className="space-y-1">
+            <div className="ef-service-field">
+              <label htmlFor="calc-service-days" className="block text-center">{t('form.serviceDuration.days')}</label>
               <CalculatorInput
                 type="number"
                 min="0"
@@ -179,7 +181,6 @@ export default function KidemIhbarPage() {
                 onChange={(e) => setDays(Math.min(29, Math.max(0, Number(e.target.value) || 0)))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all text-center"
               />
-              <label htmlFor="calc-service-days" className="block text-center">{t('form.serviceDuration.days')}</label>
             </div>
           </div>
         </fieldset>
@@ -195,14 +196,14 @@ export default function KidemIhbarPage() {
                 type="number"
                 min="1"
                 max="1000000"
-                step="1" id="calc-kidem-ihbar-form-grossSalary-label" aria-label={t('form.grossSalary.label')}
+                step="1" id="calc-kidem-ihbar-form-grossSalary-label" aria-describedby="calc-kidem-ihbar-form-grossSalary-label-hint" aria-label={t('form.grossSalary.label')}
                 value={grossSalary}
                 onChange={(e) => setGrossSalary(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.grossSalary.hint')}</span>
+            <span id="calc-kidem-ihbar-form-grossSalary-label-hint" className="text-[10px] text-fg-5 italic block">{t('form.grossSalary.hint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -214,14 +215,14 @@ export default function KidemIhbarPage() {
                 type="number"
                 min="0"
                 max="500000"
-                step="1" id="calc-kidem-ihbar-form-perks-label" aria-label={t('form.perks.label')}
+                step="1" id="calc-kidem-ihbar-form-perks-label" aria-describedby="calc-kidem-ihbar-form-perks-label-hint" aria-label={t('form.perks.label')}
                 value={regularPerks}
                 onChange={(e) => setRegularPerks(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-5 font-bold text-[10px] uppercase">TL</span>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.perks.hint')}</span>
+            <span id="calc-kidem-ihbar-form-perks-label-hint" className="text-[10px] text-fg-5 italic block">{t('form.perks.hint')}</span>
           </div>
         </div>
 
@@ -336,7 +337,7 @@ export default function KidemIhbarPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table.title')}>
+        <CalculatorScrollableTable label={t('table.title')}>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface text-fg-4 font-bold uppercase text-[10px] tracking-widest border-b border-line">
@@ -376,7 +377,7 @@ export default function KidemIhbarPage() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </CalculatorScrollableTable>
       </div>
       </>}
     />

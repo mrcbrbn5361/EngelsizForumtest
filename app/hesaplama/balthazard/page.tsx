@@ -117,7 +117,7 @@ export default function BalthazardPage() {
   }, [rates, isOver65]);
 
   return (
-    <CalculatorDetail title={tHeader('title')} subtitle={tHeader('subtitle')} icon={Percent}
+    <CalculatorDetail isExample={rates.length===2 && rates[0]===40 && rates[1]===20 && !isOver65} title={tHeader('title')} subtitle={tHeader('subtitle')} icon={Percent}
       onReset={resetForm} summary={tResult('finalLabel') + ': ' + calculation.finalScore + '%'}
       controls={<>
 {/* Form & Input Section */}

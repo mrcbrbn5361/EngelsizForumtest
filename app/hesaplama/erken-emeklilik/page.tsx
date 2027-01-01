@@ -163,7 +163,7 @@ export default function ErkenEmeklilikPage() {
   }, [startDate, disabilityDegree, currentPaidDays, insuranceType, t, intlLocale]);
 
   return (
-    <CalculatorDetail
+    <CalculatorDetail isExample={startDate==='2005-04-15' && disabilityDegree===2 && currentPaidDays===4100 && insuranceType==='4a'}
       modelYear={2026}
       title={t('header.title')}
       subtitle={t('header.subtitle')}
@@ -198,12 +198,12 @@ export default function ErkenEmeklilikPage() {
               {t('form.startDate.label')}
             </label>
             <CalculatorInput
-              type="date" min="1900-01-01" max={new Date().toISOString().slice(0,10)} id="calc-erken-emeklilik-form-startDate-label" aria-label={t('form.startDate.label')}
+              type="date" lang={intlLocale} min="1900-01-01" max={new Date().toISOString().slice(0,10)} id="calc-erken-emeklilik-form-startDate-label" aria-describedby="calc-erken-emeklilik-form-startDate-label-hint" aria-label={t('form.startDate.label')}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
             />
-            <span className="text-[10px] text-fg-5 italic block">{t('form.startDate.hint')}</span>
+            <span id="calc-erken-emeklilik-form-startDate-label-hint" className="text-[10px] text-fg-5 italic block">{t('form.startDate.hint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -211,7 +211,7 @@ export default function ErkenEmeklilikPage() {
               {t('form.insuranceType.label')}
             </label>
             <div className="relative">
-              <select id="calc-erken-emeklilik-form-insuranceType-label" aria-label={t('form.insuranceType.label')}
+              <select id="calc-erken-emeklilik-form-insuranceType-label" aria-describedby="calc-erken-emeklilik-form-insuranceType-label-hint" aria-label={t('form.insuranceType.label')}
                 value={insuranceType}
                 onChange={(e) => setInsuranceType(e.target.value as InsuranceType)}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -224,7 +224,7 @@ export default function ErkenEmeklilikPage() {
                 <ChevronRight size={14} className="rotate-90" />
               </div>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.insuranceType.hint')}</span>
+            <span id="calc-erken-emeklilik-form-insuranceType-label-hint" className="text-[10px] text-fg-5 italic block">{t('form.insuranceType.hint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -232,7 +232,7 @@ export default function ErkenEmeklilikPage() {
               {t('form.degree.label')}
             </label>
             <div className="relative">
-              <select id="calc-erken-emeklilik-form-degree-label" aria-label={t('form.degree.label')}
+              <select id="calc-erken-emeklilik-form-degree-label" aria-describedby="calc-erken-emeklilik-form-degree-label-hint" aria-label={t('form.degree.label')}
                 value={disabilityDegree}
                 onChange={(e) => setDisabilityDegree(parseInt(e.target.value, 10))}
                 className="w-full pl-3 pr-10 py-2 bg-surface border border-line rounded-md text-fg text-xs font-bold appearance-none outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -245,7 +245,7 @@ export default function ErkenEmeklilikPage() {
                 <ChevronRight size={14} className="rotate-90" />
               </div>
             </div>
-            <span className="text-[10px] text-fg-5 italic block">{t('form.degree.hint')}</span>
+            <span id="calc-erken-emeklilik-form-degree-label-hint" className="text-[10px] text-fg-5 italic block">{t('form.degree.hint')}</span>
           </div>
 
           <div className="space-y-2">
@@ -255,12 +255,12 @@ export default function ErkenEmeklilikPage() {
             <CalculatorInput
               type="number"
               min="0"
-              max="15000" id="calc-erken-emeklilik-form-paidDays-label" aria-label={t('form.paidDays.label')}
+              max="15000" id="calc-erken-emeklilik-form-paidDays-label" aria-describedby="calc-erken-emeklilik-form-paidDays-label-hint" aria-label={t('form.paidDays.label')}
               value={currentPaidDays}
               onChange={(e) => setCurrentPaidDays(Math.max(0, Number(e.target.value) || 0))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-md text-fg text-sm font-bold outline-hidden focus:ring-1 focus:ring-indigo-500 transition-all"
             />
-            <span className="text-[10px] text-fg-5 italic block">{t('form.paidDays.hint')}</span>
+            <span id="calc-erken-emeklilik-form-paidDays-label-hint" className="text-[10px] text-fg-5 italic block">{t('form.paidDays.hint')}</span>
           </div>
 
         </div>
