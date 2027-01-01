@@ -1,8 +1,8 @@
 # EngelsizForum — frontend yenileme ve kalite ilerlemesi
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
-**Güncellenen çalışma süresi:** 1 Ocak 2027, 20:00'ye kadar  
-**Son doğrulama:** 1 Ocak 2027, 08:32 (Türkiye saati)
+**Güncellenen çalışma süresi:** 4 Ocak 2027 Pazartesi, 13:00'e kadar  
+**Son doğrulama:** 1 Ocak 2027, 12:18 (Türkiye saati; V52 yerel, V51 READY)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
@@ -66,7 +66,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V50 | MCP kataloğu ve geliştirici kontrol geometrisi; 3.614 arayüz, 194 birim | [MCP önizlemesi](https://engelsizforumtest-3h6yocmu6-mrcbrbn5361s-projects.vercel.app/webmcp) |
 
-| V51 | 25 özel gün temelli kaynaklı iki dilli takvim, marka örneği; 4.268 arayüz, 198 birim | Vercel READY doğrulaması bekleniyor |
+| V51 | 25 özel gün temelli kaynaklı iki dilli takvim, marka örneği; 4.268 arayüz, 198 birim | [Farkındalık takvimi önizlemesi](https://engelsizforumtest-24sjycc1z-mrcbrbn5361s-projects.vercel.app/) |
+
+| V52 | DM tablet, footer sınırı, erişilebilir seçenekler ve takvim içeriğe geç; 908 arayüz, 198 birim | Vercel READY doğrulaması bekleniyor |
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -76,7 +78,7 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 ## Şu anki odak
 
-- V51 25 özel gün takvimi ve marka örneği yerelde doğrulandı; V50 READY. Kalan roller, DM, widget, OAuth ve gerçek sayfa bağlantıları sırada.
+- V51 25 özel gün takvimi READY. V52 DM/tablet/footer ve erişilebilirlik düzeltmeleri yerelde doğrulandı. Widget, OAuth, kredi harcamayan kullanıcı seçimine dayalı kişisel akış, kalan roller ve gerçek sayfa bağlantıları sırada.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

@@ -208,7 +208,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     }
   },[loading,listError,selectedConvId,selectedConversation]);
   useEffect(()=>{
-    if(!showListOnMobile&&selectedConvId&&window.matchMedia('(max-width: 767px)').matches){
+    if(!showListOnMobile&&selectedConvId&&window.matchMedia('(max-width: 899px)').matches){
       requestAnimationFrame(()=>document.querySelector<HTMLElement>('.msp-chat-header h2')?.focus());
     }
   },[showListOnMobile,selectedConvId]);

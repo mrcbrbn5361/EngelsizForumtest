@@ -20,7 +20,7 @@ const project = path.resolve(__dirname, '../..');
         const workspace=document.querySelector('.msp-workspace');
         return {overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth, workspaceOverflow:workspace.scrollWidth-workspace.clientWidth, composer:document.querySelector('.msp-composer').getBoundingClientRect().width, audioOverflow:document.querySelector('.msp-audio').scrollWidth-document.querySelector('.msp-audio').clientWidth, list: getComputedStyle(document.querySelector('.msp-listpane')).display,chat:getComputedStyle(document.querySelector('.msp-chatpane')).display};
       });
-      if (m.overflow>1 || m.workspaceOverflow>1 || m.audioOverflow>2 || (width<768 && (mode==='list' ? m.chat!=='none' : m.list!=='none'))) throw Error(JSON.stringify({theme,width,mode,...m}));
+      if (m.overflow>1 || m.workspaceOverflow>1 || m.audioOverflow>2 || (width<900 && (mode==='list' ? m.chat!=='none' : m.list!=='none'))) throw Error(JSON.stringify({theme,width,mode,...m}));
       checks++;
     }
   }

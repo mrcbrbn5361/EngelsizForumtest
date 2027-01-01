@@ -55,8 +55,8 @@
   "messages": {
     "list": {
       "loadingLabel": "Sohbetler yükleniyor",
-      "searchPlaceholder": "Sohbetlerde ara...",
-      "searchLabel": "Sohbetlerde arama yap",
+      "searchPlaceholder": "Sohbet ara",
+      "searchLabel": "Sohbet ara",
       "newMessage": "Yeni Mesaj Başlat",
       "emptyTitle": "Henüz sohbetiniz yok",
       "emptyDescription": "Üye profillerinden veya aşağıdaki butondan doğrudan mesajlaşma başlatabilirsiniz.",

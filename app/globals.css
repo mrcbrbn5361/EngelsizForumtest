@@ -1197,3 +1197,12 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 
 /* These are model/verification statuses, not official certifications. */
 .ef-drawer-calc-badge{flex:0 0 auto;color:var(--ef-fg-3);font-size:.78rem;font-weight:600;line-height:1.3;border:1px solid var(--ef-line);border-radius:.35rem;padding:.15rem .35rem;white-space:normal;max-width:40%;overflow-wrap:anywhere;text-align:center}
+
+/* Large-text settings choices need full-width rows at narrow sizes; never
+   split the names of colour-vision conditions into unreadable fragments. */
+@media(max-width:360px){.ef-a11y-options{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:420px){
+ html:is([data-font-size="lg"],[data-font-size="xl"]) .ef-a11y-options{
+  grid-template-columns:minmax(0,1fr);
+ }
+}

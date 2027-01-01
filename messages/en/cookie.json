@@ -55,8 +55,8 @@
   "messages": {
     "list": {
       "loadingLabel": "Loading conversations",
-      "searchPlaceholder": "Search conversations...",
-      "searchLabel": "Search conversations",
+      "searchPlaceholder": "Search chats",
+      "searchLabel": "Search chats",
       "newMessage": "Start a new message",
       "emptyTitle": "You have no conversations yet",
       "emptyDescription": "You can start a direct message from a member profile or with the button below.",

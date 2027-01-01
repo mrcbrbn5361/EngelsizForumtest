@@ -68,6 +68,7 @@ export default function DisabilityObservanceBanner({ initialTimestamp }: { initi
           <header className="ef-observance-header">
             <span className="ef-observance-kicker">{lang === 'tr' ? 'Farkındalık takvimi' : 'Awareness calendar'}</span>
             <span className="ef-observance-date">{date} · {lang === 'tr' ? 'Türkiye saati' : 'Türkiye time'}</span>
+            {event.id === active[0].id && <a className="ef-observance-skip" href="#main-content" onClick={e=>{const main=document.getElementById('main-content');if(main){e.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start',behavior:'instant'});}}}>{lang==='tr'?'Sayfa içeriğine geç':'Skip to page content'}</a>}
           </header>
           <h2 id={'awareness-title-' + event.id}>{event.title[lang]}</h2>
           <p>{event.message[lang]}</p>

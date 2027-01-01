@@ -51,12 +51,14 @@
 .msp-conversation:hover,.msp-conversation[aria-pressed=true]{background:var(--ef-surface-hover)}
 .msp-conversation[aria-pressed=true]{border-left-color:var(--ef-accent)}
 .msp-conversation-details{min-width:0;flex:1}
-.msp-conversation-details strong,.msp-conversation-details p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}
-.msp-conversation-details strong{font-size:.92rem}
+.msp-conversation-details p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}
+/* Member identity must remain readable; only the message preview is abbreviated. */
+.msp-conversation-details strong{display:block;white-space:normal;overflow-wrap:anywhere;font-size:.92rem}
 .msp-conversation-details p,.msp-conversation-details time{font-size:.8rem;color:var(--ef-fg-4)}
 .msp-chatbox{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
 .msp-chat-header{padding:.9rem;flex:none;border-bottom:1px solid var(--ef-line);display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
-.msp-history{padding:1rem}
+/* Anchor visually hidden sender labels to the scroll container so they cannot extend the document past the footer. */
+.msp-history{position:relative;padding:1rem}
 .msp-history>div{margin-bottom:.65rem}
 .msp-bubble{min-width:0;max-width:min(85%,36rem);overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;font-size:.94rem}
 .msp-bubble-audio{width:min(100%,20rem)}
@@ -65,7 +67,7 @@
 .msp-composer input{min-width:0;flex:1;min-height:44px;font-size:.94rem;border:1px solid var(--ef-line);border-radius:.65rem;padding:.65rem;background:var(--ef-surface-hover)}
 .msp-page button:focus-visible,.msp-page a:focus-visible,.msp-page input:focus-visible,.msp-dialog button:focus-visible{outline:2px solid var(--ef-accent);outline-offset:2px}
 .msp-back{display:none}
-@media(max-width:767px){
+@media(max-width:899px){
   .msp-workspace{grid-template-columns:minmax(0,1fr);height:clamp(24rem,67dvh,42rem)}
   .msp-listpane{border-right:none}
   .msp-show-list .msp-chatpane,.msp-show-chat .msp-listpane{display:none}
@@ -97,6 +99,6 @@
 .msp-new-messages{flex:none;display:flex;justify-content:center;background:var(--ef-surface-raised);padding:.3rem;border-top:1px solid var(--ef-line)}
 .msp-page{--ef-accent:var(--ef-link)}
 .msp-primary{background:var(--ef-accent);background:#315b82;color:#fff}.msp-primary:hover{background:#284d70}
-@media(max-width:767px){.msp-chat-header h2{outline-offset:3px}.msp-composer-hint{font-size:.72rem}.msp-workspace{height:clamp(27rem,72dvh,44rem)}}
+@media(max-width:899px){.msp-chat-header h2{outline-offset:3px}.msp-composer-hint{font-size:.72rem}.msp-workspace{height:clamp(27rem,72dvh,44rem)}}
 .msp-chat-actions{display:flex;min-width:0;gap:.4rem;flex-wrap:wrap;align-items:center}
 .msp-audio-track input:disabled{opacity:.55}
