@@ -23,9 +23,10 @@ function LoadingState({ text }: { text: string }) {
 
 export function MessagesScreen({ readOnly }: { readOnly: boolean }) {
   const t = useTranslations('cookie.messages.page');
+  const {user,readOnly:accountReadOnly}=useAuth();
   return (
     <Suspense fallback={<LoadingState text={t('loadingMessages')} />}>
-      <MessagesContent readOnly={readOnly} />
+      <MessagesContent key={user?.id||'anonymous'} readOnly={readOnly||accountReadOnly} />
     </Suspense>
   );
 }
@@ -33,7 +34,9 @@ export function MessagesScreen({ readOnly }: { readOnly: boolean }) {
 function MessagesContent({ readOnly }: { readOnly: boolean }) {
   const t = useTranslations('cookie.messages.page');
   const ui = useUiText();
-  const targetUserId = useSearchParams()?.get('userId');
+  const rawTarget=useSearchParams()?.get('userId')?.trim();
+  const targetUserId=rawTarget&&rawTarget.length<=120?rawTarget:null;
+  const returnTo='/messages'+(targetUserId?'?'+new URLSearchParams({userId:targetUserId}).toString():'');
   const { user, profile, loading: authLoading } = useAuth();
   const userId = user?.id;
   const [conversationOwner, setConversationOwner] = useState<string | undefined>(undefined);
@@ -89,12 +92,12 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       if (currentUserRef.current === userId) toast.error(t('toast.startError'));
     } finally {
       startingRef.current = false;
-      setStarting(false);
+      if(currentUserRef.current===userId)setStarting(false);
     }
   }, [userId, readOnly, chooseConversation, t]);
 
   const refreshList = useCallback(async (showLoading = true) => {
-    if (!userId) return;
+    if (!userId||currentUserRef.current!==userId) return;
     const request = ++requestId.current;
     if (showLoading) setLoading(true);
     setListError(false);
@@ -113,6 +116,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
   }, [userId]);
 
   useEffect(() => {
+    currentUserRef.current=userId;
     initializedTarget.current = null;
     setConversationOwner(userId);
     setConversations([]);
@@ -126,18 +130,19 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     const onFocus = () => void refreshList(false);
     window.addEventListener('focus', onFocus);
     return () => {
+      currentUserRef.current=undefined;
       requestId.current += 1;
       window.removeEventListener('focus', onFocus);
     };
   }, [userId, refreshList]);
 
   useEffect(() => {
-    if (!userId || !targetUserId || loading || listError || initializedTarget.current === targetUserId) return;
-    initializedTarget.current = targetUserId;
+    if(!targetUserId){initializedTarget.current=null;return;}
+    if (!userId || loading || listError || initializedTarget.current === targetUserId) return;
     const existing = conversations.find(c =>
       c.other_user?.id === targetUserId || c.other_user?.username?.toLowerCase() === targetUserId.toLowerCase());
-    if (existing) chooseConversation(existing.id);
-    else if (!readOnly) void initiateDirectConversation(targetUserId);
+    if (existing){initializedTarget.current=targetUserId;chooseConversation(existing.id);}
+    else if (!readOnly){initializedTarget.current=targetUserId;void initiateDirectConversation(targetUserId);}
   }, [userId, targetUserId, loading, listError, conversations, chooseConversation, initiateDirectConversation, readOnly]);
 
   useEffect(() => {
@@ -207,9 +212,9 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       requestAnimationFrame(()=>document.querySelector<HTMLElement>('.msp-chat-header h2')?.focus());
     }
   },[showListOnMobile,selectedConvId]);
-  const activeProfile = profile || (user ? {
+  const activeProfile = profile&&profile.id===userId ? profile : (user ? {
     id: user.id,
-    username: user.user_metadata?.username || user.email?.split('@')[0] || 'kullanici',
+    username: user.user_metadata?.username || user.email?.split('@')[0] || ui('Üye','Member'),
     full_name: user.user_metadata?.full_name || null,
     avatar_url: user.user_metadata?.avatar_url || null,
     role: 'user' as const,
@@ -224,7 +229,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
         <div className="msp-icon"><MessageSquare size={28} aria-hidden="true"/></div>
         <h1>{t('title')}</h1>
         <p>{t('loginPrompt')}</p>
-        <Link href="/login?redirect=/messages" className="msp-primary">{t('login')}</Link>
+        <Link href={'/login?returnTo='+encodeURIComponent(returnTo)} className="msp-primary">{t('login')}</Link>
       </div>
     </section>;
   }
@@ -242,6 +247,8 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       </div>
     </header>
     {readOnly && <div className="msp-notice" role="note"><ShieldCheck size={19} aria-hidden="true"/><div><strong>{ui('Salt okunur önizleme', 'Read-only preview')}</strong><p>{ui('Mevcut konuşmaları görüntüleyebilirsiniz. Gerçek kullanıcı verilerini korumak için yeni sohbet, mesaj ve ses kaydı gönderimi kapalıdır.', 'You can view existing conversations. New chats, messages and voice recordings are disabled to protect live user data.')}</p></div></div>}
+
+    {readOnly&&targetUserId&&!loading&&!listError&&!conversations.some(c=>c.other_user?.id===targetUserId||c.other_user?.username?.toLowerCase()===targetUserId.toLowerCase())&&<div className="msp-notice" role="status"><MessageSquare size={19} aria-hidden="true"/><p>{ui('Bu kişiye ait mevcut bir konuşma bulunamadı. Yeni sohbet önizlemede oluşturulamaz.','No existing conversation with this member was found. A new chat cannot be created in preview.')}</p></div>}
 
     <div className={`msp-card msp-workspace ${showListOnMobile ? 'msp-show-list' : 'msp-show-chat'}`}>
       <aside className="msp-listpane" aria-label={t('conversations')}>
