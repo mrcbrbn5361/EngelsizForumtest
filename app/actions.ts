@@ -148,6 +148,7 @@ export async function createCommentAction(formData: {
   content: string;
   expectedUserId: string;
   parentCommentId?: string | null;
+  requestId?: string;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const unverified={success:false,error:'Yorum veya konu doğrulanamadı / Reply or topic could not be verified.'};
@@ -157,7 +158,7 @@ export async function createCommentAction(formData: {
   const isId=(value:unknown): value is string=>typeof value==='string'&&uuidPattern.test(value);
   const {topicId,expectedUserId}=formData;
   const content=formData.content.trim(),parentCommentId=formData.parentCommentId??null;
-  if(!isId(topicId)||!isId(expectedUserId)||!content||(parentCommentId!==null&&!isId(parentCommentId)))return unverified;
+  if((formData.requestId!==undefined&&!isId(formData.requestId))||!isId(topicId)||!isId(expectedUserId)||!content||(parentCommentId!==null&&!isId(parentCommentId)))return unverified;
   try {
     const db=await getSupabaseServerClient();
     const {data:{user},error:authError}=await db.auth.getUser();
@@ -178,15 +179,50 @@ export async function createCommentAction(formData: {
       const {data:parent,error}=await db.from('comments').select('id,topic_id,visibility').eq('id',parentCommentId).eq('topic_id',topicId).maybeSingle();
       if(error||parent?.id!==parentCommentId||parent.topic_id!==topicId||(parent.visibility!==null&&parent.visibility!=='public'))return unverified;
     }
-    const commentId=generateUUID();
+    const requestId=formData.requestId?.toLowerCase();
+    const commentId=requestId||generateUUID();
     const payload={id:commentId,topic_id:topicId,author_id:user.id,content,parent_comment_id:parentCommentId,is_solution:false,created_at:new Date().toISOString()};
-    const {data:comment,error}=await db.from('comments').insert(payload)
-      .select('id,topic_id,author_id,content,parent_comment_id,is_solution,created_at,visibility,author:profiles(id,username,avatar_url,role,level,xp)').maybeSingle();
-    if(error||comment?.id!==commentId||comment.topic_id!==topicId||comment.author_id!==user.id||
-      comment.content!==content||comment.parent_comment_id!==parentCommentId||comment.is_solution!==false||
-      typeof comment.created_at!=='string'||(comment.visibility!==null&&comment.visibility!=='public'))return unverified;
-    revalidatePath(`/discussions/${topicId}`);
-    return {success:true,commentId,comment};
+    const fields='id,topic_id,author_id,content,parent_comment_id,is_solution,created_at,visibility,author:profiles(id,username,avatar_url,role,level,xp)';
+    const canonical=(row:any)=>{
+      if(!row||row.id!==commentId||row.topic_id!==topicId||row.author_id!==user.id||
+        row.content!==content||row.parent_comment_id!==parentCommentId||row.is_solution!==false||
+        typeof row.created_at!=='string'||!Number.isFinite(Date.parse(row.created_at))||
+        (row.visibility!==null&&row.visibility!=='public'))return null;
+      const author=Array.isArray(row.author)?(row.author.length===1?row.author[0]:row.author.length===0?null:undefined):row.author;
+      if(author===undefined||author!==null&&author.id!==user.id)return null;
+      return {id:commentId,topic_id:topicId,author_id:user.id,content,parent_comment_id:parentCommentId,is_solution:false,
+        created_at:row.created_at,visibility:row.visibility,
+        author:author===null?null:{id:user.id,username:typeof author.username==='string'?author.username:'',avatar_url:typeof author.avatar_url==='string'?author.avatar_url:null,role:typeof author.role==='string'?author.role:'user',level:typeof author.level==='number'?author.level:1,xp:typeof author.xp==='number'?author.xp:0}};
+    };
+    const read=async()=>{
+      // Readback uses the same authenticated RLS client and binds the exact
+      // reply, topic and owner. Unknown or conflicting rows cannot authorize
+      // a second insert or an overwrite.
+      const result=await db.from('comments').select(fields).eq('id',commentId).eq('topic_id',topicId).eq('author_id',user.id).maybeSingle();
+      if(result.error||result.data===undefined)return {state:'unverified' as const};
+      if(result.data===null)return {state:'absent' as const};
+      const comment=canonical(result.data);
+      return comment?{state:'verified' as const,comment}:{state:'unverified' as const};
+    };
+    const success=(comment:NonNullable<ReturnType<typeof canonical>>,created:boolean)=>{
+      revalidatePath(`/discussions/${topicId}`);
+      return {success:true as const,commentId,comment,created};
+    };
+    if(requestId){
+      const previous=await read();
+      if(previous.state==='verified')return success(previous.comment,false);
+      if(previous.state!=='absent')return unverified;
+    }
+    const {data,error}=await db.from('comments').insert(payload).select(fields).maybeSingle();
+    const comment=error?null:canonical(data);
+    if(comment)return success(comment,true);
+    // An ambiguous write may have persisted. Recovery is a verified receipt,
+    // not a fresh creation: callers must not replay optional effects.
+    if(requestId){
+      const recovered=await read();
+      if(recovered.state==='verified')return success(recovered.comment,false);
+    }
+    return unverified;
   } catch {
     return unverified;
   }

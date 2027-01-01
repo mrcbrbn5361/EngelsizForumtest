@@ -25,6 +25,7 @@ import { useTranslations } from 'next-intl';
 import { useDateLocale, useIntlLocale } from '@/hooks/use-locale-format';
 import { VoiceInput } from '@/components/accessibility/voice-input';
 import {useUiText} from '@/hooks/use-ui-text';
+import {generateUUID} from '@/lib/utils';
 import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
 import {discussionAudioBlob,localDiscussionExcerpt} from '@/lib/discussion-preview';
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
@@ -124,6 +125,8 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
   const [comments, setComments] = useState<CommentData[]>(()=>initialComments.map(comment=>({...comment,is_solution:initialTopic.is_solved===true&&initialTopic.solution_comment_id===comment.id})));
   const [replyContent, setReplyContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const replyMutating=useRef(false);
+  const replyIds=useRef(new Map<string,string>());
   const [likedTopic, setLikedTopic] = useState(false);
   const [likeKnown,setLikeKnown]=useState(false),[likeStatusError,setLikeStatusError]=useState(false),[likeRetry,setLikeRetry]=useState(0);
   const likeMutating=useRef(false);
@@ -255,7 +258,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
   // Handle Quick Reply submit
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(readOnly||!canReply||submitting)return;
+    if(readOnly||!canReply||submitting||replyMutating.current)return;
     if (!user) {
       toast.info(t('alerts.loginToReply'));
       return;
@@ -266,16 +269,30 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
 
     const owner=user.id;
     const active=()=>mounted.current&&ownerRef.current===owner;
-    setSubmitting(true);
+    const key=JSON.stringify([owner,topic.id,null,currentReplyText]);
+    let requestId=replyIds.current.get(key);
+    if(!requestId){requestId=generateUUID();replyIds.current.set(key,requestId);}
+    replyMutating.current=true;setSubmitting(true);
     try {
-      const result=await createCommentAction({topicId:topic.id,content:currentReplyText,expectedUserId:owner});
+      const result=await createCommentAction({topicId:topic.id,content:currentReplyText,expectedUserId:owner,requestId});
       if(!active())return;
-      if(!result.success||!result.comment)throw Error('Reply could not be verified');
+      if(!result.success||!('comment' in result)||!result.comment||result.commentId!==requestId||
+        result.comment.id!==requestId||result.comment.topic_id!==topic.id||result.comment.author_id!==owner||
+        result.comment.content!==currentReplyText||result.comment.parent_comment_id!==null||result.comment.is_solution!==false||
+        (result.comment.visibility!==null&&result.comment.visibility!=='public')||(result.comment.author&&result.comment.author.id!==owner)||typeof result.created!=='boolean')
+        throw Error('Reply could not be verified');
       const data=result.comment;
 
       if (active()) {
         setComments(prev => prev.some(comment=>comment.id===data.id)?prev:[...prev,data as unknown as CommentData]);
-        setReplyContent('');
+        // A deliberate later post of identical text is a new intent; an
+        // unverified attempt keeps its ID. Do not erase a newer local draft.
+        replyIds.current.delete(key);
+        setReplyContent(prev=>prev.trim()===currentReplyText?'':prev);
+        if(!result.created){
+          toast.success(tx('Yanıtınız doğrulandı.','Your reply was verified.'));
+          return;
+        }
 
         try {
           await supabase.from('topics').update({ comments_count: (topic.comments_count || 0) + 1 }).eq('id', topic.id);
@@ -342,6 +359,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
       console.error('Failed to submit reply:', err);
       if(active())toast.error(t('alerts.replyFailed'));
     } finally {
+      replyMutating.current=false;
       if(active())setSubmitting(false);
     }
   };

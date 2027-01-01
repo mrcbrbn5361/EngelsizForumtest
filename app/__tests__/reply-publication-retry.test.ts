@@ -1,0 +1,25 @@
+import {beforeEach,afterEach,describe,expect,test,vi} from 'vitest';
+import {createReplyFixture,ACTOR,OTHER,TOPIC,REQUEST,PARENT} from '@/scripts/fixtures/reply-publication-db';
+const f=vi.hoisted(()=>({db:null as any}));
+vi.mock('@supabase/ssr',()=>({createServerClient:()=>f.db}));
+vi.mock('next/headers',()=>({cookies:async()=>({getAll:()=>[],get:()=>undefined,set:()=>{}})}));
+vi.mock('next/cache',()=>({revalidatePath:vi.fn()}));
+vi.mock('@/lib/supabase-server',()=>({supabaseServer:{},getSupabaseServer:()=>{throw Error('Unexpected privileged client')}}));
+import {createCommentAction} from '@/app/actions';
+let fx:ReturnType<typeof createReplyFixture>;
+const request=()=>({expectedUserId:ACTOR,topicId:TOPIC,content:'Synthetic public reply',requestId:REQUEST});
+const publish=createCommentAction as unknown as (input:Record<string,unknown>)=>Promise<{success:boolean;commentId?:string;comment?:unknown;created?:boolean}>;
+beforeEach(()=>{vi.resetAllMocks();fx=createReplyFixture();f.db=fx.db;vi.stubEnv('VERCEL_ENV','production');});
+afterEach(()=>vi.unstubAllEnvs());
+describe('reply publication exact idempotent draft intent',()=>{
+ test('lost insert receipt and recovery unavailable, explicit retry gets one exact stored row without effects replay flag',async()=>{fx.reset('lost');expect((await publish(request())).success).toBe(false);expect(fx.state.comments).toHaveLength(1);fx.state.mode='normal';expect(await publish(request())).toMatchObject({success:true,commentId:REQUEST,created:false});expect(fx.state.comments).toHaveLength(1);expect(fx.state.attempts).toHaveLength(1);});
+ test('normal receipt created once and exact same ID retry recovered',async()=>{expect(await publish(request())).toMatchObject({success:true,commentId:REQUEST,created:true});expect(await publish(request())).toMatchObject({success:true,commentId:REQUEST,created:false});expect(fx.state.attempts).toHaveLength(1);});
+ test('recoverable lost response returns exact row without newly-created effect claim',async()=>{fx.reset('recoverable-lost');expect(await publish(request())).toMatchObject({success:true,commentId:REQUEST,created:false});expect(fx.state.comments).toHaveLength(1);});
+ test('same reply text intentional different event ID preserves separate comment',async()=>{expect((await publish(request())).success).toBe(true);expect((await publish({...request(),requestId:PARENT})).success).toBe(true);expect(fx.state.comments).toHaveLength(2);});
+ test.each(['read-error','wrong-read','zero','wrong-echo'])('unknown %s never claims exact success',async mode=>{fx.reset(mode);const r=await publish(request());expect(r.success).toBe(false);expect(r).not.toHaveProperty('comment');if(['read-error','wrong-read'].includes(mode))expect(fx.state.attempts).toHaveLength(0);});
+ test.each([{content:'different'},{topic_id:OTHER},{parent_comment_id:PARENT},{is_solution:true},{visibility:'private'},{author:{id:OTHER}}])('same ID conflicting row %j does not recover or overwrite',async patch=>{expect((await publish(request())).success).toBe(true);Object.assign(fx.state.comments[0],patch);expect((await publish(request())).success).toBe(false);expect(fx.state.comments).toHaveLength(1);expect(fx.state.attempts).toHaveLength('topic_id' in patch?2:1);});
+ test('foreign actor collision no disclosure or new row',async()=>{fx.reset('private-foreign');fx.state.comments.push({id:REQUEST,author_id:OTHER,content:'Synthetic unrelated text'});const r=await publish(request());expect(r.success).toBe(false);expect(r).not.toHaveProperty('comment');expect(fx.state.comments).toHaveLength(1);expect(JSON.stringify(r)).not.toContain('unrelated');});
+ test('exact parent comment and normalized text',async()=>{const req={...request(),parentCommentId:PARENT,content:'  Synthetic public reply  '};expect(await publish(req)).toMatchObject({success:true,commentId:REQUEST,comment:{parent_comment_id:PARENT,content:'Synthetic public reply'}});expect(await publish(req)).toMatchObject({success:true,created:false});});
+ test('invalid ID, stale actor, recorded audio and preview rejected before mutation',async()=>{expect((await publish({...request(),requestId:'bad'})).success).toBe(false);expect((await publish({...request(),expectedUserId:OTHER})).success).toBe(false);expect((await publish({...request(),content:'[AUDIO]data:audio/webm;base64,test[/AUDIO]'})).success).toBe(false);vi.stubEnv('VERCEL_ENV','preview');expect((await publish(request())).success).toBe(false);expect(fx.state.attempts).toHaveLength(0);});
+ test('legacy caller retains normal publication',async()=>{expect((await publish({...request(),requestId:undefined})).success).toBe(true);expect(fx.state.comments).toHaveLength(1);});
+});
