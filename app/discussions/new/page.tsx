@@ -13,6 +13,7 @@ import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
 import {publicCategoryIds} from '@/lib/public-category-boundary';
 import {categoryLabel} from '@/lib/category-labels';
 import {useUiText} from '@/hooks/use-ui-text';
+import {generateUUID} from '@/lib/utils';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
 import {useConfirmAction} from '@/components/layout/confirm-action';
 const tags=['otv2026','precedent','healthReport','ekpss2026','homeCare','sgkAppeal','medical'] as const;
@@ -25,6 +26,9 @@ function NewTopicForm(){
  const [title,setTitle]=useState(''),[categoryId,setCategoryId]=useState(''),[content,setContent]=useState(''),[tag,setTag]=useState<string>(''),[isPinned,setIsPinned]=useState(false),[isLocked,setIsLocked]=useState(false);
  const [categories,setCategories]=useState<Category[]>([]),[categoryLoading,setCategoryLoading]=useState(true),[categoryError,setCategoryError]=useState(false),[missingCategory,setMissingCategory]=useState(false),[loading,setLoading]=useState(false),[mediaBusy,setMediaBusy]=useState(false),[error,setError]=useState('');
  const busy=useRef(false),latest=useRef(0),mounted=useRef(false),ownerRef=useRef(user?.id),isStaff=profile?.role==='admin'||profile?.role==='moderator';
+ // In-memory only, scoped to the keyed account form. Returning to the same
+ // normalized draft after an ambiguous response uses its original ID.
+ const publicationIds=useRef(new Map<string,string>());
  ownerRef.current=user?.id;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  useEffect(()=>{if(!authLoading&&!isStaff){setIsPinned(false);setIsLocked(false)}},[authLoading,isStaff]);
@@ -53,10 +57,14 @@ function NewTopicForm(){
   busy.current=true;setLoading(true);
   try{
    const finalTitle=tag?`${t(`tags.${tag}`)} ${title.trim()}`:title.trim();
-   const result=await createTopicAction({title:finalTitle,content:content.trim(),categoryId,communityId,expectedUserId:owner,isPinned:isStaff&&isPinned,isLocked:isStaff&&isLocked});
+   const intent={title:finalTitle,content:content.trim(),categoryId,communityId,expectedUserId:owner,isPinned:isStaff&&isPinned,isLocked:isStaff&&isLocked};
+   const key=JSON.stringify(intent);
+   let requestId=publicationIds.current.get(key);
+   if(!requestId){requestId=generateUUID();publicationIds.current.set(key,requestId);}
+   const result=await createTopicAction({...intent,requestId});
    if(!active())return;
-   if(!result.success||!result.topicId)throw Error();
-   router.push('/discussions/'+result.topicId);
+   if(!result.success||!('topicId' in result)||result.topicId!==requestId)throw Error();
+   router.push('/discussions/'+requestId);
   }catch{if(active())setError(ui('Konu yayımlanamadı. Taslağınız korunuyor; tekrar deneyin.','The discussion could not be published. Your draft is still here; try again.'));}
   finally{if(active()){busy.current=false;setLoading(false);}}
  };

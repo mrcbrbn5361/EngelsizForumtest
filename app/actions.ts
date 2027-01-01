@@ -55,6 +55,7 @@ export async function createTopicAction(formData: {
   communityId?: string;
   isPinned?: boolean;
   isLocked?: boolean;
+  requestId?: string;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const unverified={success:false,error:'Konu kaydı doğrulanamadı / Topic publication could not be verified.'};
@@ -64,7 +65,7 @@ export async function createTopicAction(formData: {
   const {expectedUserId,categoryId}=formData;
   const communityId=formData.communityId??null;
   const title=typeof formData.title==='string'?formData.title.trim():'',content=formData.content.trim();
-  if(title.length<5||content.length<10||!isId(expectedUserId)||!isId(categoryId)||
+  if((formData.requestId!==undefined&&!isId(formData.requestId))||title.length<5||content.length<10||!isId(expectedUserId)||!isId(categoryId)||
     (communityId!==null&&!isId(communityId))||(formData.isPinned!==undefined&&typeof formData.isPinned!=='boolean')||
     (formData.isLocked!==undefined&&typeof formData.isLocked!=='boolean'))return unverified;
   const isPinned=formData.isPinned===true,isLocked=formData.isLocked===true;
@@ -88,25 +89,50 @@ export async function createTopicAction(formData: {
       if(memberError||!member||member.community_id!==communityId||member.user_id!==user.id||member.id==null)return unverified;
     }
 
-    const topicId=generateUUID();
+    // Modern composers retain one generated ID per normalized draft intent.
+    // Legacy callers still get a generated ID, preserving their prior contract.
+    const requestId=formData.requestId?.toLowerCase();
+    const topicId=requestId||generateUUID();
     const payload={id:topicId,title,category_id:categoryId,community_id:communityId,content,author_id:user.id,
       slug:generateUniqueSlug(title),is_pinned:isPinned,is_locked:isLocked,is_solved:false,views_count:0};
+    const fields='id,title,category_id,community_id,content,author_id,slug,is_pinned,is_locked,is_solved';
+    const exact=(row:Record<string,unknown>|null|undefined)=>Boolean(row&&row.id===topicId&&row.title===title&&
+      row.category_id===categoryId&&row.community_id===communityId&&row.content===content&&row.author_id===user.id&&
+      row.is_pinned===isPinned&&row.is_locked===isLocked&&row.is_solved===false&&
+      typeof row.slug==='string'&&/^[a-z0-9-]+$/.test(row.slug));
+    const read=async()=>{
+      // Same authenticated RLS client, exact actor and ID; never use service
+      // access to recover a publication or disclose a conflicting owner.
+      const result=await db.from('topics').select(fields).eq('id',topicId).eq('author_id',user.id).maybeSingle();
+      if(result.error||result.data===undefined)return {state:'unverified' as const};
+      if(result.data===null)return {state:'absent' as const};
+      if(!exact(result.data))return {state:'unverified' as const};
+      return {state:'verified' as const,slug:result.data.slug as string};
+    };
+    const success=(slug:string)=>{
+      revalidatePath('/discussions');revalidatePath(`/category/${categoryId}`);revalidatePath('/');
+      return {success:true as const,topicId,slug};
+    };
+    if(requestId){
+      const previous=await read();
+      if(previous.state==='verified')return success(previous.slug);
+      if(previous.state!=='absent')return unverified;
+    }
     for(let attempt=0;attempt<3;attempt++){
       if(attempt>0)payload.slug=generateUniqueSlug(title,8+attempt*2);
-      const {data,error}=await db.from('topics').insert(payload)
-        .select('id,title,category_id,community_id,content,author_id,slug,is_pinned,is_locked,is_solved').single();
-      if(error){
-        const knownSlugCollision=error.code==='23505'&&(/topics_slug_key/i.test(error.message||'')||/key \(slug\)=/i.test(error.details||''));
-        if(knownSlugCollision)continue;
-        return unverified;
+      const {data,error}=await db.from('topics').insert(payload).select(fields).single();
+      if(!error&&exact(data)&&data.slug===payload.slug)return success(payload.slug);
+      // An ambiguous insert may have persisted; recover only the exact row
+      // for this actor and intent. A conflicting or unavailable row cannot
+      // authorize a new insert, overwrite or compensating delete.
+      if(requestId){
+        const confirmed=await read();
+        if(confirmed.state==='verified')return success(confirmed.slug);
+        if(confirmed.state!=='absent')return unverified;
       }
-      if(!data||data.id!==topicId||data.title!==title||data.category_id!==categoryId||data.community_id!==communityId||
-        data.content!==content||data.author_id!==user.id||data.slug!==payload.slug||data.is_pinned!==isPinned||
-        data.is_locked!==isLocked||data.is_solved!==false)return unverified;
-      revalidatePath('/discussions');
-      revalidatePath(`/category/${categoryId}`);
-      revalidatePath('/');
-      return {success:true,topicId:data.id,slug:data.slug};
+      const knownSlugCollision=error?.code==='23505'&&(/topics_slug_key/i.test(error.message||'')||/key \(slug\)=/i.test(error.details||''));
+      if(knownSlugCollision)continue;
+      return unverified;
     }
     return unverified;
   }catch{
