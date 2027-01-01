@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {CalcValidationContext,type CalcFieldIssue} from './calculator-input';
 import Link from 'next/link';
 import { ArrowLeft, ArrowDown, Info, RotateCcw, type LucideIcon } from 'lucide-react';
@@ -23,6 +23,21 @@ interface CalculatorDetailProps {
   reviewPending?: boolean;
 }
 
+/** Keep the live region mounted before changes; announce only settled, valid results. */
+function ResultAnnouncement({message}:{message:string}) {
+  const initial=useRef(message);
+  const changed=useRef(false);
+  const [announced,setAnnounced]=useState('');
+  useEffect(()=>{
+    if(message!==initial.current)changed.current=true;
+    setAnnounced('');
+    if(!changed.current||!message)return;
+    const timer=window.setTimeout(()=>setAnnounced(message),700);
+    return()=>window.clearTimeout(timer);
+  },[message]);
+  return <p className="sr-only" data-calculation-announcement role="status" aria-live="polite" aria-atomic="true">{announced===message?announced:''}</p>;
+}
+
 /** A consistent, accessible workspace for all seven client-side calculators. */
 export function CalculatorDetail({
   title, subtitle, icon: Icon, meta, notice, controls, results, details, summary, onReset, modelYear, isExample, reviewPending=false,
@@ -35,6 +50,10 @@ export function CalculatorDetail({
   const inputsTitle = reviewPending?text('Başvuru hazırlık bilgileri','Application preparation details'):text('Hesaplama bilgileri', 'Calculation inputs');
   const resultsTitle = reviewPending?text('Girilen bilgiler','Entered details'):text('Hesaplama sonucu', 'Calculation result');
   const resultKind=invalid.length?text('Değerleri düzeltin','Correct inputs'):reviewPending?text('Doğrulama gerekli','Verification required'):isExample?text('Örnek sonuç','Example result'):text('Tahmini sonuç','Estimated result');
+  const resultSummary=!invalid.length&&summary
+    ? summary.replace(/₺|\bTRY\b/g,text('Türk lirası','Turkish lira'))
+    : '';
+  const resultDisclaimer=text('Resmî hak sahipliği kararı değildir.','Not an official eligibility decision.');
   return (
     <article className="ef-calc-detail">
       <header className="ef-calc-hero">
@@ -71,7 +90,8 @@ export function CalculatorDetail({
         </section>
         <section id="ef-calc-output" tabIndex={-1} className="ef-calc-result-panel" aria-labelledby="ef-calc-results-heading">
           <div className="ef-calc-section-heading"><div><span className="ef-calc-step" aria-hidden="true">02</span><h2 id="ef-calc-results-heading">{resultsTitle}</h2></div><span className="ef-calc-live" data-result-kind={invalid.length?'invalid':reviewPending?'review':isExample?'example':'estimate'}>{resultKind}</span></div>
-          {!invalid.length&&summary && <p className="sr-only" aria-live="polite" aria-atomic="true"><span>{resultKind}. </span><span data-calculation-summary>{summary}</span><span> {text('Resmî hak sahipliği kararı değildir.','Not an official eligibility decision.')}</span></p>}
+          {resultSummary && <p className="sr-only"><span>{resultKind}. </span><span data-calculation-summary>{resultSummary}</span><span> {resultDisclaimer}</span></p>}
+          <ResultAnnouncement message={resultSummary?resultKind+'. '+resultSummary+' '+resultDisclaimer:''} />
           <p className="ef-calc-result-note" role="note">{reviewPending?text('Mevzuat ve güncel değerlendirme doğrulanmadan gerekli prim, süre, hak sahipliği veya işten ayrılma önerisi sunulmaz.','Required contribution days, service period, eligibility and employment-exit advice are withheld until the current rules and assessment are verified.'):modelYear?text('Bu sonuç kayıtlı '+modelYear+' modeline göre bir tahmindir; resmî hak sahipliği veya başvuru kararı değildir.','This is an estimate based on the recorded '+modelYear+' model, not an official eligibility or application decision.'):text('Bu hesaplama resmî rapor veya hak sahipliği kararının yerine geçmez.','This calculation does not replace an official report or eligibility decision.')}</p>
           <div className="ef-calc-result-content">{invalid.length?<p className="ef-calc-pending">{reviewPending?text('Geçerli değerleri girdiğinizde girilen bilgiler burada görünecek.','Entered details will appear here when valid values are provided.'):text('Geçerli değerleri girdiğinizde sonuç burada görünecek.','The result will appear here when valid values are entered.')}</p>:results}</div>
         </section>

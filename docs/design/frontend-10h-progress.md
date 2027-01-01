@@ -82,7 +82,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
-| V59 | Ana forum kategori başlıkları ve sayaçların erişilebilir adları; 108 hedefli kontrol, 12 axe, 217 birim | Preview doğrulama bekliyor |
+| V59 | Ana forum kategori başlıkları ve sayaçların erişilebilir adları; 108 hedefli kontrol, 12 axe, 217 birim | [Ana forum Preview](https://engelsizforumtest-hbpykl4ky-mrcbrbn5361s-projects.vercel.app/) |
+
+| V60 | Yedi hesaplayıcıda sonuç duyurusu ve geçerli giriş, 420 hedefli gözlem + 42 axe, 217 birim | Preview doğrulama bekliyor |
 
 ## V40 yeniden denetimi
 
