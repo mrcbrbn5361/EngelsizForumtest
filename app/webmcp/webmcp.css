@@ -29,3 +29,9 @@ textarea.ef-mcp-code{resize:vertical;min-height:5rem}
 @media(max-width:480px){.ef-mcp-body{padding:.75rem}.ef-mcp-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))}.ef-mcp-tabs button{font-size:.9rem;align-items:start;text-align:start}.ef-mcp-tabs svg{flex:none}.ef-mcp-tool-list button{padding:.65rem}}
 
 .ef-mcp-legal-review>div{min-width:0;overflow-wrap:anywhere}.ef-mcp-legal-review strong{color:var(--ef-fg);display:block;margin-bottom:.25rem}.ef-mcp-legal-review .ef-text-link{max-width:100%;white-space:normal}
+
+/* Grid tracks must shrink with large text, including long client configuration paths. */
+.ef-mcp-body,.ef-mcp-form,.ef-mcp-output,.ef-mcp-field{grid-template-columns:minmax(0,1fr)}
+.ef-mcp-body>*,.ef-mcp-form>*,.ef-mcp-field>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ef-mcp-actions>button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.ef-mcp-actions>button svg{flex-shrink:0}

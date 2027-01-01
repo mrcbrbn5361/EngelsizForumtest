@@ -76,3 +76,21 @@
 @media(max-width:600px){.ef-dev-doc-toolbar{align-items:start}.ef-dev-doc-languages{width:100%}.ef-dev-doc-languages button{flex:1 1 6rem}.ef-dev-reference-list{padding:.55rem}.ef-dev-reference-list>li{padding:.7rem}}
 
 .ef-dev-doc-banner>div{flex:1 1 18rem;min-width:0}.ef-dev-doc-banner>div>div:last-child{min-width:0;overflow-wrap:anywhere}.ef-dev-doc-banner>button{max-width:100%;min-width:44px!important;overflow-wrap:anywhere;text-align:start;white-space:normal}
+
+
+/* Preserve full control label and close target area even in the smallest
+   enlarged-text layouts; do not change the generated button dimensions. */
+.ef-developer-portal .ef-dev-modal-close{display:inline-grid;place-items:center;flex:0 0 44px;min-width:44px!important;width:44px;min-height:44px;height:44px;border:1px solid var(--ef-line);border-radius:.45rem}
+.ef-developer-modal-heading>span{min-width:0;overflow-wrap:anywhere}
+.ef-developer-portal .ef-dev-button-options button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.ef-dev-button-options button>span:last-child{min-width:0;overflow-wrap:anywhere}
+.ef-dev-console-json-heading{gap:.5rem;flex-wrap:wrap;align-items:center;min-width:0}
+.ef-dev-console-json-heading>label{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
+.ef-dev-console-json-heading>button{min-width:44px!important;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:480px){
+ .ef-developer-portal .ef-dev-button-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ef-dev-button-options-sizes>button:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:390px){
+ html:is([data-font-size="lg"],[data-font-size="xl"]) .ef-developer-portal .ef-dev-button-options{grid-template-columns:minmax(0,1fr)}
+}

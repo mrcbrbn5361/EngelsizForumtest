@@ -783,7 +783,7 @@ widget.close();`;
                     {/* Tema Seçimi */}
                     <div className="space-y-1.5">
                       <p id="dev-button-themes" className="text-xs font-bold text-fg-3">{tx("Tema ve renk paleti:","Theme and colours:")}</p>
-                      <div role="group" aria-labelledby="dev-button-themes" className="grid grid-cols-2 gap-2">
+                      <div role="group" aria-labelledby="dev-button-themes" className="ef-dev-button-options ef-dev-button-options-themes grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setBtnTheme('green')} aria-pressed={btnTheme === 'green'}
@@ -838,7 +838,7 @@ widget.close();`;
                     {/* Boyut Seçimi */}
                     <div className="space-y-1.5">
                       <p id="dev-button-sizes" className="text-xs font-bold text-fg-3">{tx("Buton Boyutu:","Button size:")}</p>
-                      <div role="group" aria-labelledby="dev-button-sizes" className="grid grid-cols-3 gap-2">
+                      <div role="group" aria-labelledby="dev-button-sizes" className="ef-dev-button-options ef-dev-button-options-sizes grid grid-cols-3 gap-2">
                         {(['sm', 'md', 'lg'] as const).map((sz) => (
                           <button
                             key={sz}
@@ -859,7 +859,7 @@ widget.close();`;
                     {/* Logo Düzeni */}
                     <div className="space-y-1.5">
                       <p id="dev-button-layouts" className="text-xs font-bold text-fg-3">{tx("Logo Düzeni:","Logo layout:")}</p>
-                      <div role="group" aria-labelledby="dev-button-layouts" className="grid grid-cols-2 gap-2">
+                      <div role="group" aria-labelledby="dev-button-layouts" className="ef-dev-button-options ef-dev-button-options-layouts grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setBtnLayout('split')} aria-pressed={btnLayout === 'split'}
@@ -1767,7 +1767,7 @@ widget.close();`;
                   {/* Request Body (For POST) */}
                   {consoleMethod === 'POST' && (
                     <div>
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="ef-dev-console-json-heading flex items-center justify-between mb-1.5">
                         <label htmlFor="dev-console-body" className="text-[11px] font-semibold text-fg-3">
                           {tx("JSON İstek Gövdesi (Body):","JSON request body:")}
                         </label>
@@ -1936,7 +1936,7 @@ widget.close();`;
                 <button
                   type="button" aria-label={tx("Kapat","Close")} disabled={formSubmitting}
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="text-fg-4 hover:text-fg font-bold cursor-pointer transition-colors p-1"
+                  className="ef-dev-modal-close text-fg-4 hover:text-fg font-bold cursor-pointer transition-colors p-1"
                 >
                   ✕
                 </button>
@@ -2035,7 +2035,7 @@ widget.close();`;
                 <button
                   type="button" aria-label={tx("Kapat","Close")} disabled={formSubmitting}
                   onClick={() => setIsEditModalOpen(false)}
-                  className="text-fg-4 hover:text-fg font-bold cursor-pointer transition-colors p-1"
+                  className="ef-dev-modal-close text-fg-4 hover:text-fg font-bold cursor-pointer transition-colors p-1"
                 >
                   ✕
                 </button>
