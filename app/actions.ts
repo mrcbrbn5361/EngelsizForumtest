@@ -14,7 +14,7 @@ import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/l
 import { v5 as uuidv5 } from 'uuid';
 import { publicCategoryIds } from '@/lib/public-category-boundary';
 import { readFollowRelationship } from '@/lib/follow-relationship';
-import type { ProfilePatch } from '@/lib/profile-draft';
+import {profileReviewColumns,type ProfilePatch,type ProfileReview} from '@/lib/profile-draft';
 import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
@@ -399,7 +399,7 @@ export async function toggleReactionAction(topicId:string,expectedUserId:string,
 /**
  * Server Action: Updates user profile details securely with validation.
  */
-export async function updateProfileServerAction(profileData: ProfilePatch, expectedUserId: string) {
+export async function updateProfileServerAction(profileData: ProfilePatch, expectedUserId: string, reviewed?: Partial<ProfileReview>) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const invalid = { success: false, error: 'Geçersiz profil değişikliği / Invalid profile change.' };
   if (typeof expectedUserId !== 'string' || !expectedUserId || !profileData ||
@@ -407,6 +407,9 @@ export async function updateProfileServerAction(profileData: ProfilePatch, expec
 
   const keys = Object.keys(profileData);
   if (!keys.length || keys.some(key => !['username', 'fullName', 'bio'].includes(key))) return invalid;
+  if(reviewed!==undefined&&(!reviewed||typeof reviewed!=='object'||Array.isArray(reviewed)||
+    Object.keys(reviewed).length!==keys.length||keys.some(key=>!Object.prototype.hasOwnProperty.call(reviewed,key)||
+      ((reviewed as Record<string,unknown>)[key]!==null&&typeof (reviewed as Record<string,unknown>)[key]!=='string'))))return invalid;
   const updates: Record<string, string | null> = {};
 
   if (keys.includes('username')) {
@@ -434,10 +437,13 @@ export async function updateProfileServerAction(profileData: ProfilePatch, expec
     return { success: false, error: 'Profil hesabınızı doğrulayamadık / Could not verify your profile account.' };
   }
 
-  const { data: updatedProfile, error: updateError } = await supabase
-    .from('profiles')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', user.id).select('id,username,full_name,bio').maybeSingle();
+  let query=supabase.from('profiles').update({...updates,updated_at:new Date().toISOString()}).eq('id',user.id);
+  if(reviewed!==undefined)for(const key of keys as (keyof ProfileReview)[]){
+    const prior=reviewed[key]!;
+    query=prior===null?query.is(profileReviewColumns[key],null):query.eq(profileReviewColumns[key],prior);
+  }
+  const {data:updatedProfile,error:updateError}=await query.select('id,username,full_name,bio').maybeSingle();
+  if(reviewed!==undefined&&!updateError&&updatedProfile===null)return {success:false,error:'PROFILE_STATE_CHANGED'};
 
   if (updateError || updatedProfile?.id !== user.id ||
       Object.entries(updates).some(([key, value]) => (updatedProfile as Record<string, unknown>)[key] !== value)) {
