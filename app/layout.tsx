@@ -18,6 +18,7 @@ import DisabilityObservanceBanner from '@/components/layout/disability-observanc
 
 import VisitorTracker from '@/components/layout/lazy-visitor-tracker';
 import EngelsizAI from '@/components/layout/lazy-engelsiz-ai';
+import {isCopilotEnabled} from '@/lib/ai-copilot-config';
 import AccessibilityInspector from '@/components/accessibility/lazy-accessibility-inspector';
 import CookieConsentBanner from '@/components/layout/lazy-cookie-consent';
 
@@ -320,7 +321,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Footer />
               </div>
               {process.env.VERCEL_ENV !== 'preview' && <VisitorTracker />}
-              <EngelsizAI />
+              <EngelsizAI enabled={isCopilotEnabled()} />
               <Toaster position="top-right" richColors closeButton />
               <AccessibilityInspector />
               <CookieConsentBanner />

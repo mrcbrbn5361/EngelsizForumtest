@@ -18,26 +18,7 @@ const post = (path: string, body: unknown, ip: string) =>
 
 beforeEach(() => { generate.mockClear(); currentUser = null; });
 
-describe('/api/copilot', () => {
-  it('answers 8 questions a minute from one address, then refuses with 429', async () => {
-    const { POST } = await import('@/app/api/copilot/route');
-    for (let i = 0; i < 8; i++) expect((await POST(post('/api/copilot', { message: 'soru' }, '10.0.0.1') as any)).status).toBe(200);
-    const res = await POST(post('/api/copilot', { message: 'soru' }, '10.0.0.1') as any);
-    expect(res.status).toBe(429);
-    expect((await res.json()).error).toMatch(/Çok fazla istek/);
-    expect(generate).toHaveBeenCalledTimes(8);
-    expect((await POST(post('/api/copilot', { message: 'soru' }, '10.0.0.2') as any)).status).toBe(200);
-  });
-
-  it('rejects very long messages and trims the history', async () => {
-    const { POST } = await import('@/app/api/copilot/route');
-    expect((await POST(post('/api/copilot', { message: 'x'.repeat(2001) }, '10.0.1.1') as any)).status).toBe(400);
-    const history = Array.from({ length: 30 }, (_, i) => ({ role: 'user', text: `m${i}` }));
-    await POST(post('/api/copilot', { message: 'soru', history }, '10.0.1.2') as any);
-    const contents = (generate.mock.calls.at(-1) as any)[0].contents;
-    expect(contents).toHaveLength(11); // last 10 turns + the question
-  });
-});
+// Copilot consent, actor, configuration and rate tests are in copilot-safety-boundary.test.ts.
 
 // The mention route's explicit consent, actor/resource, bot, rate and persistence
 // contracts are exercised in ai-mention-safety-boundary.test.ts.
