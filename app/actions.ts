@@ -8,6 +8,7 @@ import { generateUUID, slugify, generateUniqueSlug } from '@/lib/utils';
 import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persistence';
 import { AVATAR_BUCKET, avatarPublicPrefix, isAllowedAvatarUrl } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
+import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
 /**
@@ -694,56 +695,29 @@ export async function toggleFollowAction(targetUserId: string) {
 }
 
 /**
- * Helper to validate bucket-relative voice audio path strictly with exact parser matching voice_<uuid>_<timestamp>.<ext>
- */
-function isValidVoicePath(path: string, conversationId: string): boolean {
-  if (!path || typeof path !== 'string' || !conversationId) return false;
-  const trimmed = path.trim();
-  const cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
-  if (
-    cleanPath.includes('..') ||
-    cleanPath.includes('?') ||
-    cleanPath.includes('#') ||
-    cleanPath.includes('//') ||
-    cleanPath.includes('\\')
-  ) {
-    return false;
-  }
-  const match = cleanPath.match(/^voice_([^_]+)_(\d+)\.(webm|ogg|mp4|mpeg|wav|mp3|m4a)$/);
-  if (!match) return false;
-  const fileConvId = match[1];
-  return fileConvId === conversationId;
-}
-
-/**
- * Helper to resolve audio URL via signed URL on server side, strictly bound to conversationId
+ * Resolve a verified conversation-bound stored object to a short-lived private playback URL.
+ * A historical public URL is only an object identifier, never a browser response or fetch target.
  */
 async function resolveServerAudioUrl(audioPath: string | null | undefined, serviceClient: any, conversationId: string): Promise<string> {
-  if (!audioPath || !conversationId) return '';
-  const trimmed = audioPath.trim();
-  if (!isValidVoicePath(trimmed, conversationId)) {
-    return '';
-  }
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const file = voiceObjectPath(audioPath, conversationId, configuredUrl);
+  if (!file) return '';
   try {
-    const cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
     if (serviceClient?.storage) {
       const { data, error } = await serviceClient.storage
         .from('voice-messages')
-        .createSignedUrl(cleanPath, 3600);
-      if (!error && data?.signedUrl) {
-        return data.signedUrl;
-      }
+        .createSignedUrl(file, VOICE_SIGNED_TTL_SECONDS);
+      if (!error && isSignedVoiceUrl(data?.signedUrl, configuredUrl, file)) return data.signedUrl;
     }
-    return '';
-  } catch {
-    return '';
-  }
+  } catch {}
+  return '';
 }
 
 /**
  * Server Action: Sends a direct message with strict membership and conversation-bound signed URL resolution.
  */
 export async function sendMessageAction(params: {
+  expectedUserId: string;
   conversationId: string;
   content: string;
   messageType?: 'text' | 'audio' | 'voice' | 'image' | 'file';
@@ -765,6 +739,8 @@ export async function sendMessageAction(params: {
   if (authError || !user) {
     return { success: false, error: 'Mesaj göndermek için oturum açmalısınız.' };
   }
+
+  if (params.expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
   const serviceClient = getSupabaseServer();
   const id = messageId || generateUUID();
@@ -867,7 +843,7 @@ export async function sendMessageAction(params: {
 /**
  * Server Action: Finds or creates a direct conversation between current user and target user.
  */
-export async function createOrGetConversationAction(targetUserId: string) {
+export async function createOrGetConversationAction(targetUserId: string, expectedUserId: string) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   if (!targetUserId) {
     return { success: false, error: 'Hedef kullanıcı belirtilmedi.' };
@@ -879,6 +855,8 @@ export async function createOrGetConversationAction(targetUserId: string) {
   if (authError || !user) {
     return { success: false, error: 'Sohbet başlatmak için oturum açmalısınız.' };
   }
+
+  if (expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
   const serviceClient = getSupabaseServer();
 
@@ -976,7 +954,7 @@ export async function createOrGetConversationAction(targetUserId: string) {
 /**
  * Server Action: Fetches all messages for a specific conversation safely with auth & membership checks.
  */
-export async function getConversationMessagesAction(conversationId: string) {
+export async function getConversationMessagesAction(conversationId: string, expectedUserId: string) {
   if (!conversationId) {
     return { success: false, error: 'Geçersiz sohbet ID.' };
   }
@@ -987,6 +965,8 @@ export async function getConversationMessagesAction(conversationId: string) {
   if (authError || !user) {
     return { success: false, error: 'Mesajları görmek için oturum açmalısınız.' };
   }
+
+  if (expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
   const serviceClient = getSupabaseServer();
 
@@ -1016,6 +996,7 @@ export async function getConversationMessagesAction(conversationId: string) {
 
     const msgs = messages || [];
     const messageIds = msgs.map(m => m.id);
+    const senderByMessage = new Map(msgs.map(m => [m.id, m.sender_id]));
 
     let voiceMap = new Map<string, any>();
     if (messageIds.length > 0) {
@@ -1027,7 +1008,7 @@ export async function getConversationMessagesAction(conversationId: string) {
 
       if (voiceRows) {
         for (const vm of voiceRows) {
-          if (vm.conversation_id !== conversationId) continue;
+          if (vm.conversation_id !== conversationId || senderByMessage.get(vm.id) !== vm.user_id) continue;
           const resolvedAudioUrl = await resolveServerAudioUrl(vm.audio_url, serviceClient, conversationId);
           voiceMap.set(vm.id, {
             ...vm, audio_url: resolvedAudioUrl || null,
@@ -1065,13 +1046,15 @@ export async function getConversationMessagesAction(conversationId: string) {
 /**
  * Server Action: Fetches conversations and other members for current user.
  */
-export async function getUserConversationsAction() {
+export async function getUserConversationsAction(expectedUserId: string) {
   const supabaseUserClient = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
 
   if (authError || !user) {
     return { success: false, error: 'Oturum açılmamış.' };
   }
+
+  if (expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
   const serviceClient = getSupabaseServer();
 
@@ -1142,6 +1125,7 @@ export async function getUserConversationsAction() {
  * Server Action: Uploads voice message buffer via admin serviceClient (bypassing RLS) and records in DB.
  */
 export async function sendVoiceMessageAction(params: {
+  expectedUserId: string;
   conversationId: string;
   audioBase64: string;
   mimeType?: string;
@@ -1160,6 +1144,8 @@ export async function sendVoiceMessageAction(params: {
   if (authError || !user) {
     return { success: false, error: 'Giriş yapmalısınız.' };
   }
+
+  if (params.expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
   const serviceClient = getSupabaseServer();
   const id = messageId || generateUUID();
@@ -1188,12 +1174,13 @@ export async function sendVoiceMessageAction(params: {
     const extension=formats[mimeType];
     if(!extension||typeof duration!=='number'||!Number.isFinite(duration)||duration<0||duration>600||audioBase64.length>14000000)return {success:false,error:'Unsupported or oversized audio.'};
     const fileName = `voice_${conversationId}_${Date.now()}.${extension}`;
+    if (!voiceObjectPath(fileName, conversationId, process.env.NEXT_PUBLIC_SUPABASE_URL)) return {success:false,error:'Invalid conversation identifier.'};
     const base64Data=audioBase64.includes('base64,')?audioBase64.split('base64,')[1]:audioBase64;
     if(!/^[A-Za-z0-9+/]+={0,2}$/.test(base64Data))return {success:false,error:'Invalid audio encoding.'};
     const buffer=Buffer.from(base64Data,'base64');
     if(!buffer.length||buffer.length>10485760)return {success:false,error:'Audio must be less than 10 MB.'};
     const {data:bucket,error:bucketError}=await serviceClient.storage.getBucket('voice-messages');
-    if(bucketError||!bucket||bucket.public)return {success:false,error:'Voice storage requires a private bucket.'};
+    if(bucketError||!bucket||bucket.public!==false)return {success:false,error:'Voice storage requires a private bucket.'};
 
     const {error:uploadErr}=await serviceClient.storage.from('voice-messages').upload(fileName,buffer,{contentType:mimeType,upsert:false});
     if (uploadErr) {

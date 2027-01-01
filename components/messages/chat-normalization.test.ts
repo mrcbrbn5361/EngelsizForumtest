@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { normalizeChatMessage, mergeMessagePreservingVoice, resolveAudioUrl } from './chat-normalization';
 
@@ -8,6 +8,8 @@ const message = {
 };
 
 describe('DM audio normalization (synthetic messages only)', () => {
+  beforeEach(()=>vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','https://example.invalid'));
+  afterEach(()=>vi.unstubAllEnvs());
   it('does not invent a public object URL from a private storage path', () => {
     expect(resolveAudioUrl('voice_example.webm')).toBe('');
     const voice = normalizeChatMessage({ ...message, content: '🎤 Sesli Mesaj', voice: {audio_url:'voice_example.webm',duration:4} });
@@ -17,11 +19,23 @@ describe('DM audio normalization (synthetic messages only)', () => {
   });
 
   it('preserves a valid server-resolved audio URL and duration', () => {
-    const url = 'https://example.invalid/storage/v1/object/sign/voice-messages/file.ogg?token=synthetic';
+    const url = 'https://example.invalid/storage/v1/object/sign/voice-messages/voice_00000000-0000-4000-8000-000000000003_123.ogg?token=synthetic';
     const voice = normalizeChatMessage({...message,voice:{audio_url:url,duration:7}});
     expect(voice.message_type).toBe('audio');
     expect(voice.audio_url).toBe(url);
     expect(voice.duration).toBe(7);
+  });
+
+  it('rejects public and foreign playback URLs and does not retain a previous signed URL after an unavailable refresh', () => {
+    const file='voice_00000000-0000-4000-8000-000000000003_123.ogg';
+    const publicUrl='https://example.invalid/storage/v1/object/public/voice-messages/'+file;
+    const signed='https://example.invalid/storage/v1/object/sign/voice-messages/'+file+'?token=synthetic';
+    expect(resolveAudioUrl(publicUrl)).toBe('');
+    expect(resolveAudioUrl(signed.replace('example.invalid','other.invalid'))).toBe('');
+    const previous=normalizeChatMessage({...message,voice:{audio_url:signed,duration:7}});
+    const unavailable=normalizeChatMessage({...message,voice:{audio_url:null,duration:7}});
+    expect(mergeMessagePreservingVoice(previous,unavailable).audio_url).toBeNull();
+    expect(mergeMessagePreservingVoice(previous,unavailable).voice?.audio_url).toBe('');
   });
 
   it('does not treat a non-voice attachment URL as a recording', () => {

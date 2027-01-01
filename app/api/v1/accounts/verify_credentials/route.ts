@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const baseUrl = `${protocol}://${host}`;
 
   try {
-    const profile = await verifyMastodonRequest(req);
+    const profile = await verifyMastodonRequest(req, 'read');
     if (!profile) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // 1. Authenticate user
-    const profile = await verifyMastodonRequest(req);
+    const profile = await verifyMastodonRequest(req, 'write');
     if (!profile) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

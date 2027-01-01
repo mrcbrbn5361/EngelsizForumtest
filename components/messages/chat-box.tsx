@@ -84,7 +84,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
     if (showLoading) setLoading(true);
     setError(null);
     try {
-      const res = await getConversationMessagesAction(conversationId);
+      const res = await getConversationMessagesAction(conversationId, currentUserProfile.id);
       if (!mounted.current || seq !== requestSeq.current) return;
       if (!res.success || !Array.isArray(res.messages)) throw new Error('History unavailable');
       const normalized = res.messages.filter(m => m.conversation_id === conversationId).map(normalizeChatMessage);
@@ -259,6 +259,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       });
 
       const res = await sendVoiceMessageAction({
+        expectedUserId: currentUserProfile.id,
         conversationId,
         audioBase64,
         mimeType: recordedAudioBlob.type.split(';')[0],
@@ -343,6 +344,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
 
     try {
       const res = await sendMessageAction({
+        expectedUserId: currentUserProfile.id,
         conversationId,
         content: textToSend,
         messageType: 'text',

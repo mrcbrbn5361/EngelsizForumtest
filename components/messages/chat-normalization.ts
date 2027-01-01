@@ -1,4 +1,5 @@
 import type { Message } from '@/types/database';
+import { isSignedVoiceUrl } from '@/lib/dm-voice-url';
 
 /**
  * Resolves a storage path or URL into a fully-qualified browser playable audio URL.
@@ -6,15 +7,10 @@ import type { Message } from '@/types/database';
 export function resolveAudioUrl(storagePathOrUrl?: string | null): string {
   if (!storagePathOrUrl || typeof storagePathOrUrl !== 'string') return '';
   const trimmed = storagePathOrUrl.trim();
-  if (
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('data:') ||
-    trimmed.startsWith('blob:')
-  ) {
-    return trimmed;
-  }
-  
+  if (trimmed.startsWith('blob:')) return trimmed;
+  if (/^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9._-]+=[a-z0-9.,+_-]+)*;base64,[a-z0-9+/=]+$/i.test(trimmed) && trimmed.length <= 14_000_000) return trimmed;
+  if (isSignedVoiceUrl(trimmed, process.env.NEXT_PUBLIC_SUPABASE_URL)) return trimmed;
+
   // Storage object paths must be resolved and authorized by the server.
   // Never construct an unauthenticated public URL for a private message.
   return '';
@@ -73,11 +69,8 @@ export function mergeMessagePreservingVoice(existingMsg: Message | null, incomin
   if (!existingMsg) return normalizedIncoming;
 
   const bestVoice = normalizedIncoming.voice || existingMsg.voice || null;
-  const oldAudioUrl = existingMsg.audio_url?.startsWith('blob:') ? null : existingMsg.audio_url;
-  const oldVoiceUrl = bestVoice?.audio_url?.startsWith('blob:') ? null : bestVoice?.audio_url;
-  const bestAudioUrl = normalizedIncoming.audio_url || oldAudioUrl || oldVoiceUrl || null;
-  const priorMediaUrl = existingMsg.media_url?.startsWith('blob:') ? null : existingMsg.media_url;
-  const bestMediaUrl = normalizedIncoming.media_url || priorMediaUrl || bestAudioUrl;
+  const bestAudioUrl = normalizedIncoming.audio_url || null;
+  const bestMediaUrl = normalizedIncoming.media_url || bestAudioUrl;
   const bestDuration = normalizedIncoming.duration || existingMsg.duration || bestVoice?.duration || 0;
   const isVoice = Boolean(
     bestVoice ||

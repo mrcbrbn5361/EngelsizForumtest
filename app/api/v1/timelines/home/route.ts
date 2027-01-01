@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   try {
     // Authenticate the request
-    const userProfile = await verifyMastodonRequest(req);
+    const userProfile = await verifyMastodonRequest(req, 'read');
     if (!userProfile) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

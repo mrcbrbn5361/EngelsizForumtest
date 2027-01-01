@@ -71,7 +71,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     startingRef.current = true;
     setStarting(true);
     try {
-      const res = await createOrGetConversationAction(targetId);
+      const res = await createOrGetConversationAction(targetId, userId);
       if (currentUserRef.current !== userId) return;
       if (!res.success || !res.conversationId) {
         toast.error(t('toast.startFailed'));
@@ -102,7 +102,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     if (showLoading) setLoading(true);
     setListError(false);
     try {
-      const res = await getUserConversationsAction();
+      const res = await getUserConversationsAction(userId);
       if (request !== requestId.current || currentUserRef.current !== userId) return;
       // Do not fall back to reading entire message/profile tables in the browser.
       // The server verifies conversation membership and owns list retrieval.
