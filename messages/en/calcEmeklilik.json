@@ -1,33 +1,40 @@
 {
   "earlyRetirement": {
     "info": {
-      "comparisonTitle": "Disability Pension (Malulen) vs Early Retirement",
+      "comparisonTitle": "Disability and disability-related old-age pensions",
       "disabilityPension": {
-        "label": "Disability Pension (Malulen Emeklilik):",
-        "text": "Granted to people who later suffer a 60%+ loss of working capacity. A person retired this way cannot work as an insured employee again; if they do, their pension is cut."
+        "label": "Disability pension",
+        "text": "Requirements and the effect of employment on a pension depend on individual insurance circumstances. SGK assessment is required."
       },
       "earlyPension": {
-        "label": "Early Retirement for Disabled People:",
-        "text": "They can keep working while receiving their pension by paying the Social Security Support Premium (SGDP)."
+        "label": "Disability-related old-age pension",
+        "text": "The claim date, insured status and working-capacity assessment can lead to different conditions."
       },
-      "stepsTitle": "Application Steps",
+      "stepsTitle": "Application preparation",
       "steps": {
-        "step1": "If you are a 4A insured person who started before 01.10.2008, get your approval letter from the tax office.",
-        "step2": "Apply online through e-Devlet with the 'Income, Pension, Allowance Request Form' (Gelir, Aylık, Ödenek Talep Belgesi).",
-        "step3": "Ask your employer to issue the 'Termination Due to Retirement' (Code 08) exit code.",
-        "step4": "Your pension starts accruing from the beginning of the month following your application."
+        "step1": "Check your service record and first insurance registration through e-Devlet or SGK.",
+        "step2": "Consult SGK with your current report and any prior pension-claim date.",
+        "step3": "Obtain written confirmation from SGK of the documents and conditions applicable to you; do not leave employment before verification.",
+        "step4": "Follow SGK’s official guidance about application timing, employment and pension commencement."
       }
     },
     "result": {
-      "readyTitle": "CONGRATULATIONS: You Have Met All Retirement Requirements!",
-      "pendingTitle": "RETIREMENT REQUIREMENTS AND REMAINING TIME",
-      "badgeReady": "Eligible",
-      "badgePending": "In Progress",
-      "readyBody": "You have successfully completed both the <strong>{years}-year</strong> insured period and the required <strong>{days} premium days</strong>.{taxDiscount, select, true { If your tax discount certificate is approved, you} other { You}} can apply to the SGK (Social Security Institution) Pension Allocation Service at any time to start your retirement process.",
-      "pendingBody": "Based on your insurance start date ({startDate}) and your {degree, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}-degree disability status, you need <strong>{years} years of insured service</strong> and <strong>{days} premium days</strong> to retire.",
+      "readyTitle": "Historical model output – unverified",
+      "pendingTitle": "Historical model output – unverified",
+      "badgeReady": "Unverified",
+      "badgePending": "Unverified",
+      "readyBody": "The historical model assumed {years} years and {days} days; <strong>this is not a current eligibility result</strong>. {taxDiscount, select, true {The tax deduction assumption is unverified.} other {The assessment is unverified.}}",
+      "pendingBody": "The historical model assumed {years} years and {days} days for {startDate}, reported degree {degree}; <strong>this is not a current requirement</strong>.",
       "stats": {
-        "insuranceDuration": { "label": "Insured Period", "value": "{years} Years" },
-        "requiredPremium": { "label": "Required Premium", "value": "{days} Days", "current": "Current: {days} days" },
+        "insuranceDuration": {
+          "label": "Insured Period",
+          "value": "{years} Years"
+        },
+        "requiredPremium": {
+          "label": "Required Premium",
+          "value": "{days} Days",
+          "current": "Current: {days} days"
+        },
         "remaining": {
           "label": "Remaining Need",
           "done": "DONE",
@@ -36,28 +43,31 @@
           "criteriaMet": "Requirement met"
         },
         "taxDiscount": {
-          "label": "Tax Discount",
-          "mandatory": "REQUIRED",
-          "notRequired": "NOT REQUIRED",
-          "mandatoryHint": "Tax office approval required",
-          "notRequiredHint": "SGK medical board referral"
+          "label": "Historical tax deduction assumption",
+          "mandatory": "UNVERIFIED",
+          "notRequired": "UNVERIFIED",
+          "mandatoryHint": "Verify current rules with SGK.",
+          "notRequiredHint": "Verify current rules with SGK."
         }
       }
     },
     "banner": {
-      "title": "Why Does 1 October 2008 Matter for Early Retirement?",
-      "body": "For <strong>SSK (4A) insured people who started before 01.10.2008</strong>, no age requirement applies, but you must obtain a <strong>Tax Discount Certificate approved by the Revenue Administration (Gelir İdaresi Başkanlığı)</strong>. <strong>For those who started after 01.10.2008</strong>, no tax discount is required; you apply directly to the SGK (Social Security Institution)."
+      "title": "15 January 2025 legislative change",
+      "body": "<strong>Law No. 7538</strong> changed the previous transitional provisions for retirement based on the disability tax deduction. The first insurance date alone does not determine current pension requirements. The claim date, insurance status and SGK assessment must also be considered."
     },
     "header": {
-      "title": "Early Retirement Requirements Calculator for Disabled People",
-      "subtitle": "Compliant with Law No. 506 Provisional Art. 18 and Law No. 5510 Art. 28",
-      "badge": "NO AGE REQUIREMENT"
+      "title": "Disability retirement: application preparation",
+      "subtitle": "Eligibility results are withheld while the current rules and model are verified.",
+      "badge": "Verification required"
     },
     "form": {
-      "startDate": { "label": "Insurance Start Date", "hint": "The day your first premium was paid. Date formatting follows browser settings." },
+      "startDate": {
+        "label": "Insurance Start Date",
+        "hint": "The day your first premium was paid. Date formatting follows browser settings."
+      },
       "insuranceType": {
         "label": "Insurance Status",
-        "hint": "Weight of the last 2,520 days",
+        "hint": "Select the status recorded in your service record.",
         "options": {
           "4a": "4A - SSK (Employee)",
           "4b": "4B - Bağ-Kur (Self-employed)",
@@ -65,33 +75,45 @@
         }
       },
       "degree": {
-        "label": "Disability Degree",
-        "hint": "Rate determined by the medical board",
+        "label": "Reported disability degree",
+        "hint": "For reference only; does not replace SGK assessment of working-capacity loss.",
         "options": {
           "1": "1st Degree (80%+)",
           "2": "2nd Degree (60-79%)",
           "3": "3rd Degree (40-59%)"
         }
       },
-      "paidDays": { "label": "Premium Days Paid", "hint": "Total from your service record" }
+      "paidDays": {
+        "label": "Premium Days Paid",
+        "hint": "Total from your service record"
+      }
     },
     "notes": {
-      "pre2008Degree1": "For 1st-degree disabled people, 15 years and 3,600 premium days apply regardless of the start date.",
-      "pre2008Degree2": "Calculated according to the staged transition table for the 2nd-degree tax discount.",
-      "pre2008Degree3": "Calculated according to the staged table of Law No. 506 for the 3rd-degree tax discount.",
-      "post2008Degree1": "Under Law No. 5510, Art. 28: for those with a loss of working capacity of 60% or more.",
-      "post2008Degree2": "Under Law No. 5510, Art. 28: for those with a loss of working capacity between 50% and 59%.",
-      "post2008Degree3": "Under Law No. 5510, Art. 28: for those with a loss of working capacity between 40% and 49%."
+      "pre2008Degree1": "Historical model assumption; not a current claim requirement.",
+      "pre2008Degree2": "Historical model assumption; not a current claim requirement.",
+      "pre2008Degree3": "Historical model assumption; not a current claim requirement.",
+      "post2008Degree1": "Historical model assumption; not a current claim requirement.",
+      "post2008Degree2": "Historical model assumption; not a current claim requirement.",
+      "post2008Degree3": "Historical model assumption; not a current claim requirement."
     },
     "remainingTime": {
       "later": "In {years, plural, one {# year} other {# years}} {months, plural, one {# month} other {# months}}",
       "completed": "Service Period Requirement Met"
     },
     "meta": {
-      "title": "Early Retirement and Premium Days Calculator for Disabled People (2026) | Engelsiz Forum",
-      "description": "Calculate your staged early retirement requirements and insured period under 4A (SSK), 4B (Bağ-Kur) and 4C (civil servant) based on your first insurance start date and disability rate.",
-      "twitterTitle": "Early Retirement and Premium Days Calculator for Disabled People (2026)",
-      "twitterDescription": "Calculate the staged early retirement premium days and your remaining time based on your first insurance start date and disability rate."
+      "title": "Disability retirement application preparation | Engelsiz Forum",
+      "description": "Summarize insurance start date, status and contributions. Eligibility calculation awaits current-law verification.",
+      "twitterTitle": "Disability retirement application preparation",
+      "twitterDescription": "Entered details and official SGK sources; unverified eligibility calculations are withheld."
+    },
+    "review": {
+      "pendingTitle": "Retirement eligibility is not being calculated",
+      "pendingBody": "The details below are only what you entered. Required contribution days, service duration and eligibility are not displayed because the previous model has not been verified against current rules.",
+      "summary": "Entered start date: {date}; status: {status}; degree: {degree}; contributions paid: {days} days.",
+      "notEntered": "Not entered",
+      "noEmploymentDecision": "Do not resign or request an employment termination based on these details. First obtain a current, written assessment specific to your case from SGK.",
+      "sgkLink": "Official SGK website (new tab)",
+      "lawLink": "15 Jan 2025 Official Gazette, Law No. 7538 (new tab)"
     }
   },
   "severance": {
@@ -126,7 +148,7 @@
         "label": "Net Severance",
         "badge": "-0.759% Stamp Tax",
         "years": "For {years} years of service.",
-        "notEligible": "No entitlement arises before completing 1 year."
+        "notEligible": "The model does not calculate a severance amount for service under one year."
       },
       "netNotice": {
         "label": "Net Notice Pay",
@@ -151,9 +173,20 @@
       "ceilingBadge": "2026 CEILING: {amount}"
     },
     "form": {
-      "serviceDuration": { "label": "Total Length of Service", "years": "YEARS", "months": "MONTHS", "days": "DAYS" },
-      "grossSalary": { "label": "Monthly Base Gross Salary", "hint": "The base pay stated in your contract" },
-      "perks": { "label": "Regular Monthly Benefits", "hint": "Transport, meals, bonus share" },
+      "serviceDuration": {
+        "label": "Total Length of Service",
+        "years": "YEARS",
+        "months": "MONTHS",
+        "days": "DAYS"
+      },
+      "grossSalary": {
+        "label": "Monthly Base Gross Salary",
+        "hint": "The base pay stated in your contract"
+      },
+      "perks": {
+        "label": "Regular Monthly Benefits",
+        "hint": "Transport, meals, bonus share"
+      },
       "healthResignation": {
         "label": "Justified Termination / Resignation for Health Reasons (Art. 24/I-a)",
         "hint": "No notice pay is due, but the full severance pay can be legally received."

@@ -422,6 +422,7 @@ export default function OtvHesaplamaPage() {
           </div>
           <p className="text-xs text-fg-4 leading-relaxed font-medium">
             {t.rich('notes.resale.body', { strong: (chunks) => <strong>{chunks}</strong> })}
+            <a className="ef-text-link block mt-2" href="https://resmigazete.gov.tr/eskiler/2025/01/20250115-8.htm" target="_blank" rel="noopener noreferrer">{t('notes.resale.source')}</a>
           </p>
         </div>
 

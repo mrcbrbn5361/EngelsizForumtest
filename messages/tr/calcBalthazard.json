@@ -24,13 +24,13 @@
     "over65": "65 Yaş ve Üzeri (+%10 Yaşlılık Payı Ekle)"
   },
   "result": {
-    "finalLabel": "Nihai Kurul Sağlık Raporu Oranı",
+    "finalLabel": "Hesaplanan birleşik oran",
     "raw": "Ham matematiksel değer: %{value}",
-    "degree": "{degree}. Derece Engelli",
-    "noDegree": "Derece Dışı (%40 Altı)",
-    "otvUnconditional": "ÖTV Muafiyeti Şartsız Geçerli (%90+)",
-    "cardAndTax": "Engelli Kimlik Kartı & Vergi İndirimi Şartı Sağlandı",
-    "minimumRequired": "Yasal haklar için asgari %40 oranı gereklidir"
+    "degree": "Modelde {degree}. derece aralığı",
+    "noDegree": "Model oranı %40 altında",
+    "otvUnconditional": "Model oranı %90 veya üzerinde; ÖTV hakkı ayrıca değerlendirilir.",
+    "cardAndTax": "Model oranı %40 veya üzerinde; kart ve vergi hakkını ilgili kurum doğrular.",
+    "minimumRequired": "Model oranı %40 altında; bu, herhangi bir yasal hakkın reddi değildir."
   },
   "steps": {
     "title": "Adım Adım Balthazard Çözümü",
@@ -41,6 +41,6 @@
   },
   "notes": {
     "title": "Önemli Yasal Hatırlatma:",
-    "body": "Balthazard formülünde oranlar büyükten küçüğe sıralanır. En büyük oran temel alınır, kalan vücut fonksiyon kaybı yüzdesi üzerinden diğer oranlar sırayla eklenir. Raporunuzdaki tüm oranları sisteme tek tek girerek resmi heyet sonucunuzu doğrulayabilirsiniz."
+    "body": "Balthazard formülünde oranlar büyükten küçüğe sıralanır; en büyük oran temel alınır ve kalan oranlar sırayla eklenir. Bu matematiksel sonuç resmî sağlık kurulu raporu veya hak sahipliği kararı değildir."
   }
 }

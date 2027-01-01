@@ -11,9 +11,18 @@
       "legal": "Income Tax Law (GVK) No. 193 Art. 31 and GİB (Revenue Administration) Communiqué Standards"
     },
     "degrees": {
-      "d1": { "name": "Degree 1 Disability (80% and Above)", "short": "Degree 1 Disability" },
-      "d2": { "name": "Degree 2 Disability (60% - 79%)", "short": "Degree 2 Disability" },
-      "d3": { "name": "Degree 3 Disability (40% - 59%)", "short": "Degree 3 Disability" }
+      "d1": {
+        "name": "Degree 1 Disability (80% and Above)",
+        "short": "Degree 1 Disability"
+      },
+      "d2": {
+        "name": "Degree 2 Disability (60% - 79%)",
+        "short": "Degree 2 Disability"
+      },
+      "d3": {
+        "name": "Degree 3 Disability (40% - 59%)",
+        "short": "Degree 3 Disability"
+      }
     },
     "brackets": {
       "first": "{rate}% (Bracket 1 - Start of Year)",
@@ -70,7 +79,7 @@
       "step2Title": "2. Required Documents",
       "step2Body": "You need an employment certificate from your workplace, a valid Adult Health Board Report (Erişkin Sağlık Kurulu Raporu), and a petition.",
       "step3Title": "3. Effect on Retirement",
-      "step3Body": "For people insured under 4/A (SGK) before 01.10.2008, obtaining a tax discount certificate is <strong>a legal prerequisite for the early retirement right</strong>."
+      "step3Body": "Law No. 7538 changed the previous retirement transitional provisions on 15 January 2025. <strong>A tax deduction alone does not establish current pension eligibility or a universal prerequisite.</strong> Verify your case with SGK."
     }
   },
   "otv": {
@@ -108,13 +117,13 @@
       }
     },
     "exceeded": {
-      "title": "The 2026 Official ÖTV Exemption Cap Has Been Exceeded!",
-      "body": "The turnkey price you entered ({price}) exceeds the 2026 cap of <strong>{limit}</strong> by <strong>{over}</strong>. Under the law, the ÖTV exemption cannot be applied to vehicles that exceed this limit by even 1 TL."
+      "title": "Recorded 2026 model cap exceeded",
+      "body": "The entered price ({price}) exceeds the recorded 2026 model cap of <strong>{limit}</strong> by <strong>{over}</strong>. Verify the current statutory cap and exemption entitlement through official sources."
     },
     "header": {
       "title": "Disabled ÖTV-Discounted Vehicle Calculator (2026)",
-      "legal": "Law No. 4760 ÖTVK Art. 7 and GİB (Revenue Administration) Communiqué Standard",
-      "limitBadge": "2026 CAP: {limit} ₺"
+      "legal": "Hypothetical ÖTV model; verify current conditions separately",
+      "limitBadge": "2026 MODEL CAP: {limit} ₺"
     },
     "form": {
       "priceLabel": "Vehicle Turnkey List Price",
@@ -125,17 +134,17 @@
       "engineLabel": "Engine Type and Tax Bracket"
     },
     "results": {
-      "netPriceTitle": "Exempt Net Price",
-      "exemptBadge": "ÖTV EXEMPT (0%)",
+      "netPriceTitle": "Estimated price assuming exemption",
+      "exemptBadge": "ASSUMED EXEMPTION (0%)",
       "invalid": "INVALID",
-      "exceededNote": "The vehicle price exceeds the exemption cap.",
+      "exceededNote": "The price exceeds the recorded model cap.",
       "includedNote": "Turnkey amount including the factory price + 20% KDV (VAT).",
-      "savingsTitle": "Total Tax Savings",
+      "savingsTitle": "Estimated model tax difference",
       "savingsBadge": "-{percent}% SAVINGS",
-      "savingsNote": "The total amount of tax you do not pay thanks to the ÖTV exemption."
+      "savingsNote": "Tax difference calculated on the assumption that exemption applies."
     },
     "table": {
-      "title": "Official Reverse-Math Breakdown",
+      "title": "Model calculation breakdown",
       "colItem": "Tax Item",
       "colLogic": "Calculation Logic",
       "colStandard": "Standard Dealer Sale",
@@ -154,15 +163,16 @@
     "notes": {
       "severe": {
         "title": "Disability Above 90%",
-        "body": "For people whose medical board report shows 90% or above, <strong>no special vehicle modification is required</strong>. The vehicle may be used by the disabled person, their spouse, and relatives listed on the registration document."
+        "body": "A high medical-board rate <strong>does not establish exemption entitlement or vehicle-use permission on its own</strong>. Verify report, vehicle, registration and current usage conditions with the tax office."
       },
       "orthopedic": {
         "title": "Orthopedic Disability",
-        "body": "For orthopedic disabilities there is <strong>no disability-rate requirement</strong>. The report must state \"Uses a specially equipped vehicle\" and include the driver's license codes. The vehicle must be driven by the beneficiary personally."
+        "body": "For orthopedic disabilities, exemption conditions depend on <strong>the report and vehicle-use assessment</strong>. Verify driving licence, adaptations and other current conditions with the tax office."
       },
       "resale": {
-        "title": "5-Year Resale Restriction",
-        "body": "An exempt vehicle <strong>cannot be sold for 5 years</strong>. If it is sold before 5 years pass, the exempted ÖTV must be repaid. Once the period ends, you can sell it without ÖTV and become eligible for a new vehicle."
+        "title": "Resale and new acquisition periods",
+        "body": "The Revenue Administration communiqué dated 15 January 2025 distinguishes the <strong>five-year resale tax treatment</strong> from the <strong>ten-year period for a new exempt acquisition</strong>. Five years passing does not establish a new vehicle entitlement. Before selling or purchasing again, verify your acquisition date and current rules with the tax office.",
+        "source": "15 January 2025 Official Gazette, Revenue Administration communiqué (new tab)"
       }
     }
   }

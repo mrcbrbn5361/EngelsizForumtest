@@ -148,35 +148,7 @@ export default async function HomeSeoKnowledgeBase() {
             {t('retirement.intro')}
           </p>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead>
-                <tr className="border-b border-line text-fg-4 text-[11px]">
-                  <th className="py-2 pr-4 font-medium">{t('retirement.columns.degree')}</th>
-                  <th className="py-2 pr-4 font-medium">{t('retirement.columns.duration')}</th>
-                  <th className="py-2 font-medium">{t('retirement.columns.premiumDays')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/70 text-fg-3">
-                <tr>
-                  <td className="py-2 pr-4 text-fg font-sans font-medium">{t('retirement.rows.first.degree')}</td>
-                  <td className="py-2 pr-4">{t('retirement.rows.first.duration')}</td>
-                  <td className="py-2">3600 - 3960</td>
-                </tr>
-                <tr>
-                  <td className="py-2 pr-4 text-fg font-sans font-medium">{t('retirement.rows.second.degree')}</td>
-                  <td className="py-2 pr-4">{t('retirement.rows.second.duration')}</td>
-                  <td className="py-2">3680 - 4160</td>
-                </tr>
-                <tr>
-                  <td className="py-2 pr-4 text-fg font-sans font-medium">{t('retirement.rows.third.degree')}</td>
-                  <td className="py-2 pr-4">{t('retirement.rows.third.duration')}</td>
-                  <td className="py-2">4000 - 4400</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
+          {/* Historical retirement thresholds withheld until the current model is verified. */}
           <p className="text-xs text-fg-4">
             {t('retirement.note')}
           </p>

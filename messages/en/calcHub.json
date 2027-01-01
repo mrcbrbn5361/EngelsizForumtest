@@ -20,18 +20,18 @@
         "tag": "2,873,972 ₺ ceiling",
         "legislation": "Special Consumption Tax Law no. 4760, Art. 7 & Revenue Administration (GİB) communiqué",
         "description": "Works out the exempt price for disabled buyers and your total tax saving from the dealer list price of a new vehicle, by reverse-calculating VAT and ÖTV (special consumption tax).",
-        "point1": "Automatic check against the 2,873,972 TL exemption ceiling for 2026",
+        "point1": "Recorded 2026 model cap comparison",
         "point2": "Tax brackets for petrol/diesel, hybrid and electric (EV) engines",
-        "point3": "Guide to personal use above 90% disability and the 5-year resale restriction"
+        "point3": "Resale and new exempt acquisition periods are distinct."
       },
       "erken-emeklilik": {
-        "title": "Disabled Early Retirement Calculator",
-        "tag": "Laws 5510 & 506",
-        "legislation": "Law 506 Provisional Art. 18 & Law 5510 Art. 28",
-        "description": "Calculates the insurance period, premium days and retirement conditions you must complete, based on your first insurance registration date and disability degree.",
-        "point1": "Phased transition table for the tax discount before 01.10.2008",
-        "point2": "Premium days under Law 5510, Article 28, after 01.10.2008",
-        "point3": "Legislation split for 4A (SSK), 4B (Bağ-Kur) and 4C (Civil Servants' Pension Fund)"
+        "title": "Disability retirement application preparation",
+        "tag": "Verification required",
+        "legislation": "Laws 7538 and 5510",
+        "description": "Summarizes insurance start date, status and contributions; current eligibility calculations are withheld pending verification.",
+        "point1": "15 January 2025 legislative change",
+        "point2": "Prepare entered details",
+        "point3": "Official SGK assessment"
       },
       "vergi-indirimi": {
         "title": "Income Tax Disability Deduction",
@@ -46,7 +46,7 @@
         "title": "Law 2022 Disability Allowance Income Test",
         "tag": "SYDV / Law 2022",
         "legislation": "Law no. 2022 on Aid for the Needy",
-        "description": "Tests your eligibility for the Law 2022 allowance by comparing the household's monthly net income per person with the needs threshold of one third of the minimum wage.",
+        "description": "Compares household income with the recorded model; not an official eligibility decision.",
         "point1": "Per-person needs ceiling of one third of the minimum wage",
         "point2": "Household income calculation criteria and exceptions",
         "point3": "Monthly payment amounts by report degree"
@@ -57,7 +57,7 @@
     "breadcrumbLabel": "Breadcrumb",
     "home": "Home",
     "hub": "Calculators",
-    "badge": "2026 Legislation",
+    "badge": "2026 model data",
     "sources": "Official Gazette & Ministry of Health",
     "sidebarTitle": "CALCULATION TOOLS",
     "toolCount": "{count, plural, one {# Tool} other {# Tools}}",
@@ -66,13 +66,41 @@
     "safeTitle": "Official and Secure",
     "safeText": "Your personal health and financial data is processed only in your browser and is never saved to the server.",
     "tools": {
-      "balthazard": { "name": "% Balthazard Formula", "badge": "Annex 2" },
-      "otv": { "name": "2026 ÖTV Vehicle Discount", "badge": "2026 Cap" },
-      "vergi-indirimi": { "name": "Income Tax Reduction", "badge": "GVK 31" },
-      "evde-bakim": { "name": "Home Care Allowance", "badge": "Fully Dependent" },
-      "engelli-ayligi": { "name": "2022 Disability Pension", "badge": "SYDV" },
-      "kidem-ihbar": { "name": "Severance & Notice Pay", "badge": "Labor Law 24" },
-      "erken-emeklilik": { "name": "Early Retirement for Disabled Workers", "badge": "5510 & 506" }
+      "balthazard": {
+        "name": "% Balthazard Formula",
+        "badge": "Annex 2"
+      },
+      "otv": {
+        "name": "2026 ÖTV Vehicle Discount",
+        "badge": "2026 Cap"
+      },
+      "vergi-indirimi": {
+        "name": "Income Tax Reduction",
+        "badge": "GVK 31"
+      },
+      "evde-bakim": {
+        "name": "Home Care Allowance",
+        "badge": "Fully Dependent"
+      },
+      "engelli-ayligi": {
+        "name": "2022 Disability Pension",
+        "badge": "SYDV"
+      },
+      "kidem-ihbar": {
+        "name": "Severance & Notice Pay",
+        "badge": "Labor Law 24"
+      },
+      "erken-emeklilik": {
+        "name": "Early Retirement for Disabled Workers",
+        "badge": "5510 & 506",
+        "title": "Disability retirement application preparation",
+        "tag": "Verification required",
+        "legislation": "Laws 7538 and 5510",
+        "description": "Summarizes insurance start date, status and contributions; current eligibility calculations are withheld pending verification.",
+        "point1": "15 January 2025 legislative change",
+        "point2": "Prepare entered details",
+        "point3": "Official SGK assessment"
+      }
     }
   },
   "metadata": {

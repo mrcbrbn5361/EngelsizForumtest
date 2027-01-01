@@ -1,25 +1,25 @@
 {
   "disabilityPension": {
     "result": {
-      "approvedTitle": "GELİR KRİTERİ UYGUN: Aylık Bağlanabilir",
-      "deniedTitle": "YASAL ŞARTLAR VEYA GELİR KRİTERİ AŞILDI",
-      "approvedBadge": "Muhtaçlık Onaylı",
-      "deniedBadge": "Ret Gerekçesi Var",
-      "approvedText": "Hane içi kişi başı net geliriniz <strong>{income}</strong> olup, kanuni muhtaçlık sınırı olan <strong>{limit}</strong> tutarının altındadır. İlçenizdeki <strong>SYDV</strong>'ye müracaat ederek aylık <strong>{amount}</strong> ödeme alabilirsiniz.",
-      "activeInsurance": "AKTİF SİGORTA: Birey sigortalı olduğu için 2022 aylığı bağlanamaz.",
-      "incomeExceeded": "GELİR AŞIMI: Kişi başı gelir ({income}), sınırı {excess} aşıyor.",
-      "rateTooLow": "RAPOR ORANI: Aylık için en az %40 sağlık kurulu raporu zorunludur."
+      "approvedTitle": "Kayıtlı modelde girilen koşullar sağlanıyor",
+      "deniedTitle": "Kayıtlı modelde bazı koşullar sağlanmıyor",
+      "approvedBadge": "Model karşılaştırması",
+      "deniedBadge": "Modelde farklılık",
+      "approvedText": "Beyan edilen kişi başı gelir <strong>{income}</strong>, kayıtlı model sınırı <strong>{limit}</strong> altında. Model ödeme tahmini <strong>{amount}</strong>; bu aylığın bağlandığı veya alınabileceği anlamına gelmez. Güncel durum için SYDV değerlendirmesi gerekir.",
+      "activeInsurance": "Kayıtlı model, aktif sigorta seçeneğinde olumsuz karşılaştırma yapıyor; gerçek durum SYDV tarafından incelenir.",
+      "incomeExceeded": "MODEL GELİRİ: kişi başı gelir ({income}), kayıtlı sınırı {excess} aşıyor.",
+      "rateTooLow": "MODEL ORANI: Girilen oran modeldeki %40 eşiğinin altında."
     },
     "stats": {
       "perCapitaIncome": "Kişi Başı Gelir",
-      "needsLimit": "Muhtaçlık Sınırı",
+      "needsLimit": "Kayıtlı model sınırı",
       "reportStatus": "Rapor Durumu",
       "rateValue": "%{rate} Oran",
-      "grantedPension": "Bağlanacak Maaş",
+      "grantedPension": "Model ödeme tahmini",
       "perMonth": "/ AY"
     },
     "table": {
-      "heading": "2026 GÜNCEL 2022 AYLIĞI KADEMELERİ",
+      "heading": "2026 kayıtlı aylık modeli",
       "indexed": "MEMUR KATSAYISI ENDEKSLİ",
       "colType": "Yardım Türü",
       "colScope": "Engel Kapsamı",
@@ -39,7 +39,7 @@
     "category": {
       "rate70": "%70 ve Üzeri Başkasının Yardımı Olmaksızın Yaşayamayacak Engelli",
       "rate40": "%40 - %69 Arası Engelli Aylığı",
-      "below40": "%40 Altı (Aylık Bağlanmaz)"
+      "below40": "%40 Altı (model karşılaştırması)"
     },
     "form": {
       "householdSize": "Hanedeki Birey Sayısı",
@@ -47,9 +47,9 @@
       "householdIncome": "Hanenin Aylık Net Geliri",
       "disabilityRate": "Engelli Rapor Oranı",
       "sgkLabel": "Aktif SGK Kaydı veya Emekli Aylığı Var mı?",
-      "sgkHelp": "2022 aylığı yalnızca SGK kapsamında aktif sigortalı olmayan ve sosyal güvencesi bulunmayan muhtaç kişilere bağlanır.",
-      "homeCareLabel": "Hanede Evde Bakım Maaşı Alan Var mı? (+11.400 TL Gelire Eklenir)",
-      "homeCareHelp": "SYDV muhtaçlık testinde, haneye giren evde bakım yardımları da resmi gelir kabul edilerek kişi başına paylaştırılır."
+      "sgkHelp": "Kayıtlı model bu seçimi dikkate alır; uygulanabilir koşulları SYDV doğrular.",
+      "homeCareLabel": "Hanede evde bakım yardımı var mı? (modelde +11.400 TL)",
+      "homeCareHelp": "Bu model kayıtlı bir varsayım kullanır; güncel gelir kapsamı ve tutarını SYDV’den doğrulayın."
     },
     "meta": {
       "title": "2022 Engelli Aylığı Muhtaçlık Testi ve Maaş Hesabı (2026) | Engelsiz Forum",
@@ -75,19 +75,19 @@
       "eReportHelp": "Sağlık Bakanlığı veri tabanında teyit edilebilir geçerli rapor durumu."
     },
     "result": {
-      "approvedTitle": "ŞARTLAR UYGUN: Bakım Maaşı Alabilirsiniz",
-      "deniedTitle": "GELİR VEYA RAPOR KRİTERİ EKSİK",
-      "approvedBadge": "Kriter Onaylı",
-      "deniedBadge": "Şartlar Sağlanamadı",
-      "approvedText": "Hane içi kişi başı aylık geliriniz <strong>{income}</strong> olup, yasal sınırın altındadır. İlçenizdeki <strong>Aile ve Sosyal Hizmetler Müdürlüğüne</strong> müracaat ederek aylık <strong>{amount}</strong> ödeme alabilirsiniz.",
-      "incomeExceeded": "GELİR KRİTERİ: Kişi başı gelir sınırı {excess} aşıldı.",
-      "reportRequired": "SAĞLIK RAPORU: Evde bakım için \"Tam Bağımlı\" ibaresi zorunludur."
+      "approvedTitle": "Kayıtlı modelde girilen koşullar sağlanıyor",
+      "deniedTitle": "Kayıtlı modelde gelir veya rapor farkı var",
+      "approvedBadge": "Model karşılaştırması",
+      "deniedBadge": "Modelde farklılık",
+      "approvedText": "Beyan edilen kişi başı aylık gelir <strong>{income}</strong>, kayıtlı model sınırı altında. Model ödeme tahmini <strong>{amount}</strong>; bu ödeme hakkı anlamına gelmez. Güncel değerlendirme Aile ve Sosyal Hizmetler Müdürlüğü tarafından yapılır.",
+      "incomeExceeded": "MODEL GELİRİ: Kişi başı kayıtlı sınır {excess} aşıldı.",
+      "reportRequired": "MODEL RAPORU: Rapor seçenekleri modeldeki koşulları karşılamıyor; gerçek değerlendirmeyi ilgili müdürlük yapar."
     },
     "stats": {
       "perCapitaIncome": "Kişi Başı Gelir",
-      "legalLimit": "Yasal Sınır",
+      "legalLimit": "Kayıtlı model sınırı",
       "remainingLimit": "Kalan Limit",
-      "careAllowance": "Bakım Aylığı",
+      "careAllowance": "Model bakım ödemesi",
       "perMonth": "/ AY"
     },
     "caregivers": {
@@ -95,13 +95,13 @@
       "item1": "Eş, anne, baba, çocuk, kardeş, torun, dede, nine.",
       "item2": "Amca, hala, teyze, dayı ve çocukları.",
       "item3": "Gelin, damat, kayınvalide, kayınpeder, görümce.",
-      "item4": "Bakıcının haftada en az 8 saat fiilen engelliyle ilgilenmesi zorunludur."
+      "item4": "Bakımın fiilen sağlanması ve bakıcı koşulları ilgili müdürlükçe değerlendirilir."
     },
     "procedure": {
       "heading": "Başvuru Prosedürü",
       "item1": "Başvuru Sosyal Hizmet Merkezi Müdürlüğüne veya e-Devlet üzerinden yapılır.",
       "item2": "Değerlendirme heyeti haneyi yerinde ziyaret ederek rapor tanzim eder.",
-      "item3": "Maaş hiçbir şekilde haczedilemez ve vergiye tabi tutulamaz."
+      "item3": "Ödeme ve hakların uygulanmasını ilgili müdürlükten güncel olarak doğrulayın."
     },
     "meta": {
       "title": "Evde Bakım Maaşı Gelir Kriteri Hesaplama (2026) | Engelsiz Forum",

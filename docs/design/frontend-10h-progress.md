@@ -2,7 +2,7 @@
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
 **Güncellenen çalışma süresi:** 1 Ocak 2027, 20:00'ye kadar  
-**Son doğrulama:** 1 Ocak 2027, 07:18 (Türkiye saati)
+**Son doğrulama:** 1 Ocak 2027, 08:05 (Türkiye saati)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
@@ -46,6 +46,8 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V40 | Özel mesaj hesap sınırı ve çalışma alanı; 168 arayüz, 175 birim | [Özel mesaj önizlemesi](https://engelsizforumtest-lzsyzwz40-mrcbrbn5361s-projects.vercel.app/messages) |
 
+| V41 | Geliştirici dokümantasyonu, örnek kod ve mobil yeniden akış; 758 arayüz, 184 birim | [Geliştirici önizlemesi](https://engelsizforumtest-e0w2fjtaf-mrcbrbn5361s-projects.vercel.app/developers) |
+
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
 ## V40 yeniden denetimi
@@ -54,7 +56,7 @@ Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayr
 
 ## Şu anki odak
 
-- V40 tam anonim matris ve rol envanteri tamamlandı; V41 geliştirici rehberi doğrulandı, Preview bekleniyor.
+- V42 hesaplayıcıların hak sahipliği açıklamaları ve emeklilik doğrulama bekleyen görünümü yerelde doğrulandı; Preview bekleniyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

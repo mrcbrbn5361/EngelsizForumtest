@@ -21,6 +21,8 @@ import {
   History
 } from 'lucide-react';
 
+/* Historical calculation is retained for a later, separate legal review. Do not enable until verified. */
+const RETIREMENT_MODEL_VERIFIED: boolean = false;
 type InsuranceType = '4a' | '4b' | '4c'; // 4A: SSK, 4B: Bağ-Kur, 4C: Emekli Sandığı (Memur)
 
 export default function ErkenEmeklilikPage() {
@@ -35,7 +37,7 @@ export default function ErkenEmeklilikPage() {
   // MATEMATİKSEL ERKEN EMEKLİLİK MOTORU (506 SK Geçici 18 / 5510 SK 28. Madde)
   // =========================================================================
   const calculation = useMemo(() => {
-    if (!startDate) {
+    if (!RETIREMENT_MODEL_VERIFIED || !startDate) {
       return null;
     }
 
@@ -52,7 +54,7 @@ export default function ErkenEmeklilikPage() {
     // 1. DÖNEM: 01.10.2008 ÖNCESİ SİGORTA GİRİŞLİLER (506 Sayılı Kanun Kademeli)
     // =========================================================================
     if (isBefore2008) {
-      isTaxDiscountMandatory = insuranceType === '4a'; // 4A SSK için Maliye Vergi İndirimi Zorunludur
+      isTaxDiscountMandatory = insuranceType === '4a'; // Historical assumption, not valid as a current general rule.
 
       const startYear = start.getFullYear();
 
@@ -164,13 +166,14 @@ export default function ErkenEmeklilikPage() {
 
   return (
     <CalculatorDetail isExample={startDate==='2005-04-15' && disabilityDegree===2 && currentPaidDays===4100 && insuranceType==='4a'}
-      modelYear={2026}
+      reviewPending={!RETIREMENT_MODEL_VERIFIED}
+      modelYear={RETIREMENT_MODEL_VERIFIED?2026:undefined}
       title={t('header.title')}
       subtitle={t('header.subtitle')}
       icon={Calendar}
       meta={t('header.badge')}
       onReset={() => { setStartDate('2005-04-15'); setDisabilityDegree(2); setCurrentPaidDays(4100); setInsuranceType('4a'); }}
-      summary={calculation ? (calculation.isReadyForRetirement ? t('result.readyTitle') : t('result.pendingTitle')) + ' · ' + t('result.stats.requiredPremium.value', {days: calculation.reqDays}) : ''}
+      summary={!RETIREMENT_MODEL_VERIFIED?t('review.summary',{date:startDate||t('review.notEntered'),days:new Intl.NumberFormat(intlLocale).format(currentPaidDays),status:t('form.insuranceType.options.'+insuranceType),degree:t('form.degree.options.'+disabilityDegree)}):calculation?t('review.pendingTitle'):''}
       notice={<>
 {/* 01.10.2008 Milat Uyarısı */}
       <div className="bg-indigo-950/20 light:bg-indigo-50/20 border border-indigo-800 p-5 rounded-lg shadow-lg">
@@ -185,6 +188,7 @@ export default function ErkenEmeklilikPage() {
             <p className="text-sm text-fg-3 leading-relaxed">
               {t.rich('banner.body', { strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
+            <a className="ef-text-link" href="https://www.resmigazete.gov.tr/eskiler/2025/01/20250115-1.htm" target="_blank" rel="noopener noreferrer">{t('review.lawLink')}</a>
           </div>
         </div>
       </div>
@@ -266,8 +270,20 @@ export default function ErkenEmeklilikPage() {
         </div>
       </>}
       results={<>
-{/* HESAPLANAN ŞARTLAR VE EMEKLİLİK DURUMU */}
-      {calculation && (
+{/* Current-law calculation is withheld; show only what the user entered. */}
+      {!RETIREMENT_MODEL_VERIFIED&&<section className="ef-panel p-4 sm:p-6 space-y-4" aria-labelledby="retirement-review-heading">
+        <h2 id="retirement-review-heading" className="text-lg font-bold text-fg">{t('review.pendingTitle')}</h2>
+        <p className="text-fg-3">{t('review.pendingBody')}</p>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-retirement-input-summary>
+          <div className="p-3 border border-line rounded-md bg-surface"><dt className="text-sm text-fg-4">{t('form.startDate.label')}</dt><dd className="font-semibold text-fg">{startDate||t('review.notEntered')}</dd></div>
+          <div className="p-3 border border-line rounded-md bg-surface"><dt className="text-sm text-fg-4">{t('form.insuranceType.label')}</dt><dd className="font-semibold text-fg">{t('form.insuranceType.options.'+insuranceType)}</dd></div>
+          <div className="p-3 border border-line rounded-md bg-surface"><dt className="text-sm text-fg-4">{t('form.degree.label')}</dt><dd className="font-semibold text-fg">{t('form.degree.options.'+disabilityDegree)}</dd></div>
+          <div className="p-3 border border-line rounded-md bg-surface"><dt className="text-sm text-fg-4">{t('form.paidDays.label')}</dt><dd className="font-semibold text-fg">{new Intl.NumberFormat(intlLocale).format(currentPaidDays)}</dd></div>
+        </dl>
+        <p className="text-fg-3" role="note">{t('review.noEmploymentDecision')}</p>
+        <a className="ef-secondary inline-flex" href="https://www.sgk.gov.tr/" target="_blank" rel="noopener noreferrer">{t('review.sgkLink')}</a>
+      </section>}
+      {RETIREMENT_MODEL_VERIFIED&&calculation && (
         <div className={`rounded-xl border p-6 shadow-xl animate-in zoom-in-95 duration-300 ${
           calculation.isReadyForRetirement 
             ? 'bg-emerald-950/10 light:bg-emerald-50/10 border-emerald-900/50 light:border-emerald-200/50' 

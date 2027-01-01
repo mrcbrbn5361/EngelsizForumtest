@@ -1,25 +1,25 @@
 {
   "disabilityPension": {
     "result": {
-      "approvedTitle": "INCOME CRITERION MET: Pension Can Be Granted",
-      "deniedTitle": "LEGAL CONDITIONS OR INCOME CRITERION NOT MET",
-      "approvedBadge": "Need Confirmed",
-      "deniedBadge": "Grounds for Rejection",
-      "approvedText": "Your net household income per person is <strong>{income}</strong>, which is below the statutory needs limit of <strong>{limit}</strong>. You can apply to your district's <strong>SYDV</strong> (Social Assistance and Solidarity Foundation) to receive a monthly payment of <strong>{amount}</strong>.",
-      "activeInsurance": "ACTIVE INSURANCE: A Law no. 2022 pension cannot be granted because the person is insured.",
-      "incomeExceeded": "INCOME EXCEEDED: Income per person ({income}) exceeds the limit by {excess}.",
-      "rateTooLow": "REPORT RATE: A health board report of at least 40% is required for the pension."
+      "approvedTitle": "Entered conditions met in the recorded model",
+      "deniedTitle": "Some recorded model conditions are not met",
+      "approvedBadge": "Model comparison",
+      "deniedBadge": "Model mismatch",
+      "approvedText": "Entered per-person income <strong>{income}</strong> is below the recorded model limit <strong>{limit}</strong>. Model payment estimate: <strong>{amount}</strong>. This does not establish entitlement or that payment will be granted. Obtain a current SYDV assessment.",
+      "activeInsurance": "The recorded model returns a mismatch when active insurance is selected; SYDV assesses actual circumstances.",
+      "incomeExceeded": "MODEL INCOME: Per-person income ({income}) exceeds the recorded limit by {excess}.",
+      "rateTooLow": "MODEL RATE: Entered rate is below the model’s 40% threshold."
     },
     "stats": {
       "perCapitaIncome": "Income Per Person",
-      "needsLimit": "Needs Limit",
+      "needsLimit": "Recorded model limit",
       "reportStatus": "Report Status",
       "rateValue": "{rate}% Rate",
-      "grantedPension": "Pension Granted",
+      "grantedPension": "Model payment estimate",
       "perMonth": "/ MONTH"
     },
     "table": {
-      "heading": "2026 CURRENT LAW NO. 2022 PENSION TIERS",
+      "heading": "Recorded 2026 pension model",
       "indexed": "INDEXED TO CIVIL SERVANT COEFFICIENT",
       "colType": "Benefit Type",
       "colScope": "Disability Scope",
@@ -39,7 +39,7 @@
     "category": {
       "rate70": "70% or Higher: Disabled Person Unable to Live Without Another's Help",
       "rate40": "Disability Pension for 40% - 69% Disability Rate",
-      "below40": "Below 40% (No Pension Is Granted)"
+      "below40": "Below 40% (model comparison)"
     },
     "form": {
       "householdSize": "Number of People in the Household",
@@ -47,9 +47,9 @@
       "householdIncome": "Monthly Net Household Income",
       "disabilityRate": "Disability Report Rate",
       "sgkLabel": "Do You Have Active SGK Insurance or a Retirement Pension?",
-      "sgkHelp": "The Law no. 2022 pension is granted only to people in need who are not actively insured under SGK (Social Security Institution) and have no social security coverage.",
-      "homeCareLabel": "Does Anyone in the Household Receive a Home Care Allowance? (+11,400 TL Is Added to Income)",
-      "homeCareHelp": "In the SYDV needs test, home care benefits entering the household are also counted as official income and divided per person."
+      "sgkHelp": "The recorded model uses this choice; SYDV verifies applicable requirements.",
+      "homeCareLabel": "Does the household receive home-care aid? (+11,400 TL in model)",
+      "homeCareHelp": "The model uses a recorded assumption; verify current income treatment and amounts with SYDV."
     },
     "meta": {
       "title": "Disability Pension (Law no. 2022) Needs Test and Payment Calculator (2026) | Engelsiz Forum",
@@ -75,19 +75,19 @@
       "eReportHelp": "A valid report status that can be verified in the Ministry of Health database."
     },
     "result": {
-      "approvedTitle": "CONDITIONS MET: You Can Receive the Care Allowance",
-      "deniedTitle": "INCOME OR REPORT CRITERION NOT MET",
-      "approvedBadge": "Criteria Confirmed",
-      "deniedBadge": "Conditions Not Met",
-      "approvedText": "Your monthly income per person in the household is <strong>{income}</strong>, which is below the legal limit. You can apply to your district's <strong>Directorate of Family and Social Services</strong> to receive a monthly payment of <strong>{amount}</strong>.",
-      "incomeExceeded": "INCOME CRITERION: The per-person income limit was exceeded by {excess}.",
-      "reportRequired": "HEALTH REPORT: A \"Fully Dependent\" statement is mandatory for home care."
+      "approvedTitle": "Entered conditions met in the recorded model",
+      "deniedTitle": "Income or report mismatch in the recorded model",
+      "approvedBadge": "Model comparison",
+      "deniedBadge": "Model mismatch",
+      "approvedText": "Entered monthly income per person <strong>{income}</strong> is below the recorded model limit. Model payment estimate: <strong>{amount}</strong>. This does not establish entitlement. Obtain an assessment from the local Social Services directorate.",
+      "incomeExceeded": "MODEL INCOME: Recorded per-person limit exceeded by {excess}.",
+      "reportRequired": "MODEL REPORT: The report choices do not match model conditions; the relevant directorate assesses the actual case."
     },
     "stats": {
       "perCapitaIncome": "Income Per Person",
-      "legalLimit": "Legal Limit",
+      "legalLimit": "Recorded model limit",
       "remainingLimit": "Remaining Margin",
-      "careAllowance": "Care Allowance",
+      "careAllowance": "Model care payment",
       "perMonth": "/ MONTH"
     },
     "caregivers": {
@@ -95,13 +95,13 @@
       "item1": "Spouse, mother, father, child, sibling, grandchild, grandfather, grandmother.",
       "item2": "Paternal uncle, paternal aunt, maternal aunt, maternal uncle, and their children.",
       "item3": "Daughter-in-law, son-in-law, mother-in-law, father-in-law, sister-in-law.",
-      "item4": "The caregiver must actually look after the disabled person for at least 8 hours per week."
+      "item4": "Actual provision of care and caregiver conditions are assessed by the relevant directorate."
     },
     "procedure": {
       "heading": "Application Procedure",
       "item1": "Applications are made to the Social Service Center Directorate or through e-Devlet (the Turkish e-Government portal).",
       "item2": "The evaluation committee visits the household in person and prepares a report.",
-      "item3": "The allowance cannot be seized under any circumstances and is not subject to tax."
+      "item3": "Verify current payment and rights requirements with the relevant directorate."
     },
     "meta": {
       "title": "Home Care Allowance Income Criterion Calculator (2026) | Engelsiz Forum",

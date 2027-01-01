@@ -11,9 +11,18 @@
       "legal": "193 Sayılı GVK 31. Madde ve GİB Tebliğ Standartları"
     },
     "degrees": {
-      "d1": { "name": "1. Derece Engelli (%80 ve Üzeri)", "short": "1. Derece Engelli" },
-      "d2": { "name": "2. Derece Engelli (%60 - %79 Arası)", "short": "2. Derece Engelli" },
-      "d3": { "name": "3. Derece Engelli (%40 - %59 Arası)", "short": "3. Derece Engelli" }
+      "d1": {
+        "name": "1. Derece Engelli (%80 ve Üzeri)",
+        "short": "1. Derece Engelli"
+      },
+      "d2": {
+        "name": "2. Derece Engelli (%60 - %79 Arası)",
+        "short": "2. Derece Engelli"
+      },
+      "d3": {
+        "name": "3. Derece Engelli (%40 - %59 Arası)",
+        "short": "3. Derece Engelli"
+      }
     },
     "brackets": {
       "first": "%{rate} (1. Dilim - Yıl Başı)",
@@ -70,7 +79,7 @@
       "step2Title": "2. Gerekli Evraklar",
       "step2Body": "İşyerinden alınmış çalışma belgesi, geçerli Erişkin Sağlık Kurulu Raporu ve dilekçe gerekmektedir.",
       "step3Title": "3. Emekliliğe Etkisi",
-      "step3Body": "01.10.2008 öncesi 4A'lılar için vergi indirim belgesi almak, <strong>erken emeklilik hakkı için yasal bir ön şarttır</strong>."
+      "step3Body": "7538 sayılı Kanun ile 15.01.2025 tarihinde önceki emeklilik geçiş hükümleri değişti. <strong>Vergi indirimi, güncel emeklilik için tek başına hak sahipliği veya zorunlu ön şart anlamına gelmez.</strong> Durumunuzu SGK ile doğrulayın."
     }
   },
   "otv": {
@@ -108,13 +117,13 @@
       }
     },
     "exceeded": {
-      "title": "2026 Yılı Resmi ÖTV İstisna Tavanı Aşılmıştır!",
-      "body": "Girdiğiniz anahtar teslim fiyat ({price}), 2026 yılı için belirlenen <strong>{limit}</strong> üst sınırını <strong>{over}</strong> aşmaktadır. Kanun gereğince bu limiti 1 TL dahi aşan araçlar için ÖTV muafiyeti uygulanamaz."
+      "title": "Kayıtlı 2026 model tavanı aşılıyor",
+      "body": "Girilen fiyat ({price}), kayıtlı 2026 modelindeki <strong>{limit}</strong> tutarını <strong>{over}</strong> aşıyor. Güncel yasal tavan ve istisna hakkı ayrıca resmî kaynaklardan doğrulanmalıdır."
     },
     "header": {
       "title": "Engelli ÖTV İndirimli Araç Hesaplama (2026)",
-      "legal": "4760 Sayılı ÖTVK m.7 ve GİB Tebliği Standardı",
-      "limitBadge": "2026 ÜST LİMİT: {limit} ₺"
+      "legal": "Varsayımsal ÖTV model hesabı; güncel koşullar ayrıca doğrulanmalı",
+      "limitBadge": "2026 MODEL TAVANI: {limit} ₺"
     },
     "form": {
       "priceLabel": "Araç Anahtar Teslim Liste Fiyatı",
@@ -125,17 +134,17 @@
       "engineLabel": "Motor Tipi ve Vergi Dilimi"
     },
     "results": {
-      "netPriceTitle": "Muafiyetli Net Fiyat",
-      "exemptBadge": "ÖTV MUAF (%0)",
+      "netPriceTitle": "İstisna varsayımıyla tahmini fiyat",
+      "exemptBadge": "İSTİSNA VARSAYIMI (%0)",
       "invalid": "GEÇERSİZ",
-      "exceededNote": "Araç fiyatı istisna üst sınırını aşıyor.",
+      "exceededNote": "Fiyat, kayıtlı model tavanını aşıyor.",
       "includedNote": "Fabrika çıkış bedeli + %20 KDV dahil anahtar teslim tutardır.",
-      "savingsTitle": "Toplam Vergi Kazancı",
+      "savingsTitle": "Modelde tahmini vergi farkı",
       "savingsBadge": "-%{percent} TASARRUF",
-      "savingsNote": "ÖTV muafiyeti sayesinde ödemediğiniz toplam vergi tutarıdır."
+      "savingsNote": "ÖTV istisnasının geçerli olduğu varsayımıyla hesaplanan vergi farkıdır."
     },
     "table": {
-      "title": "Resmi Ters Matematik Dağılımı",
+      "title": "Modelin matematiksel dağılımı",
       "colItem": "Mali Kalem",
       "colLogic": "Hesaplama Mantığı",
       "colStandard": "Standart Bayi Satışı",
@@ -154,15 +163,16 @@
     "notes": {
       "severe": {
         "title": "%90 Üzeri Engellilik",
-        "body": "Sağlık kurulu raporu %90 ve üzeri olan bireylerde <strong>özel tertibat aranmaz</strong>. Aracı engelli bireyin kendisi, eşi ve tescil belgesinde kayıtlı yakınları kullanabilir."
+        "body": "Yüksek rapor oranı, <strong>tek başına istisna hakkı veya araç kullanım yetkisi vermez</strong>. Rapor, araç, tescil ve güncel kullanım şartlarını vergi dairesinden doğrulayın."
       },
       "orthopedic": {
         "title": "Ortopedik Engel",
-        "body": "Ortopedik engellilerde <strong>oran şartı yoktur</strong>. Raporda \"Özel tertibatlı araç kullanır\" ibaresi ve ehliyet kodları şarttır. Aracı bizzat hak sahibi kullanmalıdır."
+        "body": "Ortopedik engellilikte istisna şartları, <strong>rapor ve araç kullanımına ilişkin değerlendirmeye</strong> bağlıdır. Ehliyet, tertibat ve güncel diğer koşulları vergi dairesinden doğrulayın."
       },
       "resale": {
-        "title": "5 Yıl Satış Kısıtı",
-        "body": "Muafiyetli araç <strong>5 yıl boyunca</strong> satılamaz. 5 yıl dolmadan satılırsa istisna edilen ÖTV geri ödenir. Süre dolunca ÖTV'siz satış ve yeni araç hakkı doğar."
+        "title": "Satış ve yeniden araç edinme süreleri",
+        "body": "15.01.2025 tarihli GİB Tebliği, ilk edinimden itibaren <strong>5 yıllık satışta vergi işlemi</strong> ile <strong>10 yıllık yeni istisnalı araç edinme</strong> süresini ayrı düzenler. Beş yıl geçmesi yeni araç hakkı doğduğu anlamına gelmez. Aracı satmadan veya yeniden almadan önce alım tarihiniz ve güncel kuralları vergi dairesiyle doğrulayın.",
+        "source": "15 Ocak 2025 Resmî Gazete, GİB Tebliği (yeni sekme)"
       }
     }
   }

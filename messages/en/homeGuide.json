@@ -60,8 +60,8 @@
   },
   "retirement": {
     "title": "SGK Early Retirement for Disabled People",
-    "badge": "No Age Limit",
-    "intro": "Disabled employees can retire without being subject to an age limit, simply by meeting the insurance period and premium day requirements.",
+    "badge": "Verification required",
+    "intro": "Current disability-related retirement decisions depend on insurance status, claim date and SGK assessment. The previous model is under review.",
     "columns": {
       "degree": "Degree",
       "duration": "Duration",
@@ -81,7 +81,7 @@
         "duration": "18 - 20 Years"
       }
     },
-    "note": "A Tax Reduction Certificate is mandatory for 4A (SSK) employees who started work before 01.10.2008."
+    "note": "After the 15 January 2025 legislative change, a tax deduction certificate cannot be presented as a universal current retirement prerequisite. Verify with SGK."
   },
   "care": {
     "title": "Home-Care Aid and Law No. 2022 Allowance Criteria",
@@ -113,7 +113,7 @@
     "intro": "Under Article 7 of the Special Consumption Tax Law No. 4760 (4760 sayılı ÖTV Kanunu), disabled citizens benefit from the ÖTV (Special Consumption Tax) exemption when buying a brand-new car. The ÖTV exemption cap set for 2026 is 2,873,972 TL.",
     "over90": "<strong>90% and above:</strong> A vehicle can be purchased without any special equipment requirement; a guardian or a chauffeur registration compliant with the regulations applies for its use.",
     "under90": "<strong>Orthopedic, below 90%:</strong> Only people with a limitation in the locomotor system and an equipment code on their driver's license can benefit, provided they drive the vehicle themselves.",
-    "fiveYearRule": "<strong>5-year annotation:</strong> The vehicle cannot be sold or transferred before 5 years have passed.",
+    "fiveYearRule": "<strong>Resale and new acquisition:</strong> The 15 January 2025 Revenue Administration communiqué separates five-year resale tax treatment from the ten-year new exempt acquisition period; verify your current circumstances with the tax office.",
     "mtvRule": "<strong>MTV exemption:</strong> Vehicles bought with the ÖTV exemption are exempt from the Motor Vehicle Tax (MTV).",
     "link": "ÖTV Exemption and Calculation Details"
   },

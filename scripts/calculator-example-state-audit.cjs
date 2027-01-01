@@ -12,7 +12,7 @@ const cases=[
  ['kidem-ihbar','#calc-service-months','8','12']
 ];
 const widthList=[320,390,768,960,1024,1250,1366,1920],rows=[],issues=[];
-const states=['dark','light','sepia'].flatMap(theme=>[{theme,fontSize:'md',highContrast:false},{theme,fontSize:'xl',highContrast:true}]);
+const states=['dark','light','sepia'].flatMap(theme=>[{theme,fontSize:'md',highContrast:false},{theme,fontSize:'xl',highContrast:true}]).filter(p=>!process.env.AUDIT_THEME||p.theme===process.env.AUDIT_THEME);
 async function network(route){
  const req=route.request(),u=new URL(req.url());
  if(u.hostname==='synthetic.supabase.invalid')return route.fulfill({status:401,contentType:'application/json',body:'{"message":"Synthetic anonymous session"}'});
@@ -34,8 +34,8 @@ try{for(const locale of (process.env.AUDIT_LANGS||'tr,en').split(','))for(const 
  await p.waitForFunction(p=>document.documentElement.dataset.fontSize===p.fontSize&&document.documentElement.dataset.theme===p.theme,prefs);
  const a=p.locator('.ef-calc-detail:visible'),field=a.locator('.ef-calc-fields '+selector+':visible').first(),kind=a.locator('[data-result-kind]'),summary=a.locator('[data-calculation-summary]'),note=a.locator('.ef-calc-result-note');
  await field.waitFor();const original=await field.inputValue();assert.notEqual(original,edit);
- await a.locator('[data-result-kind="example"]').waitFor();
- assert.match(await kind.innerText(),locale==='tr'?/Örnek sonuç/:/Example result/);assert.match(await note.innerText(),locale==='tr'?/resmî/i:/official/i);
+ const review=slug==='erken-emeklilik';await a.locator('[data-result-kind="'+(review?'review':'example')+'"]').waitFor();
+ assert.match(await kind.innerText(),review?(locale==='tr'?/Doğrulama gerekli/:/Verification required/):(locale==='tr'?/Örnek sonuç/:/Example result/));assert.match(await note.innerText(),review?(locale==='tr'?/doğrulanmadan/i:/withheld/i):(locale==='tr'?/resmî/i:/official/i));
  const raw=await summary.textContent();assert(raw.trim());
  const expectedHints={'erken-emeklilik':4,'evde-bakim':2,'kidem-ihbar':2,'vergi-indirimi':3}[slug]||0;
  const hintBindings=await a.evaluate(el=>[...el.querySelectorAll('.ef-calc-fields [id$="-hint"]')].map(h=>({id:h.id,text:h.textContent,linked:[...el.querySelectorAll('input,select')].some(f=>(f.getAttribute('aria-describedby')||'').split(' ').includes(h.id))})));
@@ -43,11 +43,11 @@ try{for(const locale of (process.env.AUDIT_LANGS||'tr,en').split(','))for(const 
  if(slug==='erken-emeklilik')assert.match(hintBindings[0].text,locale==='tr'?/tarayıcı ayarına/:/browser settings/);
  if(slug==='otv'&&locale==='tr')assert((await a.locator('.ef-calc-fields').innerText()).toLocaleLowerCase('tr-TR').includes('hazır tutarlar:'));
  assert.match(await summary.locator('..').textContent(),locale==='tr'?/Resmî hak sahipliği kararı değildir/:/Not an official eligibility decision/);
- await field.fill(edit);await a.locator('[data-result-kind="estimate"]').waitFor();
- assert.match(await kind.innerText(),locale==='tr'?/Tahmini sonuç/:/Estimated result/);assert(await summary.isVisible());assert.match(await a.locator('.ef-calc-hint').innerText(),locale==='tr'?/Sıfırlama/:/Reset/);
+ await field.fill(edit);await a.locator('[data-result-kind="'+(review?'review':'estimate')+'"]').waitFor();if(review)await p.waitForFunction(e=>document.querySelector('[data-calculation-summary]')?.textContent.includes(e),edit);
+ assert.match(await kind.innerText(),review?(locale==='tr'?/Doğrulama gerekli/:/Verification required/):(locale==='tr'?/Tahmini sonuç/:/Estimated result/));assert(await summary.isVisible());assert.match(await a.locator('.ef-calc-hint').innerText(),locale==='tr'?/Sıfırlama/:/Reset/);
  await field.fill(invalid);await a.locator('[data-result-kind="invalid"]').waitFor();
  assert.match(await kind.innerText(),locale==='tr'?/Değerleri düzeltin/:/Correct inputs/);assert.equal(await summary.count(),0);assert(await a.locator('.ef-calc-pending').isVisible());
- await a.locator('.ef-calc-reset').click();await a.locator('[data-result-kind="example"]').waitFor();assert.equal(await field.inputValue(),original);assert.equal(await summary.textContent(),raw);rows.push({...row,transition:true});
+ await a.locator('.ef-calc-reset').click();await a.locator('[data-result-kind="'+(review?'review':'example')+'"]').waitFor();assert.equal(await field.inputValue(),original);assert.equal(await summary.textContent(),raw);rows.push({...row,transition:true});
  for(const width of widthList){await p.setViewportSize({width,height:850});await p.waitForTimeout(45);
  const m=await p.evaluate(()=>{const root=document.querySelector('.ef-calc-detail'),chip=root.querySelector('[data-result-kind]'),note=root.querySelector('.ef-calc-result-note');return {overflow:Math.max(document.documentElement.scrollWidth-document.documentElement.clientWidth,root.scrollWidth-root.clientWidth),chipOverflow:chip.scrollWidth-chip.clientWidth,noteOverflow:note.scrollWidth-note.clientWidth};});
  const service=slug==='kidem-ihbar'?await a.evaluate(el=>[...el.querySelectorAll('.ef-service-field')].map(f=>{const l=f.querySelector('label'),i=f.querySelector('input'),r=document.createRange();r.selectNodeContents(l);const lines=[...r.getClientRects()].filter(x=>x.width>0),lr=l.getBoundingClientRect(),ir=i.getBoundingClientRect();return {lines:lines.length,word:l.textContent,width:ir.width,below:ir.top>=lr.bottom-1,overflow:l.scrollWidth-l.clientWidth};})):null;

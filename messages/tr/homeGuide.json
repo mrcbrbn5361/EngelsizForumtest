@@ -60,8 +60,8 @@
   },
   "retirement": {
     "title": "SGK Engelli Erken Emeklilik",
-    "badge": "Yaş Şartsız",
-    "intro": "Engelli çalışanlar, yaş haddine tabi tutulmaksızın yalnızca sigortalılık süresi ve prim gün sayısı şartlarını tamamlayarak emekli olabilirler.",
+    "badge": "Doğrulama gerekli",
+    "intro": "Engellilik nedeniyle yaşlılık aylığına ilişkin güncel karar, sigortalılık statüsü, başvuru tarihi ve SGK değerlendirmesine bağlıdır. Önceki model şu anda doğrulanmaktadır.",
     "columns": {
       "degree": "Derece",
       "duration": "Süre",
@@ -81,7 +81,7 @@
         "duration": "18 - 20 Yıl"
       }
     },
-    "note": "01.10.2008 öncesi işe başlayan 4A çalışanları için Vergi İndirimi Belgesi zorunludur."
+    "note": "15 Ocak 2025 mevzuat değişikliği sonrasında vergi indirimi belgesi tek başına güncel emeklilik için zorunlu ön şart olarak sunulamaz. SGK’dan doğrulayın."
   },
   "care": {
     "title": "Evde Bakım ve 2022 Aylığı Kriterleri",
@@ -113,7 +113,7 @@
     "intro": "4760 Sayılı Özel Tüketim Vergisi Kanununun 7. maddesi uyarınca engelli vatandaşlar sıfır kilometre otomobil alımlarında ÖTV muafiyetinden yararlanır. 2026 yılı için belirlenen ÖTV istisna tavanı 2.873.972 TL'dir.",
     "over90": "<strong>%90 ve Üzeri:</strong> Özel tertibat aranmaksızın araç alınabilir; kullanım için vasi veya mevzuata uygun şoför kaydı uygulanır.",
     "under90": "<strong>%90 Altı Ortopedik:</strong> Yalnızca hareket ettirici aksamda kısıtlılığı ve ehliyetinde tertibat kodu bulunan bireyler bizzat kullanmak şartıyla yararlanabilir.",
-    "fiveYearRule": "<strong>5 Yıl Şerhi:</strong> Alınan araç 5 yıl dolmadan satılamaz veya devredilemez.",
+    "fiveYearRule": "<strong>Satış ve yeni edinim:</strong> 15.01.2025 GİB Tebliğinde beş yıllık satışta vergi işlemi ile on yıllık yeniden istisnalı edinim ayrıdır; güncel durumunuzu vergi dairesinden doğrulayın.",
     "mtvRule": "<strong>MTV İstisnası:</strong> ÖTV muafiyetli araçlar Motorlu Taşıtlar Vergisinden muaftır.",
     "link": "ÖTV Muafiyet ve Hesaplama Detayları"
   },

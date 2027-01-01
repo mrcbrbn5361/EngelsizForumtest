@@ -9,7 +9,7 @@ export default async function ToolsPage(){
   <ResourceGrid title={t('Günlük kullanım','Everyday tools')} items={[
    {href:'/hesaplama',icon:Calculator,title:t('Hesaplama merkezi','Calculator centre'),description:t('Tüm hesaplayıcıları keşfedin.','Explore all calculators.')},
    {href:'/hesaplama/otv',icon:Car,title:t('Araç vergisi hesaplama','Vehicle tax calculator'),description:t('Araç fiyatı ve vergi tahminleri.','Vehicle price and tax estimates.')},
-   {href:'/hesaplama/erken-emeklilik',icon:Clock,title:t('Engelli emeklilik','Disability retirement'),description:t('Emeklilik ve prim senaryoları.','Retirement and contribution scenarios.')},
+   {href:'/hesaplama/erken-emeklilik',icon:Clock,title:t('Engelli emeklilik','Disability retirement'),description:t('Emeklilik başvuru bilgileri; hak hesaplama doğrulanıyor.','Retirement preparation; eligibility calculation under review.')},
    {href:'/accessibility-settings',icon:Settings,title:t('Erişilebilirlik ayarları','Accessibility settings'),description:t('Tarayıcınızda okuma ve görünüm tercihlerini ayarlayın.','Personalise reading and appearance in your browser.')},
   ]}/>
   <ResourceGrid title={t('Geliştirici ve platform araçları','Developer and platform tools')} items={[

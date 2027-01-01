@@ -24,13 +24,13 @@
     "over65": "Aged 65 or Over (Add +10% Age Supplement)"
   },
   "result": {
-    "finalLabel": "Final Medical Board Report Rate",
+    "finalLabel": "Calculated combined rate",
     "raw": "Raw calculated value: %{value}",
-    "degree": "Degree {degree} disability",
-    "noDegree": "No Degree (Below 40%)",
-    "otvUnconditional": "ÖTV (special consumption tax) exemption applies unconditionally (90%+)",
-    "cardAndTax": "Eligible for the Disability ID Card and tax reductions",
-    "minimumRequired": "A minimum rate of 40% is required for legal rights"
+    "degree": "Model degree band {degree}",
+    "noDegree": "Model rate below 40%",
+    "otvUnconditional": "Model rate is 90% or above; ÖTV entitlement is assessed separately.",
+    "cardAndTax": "Model rate is 40% or above; the relevant authority determines card and tax entitlement.",
+    "minimumRequired": "Model rate is below 40%; this does not determine any legal entitlement."
   },
   "steps": {
     "title": "Step-by-Step Balthazard Solution",
@@ -41,6 +41,6 @@
   },
   "notes": {
     "title": "Important Legal Reminder:",
-    "body": "In the Balthazard formula, rates are sorted from highest to lowest. The highest rate is taken as the base, and the other rates are added in turn on the remaining percentage of body function. You can verify your official board result by entering every rate from your report one by one."
+    "body": "The Balthazard formula sorts rates from highest to lowest; the highest is the base and the remaining rates are combined in sequence. This mathematical result is not an official medical-board report or eligibility decision."
   }
 }
