@@ -51,7 +51,6 @@ const lexendFont = Lexend({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 5,
   themeColor: '#12161c',
 };
 
@@ -72,8 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: process.env.VERCEL_ENV === 'preview' ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     icons: {
       icon: [
-        { url: '/favicon.svg', type: 'image/svg+xml' },
-        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
         { url: '/favicon.png', type: 'image/png', sizes: '48x48' },
         { url: '/icon.png', type: 'image/png', sizes: '192x192' },
       ],
@@ -115,7 +113,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const jsonLd = {
+function siteStructuredData(locale: string) {
+ const en=locale==='en';
+ return {
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -130,31 +130,29 @@ const jsonLd = {
         "width": 192,
         "height": 192
       },
-      "description": "Engelli bireyler için tam erişilebilir, kapsayıcı bir topluluk ve mevzuat danışma platformu.",
+      "description": en ? "Community, accessibility resources and information sharing for disabled people, families and supporters." : "Engelli bireyler, yakınları ve destekçiler için topluluk, erişilebilirlik kaynakları ve bilgi paylaşımı.",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "İstanbul",
         "addressRegion": "İstanbul",
         "addressCountry": "TR"
       },
-      "knowsAbout": ["Accessibility", "Disability Rights", "Community Support", "Assistive Technology", "Generative Engine Optimization", "Balthazard Formula", "ÖTV Exemption 2026"],
+      "knowsAbout": ["Accessibility", "Disability Rights", "Community Support", "Assistive Technology", "Generative Engine Optimization", "Balthazard Formula", "Vehicle Tax Exemption"],
       "makesOffer": {
         "@type": "Offer",
         "itemOffered": {
           "@type": "Service",
-          "name": "Tam Erişilebilir Topluluk ve Dayanışma Platformu"
+          "name": en ? "Community and mutual support platform" : "Topluluk ve dayanışma platformu"
         }
       },
-      "accessibilityControl": ["fullKeyboardControl", "fullMouseControl", "fullVoiceControl"],
-      "accessibilityFeature": ["alternativeText", "highContrastDisplay", "noFlashingHazard", "screenReaderFriendly"],
-      "accessibilityHazard": "noFlashingHazard"
+      "accessibilityFeature": ["highContrastDisplay", "displayTransformability"]
     },
     {
       "@type": "WebSite",
       "@id": "https://engelsizforum.com/#website",
       "url": "https://engelsizforum.com",
       "name": "Engelsiz Forum",
-      "description": "Tam Erişilebilir Engelli Topluluğu, Hakları ve Hesaplama Platformu",
+      "description": en ? "Disability community, rights information and informational calculators." : "Engelli topluluğu, haklar ve bilgilendirici hesaplama platformu.",
       "publisher": { "@id": "https://engelsizforum.com/#organization" },
       "potentialAction": {
         "@type": "SearchAction",
@@ -164,7 +162,7 @@ const jsonLd = {
         },
         "query-input": "required name=search_term_string"
       },
-      "inLanguage": "tr-TR"
+      "inLanguage": ["tr-TR", "en-US"]
     },
     {
       "@type": "WebApplication",
@@ -173,7 +171,7 @@ const jsonLd = {
       "url": "https://engelsizforum.com",
       "applicationCategory": "CommunityApplication",
       "operatingSystem": "All",
-      "description": "Engelli bireyler için tam erişilebilir forum, mevzuat danışma ve resmi Balthazard / ÖTV hesaplama robotları.",
+      "description": en ? "Forum, information guides and informational Balthazard and vehicle tax calculators." : "Forum, bilgi rehberleri ve bilgilendirici Balthazard ve ÖTV hesaplayıcıları.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -192,7 +190,8 @@ const jsonLd = {
       "worksFor": { "@id": "https://engelsizforum.com/#organization" }
     }
   ]
-};
+ };
+}
 
 /**
  * Applies the saved theme and reading font (data-theme / data-reading-font on <html>)
@@ -297,7 +296,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </noscript>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteStructuredData(locale)) }}
         />
         {/* Google AdSense */}
         {process.env.VERCEL_ENV !== 'preview' && <Script

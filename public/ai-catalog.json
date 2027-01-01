@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": "1.0.0",
   "name": "EngelsizForum",
-  "description": "Engelli bireyler için tam erişilebilir topluluk, mevzuat danışma ve resmi hesaplama robotları platformu.",
+  "description": "Engelli bireyler, yakınları ve destekçiler için erişilebilirlik tercihleri, topluluk ve bilgilendirici hesaplayıcılar.",
   "homepage": "https://engelsizforum.com",
   "provider": {
     "name": "EngelsizForum",
@@ -83,7 +83,7 @@
     },
     {
       "name": "engelsizforum_accessibility_toggle",
-      "description": "EngelsizForum WCAG 2.1 AAA erişilebilirlik tercihlerini (yüksek kontrast, disleksi fontu, biyonik okuma) değiştirir.",
+      "description": "EngelsizForum erişilebilirlik tercihlerini (yüksek kontrast, disleksi fontu, biyonik okuma) değiştirir.",
       "parameters": {
         "type": "object",
         "properties": {

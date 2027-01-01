@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Accessibility, ArrowUp, ExternalLink, Heart, Settings2 } from 'lucide-react';
+import { ArrowUp, ExternalLink, Heart, Settings2 } from 'lucide-react';
 import { useUiText } from '@/hooks/use-ui-text';
 import { exactNavigationCurrent } from '@/lib/navigation-current';
 
@@ -89,8 +90,8 @@ export function Footer() {
         <div className="flex flex-col gap-5 border-b border-line py-7 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 max-w-2xl">
             <Link href="/" className="inline-flex min-h-11 items-center gap-3 rounded-md text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
-                <Accessibility size={22} strokeWidth={2.3} aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+                <Image src="/favicon.png" alt="" width={40} height={40} unoptimized className="rounded-md" />
               </span>
               <span className="break-words font-heading text-lg font-extrabold tracking-tight">ENGELSİZ <span className="text-indigo-400 light:text-indigo-700">FORUM</span></span>
             </Link>

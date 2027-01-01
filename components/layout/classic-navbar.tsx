@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { openEngelsizAI } from '@/lib/assistant-ui';
 import { useUiText } from '@/hooks/use-ui-text';
 import { useRouter, usePathname } from 'next/navigation';
@@ -10,7 +11,6 @@ import {
   Search, 
   Menu, 
   LogIn, 
-  Accessibility, 
   Calculator,
   ShieldCheck, 
   ChevronDown, 
@@ -151,8 +151,8 @@ export default function ClassicNavbar() {
           </button>
 
           <Link href="/" aria-label="Engelsiz Forum" className="flex items-center gap-2 group select-none">
-            <div className="w-8 h-8 rounded-md bg-indigo-500 text-white flex items-center justify-center font-bold">
-              <Accessibility size={20} strokeWidth={2.5} aria-hidden="true" />
+            <div className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center">
+              <Image src="/favicon.png" alt="" width={32} height={32} unoptimized className="rounded-md" />
             </div>
             <div className="ef-brand-name">
               <div className="text-sm sm:text-base font-bold tracking-tight text-fg flex items-center gap-1 font-heading">

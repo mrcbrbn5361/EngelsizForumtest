@@ -1,6 +1,6 @@
-# EngelsizForum - Tam Erişilebilir Topluluk Platformu
+# EngelsizForum - Erişilebilirlik Odaklı Topluluk Platformu
 
-[EngelsizForum](https://engelsizforum.com/) engelli bireyler için %100 uyumlu, biyonik okuma ve yapay zeka özetleme destekli ilk yerli topluluk ve bilgi paylaşım platformudur.
+[EngelsizForum](https://engelsizforum.com/) engelli bireyler, yakınları ve destekçiler için erişilebilirlik tercihleri, tartışmalar ve bilgi paylaşımı sunan bir topluluk platformudur.
 
 ## Temel Bağlantılar
 * [Ana Sayfa](https://engelsizforum.com/)
@@ -46,13 +46,13 @@ Tüm web tarayıcı botları, LLM modelleri (GPT, Claude, Gemini, Perplexity) ve
 ---
 
 ## 3. Teknik Erişilebilirlik ve Kapsayıcılık Özellikleri
-Platform, Next.js 15 ve Supabase altyapısı ile WCAG 2.1 AA (ve yer yer AAA) standartlarına göre tasarlanmıştır:
+Platform, erişilebilirlikte WCAG 2.2 ilkelerini hedefler. Otomatik ve manuel testler sürmektedir; bu, tam uygunluk veya sertifikasyon iddiası değildir:
 
-* **Biyonik Okuma Teknolojisi (Bionic Reading):** Göz yorgunluğunu azaltan ve odaklanmayı kolaylaştıran yerleşik metin dönüştürücü.
-* **Disleksi Dostu Yazı Tipleri (Atkinson Hyperlegible):** Okuma güçlüğü çeken bireyler için özel geliştirilmiş tipografi.
-* **Yüksek Kontrast ve Renk Paletleri:** Az gören bireyler için ultra yüksek kontrast oranına sahip özelleştirilebilir UI.
-* **Sesli Tartışma Özetleri (AI Audio Summarization):** Karmaşık ve uzun konuların yapay zeka tarafından saniyeler içinde özetlenmesi ve seslendirilmesi.
-* **Tam Klavye Navigasyonu ve Ekran Okuyucu Desteği:** Klavye kullananlar ve ekran okuyucu yazılımları (NVDA, JAWS) için zenginleştirilmiş ARIA etiket yapısı.
+* **Biyonik Okuma Teknolojisi (Bionic Reading):** Kelimelerin ilk bölümünü vurgulayan isteğe bağlı metin görünümü.
+* **Okuma Yazı Tipleri (Lexend ve OpenDyslexic):** Okuma güçlüğü çeken bireyler için özel geliştirilmiş tipografi.
+* **Yüksek Kontrast ve Renk Paletleri:** Az gören bireyler için kullanıcı tarafından ayarlanabilen kontrast ve görünüm seçenekleri.
+* **Sesli Tartışma Özetleri (AI Audio Summarization):** Konu özetleme ve metin seslendirme seçenekleri; çıktılar doğrulanması gereken bilgilendirme amaçlı içeriklerdir.
+* **Klavye Navigasyonu ve Ekran Okuyucu Desteği:** Klavye kullananlar ve ekran okuyucu yazılımları (NVDA, JAWS) için zenginleştirilmiş ARIA etiket yapısı.
 
 ---
 
