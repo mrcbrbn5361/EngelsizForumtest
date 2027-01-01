@@ -37,3 +37,11 @@
 .ef-discussion-quote-body{display:grid;gap:.25rem;min-width:0;line-height:1.55}
 .ef-discussion-quote-end{font-size:.85rem;color:var(--ef-fg-3);margin:.35rem 0}
 @media(max-width:420px){.ef-discussion-quote{padding:.5rem .4rem}.ef-discussion-quote .ef-discussion-quote{padding:.35rem .3rem}}
+
+.ef-discussion-related{margin-top:1rem;min-width:0;overflow-wrap:anywhere}
+.ef-discussion-related ul{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
+.ef-discussion-related li+li{border-top:1px solid var(--ef-line)}
+.ef-discussion-related li>a{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-height:44px;padding:.8rem 1rem;color:var(--ef-fg);font-weight:650;line-height:1.45;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.ef-discussion-related li>a:hover{background:var(--ef-surface-hover);color:var(--ef-link)}
+.ef-discussion-related li>a span{min-width:0}
+.ef-discussion-related li>a svg{flex:none;color:var(--ef-fg-3)}

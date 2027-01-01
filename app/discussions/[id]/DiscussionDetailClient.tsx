@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { UserRoleBadge } from '@/components/ui/user-badge';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
+import {RelatedPublicTopics} from '@/components/forum/related-public-topics';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -66,6 +67,7 @@ interface CommentData {
 
 interface TopicData {
   id: string;
+  community_id?: string|null;
   category_id: string;
   author_id: string;
   title: string;
@@ -82,6 +84,7 @@ interface TopicData {
     id: string;
     name: string;
     slug: string;
+    is_private?: boolean|null;
   };
 }
 
@@ -1035,6 +1038,8 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
               )}
             </div>
           </section>
+
+          <RelatedPublicTopics topic={initialTopic} viewer={user?.id??null} loading={authLoading}/>
 
           <div className="ef-discussion-bottom"><Link className="ef-text-link" href="/discussions">{tx('Tüm tartışmalara dön','Back to discussions')}</Link><a className="ef-text-link" href="#discussion-reply">{tx('Yanıt alanı','Reply area')}</a></div>
           {!readOnly&&<TopicReaders summary={readers}/>}

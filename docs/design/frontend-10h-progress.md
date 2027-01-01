@@ -75,7 +75,10 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V56 | WebMCP/footer ve geliştirici belge dili; 1.128 hedefli arayüz, 8.736 rol ekran ölçümü, 203 birim | [WebMCP önizlemesi](https://engelsizforumtest-1tjaqwiu7-mrcbrbn5361s-projects.vercel.app/webmcp) |
 
-| V57 | İç içe alıntı, taslak, sesli okuma sırası ve azaltılmış hareket; 384 hedefli arayüz + 12 axe, 210 birim | Preview adayı; doğrulanmış bağlantı sonraki kayıt |
+| V57 | İç içe alıntı, taslak, sesli okuma sırası ve azaltılmış hareket; 384 hedefli arayüz + 12 axe, 210 birim | [Alıntı ve tartışma önizlemesi](https://engelsizforumtest-ezpw8sn47-mrcbrbn5361s-projects.vercel.app/discussions) |
+
+
+| V58 | Yeni sorgu olmadan ilgili okunan tartışmalar, geçici kullanıcı kapsamlı bellek; 192 arayüz, 217 birim | Preview adayı; doğrulanmış bağlantı sonraki kayıt |
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
