@@ -1,7 +1,7 @@
 'use client';
 export const dynamic='force-dynamic';
 
-import React,{useId} from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {useUiText} from '@/hooks/use-ui-text';
@@ -9,20 +9,13 @@ import {useAccessibility,type ThemePreference,type ReadingFont,type FontSize} fr
 import {DisabilityQuickBar} from '@/components/accessibility/disability-quick-bar';
 import {AccessibilitySyncStatus} from '@/components/accessibility/sync-status';
 import {useConfirmAction} from '@/components/layout/confirm-action';
-import {Accessibility,Contrast,Type,Eye,Ear,MousePointer2,BookOpen,Volume2,Wind,RotateCcw,Check,Monitor,Shield,ArrowRight} from 'lucide-react';
+import {Accessibility,Type,Eye,Ear,BookOpen,RotateCcw,Shield,ArrowRight} from 'lucide-react';
+import {ChoiceGroup,Toggle} from '@/components/accessibility/settings-controls';
 
 const THEMES=['dark','light','sepia','system'] as const;
 const SIZES=['sm','md','lg','xl'] as const;
 const FONTS=['default','lexend','opendyslexic'] as const;
 const FILTERS=['none','protanopia','deuteranopia','tritanopia','achromatopsia'] as const;
-function ChoiceGroup<T extends string>({id:sectionId,title,choices,value,onChange}:{id?:string;title:string;choices:{id:T;label:string;description?:string}[];value:T;onChange:(v:T)=>void}){
- const id=useId();
- return <fieldset id={sectionId} className="ef-a11y-choice"><legend id={id}>{title}</legend><div className="ef-a11y-options" role="group" aria-labelledby={id}>{choices.map(c=><button key={c.id} type="button" aria-pressed={value===c.id} onClick={()=>onChange(c.id)}><span>{c.label}{value===c.id&&<Check size={16} aria-hidden="true"/>}</span>{c.description&&<small>{c.description}</small>}</button>)}</div></fieldset>;
-}
-function Toggle({label,description,active,onChange}:{label:string;description:string;active:boolean;onChange:()=>void}){
- const id=useId();return <button type="button" role="switch" aria-label={label} aria-describedby={id} aria-checked={active} onClick={onChange} className="ef-a11y-toggle" data-active={active}><span><strong>{label}</strong><small id={id}>{description}</small></span><span className="ef-a11y-track" aria-hidden="true"><span/></span></button>;
-}
-
 export default function AccessibilitySettingsPage(){
  const t=useTranslations('a11y.menu'),ui=useUiText(),a=useAccessibility(),{confirmAction,confirmationDialog}=useConfirmAction();
  const reset=async()=>{if(await confirmAction({title:ui('Erişilebilirlik ayarları sıfırlansın mı?','Reset accessibility settings?'),description:ui('Görünüm ve erişilebilirlik ayarları varsayılana döner. Okuma durumu gizlilik tercihiniz korunur.','Appearance and accessibility settings return to defaults. Your reading-presence privacy preference is preserved.'),actionLabel:ui('Ayarları sıfırla','Reset settings'),destructive:true}))a.resetSettings();};

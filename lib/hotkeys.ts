@@ -18,12 +18,12 @@ export function useKeyboardShortcuts(shortcuts: ShortcutConfig[]) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // Guard against undefined or unpopulated key event
-      if (!event || typeof event.key !== 'string') return;
+      if (!event || typeof event.key !== 'string' || event.defaultPrevented || event.repeat || event.isComposing || event.getModifierState('AltGraph')) return;
 
       const target = event.target as HTMLElement | null;
       const isInput = target && (
         target.tagName === 'INPUT' || 
-        target.tagName === 'TEXTAREA' || 
+        target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || 
         target.isContentEditable
       );
 
@@ -33,11 +33,12 @@ export function useKeyboardShortcuts(shortcuts: ShortcutConfig[]) {
         if (!shortcut || typeof shortcut.key !== 'string') continue;
 
         const matchesKey = eventKeyLower === shortcut.key.toLowerCase();
-        const matchesCtrl = shortcut.ctrl ? (event.ctrlKey || event.metaKey) : true;
-        const matchesAlt = shortcut.alt ? event.altKey : true;
-        const matchesShift = shortcut.shift ? event.shiftKey : true;
+        const matchesCtrl = Boolean(shortcut.ctrl) === event.ctrlKey;
+        const matchesMeta = Boolean(shortcut.meta) === event.metaKey;
+        const matchesAlt = Boolean(shortcut.alt) === event.altKey;
+        const matchesShift = Boolean(shortcut.shift) === event.shiftKey;
 
-        if (matchesKey && matchesCtrl && matchesAlt && matchesShift) {
+        if (matchesKey && matchesCtrl && matchesMeta && matchesAlt && matchesShift) {
           // If Alt key is used, allow it even in inputs for accessibility navigation
           if (!isInput || shortcut.alt) {
             event.preventDefault();

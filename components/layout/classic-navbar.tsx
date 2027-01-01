@@ -69,19 +69,19 @@ export default function ClassicNavbar() {
       key: 'h',
       alt: true,
       description: t('hotkeys.goHome'),
-      action: () => router.push('/'),
+      action: () => { setIsAccessibilityOpen(false);setIsDrawerOpen(false);router.push('/'); },
     },
     {
       key: 'c',
       alt: true,
       description: t('hotkeys.goCalculators'),
-      action: () => router.push('/hesaplama'),
+      action: () => { setIsAccessibilityOpen(false);setIsDrawerOpen(false);router.push('/hesaplama'); },
     },
     {
       key: 'n',
       alt: true,
       description: t('hotkeys.newTopic'),
-      action: () => router.push('/discussions/new'),
+      action: () => { setIsAccessibilityOpen(false);setIsDrawerOpen(false);router.push('/discussions/new'); },
     },
   ]);
 
