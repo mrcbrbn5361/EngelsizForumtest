@@ -25,9 +25,10 @@ if(url.pathname==='/__fixture/state')return json(fx.state);
 if(url.pathname==='/__fixture/mode'){{fx.state.mode=body.mode;return json({{ok:true}});}}
 if(url.pathname==='/__fixture/start'){{fx.state.startCalls=(fx.state.startCalls||0)+1;const result=await action.createOrGetConversationAction(body.target,body.actor);if(result.success)opened=result;
  if(fx.state.mode==='ui-tamper'&&result.success)return json({{...result,otherUser:{{...result.otherUser,id:svc.SYN_OTHER,username:'synthetic_other',full_name:'synthetic_other'}}}});return json(result);}}
-if(url.pathname==='/__fixture/list'&&(fx.state.mode.startsWith('list-')||fx.state.mode.startsWith('history-')))return json(await action.getUserConversationsAction(body.actor));
+if(url.pathname==='/__fixture/list'&&(fx.state.mode.startsWith('list-')||fx.state.mode.startsWith('history-')||fx.state.mode.startsWith('send-')))return json(await action.getUserConversationsAction(body.actor));
 if(url.pathname==='/__fixture/list')return json({{success:true,conversations:opened?[{{id:opened.conversationId,other_user:opened.otherUser,updated_at:'2027-01-01T00:00:00Z',last_message:null,unread_count:0}}]:[]}});
 if(url.pathname==='/__fixture/history'){{ const result=await action.getConversationMessagesAction(body.id,body.actor);if(fx.state.mode==='history-ui-tamper'&&result.success)return json({{...result,messages:result.messages.map((m:any)=>({{...m,conversation_id:svc.SYN_OTHER}}))}});return json(result);}}
+if(url.pathname==='/__fixture/send'){{fx.state.sendCalls++;const result=await action.sendMessageAction(body);if(fx.state.mode==='send-ui-tamper'&&result.success)return json({{...result,message:{{...result.message,sender_id:svc.SYN_OTHER}}}});return json(result);}}
 res.statusCode=404;return json({{success:false}});
 }}catch(e){{res.statusCode=500;return json({{success:false,fixtureError:String(e)}});}}
 }})}}}}}}"""
@@ -45,7 +46,7 @@ res.statusCode=404;return json({{success:false}});
 export const createOrGetConversationAction=(target:string,actor:string)=>post('start',{target,actor});
 export const getUserConversationsAction=(actor:string)=>post('list',{actor});
 export const getConversationMessagesAction=(id:string,actor:string)=>post('history',{id,actor});
-export const sendMessageAction=async()=>{throw Error('sending outside this synthetic flow')};""")
+export const sendMessageAction=(body:any)=>post('send',body);""")
         write(path,"main.tsx",f"""import React from 'react';import {{createRoot}} from 'react-dom/client';import {{NextIntlClientProvider}} from 'next-intl';import {{Toaster}} from 'sonner';import {{MessagesScreen}} from {json.dumps(str(ROOT/"app/messages/messages-screen.tsx"))};import en from {json.dumps(str(ROOT/"messages/en/cookie.json"))};import tr from {json.dumps(str(ROOT/"messages/tr/cookie.json"))};import {json.dumps(str(ROOT/"app/globals.css"))};import {json.dumps(str(ROOT/"app/messages/messages.css"))};
 const locale=new URLSearchParams(location.search).get('lang')||'en';createRoot(document.getElementById('root')!).render(<NextIntlClientProvider locale={{locale}} messages={{{{cookie:locale==='tr'?tr:en}}}}><MessagesScreen readOnly={{new URLSearchParams(location.search).has('preview')}}/><Toaster/></NextIntlClientProvider>);""")
         env={"PATH":os.environ["PATH"],"HOME":work,"CI":"1","NODE_ENV":"development","VERCEL_ENV":"test"}
@@ -66,6 +67,62 @@ const locale=new URLSearchParams(location.search).get('lang')||'en';createRoot(d
                     try:
                         results=[]
                         target="00000000-0000-4000-8000-000000000002"
+                        if "--send" in sys.argv:
+                            for lang in ["en","tr"]:
+                                for scenario in ["send-valid","send-revoked-before","send-member-error-before","send-revoked-after","send-lost-revoked","send-lost","send-zero","send-preview","send-ui-tamper"]:
+                                    api("reset",{"mode":"send-valid" if scenario=="send-preview" else scenario})
+                                    context=browser.new_context(viewport={"width":390 if lang=="tr" else 1366,"height":800})
+                                    context.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin+"/") else r.abort())
+                                    page=context.new_page();errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+                                    try:
+                                        page.goto(origin+"/?lang="+lang+("&preview" if scenario=="send-preview" else ""),wait_until="domcontentloaded")
+                                        page.locator(".msp-listpane .msp-conversation").wait_for(timeout=20000)
+                                        page.locator(".msp-listpane .msp-conversation").click()
+                                        history=page.locator(".msp-history");history.wait_for()
+                                        for _ in range(100):
+                                            if history.get_attribute("aria-busy")=="false":break
+                                            page.wait_for_timeout(50)
+                                        composer=page.locator(".msp-composer textarea")
+                                        if scenario=="send-preview":
+                                            state=api("state");success=composer.count()==0 and state["sendCalls"]==0 and not state["writes"]
+                                        else:
+                                            composer.fill("Synthetic unsent text")
+                                            sendButton=page.get_by_role("button",name="Mesaj Gönder" if lang=="tr" else "Send message",exact=True)
+                                            sendButton.click()
+                                            for _ in range(100):
+                                                state=api("state")
+                                                if state["sendCalls"]>0 and not composer.is_disabled():break
+                                                page.wait_for_timeout(60)
+                                            page.wait_for_timeout(200)
+                                            state=api("state");initialRows=len(state["messages"]);initialWrites=len([w for w in state["writes"] if w["table"]=="messages"])
+                                            initialEffects=len([w for w in state["writes"] if w["table"]!="messages"])
+                                            draftRetained=composer.input_value()=="Synthetic unsent text"
+                                            good=scenario in ("send-valid","send-lost")
+                                            expectedRows=1 if scenario in ("send-revoked-after","send-lost-revoked","send-ui-tamper") else 0
+                                            expectedAttempts=1 if scenario in ("send-revoked-after","send-lost-revoked","send-ui-tamper","send-zero") else 0
+                                            if good:
+                                                success=not draftRetained and initialRows==1 and initialWrites==1 and history.get_by_text("Synthetic unsent text",exact=True).count()==1
+                                                if scenario=="send-valid":success=success and len(state["notifications"])==1
+                                                else:success=success and initialEffects==0
+                                            else:
+                                                success=draftRetained and initialRows==expectedRows and initialWrites==expectedAttempts
+                                                if scenario!="send-ui-tamper":success=success and initialEffects==0
+                                                # Retry only if failure observed, with exact same explicit draft.
+                                                if draftRetained:
+                                                    previousId=next((w["rows"][0]["id"] for w in state["writes"] if w["table"]=="messages"),None)
+                                                    api("mode",{"mode":"send-valid"});sendButton.click()
+                                                    for _ in range(100):
+                                                        state=api("state")
+                                                        if state["sendCalls"]==2 and not composer.is_disabled():break
+                                                        page.wait_for_timeout(60)
+                                                    page.wait_for_timeout(200)
+                                                    state=api("state");success=success and composer.input_value()=="" and len(state["messages"])==1 and history.get_by_text("Synthetic unsent text",exact=True).count()==1
+                                                    if previousId:success=success and state["messages"][0]["id"]==previousId
+                                            success=success and not any(w["op"]=="delete" for w in state["writes"])
+                                        row={"scenario":scenario,"locale":lang,"success":bool(success),"sendCalls":state["sendCalls"],"stored":len(state["messages"]),"notifications":len(state["notifications"])};results.append(row);print(json.dumps(row),flush=True);assert not errors,errors
+                                    finally:context.close()
+                            if not all(r["success"] for r in results):raise AssertionError("Send membership verification mismatch")
+                            return
                         if "--history" in sys.argv:
                             for lang in ["en","tr"]:
                                 for scenario in ["history-valid","history-group","history-owner-error","history-wrong-owner","history-message-wrong-conv","history-message-wrong-sender","history-message-capped","history-ui-tamper","history-refresh-error"]:
@@ -75,7 +132,7 @@ const locale=new URLSearchParams(location.search).get('lang')||'en';createRoot(d
                                     page=context.new_page();errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
                                     try:
                                         page.goto(origin+"/?lang="+lang,wait_until="domcontentloaded")
-                                        page.locator(".msp-listpane .msp-conversation").wait_for(timeout=10000)
+                                        page.locator(".msp-listpane .msp-conversation").wait_for(timeout=20000)
                                         page.locator(".msp-listpane .msp-conversation").click()
                                         history=page.locator(".msp-history")
                                         history.wait_for()

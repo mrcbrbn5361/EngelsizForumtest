@@ -724,9 +724,15 @@ export async function sendMessageAction(params: {
   try{
     const {data:conv,error:convError}=await serviceClient.from('conversations').select('id').eq('id',conversationId).maybeSingle();
     if(convError||conv?.id!==conversationId)return unverified;
-    const {data:member,error:memberError}=await serviceClient.from('conversation_members')
-      .select('conversation_id,user_id').eq('conversation_id',conversationId).eq('user_id',user.id).maybeSingle();
-    if(memberError||member?.conversation_id!==conversationId||member.user_id!==user.id)return unverified;
+    // Privileged writes and receipts require a fresh exact membership proof.
+    // These checks narrow the race window; they are not a transaction or a
+    // membership lock and never authorize a compensating delete.
+    const membershipVerified=async()=>{
+      const {data:member,error:memberError}=await serviceClient.from('conversation_members')
+        .select('conversation_id,user_id').eq('conversation_id',conversationId).eq('user_id',user.id).maybeSingle();
+      return !memberError&&member?.conversation_id===conversationId&&member.user_id===user.id;
+    };
+    if(!await membershipVerified())return unverified;
 
     const fields='id,conversation_id,sender_id,content,created_at,read_at';
     const read=()=>serviceClient.from('messages').select(fields).eq('id',id).eq('conversation_id',conversationId).eq('sender_id',user.id).maybeSingle();
@@ -740,17 +746,23 @@ export async function sendMessageAction(params: {
     if(before.error||before.data===undefined)return unverified;
     if(before.data!==null){
       const message=checked(before.data);
-      return message?{success:true as const,message}:unverified;
+      return message&&await membershipVerified()?{success:true as const,message}:unverified;
     }
+    if(!await membershipVerified())return unverified;
     const payload={id,conversation_id:conversationId,sender_id:user.id,content:text,created_at:now};
     const {data:inserted,error:insertError}=await serviceClient.from('messages').insert(payload).select(fields).maybeSingle();
     const message=insertError?null:checked(inserted);
     if(!message){
+      if(!await membershipVerified())return unverified;
       const confirmed=await read();
       const recovered=confirmed.error?null:checked(confirmed.data);
-      return recovered?{success:true as const,message:recovered}:unverified;
+      return recovered&&await membershipVerified()?{success:true as const,message:recovered}:unverified;
     }
 
+    // A write may have persisted while membership changed; withhold success
+    // and optional effects. An explicit later retry of the same ID can recover
+    // the event if the actor is authorized again, without adding duplicates.
+    if(!await membershipVerified())return unverified;
     try{
       await serviceClient.from('conversations').update({updated_at:now}).eq('id',conversationId);
     }catch{}
@@ -764,6 +776,7 @@ export async function sendMessageAction(params: {
         const senderName=!senderError&&sender?.id===user.id?(sender.full_name||sender.username||'Bir üye'):'Bir üye';
         for(const recipientId of recipients){
           if(!(await recipientWantsNotification(serviceClient,recipientId,'message')))continue;
+          if(!await membershipVerified())return unverified;
           await serviceClient.from('notifications').insert({
             id:uuidv5(JSON.stringify(['engelsizforum-dm-notification',id,recipientId]),uuidv5.URL),
             user_id:recipientId,sender_id:user.id,type:'message',title:'Yeni Doğrudan Mesaj',
@@ -773,7 +786,7 @@ export async function sendMessageAction(params: {
         }
       }
     }catch{}
-    return {success:true as const,message};
+    return await membershipVerified()?{success:true as const,message}:unverified;
   }catch{return unverified;}
 }
 
