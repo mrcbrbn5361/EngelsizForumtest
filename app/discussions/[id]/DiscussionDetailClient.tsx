@@ -30,7 +30,7 @@ import {discussionAudioBlob,discussionPlainText,localDiscussionExcerpt} from '@/
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
 import './discussion-detail.css';
-import { createNotificationAction,createCommentAction } from '@/app/actions';
+import { createNotificationAction,createCommentAction,getTopicReactionStateAction,toggleReactionAction } from '@/app/actions';
 import { toggleTopicSolutionAction } from '@/app/discussions/solution-actions';
 
 function DiscussionAudioPlayer({base64,onPlay}:{base64:string;onPlay:()=>void}){
@@ -123,6 +123,8 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   const [replyContent, setReplyContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [likedTopic, setLikedTopic] = useState(false);
+  const [likeKnown,setLikeKnown]=useState(false),[likeStatusError,setLikeStatusError]=useState(false),[likeRetry,setLikeRetry]=useState(0);
+  const likeMutating=useRef(false);
   const [likeBusy,setLikeBusy]=useState(false),[solutionBusy,setSolutionBusy]=useState<string|null>(null);
   
   const [topicSummary, setTopicSummary] = useState<string | null>(null);
@@ -202,74 +204,42 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Read persisted reaction status. Views are already counted by the server page.
+  // Read the exact persisted like; an unknown read must not look like an unlike.
   useEffect(()=>{
-    setLikedTopic(false);if(!user)return;
+    setLikedTopic(false);setLikeKnown(false);setLikeStatusError(false);
+    if(!user)return;
     let active=true;
-    supabase.from('reactions').select('*').eq('user_id',user.id).eq('topic_id',initialTopic.id).maybeSingle()
-      .then(({data,error})=>{if(active&&!error)setLikedTopic(Boolean(data))});
+    getTopicReactionStateAction(initialTopic.id,user.id).then(result=>{
+      if(!active)return;
+      if(result.success){setLikedTopic(result.reacted);setLikeKnown(true);}
+      else setLikeStatusError(true);
+    }).catch(()=>{if(active)setLikeStatusError(true);});
     return()=>{active=false};
-  },[user?.id,initialTopic.id]);
+  },[user?.id,initialTopic.id,likeRetry]);
 
-  // Handle Like Topic
-  const handleLikeTopic = async () => {
-    if(readOnly||authLoading||likeBusy)return;
-    if (!user) {
-      toast.info(t('alerts.loginToLike'));
-      return;
-    }
-
-    const owner=user.id;setLikeBusy(true);
-    try {
-      if (likedTopic) {
-        // Unlike
-        const { error } = await supabase
-          .from('reactions')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('topic_id', topic.id);
-
-        if (error) throw error;
-
-        // Decrement in database
-        await supabase
-          .from('topics')
-          .update({ likes_count: Math.max(0, (topic.likes_count || 0) - 1) })
-          .eq('id', topic.id);
-
-        if(ownerRef.current!==owner)return;
-        setTopic(prev => ({ ...prev, likes_count: Math.max(0, (prev.likes_count || 0) - 1) }));
-        setLikedTopic(false);
-      } else {
-        // Like
-        const { data: reaction, error } = await supabase
-          .from('reactions')
-          .insert([{
-            user_id: user.id,
-            topic_id: topic.id,
-            reaction_type: 'like'
-          }]).select('id').maybeSingle();
-
-        if (error) throw error;
-
-        // Increment in database
-        await supabase
-          .from('topics')
-          .update({ likes_count: (topic.likes_count || 0) + 1 })
-          .eq('id', topic.id);
-
-        if(ownerRef.current!==owner)return;
-        setTopic(prev => ({ ...prev, likes_count: (prev.likes_count || 0) + 1 }));
-        setLikedTopic(true);
-
-        // Send push notification to topic author
-        if (reaction?.id && topic.author_id !== user.id) {
-          createNotificationAction({ type: 'like', topicId: topic.id, eventId: reaction.id, expectedUserId: owner }).catch(notifErr => console.warn("Notification insert warning:", notifErr));
+  const handleLikeTopic=async()=>{
+    if(readOnly||authLoading||likeBusy||likeMutating.current)return;
+    if(!user){toast.info(t('alerts.loginToLike'));return;}
+    if(!likeKnown)return;
+    const owner=user.id,active=()=>mounted.current&&ownerRef.current===owner;
+    likeMutating.current=true;setLikeBusy(true);
+    try{
+      const result=await toggleReactionAction(topic.id,owner,!likedTopic);
+      if(!active())return;
+      if(!result.success)throw Error('Reaction state could not be verified');
+      setLikedTopic(result.reacted);
+      if(result.changed){
+        const delta=result.reacted?1:-1;
+        try{await supabase.from('topics').update({likes_count:Math.max(0,(topic.likes_count||0)+delta)}).eq('id',topic.id);}catch{}
+        if(!active())return;
+        setTopic(prev=>({...prev,likes_count:Math.max(0,(prev.likes_count||0)+delta)}));
+        if(result.eventId&&topic.author_id!==owner){
+          createNotificationAction({type:'like',topicId:topic.id,eventId:result.eventId,expectedUserId:owner}).catch(notifErr=>console.warn("Notification insert warning:",notifErr));
         }
       }
-    } catch (err) {
-      if(ownerRef.current===owner)toast.error(tx('Beğeni güncellenemedi.','Could not update the reaction.'));
-    }finally{if(ownerRef.current===owner)setLikeBusy(false)}
+    }catch{
+      if(active()){toast.error(tx('Beğeni güncellenemedi.','Could not update the reaction.'));setLikeKnown(false);setLikeRetry(value=>value+1);}
+    }finally{if(active()){likeMutating.current=false;setLikeBusy(false);}}
   };
 
   // Handle Quick Reply submit
@@ -675,9 +645,9 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
                 {renderPostContent(topic.content)}
               </div>
 
-              <div className="mt-6 pt-4 flex items-center justify-between border-t border-line">
+              <div className="mt-6 pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line">
                 <button 
-                  onClick={handleLikeTopic} disabled={!interactive||readOnly||authLoading||likeBusy} aria-pressed={likedTopic}
+                  onClick={handleLikeTopic} disabled={!interactive||readOnly||authLoading||likeBusy||Boolean(user&&!likeKnown)} aria-pressed={user&&!likeKnown?undefined:likedTopic}
                   className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded transition-all border ${
                     likedTopic 
                       ? 'bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border-rose-800/60' 
@@ -687,6 +657,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
                   <Heart size={14} className={likedTopic ? 'fill-current scale-110' : ''} />
                   {t('actions.like')} {topic.likes_count > 0 && `(${topic.likes_count})`}
                 </button>
+                {user&&likeStatusError&&!readOnly&&<button type="button" className="ef-text-link text-xs" onClick={()=>setLikeRetry(value=>value+1)}>{tx('Beğeni durumunu yenile','Retry reaction status')}</button>}
 
                 <div className="flex items-center gap-2">
                   <button 
@@ -812,7 +783,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
                       {renderPostContent(comment.content)}
                     </div>
 
-                    <div className="mt-6 pt-4 flex items-center justify-between border-t border-line">
+                    <div className="mt-6 pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line">
                       <div className="flex items-center gap-3">
                         {isOpOrAdmin && (
                           <button 

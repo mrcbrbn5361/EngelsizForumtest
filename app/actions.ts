@@ -315,39 +315,76 @@ export async function deleteTopicAction(topicId: string, expectedUserId:string, 
   return { success: true };
 }
 
-/**
- * Server Action: Toggles a topic reaction for the authenticated user.
- */
-export async function toggleReactionAction(topicId: string, emoji = '👍') {
-  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  const supabase = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+const isReactionId=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+const reactionUnverified={success:false as const,error:'Beğeni durumu doğrulanamadı / Reaction state could not be verified.'};
 
-  if (authError || !user) {
-    return { success: false, error: 'Beğenmek için giriş yapmalısınız.' };
+/** Verify the same public topic and current account without privileged reads. */
+async function verifyTopicLikeContext(topicId:string,expectedUserId:string){
+  if(!isReactionId(topicId)||!isReactionId(expectedUserId))return null;
+  const db=await getSupabaseServerClient();
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||user?.id!==expectedUserId)return null;
+  const {data:profile,error:profileError}=await db.from('profiles').select('id,account_status').eq('id',user.id).maybeSingle();
+  if(profileError||profile?.id!==user.id||(profile.account_status!==null&&profile.account_status!=='active'))return null;
+  const {data:topic,error:topicError}=await db.from('topics').select('id,category_id,community_id').eq('id',topicId).maybeSingle();
+  if(topicError||topic?.id!==topicId)return null;
+  const {data:categories,error:categoryError}=await db.from('categories').select('id,parent_id,is_private');
+  if(categoryError||!categories||!publicCategoryIds(categories.map(row=>({...row,is_private:row.is_private===null?false:row.is_private}))).has(topic.category_id))return null;
+  if(topic.community_id!==null){
+    if(!isReactionId(topic.community_id))return null;
+    const {data:group,error}=await db.from('communities').select('id,is_private').eq('id',topic.community_id).maybeSingle();
+    if(error||group?.id!==topic.community_id||(group.is_private!==false&&group.is_private!==null))return null;
   }
+  return {db,userId:user.id};
+}
 
-  const { data: existing } = await supabase
-    .from('reactions')
-    .select('id')
-    .eq('topic_id', topicId)
-    .eq('user_id', user.id)
-    .maybeSingle();
+/** Verify exact owned topic-like state, not any reaction by that user. */
+async function readTopicLike(db:Awaited<ReturnType<typeof getSupabaseServerClient>>,topicId:string,userId:string):
+    Promise<{known:true;row:{id:string}|null}|{known:false}>{
+  const {data,error}=await db.from('reactions').select('id,user_id,topic_id,reaction_type')
+    .eq('topic_id',topicId).eq('user_id',userId).eq('reaction_type','like').maybeSingle();
+  if(error)return {known:false};
+  if(data===null)return {known:true,row:null};
+  if(!data||!isReactionId(data.id)||data.user_id!==userId||data.topic_id!==topicId||data.reaction_type!=='like')return {known:false};
+  return {known:true,row:{id:data.id}};
+}
 
-  if (existing) {
-    const {error} = await supabase.from('reactions').delete().eq('id', existing.id);
-    if(error) return {success:false,error:error.message};
-    return { success: true, reacted: false };
-  } else {
-    const {error} = await supabase.from('reactions').insert({
-      id: generateUUID(),
-      topic_id: topicId,
-      user_id: user.id,
-      emoji
-    });
-    if(error) return {success:false,error:error.message};
-    return { success: true, reacted: true };
-  }
+export async function getTopicReactionStateAction(topicId:string,expectedUserId:string){
+  try{
+    const context=await verifyTopicLikeContext(topicId,expectedUserId);
+    if(!context)return reactionUnverified;
+    const state=await readTopicLike(context.db,topicId,context.userId);
+    return state.known?{success:true as const,reacted:Boolean(state.row)}:reactionUnverified;
+  }catch{return reactionUnverified;}
+}
+
+/** Set the requested like state, instead of toggling an unverified old UI state. */
+export async function toggleReactionAction(topicId:string,expectedUserId:string,desiredLiked:boolean){
+  if(process.env.VERCEL_ENV==='preview')return {success:false as const,error:'Önizleme salt okunur / Preview is read-only.'};
+  if(typeof desiredLiked!=='boolean')return reactionUnverified;
+  try{
+    const context=await verifyTopicLikeContext(topicId,expectedUserId);
+    if(!context)return reactionUnverified;
+    const {db,userId}=context;
+    const current=await readTopicLike(db,topicId,userId);
+    if(!current.known)return reactionUnverified;
+    if(Boolean(current.row)===desiredLiked)return {success:true as const,reacted:desiredLiked,changed:false,eventId:null};
+    if(desiredLiked){
+      const id=generateUUID();
+      const {error}=await db.from('reactions').insert({id,topic_id:topicId,user_id:userId,reaction_type:'like'});
+      if(error&&error.code!=='23505')return reactionUnverified;
+      const confirmed=await readTopicLike(db,topicId,userId);
+      if(!confirmed.known||!confirmed.row)return reactionUnverified;
+      const changed=!error&&confirmed.row.id===id;
+      return {success:true as const,reacted:true,changed,eventId:changed?id:null};
+    }
+    const {data:removed,error}=await db.from('reactions').delete().eq('id',current.row!.id)
+      .eq('topic_id',topicId).eq('user_id',userId).eq('reaction_type','like').select('id').maybeSingle();
+    if(error||(removed&&removed.id!==current.row!.id))return reactionUnverified;
+    const confirmed=await readTopicLike(db,topicId,userId);
+    if(!confirmed.known||confirmed.row)return reactionUnverified;
+    return {success:true as const,reacted:false,changed:Boolean(removed),eventId:null};
+  }catch{return reactionUnverified;}
 }
 
 /**
