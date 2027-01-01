@@ -78,9 +78,11 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 | V57 | İç içe alıntı, taslak, sesli okuma sırası ve azaltılmış hareket; 384 hedefli arayüz + 12 axe, 210 birim | [Alıntı ve tartışma önizlemesi](https://engelsizforumtest-ezpw8sn47-mrcbrbn5361s-projects.vercel.app/discussions) |
 
 
-| V58 | Yeni sorgu olmadan ilgili okunan tartışmalar, geçici kullanıcı kapsamlı bellek; 192 arayüz, 217 birim | Preview adayı; doğrulanmış bağlantı sonraki kayıt |
+| V58 | Yeni sorgu olmadan ilgili okunan tartışmalar, geçici kullanıcı kapsamlı bellek; 192 arayüz, 217 birim | [Tartışma önizlemesi](https://engelsizforumtest-1bc49cfr4-mrcbrbn5361s-projects.vercel.app/discussions) |
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
+
+| V59 | Ana forum kategori başlıkları ve sayaçların erişilebilir adları; 108 hedefli kontrol, 12 axe, 217 birim | Preview doğrulama bekliyor |
 
 ## V40 yeniden denetimi
 

@@ -1226,3 +1226,9 @@ html.reduced-motion,html.reduced-motion *{scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){
  html,html *,html *::before,html *::after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
+
+/* Category links are document headings; count labels remain exposed to AT on all widths. */
+.ef-category-header>h3{flex:1;min-width:0;margin:0;font-size:inherit;font-weight:750;line-height:1.4}
+.ef-category-header>h3>a{display:flex;align-items:center;gap:.6rem;min-height:44px;color:var(--ef-fg-1);overflow-wrap:anywhere}
+.ef-category-header>h3>a svg{color:var(--ef-link);flex-shrink:0}
+.ef-topic-count{position:relative;min-width:0}

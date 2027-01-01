@@ -122,8 +122,8 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
                     <Link href={`/discussions/${topic.id}`} className="ef-topic-link">{topic.title}</Link>
                     <div className="ef-topic-meta">{topic.category?.slug ? <Link href={`/category/${topic.category.slug}`}>{categoryLabel(topic.category,locale).name}</Link> : null}<span>{topic.author?.username || l.anonymous}</span><time dateTime={topic.created_at}>{formatDate(topic.created_at)}</time></div></div>
                   </div>
-                  <span className="ef-topic-count"><span className="ef-mobile-stat">{l.replies} </span>{nf.format(topic.comments_count ?? 0)}</span>
-                  <span className="ef-topic-count"><span className="ef-mobile-stat">{l.views} </span>{nf.format(topic.views_count ?? 0)}</span>
+                  <span className="ef-topic-count"><span className="sr-only">{l.replies} {nf.format(topic.comments_count ?? 0)}</span><span aria-hidden="true"><span className="ef-mobile-stat">{l.replies} </span>{nf.format(topic.comments_count ?? 0)}</span></span>
+                  <span className="ef-topic-count"><span className="sr-only">{l.views} {nf.format(topic.views_count ?? 0)}</span><span aria-hidden="true"><span className="ef-mobile-stat">{l.views} </span>{nf.format(topic.views_count ?? 0)}</span></span>
                 </li>)}
               </ul>
             </>}
@@ -136,8 +136,8 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
                 const nested = children(root.id);
                 const categoryName = categoryLabel(root,locale).name;
                 const subcategoryCount = nf.format(nested.length) + ' ' + (nested.length === 1 ? l.section : l.sections);
-                return <section key={root.id} className="ef-category">
-                  <div className="ef-category-header"><Link href={`/category/${root.slug}`}><FolderOpen size={20} aria-hidden="true" />{categoryName}</Link>{nested.length>0 && <button type="button" aria-label={categoryName + ': ' + (collapsed[root.id] ? l.expandCategory : l.collapseCategory) + ' (' + subcategoryCount + ')'} aria-expanded={!collapsed[root.id]} aria-controls={`category-${root.id}`} onClick={() => setCollapsed(prev => ({...prev,[root.id]:!prev[root.id]}))}><span>{subcategoryCount}</span><ChevronDown size={18} className={collapsed[root.id] ? '-rotate-90' : ''} aria-hidden="true" /></button>}</div>
+                return <section key={root.id} className="ef-category" aria-labelledby={`category-heading-${root.id}`}>
+                  <div className="ef-category-header"><h3 id={`category-heading-${root.id}`}><Link href={`/category/${root.slug}`}><FolderOpen size={20} aria-hidden="true" />{categoryName}</Link></h3>{nested.length>0 && <button type="button" aria-label={categoryName + ': ' + (collapsed[root.id] ? l.expandCategory : l.collapseCategory) + ' (' + subcategoryCount + ')'} aria-expanded={!collapsed[root.id]} aria-controls={`category-${root.id}`} onClick={() => setCollapsed(prev => ({...prev,[root.id]:!prev[root.id]}))}><span>{subcategoryCount}</span><ChevronDown size={18} className={collapsed[root.id] ? '-rotate-90' : ''} aria-hidden="true" /></button>}</div>
                   <div id={`category-${root.id}`} hidden={!!collapsed[root.id] || !nested.length}>
                     {nested.map(c => <Link key={c.id} href={`/category/${c.slug}`} className="ef-category-row"><span><strong>{categoryLabel(c,locale).name}</strong>{categoryLabel(c,locale).description && <span>{categoryLabel(c,locale).description}</span>}</span><span className="ef-category-row-meta">{typeof c.topic_count==='number'&&<small>{nf.format(c.topic_count)} {l.topics}</small>}<ArrowRight size={18} aria-hidden="true" /></span></Link>)}
                   </div>
