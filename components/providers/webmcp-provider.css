@@ -1,0 +1,9 @@
+.ef-mcp-provider-status{display:flex;justify-content:center;padding:.8rem;border-top:1px solid var(--ef-line)}
+.ef-mcp-native-modal{width:min(calc(100vw - 1.2rem),36rem);max-height:calc(100dvh - 1.2rem);overflow:auto}
+.ef-mcp-native-content{display:grid;gap:.85rem;padding:1rem;min-width:0;color:var(--ef-fg)}
+.ef-mcp-native-content h2{font-size:1.3rem;font-weight:750;line-height:1.35}
+.ef-mcp-native-content p{line-height:1.55;color:var(--ef-fg-3)}
+.ef-mcp-native-content .ef-mcp-code{max-height:14rem;overflow:auto}
+.ef-mcp-native-content .ef-resource-actions{gap:.55rem}
+/* Long tool consent details remain readable at phone widths. */
+.ef-confirm-modal .ef-confirm-content>p {white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(45dvh,22rem);overflow:auto}

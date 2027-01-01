@@ -39,7 +39,7 @@ export function useConfirmAction() {
           {current.destructive ? <AlertTriangle size={24}/> : <ShieldCheck size={24}/>}
         </div>
         <h2>{current.title}</h2>
-        <p id={id}>{current.description}</p>
+        <p id={id} tabIndex={current.description.length>300?0:undefined}>{current.description}</p>
         <div className="ef-confirm-actions">
           <button type="button" className="ef-secondary" onClick={() => finish(false)}>{t('İptal', 'Cancel')}</button>
           <button type="button" className={current.destructive ? 'ef-danger' : 'ef-primary'} onClick={() => finish(true)}>{current.actionLabel}</button>
