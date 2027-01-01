@@ -2,7 +2,7 @@
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
 **Güncellenen çalışma süresi:** 1 Ocak 2027, 20:00'ye kadar  
-**Son doğrulama:** 1 Ocak 2027, 08:05 (Türkiye saati)
+**Son doğrulama:** 1 Ocak 2027, 08:32 (Türkiye saati)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
@@ -48,6 +48,10 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V41 | Geliştirici dokümantasyonu, örnek kod ve mobil yeniden akış; 758 arayüz, 184 birim | [Geliştirici önizlemesi](https://engelsizforumtest-e0w2fjtaf-mrcbrbn5361s-projects.vercel.app/developers) |
 
+| V42 | Emeklilik doğrulama bekleyen görünüm ve model dili; 1.488 arayüz, 184 birim | [Emeklilik önizlemesi](https://engelsizforumtest-jj8mb3zmk-mrcbrbn5361s-projects.vercel.app/hesaplama/erken-emeklilik) |
+
+| V43 | Kompakt yönetim üst menüsü; 214 arayüz, 184 birim | Preview doğrulaması sürüyor |
+
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
 ## V40 yeniden denetimi
@@ -56,7 +60,7 @@ Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayr
 
 ## Şu anki odak
 
-- V42 hesaplayıcıların hak sahipliği açıklamaları ve emeklilik doğrulama bekleyen görünümü yerelde doğrulandı; Preview bekleniyor.
+- V43 yönetim menüsü son testleri tamamlandı; ortak üst menü dar ekran metinleri ve kalan sayfa geçişleri doğrulanıyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.
