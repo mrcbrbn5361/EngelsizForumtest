@@ -6,10 +6,11 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer, getSupabaseServer } from '@/lib/supabase-server';
 import { generateUUID, slugify, generateUniqueSlug } from '@/lib/utils';
 import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persistence';
-import { AVATAR_BUCKET, ownedAvatarObjectPath, isAllowedAvatarUrl } from '@/lib/avatar';
+import { AVATAR_BUCKET, ownedAvatarObjectPath } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
 import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
+import type { ProfilePatch } from '@/lib/profile-draft';
 import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
@@ -347,69 +348,49 @@ export async function toggleReactionAction(topicId: string, emoji = '👍') {
 /**
  * Server Action: Updates user profile details securely with validation.
  */
-export async function updateProfileServerAction(profileData: {
-  username?: string;
-  fullName?: string | null;
-  bio?: string | null;
-  avatarUrl?: string | null;
-  accessibilityPrefs?: any;
-  notificationPrefs?: any;
-}) {
+export async function updateProfileServerAction(profileData: ProfilePatch, expectedUserId: string) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  const supabase = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const invalid = { success: false, error: 'Geçersiz profil değişikliği / Invalid profile change.' };
+  if (typeof expectedUserId !== 'string' || !expectedUserId || !profileData ||
+      typeof profileData !== 'object' || Array.isArray(profileData)) return invalid;
 
-  if (authError || !user) {
-    return { success: false, error: 'Profil güncellemek için oturum açmalısınız.' };
-  }
+  const keys = Object.keys(profileData);
+  if (!keys.length || keys.some(key => !['username', 'fullName', 'bio'].includes(key))) return invalid;
+  const updates: Record<string, string | null> = {};
 
-  const updates: any = {
-    updated_at: new Date().toISOString()
-  };
-
-  if (profileData.username !== undefined && profileData.username !== null) {
+  if (keys.includes('username')) {
+    if (typeof profileData.username !== 'string') return invalid;
     const cleanUsername = profileData.username.trim();
     if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
       return { success: false, error: 'Kullanıcı adı 3–30 küçük harf, rakam veya alt çizgi olmalıdır / Use 3–30 lowercase letters, digits or underscores.' };
     }
     updates.username = cleanUsername;
   }
-
-  if (profileData.fullName !== undefined) {
-    if ((profileData.fullName?.trim().length||0)>70) return {success:false,error:'Ad soyad en fazla 70 karakter / Full name must be at most 70 characters.'};
+  if (keys.includes('fullName')) {
+    if (profileData.fullName !== null && typeof profileData.fullName !== 'string') return invalid;
+    if ((profileData.fullName?.trim().length || 0) > 70) return { success: false, error: 'Ad soyad en fazla 70 karakter / Full name must be at most 70 characters.' };
     updates.full_name = profileData.fullName?.trim() || null;
   }
-
-  if (profileData.bio !== undefined) {
-    if ((profileData.bio?.trim().length||0)>300) return {success:false,error:'Biyografi en fazla 300 karakter / Biography must be at most 300 characters.'};
+  if (keys.includes('bio')) {
+    if (profileData.bio !== null && typeof profileData.bio !== 'string') return invalid;
+    if ((profileData.bio?.trim().length || 0) > 300) return { success: false, error: 'Biyografi en fazla 300 karakter / Biography must be at most 300 characters.' };
     updates.bio = profileData.bio?.trim() || null;
   }
 
-  if (profileData.avatarUrl !== undefined) {
-    const nextAvatar = profileData.avatarUrl?.trim() || null;
-    const { data: current } = await supabase.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle();
-    if (!isAllowedAvatarUrl(nextAvatar, { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '', userId: user.id, currentUrl: current?.avatar_url })) {
-      return { success: false, error: 'Profil resmi yalnızca bu sayfadaki "Fotoğraf yükle" ile eklenebilir.' };
-    }
-    updates.avatar_url = nextAvatar;
-  }
-
-  if (profileData.accessibilityPrefs !== undefined) {
-    updates.accessibility_prefs = profileData.accessibilityPrefs;
-  }
-
-  if (profileData.notificationPrefs !== undefined) {
-    updates.notification_prefs = profileData.notificationPrefs;
+  const supabase = await getSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user || user.id !== expectedUserId) {
+    return { success: false, error: 'Profil hesabınızı doğrulayamadık / Could not verify your profile account.' };
   }
 
   const { data: updatedProfile, error: updateError } = await supabase
     .from('profiles')
-    .update(updates)
-    .eq('id', user.id).select('id').maybeSingle();
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq('id', user.id).select('id,username,full_name,bio').maybeSingle();
 
-  if (updateError || !updatedProfile) {
-    console.error('Error updating profile in server action:', updateError);
-    return { success: false, error: updateError?.message || 'Profil güncellenemedi.' };
+  if (updateError || updatedProfile?.id !== user.id ||
+      Object.entries(updates).some(([key, value]) => (updatedProfile as Record<string, unknown>)[key] !== value)) {
+    return { success: false, error: 'Profil değişiklikleri doğrulanamadı / Could not verify profile changes.' };
   }
 
   revalidatePath('/profile');

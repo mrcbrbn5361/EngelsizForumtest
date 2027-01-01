@@ -45,7 +45,7 @@ export default function ProfileManagementPage(){
   if(!outcome.ok){setError({field:outcome.field,text:messages[outcome.code as keyof typeof messages]||messages.usernameFormat});return;}
   if(!Object.keys(outcome.patch).length){setDraft(outcome.normalized);return;}
   saving.current=true;setBusy(true);const owner=user.id,generation=++saveGeneration.current;const active=()=>accountRef.current===owner&&saveGeneration.current===generation;
-  try{const result=await updateProfileServerAction(outcome.patch);if(!active())return;if(!result.success)throw Error();baselineRef.current=outcome.normalized;setBaseline(outcome.normalized);setDraft(outcome.normalized);setSuccess(t('Profil değişiklikleri kaydedildi.','Profile changes saved.'));await refreshProfile();}
+  try{const result=await updateProfileServerAction(outcome.patch,owner);if(!active())return;if(!result.success)throw Error();baselineRef.current=outcome.normalized;setBaseline(outcome.normalized);setDraft(outcome.normalized);setSuccess(t('Profil değişiklikleri kaydedildi.','Profile changes saved.'));await refreshProfile();}
   catch{if(active())setError({text:t('Profil kaydedilemedi. Değişiklikleriniz korunuyor.','Could not save your profile. Your changes are still here.')});}
   finally{if(active()){saving.current=false;setBusy(false);}}
  };
