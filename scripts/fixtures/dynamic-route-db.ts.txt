@@ -12,7 +12,7 @@ const topic={id:'40000000-0000-4000-8000-000000000001',slug:'fixture-topic',titl
 const privateTopic={...topic,id:'40000000-0000-4000-8000-000000000002',slug:'fixture-private-topic',title:'PRIVATE-TOPIC-FIXTURE',content:'PRIVATE-CONTENT-FIXTURE',category_id:privateCat.id,category:privateCat};
 const privateGroupTopic={...topic,id:'40000000-0000-4000-8000-000000000003',slug:'fixture-private-group-topic',title:'PRIVATE-GROUP-TOPIC-FIXTURE',community_id:privateCommunity.id};
 const absentCatTopic={...topic,id:'40000000-0000-4000-8000-000000000004',slug:'fixture-absent-category-topic',title:'MISSING-CATEGORY-FIXTURE',category:null,category_id:'missing'};
-const comment={id:'50000000-0000-4000-8000-000000000001',topic_id:topic.id,author_id:author.id,author,content:'Synthetic comment for the frontend fixture.',is_solution:false,likes_count:2,created_at:'2026-12-30T12:00:00Z'};
+const comment={id:'50000000-0000-4000-8000-000000000001',topic_id:topic.id,author_id:author.id,author,content:'Synthetic comment for the frontend fixture.',visibility:null,is_solution:false,likes_count:2,created_at:'2026-12-30T12:00:00Z'};
 const data:Record<string,any[]>={profiles:[author,member],categories:[cat,child,privateCat],communities:[community,privateCommunity],topics:[topic,privateTopic,privateGroupTopic,absentCatTopic],comments:[comment],community_members:[{id:'60000000-0000-4000-8000-000000000001',community_id:community.id,user_id:author.id}],user_badges:[],follows:[]};
 class Query {
  rows:any[]; head=false; fields='*'; count=false; max=1000; anonymous:boolean;
@@ -22,7 +22,7 @@ class Query {
  neq(key:string,value:any){this.rows=this.rows.filter(r=>r[key]!==value);return this}
  is(key:string,value:any){return this.eq(key,value)}
  in(key:string,values:any[]){this.rows=this.rows.filter(r=>values.includes(r[key]));return this}
- or(value:string,options?:any){if(value.includes('is_private.eq.false'))this.rows=this.rows.filter(r=>options?.referencedTable==='category'?r.category&&!r.category.is_private:!r.is_private);return this}
+ or(value:string,options?:any){if(value==='visibility.eq.public,visibility.is.null')this.rows=this.rows.filter(r=>r.visibility==='public'||r.visibility===null);if(value.includes('is_private.eq.false'))this.rows=this.rows.filter(r=>options?.referencedTable==='category'?r.category&&!r.category.is_private:!r.is_private);return this}
  not(){return this}
  order(){return this}
  limit(max:number){this.max=max;return this}

@@ -53,7 +53,6 @@ interface ProfileData {
   level: number;
   xp: number;
   full_name: string | null;
-  bio: string | null;
 }
 
 interface CommentData {
