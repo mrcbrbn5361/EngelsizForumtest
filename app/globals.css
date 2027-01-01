@@ -506,7 +506,8 @@ html.achromatopsia {
 .ef-category-header>a,.ef-category-header button { display:flex; align-items:center; gap:.6rem; min-height:44px; color:var(--ef-fg-1); }
 .ef-category-header>a { flex:1; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
 .ef-category-header>a svg { color:var(--ef-link); flex-shrink:0; }
-.ef-category-header button { color:var(--ef-fg-4); font-size:.8rem; cursor:pointer; }
+.ef-category-header button { color:var(--ef-fg-4); font-size:.8rem; cursor:pointer; min-width:44px; flex-shrink:0; justify-content:center; padding-inline:.4rem; border-radius:.4rem; }
+.ef-category-header button:hover { background:var(--ef-surface-active); color:var(--ef-fg); }
 .ef-category-row { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem 1.3rem .9rem 2.1rem; border-top:1px solid var(--ef-line); min-height:3.6rem; color:var(--ef-fg-1); }
 .ef-category-row:hover { background:var(--ef-surface-hover); }
 .ef-category-row strong { display:block; font-weight:650; font-size:1rem; line-height:1.4; }
@@ -552,9 +553,9 @@ html.achromatopsia {
 .ef-nav-links a { flex-shrink:0; white-space:nowrap; }
 .ef-nav-search { grid-area:search; display:none; }
 .ef-nav-actions { grid-area:actions; justify-content:flex-end; }
-.ef-nav-actions :is(a,button) { min-height:44px; }
+.ef-nav-actions :is(a,button) { min-width:44px; min-height:44px; }
 .ef-global-nav .ef-nav-brand button { min-width:44px; min-height:44px; }
-.ef-global-nav .ef-nav-brand a { min-width:0; }
+.ef-global-nav .ef-nav-brand a { min-width:44px; min-height:44px; justify-content:center; }
 .ef-global-nav .ef-nav-links a { min-height:40px; padding:.4rem .7rem; }
 .ef-quick-bar button { min-height:36px; }
 .ef-quick-bar button:focus-visible { outline:2px solid var(--ef-link); outline-offset:1px; }
@@ -574,13 +575,14 @@ html.achromatopsia {
 @media(min-width:1600px) {
  .ef-navbar-main { grid-template-columns:auto minmax(0,auto) minmax(7rem,1fr) auto; grid-template-areas:"brand links search actions"; padding-bottom:.45rem; }
 }
-@media(max-width:1023px) { .ef-nav-links { padding-bottom:.4rem; } .ef-global-nav { position:relative; } }
+@media(max-width:1023px) { .ef-nav-links { padding-bottom:.4rem; } .ef-global-nav { position:relative; } .ef-nav-brand { container-type:inline-size; container-name:ef-brand; } }
+@container ef-brand (max-width:15rem) { .ef-brand-name { display:none; } }
 @media(max-width:480px) {
  .ef-navbar-main { column-gap:.3rem; }
  .ef-brand-name { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
  .ef-nav-brand { gap:.35rem; }
  .ef-nav-actions { gap:.25rem; }
- .ef-nav-actions :is(a,button) { min-width:40px; min-height:44px; padding-left:.45rem; padding-right:.45rem; }
+ .ef-nav-actions :is(a,button) { min-width:44px; min-height:44px; padding-left:.45rem; padding-right:.45rem; }
  .ef-quick-bar>div>div:first-child { display:none; }
  .ef-quick-bar button { min-height:44px; }
  .ef-nav-links { gap:.15rem; }
