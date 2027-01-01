@@ -11,5 +11,5 @@ describe('copilot UI privacy and honest fallback contract',()=>{
   expect(send).toContain('expectedUserId:actor?.id,consent:true');
   expect(send.indexOf('No message was sent to the live AI service')).toBeLessThan(send.indexOf("fetch('/api/copilot'"));
  });
- it('retains browser-native speech without app external call while off or preview',()=>{expect(ui).toContain('if(isPreview()||!enabled||!actor){native();return;}');expect(ui).toContain('window.speechSynthesis.speak(u)');expect(ui).toContain('The live AI service is disabled. Messages are not sent to external AI.');});
+ it('retains browser-native speech without app external call while off or preview',()=>{expect(ui).toContain('native();');expect(ui).not.toContain("fetch('/api/yeterly/tts'");expect(ui).toContain('window.speechSynthesis.speak(u)');expect(ui).toContain('The live AI service is disabled. Messages are not sent to external AI.');});
 });

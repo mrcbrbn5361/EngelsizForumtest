@@ -15,5 +15,5 @@ describe('local extract and separate opt-in author summary',()=>{
   expect(external).toContain("mode:'external',topicId:topic.id,expectedUserId:user.id,consent:true");
   expect(external).not.toContain('content:topic.content');expect(external).toContain('localDiscussionExcerpt(topic.content)');
  });
- it('summaries read with native speech instead of new external processing',()=>{expect(ui).toContain("if(readOnly||id==='summary'){fallback();return}");expect(ui).toContain('window.speechSynthesis.speak(utterance)');expect(ui).toContain('Extracted text summary');});
+ it('summaries read with native speech instead of new external processing',()=>{expect(ui).toContain("if(!external||readOnly||id==='summary'){fallback();return}");expect(ui).toContain('window.speechSynthesis.speak(utterance)');expect(ui).toContain('Extracted text summary');});
 });

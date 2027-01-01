@@ -6,7 +6,6 @@ import {ModalSurface} from './modal-surface';
 import {useUiText} from '@/hooks/use-ui-text';
 import {useIntlLocale} from '@/hooks/use-locale-format';
 import {useAuth} from '@/components/providers/auth-provider';
-import {base64ToBlobUrl} from '@/lib/utils';
 
 type Message={id:string;role:'user'|'model';text:string};
 export function EngelsizAI({enabled=false}:{enabled?:boolean}){
@@ -17,13 +16,11 @@ function EngelsizAIWorkspace({enabled}:{enabled:boolean}){
  const ui=useUiText(),locale=useIntlLocale(),{user:actor,readOnly,loading:authLoading}=useAuth();
  const isPreview=()=>readOnly||document.documentElement.dataset.preview==='true';
  const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(''),[loading,setLoading]=useState(false),[error,setError]=useState(''),[speaking,setSpeaking]=useState<string|null>(null),[listening,setListening]=useState(false),[voiceSupported,setVoiceSupported]=useState(false);
- const chat=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null),audio=useRef<HTMLAudioElement|null>(null),audioUrl=useRef<string|null>(null),ttsRequest=useRef<AbortController|null>(null),recognition=useRef<any>(null),sendRequest=useRef<AbortController|null>(null),busy=useRef(false),speechGeneration=useRef(0),sendGeneration=useRef(0),mountedRef=useRef(true);
+ const chat=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null),recognition=useRef<any>(null),sendRequest=useRef<AbortController|null>(null),busy=useRef(false),speechGeneration=useRef(0),sendGeneration=useRef(0),mountedRef=useRef(true);
  const welcome=ui('Merhaba! Erişilebilirlik, forum kullanımı ve haklar konusunda bilgiye ulaşmanıza yardımcı olabilirim.','Hello! I can help you find information about accessibility, using the forum, and disability rights.');
  const questions=[ui('Balthazard formülü nedir?','What is the Balthazard formula?'),ui('ÖTV muafiyetini nereden öğrenebilirim?','Where can I learn about vehicle tax exemptions?'),ui('Ekran okuyucu ayarları nasıl yapılır?','How do I set up screen reader preferences?'),ui('Forumda nasıl konu açarım?','How do I start a discussion?')];
  const stopAudio=useCallback(()=>{
-  speechGeneration.current++;ttsRequest.current?.abort();ttsRequest.current=null;
-  audio.current?.pause();audio.current=null;
-  if(audioUrl.current)URL.revokeObjectURL(audioUrl.current);audioUrl.current=null;
+  speechGeneration.current++;
   if(typeof window!=='undefined'&&'speechSynthesis' in window)window.speechSynthesis.cancel();
   setSpeaking(null);
  },[]);
@@ -34,7 +31,7 @@ function EngelsizAIWorkspace({enabled}:{enabled:boolean}){
   if(document.documentElement.dataset.engelsizAiRequested==='true')show();
   window.addEventListener('engelsiz:open-ai',show);
   setVoiceSupported(Boolean((window as any).SpeechRecognition||(window as any).webkitSpeechRecognition));
-  return()=>{mountedRef.current=false;sendGeneration.current++;speechGeneration.current++;window.removeEventListener('engelsiz:open-ai',show);sendRequest.current?.abort();ttsRequest.current?.abort();audio.current?.pause();if(audioUrl.current)URL.revokeObjectURL(audioUrl.current);const r=recognition.current;recognition.current=null;try{r?.abort();}catch{};if('speechSynthesis' in window)window.speechSynthesis.cancel();};
+  return()=>{mountedRef.current=false;sendGeneration.current++;speechGeneration.current++;window.removeEventListener('engelsiz:open-ai',show);sendRequest.current?.abort();const r=recognition.current;recognition.current=null;try{r?.abort();}catch{};if('speechSynthesis' in window)window.speechSynthesis.cancel();};
  },[]);
  useEffect(()=>{if(open&&chat.current)chat.current.scrollTop=chat.current.scrollHeight;},[messages,loading,open]);
  const close=()=>{setOpen(false);stopAudio();stopListening();};
@@ -53,11 +50,7 @@ function EngelsizAIWorkspace({enabled}:{enabled:boolean}){
   if(authLoading)return;if(speaking===id){stopAudio();return;}stopAudio();const generation=speechGeneration.current;setSpeaking(id);setError('');
   const native=()=>{if(generation!==speechGeneration.current||!mountedRef.current)return;if(!('speechSynthesis' in window)){setSpeaking(null);setError(ui('Tarayıcı seslendirmeyi desteklemiyor.','This browser does not support text-to-speech.'));return;}
    const u=new SpeechSynthesisUtterance(text);u.lang=locale;u.onend=()=>{if(generation===speechGeneration.current)setSpeaking(null);};u.onerror=()=>{if(generation===speechGeneration.current){setSpeaking(null);setError(ui('Seslendirme tamamlanamadı.','Could not read the message aloud.'));}};window.speechSynthesis.speak(u);};
-  if(isPreview()||!enabled||!actor){native();return;}
-  const request=new AbortController();ttsRequest.current=request;const timeout=setTimeout(()=>request.abort(),15000);
-  try{const res=await fetch('/api/yeterly/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:request.signal});const data=await res.json();if(generation!==speechGeneration.current||!mountedRef.current)return;
-   if(res.ok&&data.success&&data.audio_base64){const url=base64ToBlobUrl(data.audio_base64);audioUrl.current=url;const a=new Audio(url);audio.current=a;a.onended=()=>{if(generation===speechGeneration.current){setSpeaking(null);URL.revokeObjectURL(url);audioUrl.current=null;audio.current=null;}};await a.play();}else native();
-  }catch{native();}finally{clearTimeout(timeout);}
+  native();
  };
  const send=async(textToSend:string)=>{
   const text=textToSend.trim().slice(0,2000);if(!text||busy.current||authLoading)return;

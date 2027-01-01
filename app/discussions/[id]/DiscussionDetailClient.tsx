@@ -95,13 +95,14 @@ interface DiscussionDetailClientProps {
   initialComments: CommentData[];
   aiMentionEnabled?:boolean;
   aiSummaryEnabled?:boolean;
+  aiTtsEnabled?:boolean;
 }
 
 export default function DiscussionDetailClient(props:DiscussionDetailClientProps){
  const {user}=useAuth();
  return <DiscussionWorkspace key={props.initialTopic.id+':'+(user?.id||'anonymous')} {...props}/>;
 }
-function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=false, aiSummaryEnabled=false }: DiscussionDetailClientProps) {
+function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=false, aiSummaryEnabled=false, aiTtsEnabled=false }: DiscussionDetailClientProps) {
   const t = useTranslations('discussions.detail');
   const tCommon = useTranslations('discussions.common');
   const dateLocale = useDateLocale();
@@ -176,8 +177,13 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
     finally{if(active()){summaryRequest.current=null;setLoadingSummary(false)}}
   };
 
-  const handleTTS=async(id:string,text:string)=>{
+  const canExternalTts=aiTtsEnabled&&!readOnly&&!authLoading&&activeProfile&&user?.id===topic.author_id&&topic.content.length<=4000;
+  const handleTTS=async(id:string,text:string,external=false)=>{
     if(currentlyPlayingId===id){stopAudio();return}
+    if(external){
+      if(!canExternalTts||id!==topic.id||!user)return;
+      if(!window.confirm(tx('Kendi herkese açık konunuzun metni seslendirilmek üzere Yeterly hizmetine gönderilecektir. Alıntılar ve ses kayıtları gönderilmez. Hassas bilgiler içeren metinleri göndermeyin. Devam edilsin mi?','Your own public topic text will be sent to Yeterly for read-aloud. Quotes and audio recordings will not be sent. Do not send sensitive text. Continue?')))return;
+    }
     stopAudio();setPlaybackError(null);
     const content=readForumQuoteSpeech(text,{voice:t('audio.voiceMessage'),by:author=>t('quoteBy',{author:author||tCommon('anonymous')}),end:tx('Alıntı sonu','End quote')}).slice(0,20000);
     if(!content){setPlaybackError(tx('Seslendirilecek metin yok.','No text to read aloud.'));return}
@@ -192,13 +198,13 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
       utterance.onend=complete;utterance.onerror=()=>{if(active()){setPlaybackError(t('toasts.ttsFailed'));complete()}};
       window.speechSynthesis.speak(utterance);
     };
-    if(readOnly||id==='summary'){fallback();return}
+    if(!external||readOnly||id==='summary'){fallback();return}
     const controller=new AbortController();audioRequest.current=controller;
     try{
-      const response=await fetch('/api/yeterly/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:content}),signal:controller.signal});
+      const response=await fetch('/api/yeterly/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'external',topicId:topic.id,expectedUserId:user?.id,consent:true,locale:en?'en':'tr'}),signal:controller.signal});
       const data=await response.json();if(!active())return;
       if(response.ok&&data.success&&typeof data.audio_base64==='string'){
-        audioUrl.current=URL.createObjectURL(discussionAudioBlob(data.audio_base64));
+        audioUrl.current=URL.createObjectURL(discussionAudioBlob(data.audio_base64,data.format==='wav'?'audio/wav':'audio/mpeg'));
         const audio=new Audio(audioUrl.current);audioElementRef.current=audio;audio.onended=complete;
         audio.onerror=()=>{if(active()){setPlaybackError(t('toasts.ttsFailed'));complete()}};
         await audio.play();
@@ -683,6 +689,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
                     {currentlyPlayingId === topic.id ? <VolumeX size={13} className="animate-pulse" /> : <Volume2 size={13} />}
                     {currentlyPlayingId === topic.id ? t('actions.stopAudio') : t('actions.listen')}
                   </button>
+                  {canExternalTts&&<button type="button" className="ef-text-link text-xs" disabled={!interactive} onClick={()=>handleTTS(topic.id,topic.content,true)}>{currentlyPlayingId===topic.id?tx('Seslendirmeyi durdur','Stop read-aloud'):tx('İsteğe bağlı Yeterly seslendirme','Optional Yeterly read-aloud')}</button>}
 
                   <button 
                     disabled={!interactive||!canReply} onClick={() => handleQuote(topic.author?.username || tCommon('anonymous'), topic.content)}

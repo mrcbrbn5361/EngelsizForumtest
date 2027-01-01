@@ -185,3 +185,35 @@ export async function summarizeWithYeterlyOnce(params:YeterlySummarizeParams){
  if(typeof summary!=='string'||!summary.trim())throw new Error('Summary unavailable');
  return {summary:summary.trim().slice(0,4000),model:typeof data.model==='string'?data.model.slice(0,100):'yeterly-ai'};
 }
+
+/** Existing primary speech endpoint only, for explicitly authorized own text. */
+export async function generateTTSWithYeterlyOnce(params:YeterlyTTSParams){
+ const {apiBase,apiKey}=getApiConfig();
+ if(!apiKey)throw new Error('Speech unavailable');
+ const url=new URL(apiBase);
+ if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw new Error('Speech unavailable');
+ const {MAX_TTS_AUDIO_BYTES,MAX_TTS_BASE64_CHARS,verifiedTtsAudio}=await import('./tts-audio-boundary');
+ const response=await fetch(apiBase+'/v1/projects/engelsizforum/tts',{
+  method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
+  body:JSON.stringify({text:params.text,language:params.language||'tr-TR',format:params.format||'mp3'}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),
+ });
+ if(!response.ok||!response.body)throw new Error('Speech unavailable');
+ const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+ const binary=['audio/mpeg','audio/mp3','audio/wav','audio/x-wav','application/octet-stream'].includes(mime);
+ const cap=binary?MAX_TTS_AUDIO_BYTES:MAX_TTS_BASE64_CHARS+4096;
+ const length=response.headers.get('content-length');
+ if(length&&(!/^\d+$/.test(length)||Number(length)>cap))throw new Error('Speech unavailable');
+ const reader=response.body.getReader(),chunks:Uint8Array[]=[];let total=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>cap){await reader.cancel();throw new Error('Speech unavailable');}chunks.push(value);}}finally{reader.releaseLock();}
+ const bytes=Buffer.concat(chunks);
+ let verified;
+ if(binary){
+  const format=(mime==='audio/wav'||mime==='audio/x-wav'||bytes.toString('ascii',0,4)==='RIFF')?'wav':'mp3';
+  verified=verifiedTtsAudio(bytes.toString('base64'),format);
+ }else if(mime==='application/json'){
+  const data=JSON.parse(bytes.toString('utf8'));
+  verified=verifiedTtsAudio(data?.audio_base64||data?.audio||data?.data?.audio_base64||data?.data?.audio,data?.format||'mp3');
+ }
+ if(!verified)throw new Error('Speech unavailable');
+ return verified;
+}
