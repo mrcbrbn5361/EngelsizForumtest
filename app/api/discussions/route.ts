@@ -2,19 +2,44 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
+// This cookie-scoped read must never be reused across different viewers.
+export const dynamic = 'force-dynamic';
+const responseHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Cache-Control': 'private, no-store',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+  'Vary': 'Cookie, Authorization',
+};
+
+function jsonError(message: string, status: number) {
+  return NextResponse.json({ status: 'error', message }, { status, headers: responseHeaders });
+}
+
+function integerParameter(value: string | null, fallback: number): number | null {
+  if (value === null || value === '') return fallback;
+  if (!/^-?\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 /**
  * Public REST API: GET /api/discussions
  * EngelsizForum Açık Topluluk Tartışmaları Beslemesi
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-  const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
+  const rawPage = integerParameter(searchParams.get('page'), 1);
+  const rawLimit = integerParameter(searchParams.get('limit'), 20);
+  if (rawPage === null || rawLimit === null) return jsonError('Geçersiz sayfa veya limit', 400);
+  const page = Math.max(1, rawPage);
+  const limit = Math.min(50, Math.max(1, rawLimit));
   const category = searchParams.get('category');
   const search = searchParams.get('q');
 
   const from = (page - 1) * limit;
-  const to = from + limit - 1;
+  const to = from + (limit - 1);
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) return jsonError('Geçersiz sayfa veya limit', 400);
 
   try {
     if (isSupabaseConfigured) {
@@ -41,7 +66,8 @@ export async function GET(request: NextRequest) {
         .order('created_at', { ascending: false })
         .range(from, to);
 
-      if (!error && data && data.length > 0) {
+      if (error || !data) return jsonError('Tartışmalar getirilemedi', 500);
+      if (data.length > 0) {
         return NextResponse.json({
           status: 'success',
           meta: {
@@ -65,10 +91,7 @@ export async function GET(request: NextRequest) {
             url: `https://www.engelsizforum.com/discussions/${item.id}`,
           }))
         }, {
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120'
-          }
+          headers: responseHeaders
         });
       }
     }
@@ -83,17 +106,11 @@ export async function GET(request: NextRequest) {
       },
       discussions: []
     }, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'public, s-maxage=60'
-      }
+      headers: responseHeaders
     });
 
-  } catch (err: any) {
-    return NextResponse.json({
-      status: 'error',
-      message: err.message || 'Tartışmalar getirilemedi'
-    }, { status: 500 });
+  } catch {
+    return jsonError('Tartışmalar getirilemedi', 500);
   }
 }
 
@@ -101,7 +118,7 @@ export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
     headers: {
-      'Access-Control-Allow-Origin': '*',
+      ...responseHeaders,
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization'
     }
