@@ -34,7 +34,7 @@ export function LanguageSwitcher({ className, codeClassName }: { className?: str
       type="button"
       onClick={switchLanguage}
       lang={target.next}
-      aria-label={target.label}
+      aria-label={target.short+', '+target.label}
       title={target.label}
       className={cn(
         'h-9 px-2.5 rounded-md border border-line bg-surface-raised text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 text-xs font-bold',

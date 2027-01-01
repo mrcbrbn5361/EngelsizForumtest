@@ -16,7 +16,7 @@ try{for(const locale of ['tr','en'])for(const theme of (baseline?['dark']:['dark
  const set=async mode=>{await p.evaluate(m=>window.dispatchEvent(new CustomEvent('ef-fixture-account-change',{detail:m})),mode);await p.waitForFunction(m=>window.__efFixtureMode===m,mode);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await p.waitForTimeout(150)};
  const assertStaff=async(scope,expected)=>assert.equal(await scope.locator('a[href="/admin"]').count(),expected?1:0);
  const menu=async()=>{await trigger.click();await account.locator('a[href="/messages"]').waitFor();};
- const assertNoOld=async scope=>assert(!prior.test(await scope.innerText()));
+ const assertNoOld=async scope=>{assert(!prior.test(await scope.innerText()));assert(!prior.test(await scope.ariaSnapshot()));};
  try{
  await p.goto(base+'/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__efFixtureReady===true);await p.waitForFunction(p=>document.documentElement.dataset.fontSize===p.fontSize&&document.documentElement.dataset.theme===p.theme,prefs);
  await set('a');await primary.locator('a[href="/admin"]').waitFor();await menu();await account.locator('a[href="/profile/'+a+'"]').waitFor();assert(prior.test(await account.innerText()));assert(prior.test(await greeting.innerText()));record('administrator ready');

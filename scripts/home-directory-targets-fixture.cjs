@@ -49,7 +49,7 @@ try{for(const locale of ['tr','en'])for(const theme of ['dark','light','sepia'])
   if(theme==='dark'&&!high){
    dataMode='root';await p.reload({waitUntil:'domcontentloaded'});await setAccount('out');await p.locator('.ef-category-header a').filter({hasText:'Fixture category'}).waitFor();assert.equal(await p.locator('.ef-category-header button').count(),0);assert(await expandAll.isDisabled());assert(await collapseAll.isDisabled());row('root without children has no dead expand action');
    dataMode='empty';await p.reload({waitUntil:'domcontentloaded'});await setAccount('out');await p.getByText(en?'Category data is not available yet.':'Kategori verileri henüz görüntülenemiyor.',{exact:true}).waitFor();assert(await expandAll.isDisabled());assert(await collapseAll.isDisabled());row('empty directory');
-   const language=p.locator('.ef-nav-actions button[lang]');await language.click();await p.waitForFunction(next=>document.documentElement.lang===next,en?'tr':'en');assert(await language.getAttribute('aria-label')===(en?'Switch to English':'Türkçeye geç'));row('actual locale switch');
+   const language=p.locator('.ef-nav-actions button[lang]');await language.click();await p.waitForFunction(next=>document.documentElement.lang===next,en?'tr':'en');assert(await language.getAttribute('aria-label')===(en?'EN, Switch to English':'TR, Türkçeye geç'));row('actual locale switch');
   }
   assert.deepEqual(errors,[]);
  }catch(e){issues.push({locale,theme,high,error:e.stack,pageErrors:errors});}finally{await c.close();}

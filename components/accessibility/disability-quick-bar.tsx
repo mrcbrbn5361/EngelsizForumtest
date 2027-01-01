@@ -86,7 +86,7 @@ export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () =>
 
         {/* Profiles Pill Buttons - High Contrast, Clear Text with horizontal scroll safety */}
         <div className="ef-quick-options">
-          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={t('regionLabel')} aria-description={summary}><Sparkles size={15} aria-hidden="true" /><span>{summary}</span></button>}
+          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={summary+', '+ui('erişilebilirlik ayarlarını aç','open accessibility settings')} aria-haspopup="dialog"><Sparkles size={15} aria-hidden="true" /><span>{summary}</span></button>}
           {PROFILES.map((p) => {
             const Icon = p.icon;
             const isSelected=p.id==='standard'?standard:activeProfiles.includes(p.id);

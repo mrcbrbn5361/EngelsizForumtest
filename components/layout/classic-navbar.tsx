@@ -305,7 +305,7 @@ export default function ClassicNavbar() {
                 type="button"
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                 className="ef-nav-account-trigger h-9 flex items-center gap-2 px-2.5 rounded-md border border-line bg-surface-raised hover:bg-surface-hover cursor-pointer text-xs"
-                aria-label={t('account.profile')} aria-expanded={isProfileOpen}
+                aria-label={(profile?.username||t('account.fallbackName'))+', '+t('account.profile')} aria-expanded={isProfileOpen}
               >
                 <UserAvatar
                   src={profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) || null}

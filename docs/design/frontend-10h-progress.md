@@ -60,7 +60,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V47 | Tartışma taslağı ve rol görünümü ayrımı; 326 arayüz, 190 birim | [Tartışma önizlemesi](https://engelsizforumtest-8fsufb8e8-mrcbrbn5361s-projects.vercel.app/discussions/new) |
 
-| V48 | Hesaplayıcı menüsü ve 8 sayfanın SEO/metaveri dili; 1.062 arayüz, 190 birim | Preview doğrulaması sürüyor |
+| V48 | Hesaplayıcı menüsü ve 8 sayfanın SEO/metaveri dili; 1.062 arayüz, 190 birim | [Hesaplama önizlemesi](https://engelsizforumtest-p9r39zkn0-mrcbrbn5361s-projects.vercel.app/hesaplama) |
+
+| V49 | Görünen etiket ile erişilebilir ad uyumu; 1.194 arayüz, 190 birim | Preview doğrulaması sürüyor |
 
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -70,7 +72,7 @@ Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayr
 
 ## Şu anki odak
 
-- V48 hesaplayıcı gezinme/SEO testleri tamamlandı; erişilebilir adların görünür etikete uyumu ve son kapsamlı rol denetimleri sırada.
+- V49 erişilebilir kontrol adlarının son testleri tamamlandı; genişletilmiş üç rol matrisi ve gerçek sayfa bağlantıları denetlenecek.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.
