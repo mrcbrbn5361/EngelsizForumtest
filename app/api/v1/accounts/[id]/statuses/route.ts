@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { createPublicMastodonClient, getPublicMastodonTopics, PUBLIC_PROFILE_FIELDS } from '@/lib/mastodon-public-feed';
 import { mapTopicToStatus } from '@/lib/mastodon-mappers';
 
 type Props = {
@@ -19,10 +19,11 @@ export async function GET(req: NextRequest, props: Props) {
   const { id } = await props.params;
 
   try {
+    const db = createPublicMastodonClient();
     // Check if profile exists
-    const { data: profile, error: profileError } = await supabaseServer
+    const { data: profile, error: profileError } = await db
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE_FIELDS)
       .eq('id', id)
       .single();
 
@@ -31,12 +32,7 @@ export async function GET(req: NextRequest, props: Props) {
     }
 
     // Fetch topics by this author
-    const { data: topics, error: topicsError } = await supabaseServer
-      .from('topics')
-      .select('*')
-      .eq('author_id', id)
-      .order('created_at', { ascending: false })
-      .limit(20);
+    const { data: topics, error: topicsError } = await getPublicMastodonTopics(db, 20, id);
 
     if (topicsError) {
       console.error('Error fetching user topics:', topicsError);

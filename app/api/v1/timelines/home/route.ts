@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { createPublicMastodonClient, getPublicMastodonTopics, PUBLIC_PROFILE_FIELDS } from '@/lib/mastodon-public-feed';
 import { verifyMastodonRequest } from '@/lib/mastodon-auth';
 import { mapTopicToStatus } from '@/lib/mastodon-mappers';
 
@@ -19,12 +19,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Fetch latest topics
-    const { data: topics, error: topicsError } = await supabaseServer
-      .from('topics')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(20);
+    const db = createPublicMastodonClient();
+    const { data: topics, error: topicsError } = await getPublicMastodonTopics(db, 20);
 
     if (topicsError) {
       console.error('Error fetching topics for home timeline:', topicsError);
@@ -43,9 +39,9 @@ export async function GET(req: NextRequest) {
 
     // Fetch author profiles
     const authorIds = Array.from(new Set(topics.map((t: any) => t.author_id)));
-    const { data: profiles, error: profilesError } = await supabaseServer
+    const { data: profiles, error: profilesError } = await db
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE_FIELDS)
       .in('id', authorIds);
 
     const profilesMap = new Map();

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { createPublicMastodonClient, getPublicMastodonTopics, PUBLIC_PROFILE_FIELDS } from '@/lib/mastodon-public-feed';
 import { mapTopicToStatus } from '@/lib/mastodon-mappers';
 
 /**
@@ -12,12 +12,8 @@ export async function GET(req: NextRequest) {
   const baseUrl = `${protocol}://${host}`;
 
   try {
-    // Robust query: Fetch topics first
-    const { data: topics, error: topicsError } = await supabaseServer
-      .from('topics')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(20);
+    const db = createPublicMastodonClient();
+    const { data: topics, error: topicsError } = await getPublicMastodonTopics(db, 20);
 
     if (topicsError) {
       console.error('Error fetching topics for timeline:', topicsError);
@@ -38,9 +34,9 @@ export async function GET(req: NextRequest) {
     const authorIds = Array.from(new Set(topics.map((t: any) => t.author_id)));
 
     // Fetch corresponding profiles
-    const { data: profiles, error: profilesError } = await supabaseServer
+    const { data: profiles, error: profilesError } = await db
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE_FIELDS)
       .in('id', authorIds);
 
     const profilesMap = new Map();

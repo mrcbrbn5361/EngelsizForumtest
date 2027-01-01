@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { createPublicMastodonClient, getPublicMastodonTopics, PUBLIC_PROFILE_FIELDS } from '@/lib/mastodon-public-feed';
 import { mapTopicToStatus } from '@/lib/mastodon-mappers';
 
 /**
@@ -12,11 +12,8 @@ export async function GET(req: NextRequest) {
   const baseUrl = `${protocol}://${host}`;
 
   try {
-    const { data: topics } = await supabaseServer
-      .from('topics')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(5);
+    const db = createPublicMastodonClient();
+    const { data: topics } = await getPublicMastodonTopics(db, 5);
 
     if (!topics || topics.length === 0) {
       return new NextResponse(JSON.stringify([]), {
@@ -26,9 +23,9 @@ export async function GET(req: NextRequest) {
     }
 
     const authorIds = Array.from(new Set(topics.map((t: any) => t.author_id)));
-    const { data: profiles } = await supabaseServer
+    const { data: profiles } = await db
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE_FIELDS)
       .in('id', authorIds);
 
     const profilesMap = new Map();
