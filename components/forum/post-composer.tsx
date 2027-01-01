@@ -11,6 +11,7 @@ const VoiceInput = dynamic(
 );
 import { Image as ImageIcon, Send, X, AlertCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 
 interface PostComposerProps {
   topicId: string;
@@ -47,6 +48,8 @@ export function PostComposer({ topicId, onSuccess, placeholder = 'Topluluğa bir
       toast.error('Lütfen bir mesaj yazın veya görsel ekleyin.');
       return;
     }
+
+    if (containsRecordedAudioAttachment(content)) {toast.error('Ses kaydı ekleme kapalıdır. Metin olarak yanıtlayın.');return;}
 
     // Check if all images have alt text
     const missingAlt = images.some(img => !img.alt.trim());
@@ -140,12 +143,7 @@ export function PostComposer({ topicId, onSuccess, placeholder = 'Topluluğa bir
         </label>
         <VoiceInput 
           onTranscript={(text) => setContent(prev => prev + (prev ? ' ' : '') + text)} 
-          onAudioRecorded={(audioUrl, durationSec) => {
-            const audioTag = `\n\n[AUDIO]${audioUrl}[/AUDIO]\n*Sesli Yanıt (${durationSec}s)*\n`;
-            setContent(prev => prev ? `${prev} ${audioTag}` : audioTag);
-            toast.success('Sesli yanıt eklendi!');
-          }}
-          label="Sesle Yanıtla"
+          label="Konuşarak yaz"
         />
       </div>
 

@@ -112,37 +112,21 @@ describe('actual authorized history action',()=>{
     }
   });
 });
-describe('actual voice upload transition',()=>{
+describe('recorded voice publishing permanently disabled',()=>{
   const input={expectedUserId:alice,conversationId:conv,audioBase64:'YWJj',mimeType:'audio/webm',duration:3,messageId:'synthetic-id'};
-  beforeEach(()=>{
-    mocked.from.mockImplementation((table:string)=>{
-      if(table==='conversation_members')return query({data:{conversation_id:conv},error:null});
-      if(table==='messages'||table==='conversations')return query({data:null,error:null});
-      if(table==='voice_messages')return query({data:{id:input.messageId},error:null});
-      throw Error('Unexpected table');
-    });
-    mocked.upload.mockResolvedValue({error:null});
-  });
-  test.each([true,null,undefined])('public or absent private bucket blocks upload: %s',async(publicFlag)=>{
+  test.each([true,false,null,undefined])('voice disabled before even checking bucket metadata, regardless of state %s',async(publicFlag)=>{
     mocked.getBucket.mockResolvedValue({data:publicFlag===null?null:{public:publicFlag},error:null});
-    expect(await sendVoiceMessageAction(input)).toEqual({success:false,error:'Voice storage requires a private bucket.'});
+    expect(await sendVoiceMessageAction(input)).toEqual({success:false,error:'VOICE_MESSAGES_DISABLED'});
+    expect(mocked.service).not.toHaveBeenCalled();
+    expect(mocked.getBucket).not.toHaveBeenCalled();
     expect(mocked.upload).not.toHaveBeenCalled();
+    expect(mocked.remove).not.toHaveBeenCalled();
     expect(mocked.sign).not.toHaveBeenCalled();
   });
-  test('private bucket upload creates only server-named object without overwrite and signs',async()=>{
-    mocked.getBucket.mockResolvedValue({data:{public:false},error:null});
-    const res=await sendVoiceMessageAction(input);
-    expect(res.success).toBe(true);
-    const [path,buffer,options]=mocked.upload.mock.calls[0];
-    expect(voiceObjectPath(path,conv,origin)).toBe(path);
-    expect(Buffer.isBuffer(buffer)).toBe(true);
-    expect(options).toEqual({contentType:'audio/webm',upsert:false});
-    expect(mocked.sign).toHaveBeenCalledExactlyOnceWith(path,600);
-    expect(res.message?.audio_url).toBe(signedUrl(path));
-    expect(mocked.remove).not.toHaveBeenCalled();
-  });
-  test('caller cannot provide a legacy path in text action',async()=>{
-    expect((await sendMessageAction({...input,content:'synthetic',audioUrl:publicUrl})).success).toBe(false);
+  test('caller cannot provide a legacy path or audio type in text action',async()=>{
+    for (const patch of [{audioUrl:publicUrl},{messageType:'audio' as const}]) {
+      expect(await sendMessageAction({...input,content:'synthetic',...patch})).toEqual({success:false,error:'VOICE_MESSAGES_DISABLED'});
+    }
     expect(mocked.service).not.toHaveBeenCalled();
   });
 });

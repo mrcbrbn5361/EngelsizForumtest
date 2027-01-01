@@ -10,7 +10,7 @@ import {
   ThumbsUp, Quote, Flag, MessageSquare, ExternalLink, ShieldCheck, 
   CheckCircle2, Pin, Trash2, Edit2, Plus, ChevronRight, Home, Award, 
   Sparkles, Clock, Send, Loader2, Star, CheckSquare, Heart,
-  Volume2, VolumeX, Mic, MicOff, Radio, Square
+  Volume2, VolumeX
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/components/providers/auth-provider';
@@ -25,6 +25,7 @@ import { useTranslations } from 'next-intl';
 import { useDateLocale, useIntlLocale } from '@/hooks/use-locale-format';
 import { VoiceInput } from '@/components/accessibility/voice-input';
 import {useUiText} from '@/hooks/use-ui-text';
+import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
 import {discussionAudioBlob,discussionPlainText,localDiscussionExcerpt} from '@/lib/discussion-preview';
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
@@ -125,14 +126,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   const [summarySource,setSummarySource]=useState<string|null>(null),[summaryError,setSummaryError]=useState<string|null>(null),[playbackError,setPlaybackError]=useState<string|null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingTime, setRecordingTime] = useState(0);
-
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
-  const recordingTimerRef = useRef<ReturnType<typeof setInterval>|null>(null);
-  const streamRef=useRef<MediaStream|null>(null),recordingGeneration=useRef(0),[recordingBusy,setRecordingBusy]=useState(false);
   const audioRequest=useRef<AbortController|null>(null),audioUrl=useRef<string|null>(null),speechRef=useRef<SpeechSynthesisUtterance|null>(null),playbackGeneration=useRef(0);
   const summaryRequest=useRef<AbortController|null>(null),mounted=useRef(true),ownerRef=useRef(user?.id);
   ownerRef.current=user?.id;
@@ -144,20 +138,12 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
     if(speechRef.current&&'speechSynthesis' in window){speechRef.current=null;window.speechSynthesis.cancel()}
   };
   const stopAudio=()=>{releaseAudio();setCurrentlyPlayingId(null);};
-  const clearRecording=()=>{
-    recordingGeneration.current++;
-    if(recordingTimerRef.current){clearInterval(recordingTimerRef.current);recordingTimerRef.current=null}
-    const recorder=mediaRecorderRef.current;
-    if(recorder){recorder.onstop=null;recorder.ondataavailable=null;if(recorder.state!=='inactive')try{recorder.stop()}catch{}}
-    streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;mediaRecorderRef.current=null;
-  };
   useEffect(()=>{
     mounted.current=true;setInteractive(true);
-    return()=>{mounted.current=false;releaseAudio();summaryRequest.current?.abort();summaryRequest.current=null;clearRecording()}
+    return()=>{mounted.current=false;releaseAudio();summaryRequest.current?.abort();summaryRequest.current=null;}
   },[initialTopic.id]);
   useEffect(()=>{
     setReplyContent('');setLikedTopic(false);setLikeBusy(false);setSolutionBusy(null);setSubmitting(false);
-    clearRecording();setRecordingBusy(false);setIsRecording(false);
   },[user?.id,initialTopic.id,readOnly]);
 
   const handleSummarizeTopic=async()=>{
@@ -211,84 +197,6 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
     }catch{if(active()){if(audioElementRef.current){audioElementRef.current.pause();audioElementRef.current=null}if(audioUrl.current){URL.revokeObjectURL(audioUrl.current);audioUrl.current=null}fallback()}}
   };
 
-  // Voice Recording (Voice Message) functions
-  const startRecording = async () => {
-    if(readOnly||!canReply||recordingBusy||isRecording)return;
-    setRecordingBusy(true);const generation=++recordingGeneration.current;
-    try {
-      if (typeof window === 'undefined' || !navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder==='undefined') {
-        toast.error(t('toasts.recordingUnsupported'));
-        return;
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if(generation!==recordingGeneration.current||!mounted.current){stream.getTracks().forEach(t=>t.stop());return}
-      streamRef.current=stream;audioChunksRef.current = [];
-
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/webm')
-        ? 'audio/webm'
-        : MediaRecorder.isTypeSupported('audio/mp4')
-        ? 'audio/mp4'
-        : '';
-      
-      const mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      mediaRecorder.onstop = async () => {
-        if(mounted.current)setIsRecording(false);
-        if(recordingTimerRef.current){clearInterval(recordingTimerRef.current);recordingTimerRef.current=null}
-        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType || mimeType || 'audio/webm' });
-        stream.getTracks().forEach(track=>track.stop());streamRef.current=null;
-        if(generation!==recordingGeneration.current||!mounted.current)return;
-        if(!audioBlob.size||audioBlob.size>10_000_000){setRecordingBusy(false);toast.error(tx('Kayıt boş veya çok büyük. Daha kısa bir kayıt deneyin.','The recording is empty or too large. Try a shorter recording.'));return}
-        setRecordingBusy(true);const reader = new FileReader();
-        reader.onloadend = () => {
-          if(generation!==recordingGeneration.current||!mounted.current)return;
-          setRecordingBusy(false);if(typeof reader.result!=='string')return;
-          const base64DataUrl = reader.result;
-          const audioTag = `[AUDIO]${base64DataUrl}[/AUDIO]\n`;
-          setReplyContent(prev => prev + audioTag);
-          toast.success(t('toasts.recordingAdded'));
-        };
-        reader.readAsDataURL(audioBlob);
-        
-        // Stop all tracks to release microphone
-        stream.getTracks().forEach(track => track.stop());
-      };
-
-      mediaRecorderRef.current = mediaRecorder;
-      mediaRecorder.start();
-      setIsRecording(true);
-      setRecordingTime(0);
-      toast.info(t('toasts.recordingStarted'));
-
-      recordingTimerRef.current = setInterval(() => {
-        setRecordingTime(prev => prev + 1);
-      }, 1000);
-    } catch (e) {
-      console.error(e);
-      if(generation===recordingGeneration.current){clearRecording();setIsRecording(false);toast.error(t('toasts.micDenied'))}
-    }finally{if(mounted.current)setRecordingBusy(false)}
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      setRecordingBusy(true);if(mediaRecorderRef.current.state!=='inactive')mediaRecorderRef.current.stop();
-      streamRef.current?.getTracks().forEach(t=>t.stop());
-      setIsRecording(false);
-      if (recordingTimerRef.current) {
-        clearInterval(recordingTimerRef.current);
-      }
-    }
-  };
-  
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
 
   // Read persisted reaction status. Views are already counted by the server page.
@@ -364,13 +272,14 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   // Handle Quick Reply submit
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(readOnly||!canReply||submitting||isRecording||recordingBusy)return;
+    if(readOnly||!canReply||submitting)return;
     if (!user) {
       toast.info(t('alerts.loginToReply'));
       return;
     }
     const currentReplyText = replyContent.trim();
     if (!currentReplyText) return;
+    if (containsRecordedAudioAttachment(currentReplyText)) {toast.error(tx('Ses kaydı ekleme kapalıdır. Metin olarak yanıtlayın.','Recorded audio attachments are disabled. Reply with text.'));return;}
 
     setSubmitting(true);
     try {
@@ -977,26 +886,11 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
               {user ? (
                 <form onSubmit={handleReplySubmit}>
                   {authLoading?<p role="status" className="ef-subtle">{tx('Oturum kontrol ediliyor…','Checking your session…')}</p>:!canReply&&<p className="ef-discussion-error">{tx('Kilitli konulara yanıt gönderilemez.','Replies are closed for this topic.')}</p>}
-                  {/* Voice tools action bar */}
+                  {/* Speech-to-text action bar */}
                   <div className="flex flex-wrap items-center gap-3 mb-3 pb-3 border-b border-line">
                     <div className="flex items-center gap-1">
                       <VoiceInput disabled={!interactive||readOnly||!canReply} onTranscript={(text) => setReplyContent(prev => (prev + ' ' + text).trim())} label={t('reply.voiceLabel')} />
                                             <span className="text-[10px] text-fg-4 font-semibold uppercase tracking-wide">{t('reply.speechToText')}</span>
-                    </div>
-                    <div className="h-4 w-[1px] bg-line" />
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={isRecording ? stopRecording : startRecording} disabled={!interactive||readOnly||!canReply||recordingBusy} aria-pressed={isRecording}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                          isRecording 
-                            ? 'bg-rose-950/40 light:bg-rose-50/40 border-rose-700/60 text-rose-300 light:text-rose-700 animate-pulse' 
-                            : 'bg-surface-hover border-line text-fg-3 hover:border-indigo-400 light:hover:border-indigo-700 hover:text-fg'
-                        }`}
-                      >
-                        <Radio size={13} className={isRecording ? 'animate-pulse text-rose-400 light:text-rose-700' : 'text-indigo-400 light:text-indigo-700'} />
-                        {isRecording ? t('reply.stopAndAdd', { time: `${Math.floor(recordingTime / 60).toString().padStart(2, '0')}:${(recordingTime % 60).toString().padStart(2, '0')}` }) : t('reply.record')}
-                      </button>
                     </div>
                   </div>
 
@@ -1011,7 +905,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
                   <div className="flex justify-end">
                     <button 
                       type="submit"
-                      disabled={!interactive||readOnly||!canReply||submitting||isRecording||recordingBusy||!replyContent.trim()}
+                      disabled={!interactive||readOnly||!canReply||submitting||!replyContent.trim()}
                       className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-5 h-9 rounded-md text-xs font-semibold transition-all shadow-md flex items-center gap-2 cursor-pointer"
                     >
                       {submitting ? (

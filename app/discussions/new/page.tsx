@@ -9,6 +9,7 @@ import Link from 'next/link';
 import {useAuth} from '@/components/providers/auth-provider';
 import {supabase,isSupabaseConfigured} from '@/lib/supabase';
 import {createTopicAction} from '@/app/actions';
+import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
 import {categoryLabel} from '@/lib/category-labels';
 import {useUiText} from '@/hooks/use-ui-text';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
@@ -42,7 +43,7 @@ function NewTopicForm(){
   if(title.trim().length<5){setError(ui('Başlık en az 5 karakter olmalı.','Use at least 5 characters in the title.'));return;}
   if(!categories.some(c=>c.id===categoryId)){setError(t('toasts.categoryRequired'));return;}
   if(content.trim().length<10){setError(ui('İçerik en az 10 karakter olmalı.','Use at least 10 characters in the discussion.'));return;}
-  if(/\[AUDIO\]blob:/i.test(content)){setError(ui('Cihazda geçici olarak tutulan ses kaydı yayımlanamaz. Metne dönüştürmeyi kullanın.','Temporary device recordings cannot be published. Use dictation instead.'));return;}
+  if(containsRecordedAudioAttachment(content)){setError(ui('Ses kaydı ekleme kapalıdır. Metne dönüştürmeyi kullanın.','Recorded audio attachments are disabled. Use dictation instead.'));return;}
   busy.current=true;setLoading(true);
   try{
    const finalTitle=tag?`${t(`tags.${tag}`)} ${title.trim()}`:title.trim();

@@ -22,7 +22,6 @@ const calls=[
   ['message history',(expected:string)=>getConversationMessagesAction(conv, expected)],
   ['new conversation',(expected:string)=>createOrGetConversationAction(other, expected)],
   ['text message',(expected:string)=>sendMessageAction({conversationId:conv,content:'Synthetic text',expectedUserId:expected})],
-  ['voice message',(expected:string)=>sendVoiceMessageAction({conversationId:conv,audioBase64:'YWJj',expectedUserId:expected})],
 ] as const;
 
 beforeEach(()=>{
@@ -61,10 +60,17 @@ test('matched identity does not bypass conversation membership for message histo
   expect(mocked.from.mock.calls).toEqual([['conversation_members']]);
   expect(chain.eq.mock.calls).toEqual([['conversation_id',conv],['user_id',active]]);
 });
-test('matched identity does not bypass conversation membership for sending text or voice',async()=>{
+test('matched identity does not bypass conversation membership for sending text',async()=>{
   const chain={eq:vi.fn().mockReturnThis(),select:vi.fn().mockReturnThis(),maybeSingle:vi.fn().mockResolvedValue({data:null,error:null})};
   mocked.from.mockImplementation(table=>table==='conversations'?{...chain,maybeSingle:async()=>({data:{id:conv},error:null})}:chain);
   expect((await sendMessageAction({conversationId:conv,content:'Synthetic text',expectedUserId:active})).success).toBe(false);
-  expect((await sendVoiceMessageAction({conversationId:conv,audioBase64:'YWJj',expectedUserId:active})).success).toBe(false);
-  expect(mocked.from.mock.calls).toEqual([['conversations'],['conversation_members'],['conversation_members']]);
+  expect(mocked.from.mock.calls).toEqual([['conversations'],['conversation_members']]);
+});
+
+test('direct recorded voice calls are disabled even for a matched account and stale clients',async()=>{
+  for(const expectedUserId of [active,old,undefined]){
+    expect(await sendVoiceMessageAction({conversationId:conv,audioBase64:'YWJj',expectedUserId:expectedUserId as string})).toEqual({success:false,error:'VOICE_MESSAGES_DISABLED'});
+  }
+  expect(mocked.getUser).not.toHaveBeenCalled();
+  expect(mocked.service).not.toHaveBeenCalled();
 });

@@ -6,14 +6,14 @@ import Link from 'next/link';
 import { useUiText } from '@/hooks/use-ui-text';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { Message, Profile } from '@/types/database';
-import { Send, Loader2, User, Mic, Square, Trash2, Check, AlertCircle, RefreshCw, ArrowLeft, ArrowDown } from 'lucide-react';
+import { Send, Loader2, User, AlertCircle, RefreshCw, ArrowLeft, ArrowDown } from 'lucide-react';
 
 import { format, isSameDay } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { useDateLocale } from '@/hooks/use-locale-format';
 import { toast } from 'sonner';
 import { generateUUID } from '@/lib/utils';
-import { sendMessageAction, getConversationMessagesAction, sendVoiceMessageAction } from '@/app/actions';
+import { sendMessageAction, getConversationMessagesAction } from '@/app/actions';
 import { AudioMessagePlayer } from './audio-message-player';
 import type { ConversationMember } from './conversation-list';
 
@@ -54,20 +54,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
   const errorTextRef = useRef('');
   errorTextRef.current = ui('Mesajlar yüklenemedi. Bağlantınızı kontrol edin ve tekrar deneyin.', 'Messages could not be loaded. Check your connection and try again.');
 
-  // Voice Recording States
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const [recordedAudioBlob, setRecordedAudioBlob] = useState<Blob | null>(null);
-  const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const discardRecording = useRef(false);
-  const recordingGeneration = useRef(0);
-  const recordingUrlRef = useRef<string | null>(null);
-  const [micPending, setMicPending] = useState(false);
   const sendingRef = useRef(false);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const scrollToBottom = useCallback((smooth = true) => {
     const history = historyRef.current;
@@ -124,195 +111,9 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
     return () => {
       mounted.current = false;
       requestSeq.current++;
-      discardRecording.current = true;
-      recordingGeneration.current++;
       supabase.removeChannel(channel);
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
-      streamRef.current?.getTracks().forEach(track => track.stop());
-      if (recordingUrlRef.current) URL.revokeObjectURL(recordingUrlRef.current);
     };
   }, [conversationId, fetchMessages]);
-
-  // Start Voice Recording
-  const startRecording = async () => {
-    if (readOnly || sendingRef.current || micPending || isRecording) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      toast.error(t('toast.recordingUnsupported'));
-      return;
-    }
-    const generation = ++recordingGeneration.current;
-    setMicPending(true);
-    discardRecording.current = false;
-    let stream: MediaStream | null = null;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mounted.current || generation !== recordingGeneration.current) {
-        stream.getTracks().forEach(track => track.stop()); return;
-      }
-      streamRef.current = stream;
-      // Preserve the actual MIME type for browsers using WebM, Ogg or Safari MP4.
-      const mimeType = [
-        'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg', 'audio/mp4',
-      ].find(format => MediaRecorder.isTypeSupported(format)) || '';
-      if (!mimeType) {
-        stream.getTracks().forEach(track => track.stop());
-        toast.error(t('toast.recordingUnsupported'));
-        return;
-      }
-      const mediaRecorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
-      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
-      mediaRecorder.onstop = () => {
-        stream?.getTracks().forEach(track => track.stop());
-        if (timerRef.current) clearInterval(timerRef.current);
-        if (!mounted.current || discardRecording.current || generation !== recordingGeneration.current) return;
-        setIsRecording(false);
-        const blob = new Blob(audioChunksRef.current, { type: mimeType });
-        if (!blob.size || blob.size > 600_000) {
-          toast.error(ui('Ses kaydı çok uzun veya geçersiz. Daha kısa bir kayıt deneyin.', 'The recording is too long or invalid. Try a shorter recording.'));
-          return;
-        }
-        if (recordingUrlRef.current) URL.revokeObjectURL(recordingUrlRef.current);
-        const audioUrl = URL.createObjectURL(blob);
-        recordingUrlRef.current = audioUrl;
-        setRecordedAudioBlob(blob);
-        setRecordedAudioUrl(audioUrl);
-      };
-      mediaRecorder.start(250);
-      setIsRecording(true);
-      setRecordingTime(0);
-      const started = Date.now();
-      timerRef.current = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - started) / 1000);
-        setRecordingTime(Math.min(elapsed, 60));
-        if (elapsed >= 60 && mediaRecorder.state === 'recording') mediaRecorder.stop();
-      }, 1000);
-    } catch {
-      stream?.getTracks().forEach(track => track.stop());
-      if (mounted.current) toast.error(t('toast.micError'));
-    } finally {
-      if (mounted.current) setMicPending(false);
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
-    if (timerRef.current) clearInterval(timerRef.current);
-  };
-
-  const cancelRecording = () => {
-    discardRecording.current = true;
-    recordingGeneration.current++;
-    if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (recordingUrlRef.current) URL.revokeObjectURL(recordingUrlRef.current);
-    recordingUrlRef.current = null;
-    setIsRecording(false);
-    setRecordedAudioBlob(null); setRecordedAudioUrl(null); setRecordingTime(0);
-  };
-
-  const sendVoiceMessage = async () => {
-    if (readOnly || !recordedAudioBlob || sendingRef.current) return;
-    sendingRef.current = true;
-
-    const messageId = generateUUID();
-    pendingIds.current.add(messageId);
-    setSending(true);
-    try {
-      const reader = new FileReader();
-      const audioBase64 = await new Promise<string>((resolve, reject) => {
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(recordedAudioBlob);
-      });
-
-      const optimisticMsg: Message = {
-        id: messageId,
-        conversation_id: conversationId,
-        sender_id: currentUserProfile.id,
-        content: '🎤 Sesli Mesaj',
-        message_type: 'audio',
-        audio_url: recordedAudioUrl || '',
-        media_url: recordedAudioUrl || '',
-        duration: recordingTime || 1,
-        is_voice_message: true,
-        voice: {
-          id: messageId,
-          user_id: currentUserProfile.id,
-          conversation_id: conversationId,
-          audio_url: recordedAudioUrl || '',
-          duration: recordingTime || 1,
-          mime_type: recordedAudioBlob.type.split(';')[0] || 'audio/webm',
-          created_at: new Date().toISOString(),
-        },
-        created_at: new Date().toISOString(),
-      };
-
-      pendingScroll.current=true;
-      setMessages(prev => {
-        const exists = prev.some(m => m.id === messageId);
-        const updated = exists ? prev : [...prev, optimisticMsg];
-        return updated;
-      });
-
-      const res = await sendVoiceMessageAction({
-        expectedUserId: currentUserProfile.id,
-        conversationId,
-        audioBase64,
-        mimeType: recordedAudioBlob.type.split(';')[0],
-        duration: recordingTime || 1,
-        messageId,
-      });
-
-      if (!res.success) {
-        throw new Error(res.error === 'Voice storage requires a private bucket.' ? 'VOICE_STORAGE_PRIVATE' : t('toast.voiceSendFailed'));
-      }
-
-      if (!mounted.current) return;
-      if (res.message) {
-        const normalizedServer = normalizeChatMessage(res.message);
-        setMessages(prev => {
-          const index = prev.findIndex(m => m.id === messageId || m.id === res.message.id);
-          if (index !== -1) {
-            const updated = [...prev];
-            updated[index] = {
-              ...optimisticMsg,
-              ...normalizedServer,
-              audio_url: normalizedServer.audio_url || null,
-              media_url: normalizedServer.media_url || null,
-              voice: normalizedServer.voice ? {
-                ...normalizedServer.voice,
-                audio_url: normalizedServer.audio_url || '',
-              } : null,
-              duration: normalizedServer.duration || optimisticMsg.duration,
-            };
-            return updated;
-          }
-          const updated = [...prev, normalizedServer];
-          return updated;
-        });
-      }
-
-      if (recordingUrlRef.current) URL.revokeObjectURL(recordingUrlRef.current);
-      recordingUrlRef.current = null;
-      setRecordedAudioBlob(null);
-      setRecordedAudioUrl(null);
-      setRecordingTime(0);
-      toast.success(t('toast.voiceSent'));
-      void fetchMessages();
-    } catch (err: any) {
-      if (!mounted.current) return;
-      setMessages(prev => prev.filter(m => m.id !== messageId));
-      toast.error(err?.message === 'VOICE_STORAGE_PRIVATE' ? ui('Sesli mesaj gönderimi şu anda güvenli depolama hazırlanana kadar kapalıdır.', 'Voice messaging is temporarily disabled until private storage is configured.') : t('toast.voiceSendFailed'));
-    } finally {
-      pendingIds.current.delete(messageId);
-      sendingRef.current = false;
-      if (mounted.current) setSending(false);
-    }
-  };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -378,12 +179,6 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       sendingRef.current = false;
       if (mounted.current){setSending(false);requestAnimationFrame(()=>composerRef.current?.focus());}
     }
-  };
-
-  const formatSecs = (s: number) => {
-    const min = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
-    return `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
   };
 
   return (
@@ -536,62 +331,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       {newSinceScroll>0&&<div className="msp-new-messages"><button type="button" className="msp-secondary" onClick={()=>scrollToBottom()}><ArrowDown size={16} aria-hidden="true"/>{ui(newSinceScroll+' yeni mesaj',newSinceScroll+' new messages')}</button></div>}
       {/* Input Area */}
       <div className="msp-composer">
-        {readOnly ? <p className="text-sm text-fg-4">{ui('Bu önizlemede mesaj gönderimi kapalıdır.', 'Sending is disabled in this preview.')}</p> : isRecording ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-rose-950/30 light:bg-rose-50/30 border border-rose-800/60 rounded-md px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" aria-hidden="true" />
-              <span className="font-semibold text-rose-300 light:text-rose-700">{t('recording')}</span>
-              <span className="font-mono text-fg-4">({formatSecs(recordingTime)})</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={cancelRecording}
-                className="min-h-11 min-w-11 p-1.5 rounded-md text-fg-4 hover:text-rose-400 light:hover:text-rose-700 hover:bg-rose-900/30 light:hover:bg-rose-100/30 transition-colors cursor-pointer"
-                title={t('cancelRecordingTitle')}
-                aria-label={t('cancelRecordingLabel')}
-              >
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="min-h-11 flex items-center gap-1 px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs cursor-pointer shadow-sm"
-                aria-label={t('finishRecordingLabel')}
-              >
-                <Square size={13} aria-hidden="true" />
-                <span>{t('finish')}</span>
-              </button>
-            </div>
-          </div>
-        ) : recordedAudioUrl ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-hover border border-indigo-500/50 rounded-md px-3.5 py-2">
-            <div className="flex-1 min-w-0">
-              <AudioMessagePlayer audioUrl={recordedAudioUrl} duration={recordingTime} />
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={cancelRecording}
-                className="min-h-11 min-w-11 p-2 rounded-md text-fg-4 hover:text-rose-400 light:hover:text-rose-700 hover:bg-rose-950/30 light:hover:bg-rose-50/30 transition-colors cursor-pointer"
-                title={t('deleteRecordingTitle')}
-                aria-label={t('deleteRecordingLabel')}
-              >
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={sendVoiceMessage}
-                disabled={sending}
-                className="min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs cursor-pointer shadow-sm disabled:opacity-50"
-                aria-label={t('sendVoiceLabel')}
-              >
-                {sending ? <Loader2 className="animate-spin" size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
-                <span>{t('send')}</span>
-              </button>
-            </div>
-          </div>
-        ) : (
+        {readOnly ? <p className="text-sm text-fg-4">{ui('Bu önizlemede mesaj gönderimi kapalıdır.', 'Sending is disabled in this preview.')}</p> : (
           <form onSubmit={handleSend} className="relative flex items-center gap-2">
             <textarea
               ref={composerRef}
@@ -607,18 +347,6 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
               className="text-fg placeholder:text-fg-5"
             />
 
-            {/* Voice Record Button */}
-            <button
-              id="voice-record-button"
-              type="button"
-              onClick={startRecording}
-              className="msp-icon-button" disabled={micPending || sending}
-              title={t('recordVoice')}
-              aria-label={t('recordVoice')}
-            >
-              <Mic size={16} aria-hidden="true" />
-            </button>
-
             {/* Send Button */}
             <button
               type="submit"
@@ -630,7 +358,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
             </button>
           </form>
         )}
-        {!readOnly&&!isRecording&&!recordedAudioUrl&&<p id="msp-composer-hint" className="msp-composer-hint"><span>{ui('Ctrl/⌘ + Enter ile gönder','Ctrl/⌘ + Enter to send')}</span><span>{newMessage.length}/4000</span></p>}
+        {!readOnly&&<p id="msp-composer-hint" className="msp-composer-hint"><span>{ui('Ctrl/⌘ + Enter ile gönder','Ctrl/⌘ + Enter to send')}</span><span>{newMessage.length}/4000</span></p>}
       </div>
     </div>
   );

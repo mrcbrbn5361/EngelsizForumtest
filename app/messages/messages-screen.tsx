@@ -246,7 +246,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
         {!readOnly && <button type="button" className="msp-primary" onClick={openNewChat}><Plus size={17} aria-hidden="true"/>{t('newMessage')}</button>}
       </div>
     </header>
-    {readOnly && <div className="msp-notice" role="note"><ShieldCheck size={19} aria-hidden="true"/><div><strong>{ui('Salt okunur önizleme', 'Read-only preview')}</strong><p>{ui('Mevcut konuşmaları görüntüleyebilirsiniz. Gerçek kullanıcı verilerini korumak için yeni sohbet, mesaj ve ses kaydı gönderimi kapalıdır.', 'You can view existing conversations. New chats, messages and voice recordings are disabled to protect live user data.')}</p></div></div>}
+    {readOnly && <div className="msp-notice" role="note"><ShieldCheck size={19} aria-hidden="true"/><div><strong>{ui('Salt okunur önizleme', 'Read-only preview')}</strong><p>{ui('Mevcut konuşmaları görüntüleyebilirsiniz. Gerçek kullanıcı verilerini korumak için yeni sohbet ve mesaj gönderimi kapalıdır.', 'You can view existing conversations. New chats and messages are disabled to protect live user data.')}</p></div></div>}
 
     {readOnly&&targetUserId&&!loading&&!listError&&!conversations.some(c=>c.other_user?.id===targetUserId||c.other_user?.username?.toLowerCase()===targetUserId.toLowerCase())&&<div className="msp-notice" role="status"><MessageSquare size={19} aria-hidden="true"/><p>{ui('Bu kişiye ait mevcut bir konuşma bulunamadı. Yeni sohbet önizlemede oluşturulamaz.','No existing conversation with this member was found. A new chat cannot be created in preview.')}</p></div>}
 

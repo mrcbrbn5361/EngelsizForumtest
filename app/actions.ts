@@ -8,6 +8,7 @@ import { generateUUID, slugify, generateUniqueSlug } from '@/lib/utils';
 import { REMEMBER_COOKIE, withRememberPreference } from '@/lib/session-persistence';
 import { AVATAR_BUCKET, avatarPublicPrefix, isAllowedAvatarUrl } from '@/lib/avatar';
 import { previewGuardedFetch } from '@/lib/preview-write-guard';
+import { containsRecordedAudioAttachment } from '@/lib/recorded-audio-disabled';
 import { voiceObjectPath, isSignedVoiceUrl, VOICE_SIGNED_TTL_SECONDS } from '@/lib/dm-voice-url';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
@@ -49,6 +50,7 @@ export async function createTopicAction(formData: {
   isLocked?: boolean;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
+  if (containsRecordedAudioAttachment(formData.content)) return {success:false,error:'RECORDED_AUDIO_DISABLED'};
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -169,6 +171,7 @@ export async function createCommentAction(formData: {
   parentCommentId?: string | null;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
+  if (containsRecordedAudioAttachment(formData.content)) return {success:false,error:'RECORDED_AUDIO_DISABLED'};
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -728,7 +731,7 @@ export async function sendMessageAction(params: {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
   const { conversationId, content, messageType = 'text', audioUrl, duration, messageId } = params;
   // Upload voice through the dedicated server action only; never let a caller reference or delete another audio object.
-  if (audioUrl || messageType !== 'text') return {success:false,error:'Use the dedicated private voice action.'};
+  if (audioUrl || messageType !== 'text' || containsRecordedAudioAttachment(content)) return {success:false,error:'VOICE_MESSAGES_DISABLED'};
   if (!conversationId || typeof content !== 'string' || !content.trim() || content.length>20000) {
     return { success: false, error: 'Mesaj içeriği boş olamaz.' };
   }
@@ -1122,9 +1125,10 @@ export async function getUserConversationsAction(expectedUserId: string) {
 }
 
 /**
- * Server Action: Uploads voice message buffer via admin serviceClient (bypassing RLS) and records in DB.
+ * Compatibility endpoint for already-open older clients. Recorded voice sending is disabled.
+ * No auth-dependent storage access, upload, object deletion, or database write occurs.
  */
-export async function sendVoiceMessageAction(params: {
+export async function sendVoiceMessageAction(_params: {
   expectedUserId: string;
   conversationId: string;
   audioBase64: string;
@@ -1132,138 +1136,7 @@ export async function sendVoiceMessageAction(params: {
   duration?: number;
   messageId?: string;
 }) {
-  if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  const { conversationId, audioBase64, duration = 1, messageId } = params;
-  if (!conversationId || !audioBase64) {
-    return { success: false, error: 'Eksik parametre.' };
-  }
-
-  const supabaseUserClient = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: 'Giriş yapmalısınız.' };
-  }
-
-  if (params.expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
-
-  const serviceClient = getSupabaseServer();
-  const id = messageId || generateUUID();
-  const now = new Date().toISOString();
-
-  // 1. Verify membership
-  try {
-    const { data: member } = await serviceClient
-      .from('conversation_members')
-      .select('conversation_id')
-      .eq('conversation_id', conversationId)
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (!member) {
-      return { success: false, error: 'Bu sohbete mesaj gönderme yetkiniz yok.' };
-    }
-  } catch (err: any) {
-    return { success: false, error: 'Üyelik doğrulanamadı.' };
-  }
-
-  // 2. Decode base64 and upload using serviceClient (bypassing RLS)
-  try {
-    const formats:Record<string,string>={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'mp4','audio/mpeg':'mpeg','audio/wav':'wav'};
-    const mimeType=(params.mimeType||audioBase64.match(/^data:([^;,]+)[;,]/)?.[1]||'audio/webm').split(';')[0];
-    const extension=formats[mimeType];
-    if(!extension||typeof duration!=='number'||!Number.isFinite(duration)||duration<0||duration>600||audioBase64.length>14000000)return {success:false,error:'Unsupported or oversized audio.'};
-    const fileName = `voice_${conversationId}_${Date.now()}.${extension}`;
-    if (!voiceObjectPath(fileName, conversationId, process.env.NEXT_PUBLIC_SUPABASE_URL)) return {success:false,error:'Invalid conversation identifier.'};
-    const base64Data=audioBase64.includes('base64,')?audioBase64.split('base64,')[1]:audioBase64;
-    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(base64Data))return {success:false,error:'Invalid audio encoding.'};
-    const buffer=Buffer.from(base64Data,'base64');
-    if(!buffer.length||buffer.length>10485760)return {success:false,error:'Audio must be less than 10 MB.'};
-    const {data:bucket,error:bucketError}=await serviceClient.storage.getBucket('voice-messages');
-    if(bucketError||!bucket||bucket.public!==false)return {success:false,error:'Voice storage requires a private bucket.'};
-
-    const {error:uploadErr}=await serviceClient.storage.from('voice-messages').upload(fileName,buffer,{contentType:mimeType,upsert:false});
-    if (uploadErr) {
-      console.error('Server storage upload error:', uploadErr);
-      return { success: false, error: 'Ses dosyası sunucuya yüklenemedi: ' + uploadErr.message };
-    }
-
-    // 3. Insert message
-    const { error: msgErr } = await serviceClient
-      .from('messages')
-      .insert({
-        id,
-        conversation_id: conversationId,
-        sender_id: user.id,
-        content: '🎤 Sesli Mesaj',
-        created_at: now,
-      });
-
-    if (msgErr) {
-      await serviceClient.storage.from('voice-messages').remove([fileName]).catch(() => {});
-      return { success: false, error: 'Mesaj kaydedilemedi: ' + msgErr.message };
-    }
-
-    // 4. Insert voice_messages record
-    const { data: vmInserted, error: vmErr } = await serviceClient
-      .from('voice_messages')
-      .insert({
-        id,
-        user_id: user.id,
-        conversation_id: conversationId,
-        audio_url: fileName,
-        duration,
-        file_size: buffer.length,
-        mime_type: mimeType,
-        created_at: now,
-      })
-      .select('*')
-      .maybeSingle();
-
-    if (vmErr) {
-      await serviceClient.from('messages').delete().eq('id', id);
-      await serviceClient.storage.from('voice-messages').remove([fileName]).catch(() => {});
-      return { success: false, error: 'Sesli mesaj veritabanına kaydedilemedi: ' + vmErr.message };
-    }
-
-    const resolvedUrl = await resolveServerAudioUrl(fileName, serviceClient, conversationId);
-
-    const voiceRecord = {
-      id: vmInserted?.id || id,
-      user_id: user.id,
-      conversation_id: conversationId,
-      audio_url: resolvedUrl || null,
-      duration,
-      file_size: buffer.length,
-      mime_type: mimeType,
-      created_at: now,
-    };
-
-    // 5. Update conversation updated_at
-    await serviceClient
-      .from('conversations')
-      .update({ updated_at: now })
-      .eq('id', conversationId);
-
-    const fullMessage: any = {
-      id,
-      conversation_id: conversationId,
-      sender_id: user.id,
-      content: '🎤 Sesli Mesaj',
-      created_at: now,
-      is_voice_message: true,
-      message_type: 'audio',
-      audio_url: voiceRecord.audio_url,
-      media_url: voiceRecord.audio_url,
-      duration,
-      voice: voiceRecord,
-    };
-
-    return { success: true, message: fullMessage };
-  } catch (err: any) {
-    console.error('Fatal error in sendVoiceMessageAction:', err);
-    return { success: false, error: err?.message || 'Sesli mesaj gönderilemedi.' };
-  }
+  return { success: false as const, error: 'VOICE_MESSAGES_DISABLED' };
 }
 
 /**

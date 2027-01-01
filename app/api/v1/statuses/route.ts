@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase-server';
 import { verifyMastodonRequest } from '@/lib/mastodon-auth';
 import { mapTopicToStatus, mapCommentToStatus } from '@/lib/mastodon-mappers';
 import { generateUniqueSlug } from '@/lib/utils';
+import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
 
 /**
  * Mastodon API: POST /api/v1/statuses
@@ -37,6 +38,8 @@ export async function POST(req: NextRequest) {
     if (!statusText.trim()) {
       return NextResponse.json({ error: 'Validation failed: Status content is empty.' }, { status: 422 });
     }
+
+    if (containsRecordedAudioAttachment(statusText)) return NextResponse.json({error:'Recorded audio attachments are disabled.'},{status:422});
 
     // 2. Handle reply (Comment)
     if (inReplyToId) {
