@@ -22,6 +22,9 @@
     "moderator": "Moderatör",
     "loading": "İstatistikler yükleniyor…",
     "unavailable": "Bazı topluluk verileri şu anda alınamıyor.",
+    "unknownCount": "Alınamadı",
+    "lastLoaded": "Görünen değerler son alınabilen bilgilerdir.",
+    "teamUnavailable": "Topluluk ekibi şu anda yüklenemedi.",
     "retry": "Tekrar dene",
     "emptyTeam": "Gösterilecek ekip üyesi yok.",
     "helpLink": "Yardım merkezi"

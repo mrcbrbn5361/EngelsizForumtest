@@ -22,6 +22,9 @@
     "moderator": "Moderator",
     "loading": "Loading statistics…",
     "unavailable": "Some community data is temporarily unavailable.",
+    "unknownCount": "Unavailable",
+    "lastLoaded": "Visible values are the most recently available.",
+    "teamUnavailable": "The community team could not be loaded right now.",
     "retry": "Try again",
     "emptyTeam": "No team members to display.",
     "helpLink": "Help centre"
