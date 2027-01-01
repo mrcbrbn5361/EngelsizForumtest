@@ -10,6 +10,7 @@ import {useAuth} from '@/components/providers/auth-provider';
 import {supabase,isSupabaseConfigured} from '@/lib/supabase';
 import {createTopicAction} from '@/app/actions';
 import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
+import {publicCategoryIds} from '@/lib/public-category-boundary';
 import {categoryLabel} from '@/lib/category-labels';
 import {useUiText} from '@/hooks/use-ui-text';
 import ClassicSidebar from '@/components/forum/classic-sidebar';
@@ -23,41 +24,49 @@ function NewTopicForm(){
  const communityId=params.get('community')||undefined,initialCategory=params.get('category_id')||params.get('kategori')||'';
  const [title,setTitle]=useState(''),[categoryId,setCategoryId]=useState(''),[content,setContent]=useState(''),[tag,setTag]=useState<string>(''),[isPinned,setIsPinned]=useState(false),[isLocked,setIsLocked]=useState(false);
  const [categories,setCategories]=useState<Category[]>([]),[categoryLoading,setCategoryLoading]=useState(true),[categoryError,setCategoryError]=useState(false),[missingCategory,setMissingCategory]=useState(false),[loading,setLoading]=useState(false),[mediaBusy,setMediaBusy]=useState(false),[error,setError]=useState('');
- const busy=useRef(false),latest=useRef(0),isStaff=profile?.role==='admin'||profile?.role==='moderator';
+ const busy=useRef(false),latest=useRef(0),mounted=useRef(false),ownerRef=useRef(user?.id),isStaff=profile?.role==='admin'||profile?.role==='moderator';
+ ownerRef.current=user?.id;
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  useEffect(()=>{if(!authLoading&&!isStaff){setIsPinned(false);setIsLocked(false)}},[authLoading,isStaff]);
  const {confirmAction,confirmationDialog}=useConfirmAction();
  const loadCategories=useCallback(async()=>{
   const id=++latest.current;setCategoryLoading(true);setCategoryError(false);setMissingCategory(false);
   try{
    if(!isSupabaseConfigured)throw Error();
-   const {data,error}=await supabase.from('categories').select('id,name,slug').or('is_private.eq.false,is_private.is.null').order('name');
-   if(id!==latest.current)return;if(error)throw error;setCategories(data||[]);
-   const selected=(data||[]).find(c=>c.id===initialCategory||c.slug===initialCategory);
-   setCategoryId(previous=>selected?.id||((data||[]).some(c=>c.id===previous)?previous:''));
+   const {data,error}=await supabase.from('categories').select('id,name,slug,parent_id,is_private').order('name');
+   if(id!==latest.current)return;if(error||!data)throw Error();
+   const eligible=publicCategoryIds(data.map(c=>({...c,is_private:c.is_private===null?false:c.is_private})));
+   const visible=data.filter(c=>eligible.has(c.id));setCategories(visible);
+   const selected=visible.find(c=>c.id===initialCategory||c.slug===initialCategory);
+   setCategoryId(previous=>selected?.id||(visible.some(c=>c.id===previous)?previous:''));
    if(initialCategory&&!selected)setMissingCategory(true);
   }catch{if(id===latest.current)setCategoryError(true);}finally{if(id===latest.current)setCategoryLoading(false);}
  },[initialCategory]);
  useEffect(()=>{if(user?.id)void loadCategories();return()=>{latest.current++;};},[user?.id,loadCategories]);
  const submit=async(e:React.FormEvent)=>{
-  e.preventDefault();if(readOnly||authLoading||!user||busy.current||mediaBusy)return;setError('');
+  e.preventDefault();if(readOnly||authLoading||!user||busy.current||mediaBusy||categoryLoading||categoryError)return;setError('');
   if(title.trim().length<5){setError(ui('Başlık en az 5 karakter olmalı.','Use at least 5 characters in the title.'));return;}
   if(!categories.some(c=>c.id===categoryId)){setError(t('toasts.categoryRequired'));return;}
   if(content.trim().length<10){setError(ui('İçerik en az 10 karakter olmalı.','Use at least 10 characters in the discussion.'));return;}
   if(containsRecordedAudioAttachment(content)){setError(ui('Ses kaydı ekleme kapalıdır. Metne dönüştürmeyi kullanın.','Recorded audio attachments are disabled. Use dictation instead.'));return;}
+  const owner=user.id,active=()=>mounted.current&&ownerRef.current===owner;
   busy.current=true;setLoading(true);
   try{
    const finalTitle=tag?`${t(`tags.${tag}`)} ${title.trim()}`:title.trim();
-   const result=await createTopicAction({title:finalTitle,content:content.trim(),categoryId,communityId,isPinned:isStaff&&isPinned,isLocked:isStaff&&isLocked});
+   const result=await createTopicAction({title:finalTitle,content:content.trim(),categoryId,communityId,expectedUserId:owner,isPinned:isStaff&&isPinned,isLocked:isStaff&&isLocked});
+   if(!active())return;
    if(!result.success||!result.topicId)throw Error();
    router.push('/discussions/'+result.topicId);
-  }catch{setError(ui('Konu yayımlanamadı. Taslağınız korunuyor; tekrar deneyin.','The discussion could not be published. Your draft is still here; try again.'));}
-  finally{busy.current=false;setLoading(false);}
+  }catch{if(active())setError(ui('Konu yayımlanamadı. Taslağınız korunuyor; tekrar deneyin.','The discussion could not be published. Your draft is still here; try again.'));}
+  finally{if(active()){busy.current=false;setLoading(false);}}
  };
  const cancel=async()=>{
   if(loading||mediaBusy)return;
+  const owner=user?.id;
   if(title.trim()||content.trim()){
    if(!await confirmAction({title:ui('Taslağı bırak?','Discard draft?'),description:ui('Bu sayfada yazdığınız değişiklikler kaydedilmeyecek.','Changes written on this page will not be saved.'),actionLabel:ui('Taslağı bırak','Discard draft'),destructive:true}))return;
   }
+  if(!mounted.current||ownerRef.current!==owner)return;
   router.push(initialCategory?'/discussions?kategori='+encodeURIComponent(initialCategory):'/discussions');
  };
  const returnTo='/discussions/new'+(params.size?'?'+params.toString():'');

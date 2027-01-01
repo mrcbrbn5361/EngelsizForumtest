@@ -43,128 +43,74 @@ async function getSupabaseServerClient() {
 }
 
 /**
- * Server Action: Creates a new topic safely checking user session.
+ * Creates a canonical topic for the verified account and selected public resource.
  */
 export async function createTopicAction(formData: {
   title: string;
   categoryId: string;
   content: string;
+  expectedUserId: string;
   tags?: string[];
   communityId?: string;
   isPinned?: boolean;
   isLocked?: boolean;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  if (containsRecordedAudioAttachment(formData.content)) return {success:false,error:'RECORDED_AUDIO_DISABLED'};
-  const supabase = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const unverified={success:false,error:'Konu kaydı doğrulanamadı / Topic publication could not be verified.'};
+  if(!formData||typeof formData.content!=='string')return unverified;
+  if(containsRecordedAudioAttachment(formData.content))return {success:false,error:'RECORDED_AUDIO_DISABLED'};
+  const isId=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  const {expectedUserId,categoryId}=formData;
+  const communityId=formData.communityId??null;
+  const title=typeof formData.title==='string'?formData.title.trim():'',content=formData.content.trim();
+  if(title.length<5||content.length<10||!isId(expectedUserId)||!isId(categoryId)||
+    (communityId!==null&&!isId(communityId))||(formData.isPinned!==undefined&&typeof formData.isPinned!=='boolean')||
+    (formData.isLocked!==undefined&&typeof formData.isLocked!=='boolean'))return unverified;
+  const isPinned=formData.isPinned===true,isLocked=formData.isLocked===true;
+  try {
+    const db=await getSupabaseServerClient();
+    const {data:{user},error:authError}=await db.auth.getUser();
+    if(authError||user?.id!==expectedUserId)return unverified;
+    const {data:profile,error:profileError}=await db.from('profiles').select('id,role,account_status').eq('id',user.id).maybeSingle();
+    if(profileError||profile?.id!==user.id||(profile.account_status!==null&&profile.account_status!=='active'))return unverified;
+    if((isPinned||isLocked)&&!['admin','moderator'].includes(profile.role))return unverified;
 
-  if (authError || !user) {
-    return { success: false, error: 'Konu oluşturmak için lütfen oturum açın.' };
-  }
-
-  const title = (formData.title || '').trim();
-  const categoryId = (formData.categoryId || '').trim();
-  const content = (formData.content || '').trim();
-
-  if (title.length < 5) {
-    return { success: false, error: 'Başlık en az 5 karakter olmalıdır.' };
-  }
-  if (!categoryId) {
-    return { success: false, error: 'Geçerli bir kategori seçmelisiniz.' };
-  }
-  if (content.length < 10) {
-    return { success: false, error: 'İçerik en az 10 karakter olmalıdır.' };
-  }
-
-  if (formData.isPinned || formData.isLocked) {
-    const { data: staff, error: staffError } = await supabase.from('profiles').select('role,account_status').eq('id',user.id).maybeSingle();
-    if (staffError || !staff || (staff.account_status && staff.account_status !== 'active') || !['admin','moderator'].includes(staff.role)) {
-      return { success:false,error:'Bu işlem yalnızca yönetim ekibine açıktır.' };
-    }
-  }
-
-  const {data:category,error:categoryError}=await supabase.from('categories').select('id').eq('id',categoryId).or('is_private.eq.false,is_private.is.null').maybeSingle();
-  if(categoryError||!category)return {success:false,error:'Geçerli bir açık kategori seçin / Choose a public category.'};
-  let communityId:string|null=null;
-  if(formData.communityId){
-    const {data:community}=await supabaseServer.from('communities').select('id,category_id').eq('id',formData.communityId).or('is_private.eq.false,is_private.is.null').maybeSingle();
-    const {data:member}=await supabaseServer.from('community_members').select('id').eq('community_id',formData.communityId).eq('user_id',user.id).maybeSingle();
-    if(!community||community.category_id!==categoryId||!member)return {success:false,error:'Topluluk üyesi olmalı ve doğru kategoriyi seçmelisiniz / Join the community and select its category.'};
-    communityId=community.id;
-  }
-
-  const topicId = generateUUID();
-  let slug = generateUniqueSlug(title);
-
-  const payload: any = {
-    id: topicId,
-    title,
-    category_id: categoryId,
-    ...(communityId?{community_id:communityId}:{}),
-    content,
-    author_id: user.id,
-    slug,
-    is_pinned: Boolean(formData.isPinned),
-    is_locked: Boolean(formData.isLocked),
-    is_solved: false,
-    views_count: 0
-  };
-
-  let insertedTopic: any = null;
-  let lastError: any = null;
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) {
-      payload.slug = generateUniqueSlug(title, 8 + attempt * 2);
+    const {data:categories,error:categoryError}=await db.from('categories').select('id,parent_id,is_private');
+    if(categoryError||!categories||!publicCategoryIds(categories.map(row=>({...row,is_private:row.is_private===null?false:row.is_private}))).has(categoryId))return unverified;
+    if(communityId!==null){
+      const {data:group,error:groupError}=await supabaseServer.from('communities')
+        .select('id,category_id,is_private').eq('id',communityId).maybeSingle();
+      if(groupError||group?.id!==communityId||group.category_id!==categoryId||
+        (group.is_private!==false&&group.is_private!==null))return unverified;
+      const {data:member,error:memberError}=await supabaseServer.from('community_members')
+        .select('id,community_id,user_id').eq('community_id',communityId).eq('user_id',user.id).maybeSingle();
+      if(memberError||!member||member.community_id!==communityId||member.user_id!==user.id||member.id==null)return unverified;
     }
 
-    const { data, error } = await supabase
-      .from('topics')
-      .insert(payload)
-      .select('id, slug')
-      .single();
-
-    if (!error && data) {
-      insertedTopic = data;
-      lastError = null;
-      break;
-    }
-
-    lastError = error;
-
-    const isSlugCollision = error?.message?.includes('topics_slug_key') || 
-                            error?.message?.includes('duplicate key') || 
-                            error?.code === '23505';
-
-    if (!isSlugCollision) {
-      if(communityId) break;
-      // Fallback to threads
-      const { data: thData, error: threadErr } = await supabase
-        .from('threads')
-        .insert(payload)
-        .select('id, slug')
-        .single();
-
-      if (!threadErr && thData) {
-        insertedTopic = thData;
-        lastError = null;
-        break;
+    const topicId=generateUUID();
+    const payload={id:topicId,title,category_id:categoryId,community_id:communityId,content,author_id:user.id,
+      slug:generateUniqueSlug(title),is_pinned:isPinned,is_locked:isLocked,is_solved:false,views_count:0};
+    for(let attempt=0;attempt<3;attempt++){
+      if(attempt>0)payload.slug=generateUniqueSlug(title,8+attempt*2);
+      const {data,error}=await db.from('topics').insert(payload)
+        .select('id,title,category_id,community_id,content,author_id,slug,is_pinned,is_locked,is_solved').single();
+      if(error){
+        const knownSlugCollision=error.code==='23505'&&(/topics_slug_key/i.test(error.message||'')||/key \(slug\)=/i.test(error.details||''));
+        if(knownSlugCollision)continue;
+        return unverified;
       }
-      if (threadErr) lastError = threadErr;
+      if(!data||data.id!==topicId||data.title!==title||data.category_id!==categoryId||data.community_id!==communityId||
+        data.content!==content||data.author_id!==user.id||data.slug!==payload.slug||data.is_pinned!==isPinned||
+        data.is_locked!==isLocked||data.is_solved!==false)return unverified;
+      revalidatePath('/discussions');
+      revalidatePath(`/category/${categoryId}`);
+      revalidatePath('/');
+      return {success:true,topicId:data.id,slug:data.slug};
     }
+    return unverified;
+  }catch{
+    return unverified;
   }
-
-  if (lastError && !insertedTopic) {
-    console.error('Error inserting topic in createTopicAction:', lastError);
-    return { success: false, error: lastError.message || 'Konu kaydedilemedi.' };
-  }
-
-  revalidatePath('/discussions');
-  revalidatePath(`/category/${categoryId}`);
-  revalidatePath('/');
-
-  return { success: true, topicId: insertedTopic?.id || topicId, slug: insertedTopic?.slug || payload.slug };
 }
 
 /**

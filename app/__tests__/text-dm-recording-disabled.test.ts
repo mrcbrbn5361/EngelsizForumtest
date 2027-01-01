@@ -26,7 +26,7 @@ describe('recorded audio disabled, ordinary text retained',()=>{
   test.each(['I use speech-to-text and a screen reader.','[AUDIO] as a textual marker','![Photo](https://example.invalid/image.png)','https://example.invalid/recording.webm'])('preserves ordinary text and hyperlinks',content=>expect(containsRecordedAudioAttachment(content)).toBe(false));
   test('known attachment blocked in forum and DM actions before auth/data',async()=>{
     expect(await createCommentAction({topicId:conv,content:attachment,expectedUserId:actor})).toEqual({success:false,error:'RECORDED_AUDIO_DISABLED'});
-    expect(await createTopicAction({title:'Synthetic title',categoryId:conv,content:attachment})).toEqual({success:false,error:'RECORDED_AUDIO_DISABLED'});
+    expect(await createTopicAction({title:'Synthetic title',categoryId:conv,content:attachment,expectedUserId:actor})).toEqual({success:false,error:'RECORDED_AUDIO_DISABLED'});
     expect(await sendMessageAction({expectedUserId:actor,conversationId:conv,content:attachment})).toEqual({success:false,error:'VOICE_MESSAGES_DISABLED'});
     expect(mocked.getUser).not.toHaveBeenCalled();expect(mocked.service).not.toHaveBeenCalled();
   });
