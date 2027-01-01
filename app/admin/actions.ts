@@ -19,21 +19,21 @@ export async function updateMemberAction(id: string, patch: { role?: 'user'|'mod
   return error || !data ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
 }
 
-export async function listReportsAction() {
+export async function listReportsAction(expectedStaffId: string) {
   const staff = await getStaffAccess();
-  if (!staff || !process.env.SUPABASE_SERVICE_ROLE_KEY) return {ok:false, reports:[]};
+  if (!staff || staff.id !== expectedStaffId || !process.env.SUPABASE_SERVICE_ROLE_KEY) return {ok:false, reports:[]};
   const { data, error } = await getSupabaseServer().from('reports').select('id,topic_id,comment_id,target_type,target_id,reason,status,created_at').order('created_at',{ascending:false}).limit(100);
   if (error) return {ok:false,reports:[]};
   return {ok:true,reports:data ?? []};
 }
 
-export async function updateReportAction(id: string, status: 'resolved'|'dismissed') {
+export async function updateReportAction(id: string, status: 'resolved'|'dismissed', expectedStaffId: string) {
   const staff = await getStaffAccess();
-  if (!staff || !process.env.SUPABASE_SERVICE_ROLE_KEY) return {ok:false,error:'FORBIDDEN'};
+  if (!staff || staff.id !== expectedStaffId || !process.env.SUPABASE_SERVICE_ROLE_KEY) return {ok:false,error:'FORBIDDEN'};
   if (process.env.VERCEL_ENV === 'preview') return {ok:false,error:'PREVIEW_READ_ONLY'};
-  if (!uuidPattern.test(id) || !['resolved','dismissed'].includes(status)) return {ok:false,error:'INVALID_REQUEST'};
-  const {error,data} = await getSupabaseServer().from('reports').update({status}).eq('id',id).eq('status','pending').select('id').maybeSingle();
-  return error || !data ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
+  if (typeof id !== 'string' || !uuidPattern.test(id) || !['resolved','dismissed'].includes(status)) return {ok:false,error:'INVALID_REQUEST'};
+  const {error,data} = await getSupabaseServer().from('reports').update({status}).eq('id',id).eq('status','pending').select('id,status').maybeSingle();
+  return error || data?.id !== id || data.status !== status ? {ok:false,error:'UPDATE_FAILED'} : {ok:true};
 }
 
 export async function listMemberDashboardAction() {

@@ -6,5 +6,5 @@ export default async function AdminContentPage() {
   const staff = await getStaffAccess();
   if (!staff) return null;
   const readOnly = process.env.VERCEL_ENV === 'preview';
-  return <div className="space-y-6"><ReportQueue readOnly={readOnly}/><ContentModerationView readOnly={readOnly}/></div>;
+  return <div className="space-y-6"><ReportQueue expectedStaffId={staff.id} readOnly={readOnly}/><ContentModerationView readOnly={readOnly}/></div>;
 }
