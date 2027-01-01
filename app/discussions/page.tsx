@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense } from 'react';
 import { Search, Plus, MessageSquare, X, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -27,6 +27,9 @@ function DiscussionsContent() {
   const [categoryError,setCategoryError]=useState(false),[categoryLoading,setCategoryLoading]=useState(true);
   const [page,setPage]=useState(1),[hasMore,setHasMore]=useState(false);
   const generation=useRef(0),busyMore=useRef(false);
+  const loadMoreRef=useRef<HTMLButtonElement>(null),listRef=useRef<HTMLUListElement>(null),resultHeadingRef=useRef<HTMLHeadingElement>(null);
+  const topicsRef=useRef(topics);topicsRef.current=topics;
+  const pendingPageFocus=useRef<{key:string;trigger:HTMLButtonElement;topicId:string|null}|null>(null);
   const activeRequest=useRef<AbortController|null>(null);
   const categoryGeneration=useRef(0),categoryController=useRef<AbortController|null>(null);
   const activeListKey=JSON.stringify([selectedCategory,activeTab,appliedSearch]);
@@ -61,7 +64,7 @@ function DiscussionsContent() {
     const request=new AbortController();activeRequest.current=request;const id=++generation.current;
     setResultKey(activeListKey);
     if(append){busyMore.current=true;setMoreLoading(true);setMoreError(false);}
-    else{busyMore.current=false;setTopics([]);setLoading(true);setMoreLoading(false);setMoreError(false);setLoadError(false);setHasMore(false);}
+    else{pendingPageFocus.current=null;busyMore.current=false;setTopics([]);setLoading(true);setMoreLoading(false);setMoreError(false);setLoadError(false);setHasMore(false);}
     try{
       const response=await fetch('/api/search?'+new URLSearchParams({mode:'discussions',category:selectedCategory,filter:activeTab,q:appliedSearch,page:String(nextPage)}).toString(),{signal:request.signal,cache:'no-store'});
       if(!response.ok)throw Error();
@@ -69,6 +72,14 @@ function DiscussionsContent() {
       if(id!==generation.current||request.signal.aborted)return;
       if(!Array.isArray(data.results)||typeof data.hasMore!=='boolean')throw Error();
       const rows=data.results as ForumThread[];
+      // Focus only follows a completed append if the user is still at the
+      // pagination control. Never take focus back after they navigate away.
+      const trigger=loadMoreRef.current;
+      if(append&&trigger&&document.activeElement===trigger){
+        const previousIds=new Set(topicsRef.current.map(row=>row.id));
+        const firstNew=rows.find(row=>!previousIds.has(row.id));
+        if(firstNew||!data.hasMore)pendingPageFocus.current={key:activeListKey,trigger,topicId:firstNew?.id??null};
+      }
       setTopics(old=>append?uniqueById(old,rows):rows);setPage(nextPage);setHasMore(data.hasMore);
     }catch{
       if(id!==generation.current||request.signal.aborted)return;
@@ -83,6 +94,18 @@ function DiscussionsContent() {
   const currentLoading=loading||resultKey!==activeListKey;
   const currentError=resultKey===activeListKey&&loadError;
   const currentHasMore=resultKey===activeListKey&&hasMore;
+  useLayoutEffect(()=>{
+    const request=pendingPageFocus.current;
+    if(!request)return;
+    pendingPageFocus.current=null;
+    if(request.key!==activeListKey||resultKey!==activeListKey)return;
+    // The final-page button may have just unmounted, causing native focus to
+    // fall to body. Otherwise require that the same control still owns focus.
+    if(document.activeElement!==request.trigger&&(request.trigger.isConnected||document.activeElement!==document.body))return;
+    const title=request.topicId?document.getElementById('thread-title-'+request.topicId):null;
+    const link=title&&listRef.current?.contains(title)?title.querySelector<HTMLElement>('a.ef-topic-link'):null;
+    (link||resultHeadingRef.current)?.focus();
+  },[topics,hasMore,resultKey,activeListKey]);
 
   const selectValue=categories.find(c=>c.id===selectedCategory)?.slug||selectedCategory;
   const reset=()=>{setSearchQuery('');updateParams({q:'',kategori:'',filter:'all'});};
@@ -99,8 +122,8 @@ function DiscussionsContent() {
         {(appliedSearch||selectedCategory||activeTab!=='all')&&<button type="button" className="ef-secondary" onClick={reset}><X size={15}/>{t('resetFilters')}</button>}</div>
       </section>
       <section className="ef-panel" aria-label={t('resultsLabel')} aria-busy={currentLoading||moreLoading}>
-        <div className="ef-panel-heading"><div><h2>{t('resultsLabel')}</h2><p role="status">{currentLoading?t('loading'):currentError?t('loadError'):t('loadedCount',{count:currentTopics.length})}</p></div></div>
-        {currentLoading?<div role="status" className="ef-thread-skeleton" aria-label={t('loading')}>{[1,2,3].map(i=><div aria-hidden="true" key={i}><span/><span/><span/></div>)}</div>:currentError?<div className="ef-state" role="alert"><p>{t('loadError')}</p><button className="ef-secondary" onClick={()=>fetchTopics(1,false)}>{t('retry')}</button></div>:currentTopics.length?<><ul className="ef-feed">{currentTopics.map(topic=><li key={topic.id}><ClassicThreadRow topic={topic}/></li>)}</ul>{currentHasMore&&<div className="ef-state">{moreError&&<p role="alert">{t('loadMoreError')}</p>}<button type="button" className="ef-secondary" disabled={moreLoading} onClick={()=>fetchTopics(page+1,true)}>{moreLoading?t('loading'):t('loadMore')}</button></div>}</>:<div className="ef-state"><MessageSquare size={28} aria-hidden="true"/><strong>{t('empty')}</strong>{(appliedSearch||selectedCategory||activeTab!=='all')?<button className="ef-secondary" onClick={reset}>{t('resetFilters')}</button>:<Link className="ef-primary" href="/discussions/new">{t('newTopic')}</Link>}</div>}
+        <div className="ef-panel-heading"><div><h2 ref={resultHeadingRef} tabIndex={-1}>{t('resultsLabel')}</h2><p role="status">{currentLoading?t('loading'):currentError?t('loadError'):t('loadedCount',{count:currentTopics.length})}</p></div></div>
+        {currentLoading?<div role="status" className="ef-thread-skeleton" aria-label={t('loading')}>{[1,2,3].map(i=><div aria-hidden="true" key={i}><span/><span/><span/></div>)}</div>:currentError?<div className="ef-state" role="alert"><p>{t('loadError')}</p><button className="ef-secondary" onClick={()=>fetchTopics(1,false)}>{t('retry')}</button></div>:currentTopics.length?<><ul ref={listRef} className="ef-feed">{currentTopics.map(topic=><li key={topic.id}><ClassicThreadRow topic={topic}/></li>)}</ul>{currentHasMore&&<div className="ef-state">{moreError&&<p role="alert">{t('loadMoreError')}</p>}<button ref={loadMoreRef} type="button" className={`ef-secondary${moreLoading?' opacity-60 cursor-not-allowed':''}`} aria-disabled={moreLoading} onClick={()=>{if(!moreLoading&&!busyMore.current)void fetchTopics(page+1,true);}}>{moreLoading?t('loading'):t('loadMore')}</button></div>}</>:<div className="ef-state"><MessageSquare size={28} aria-hidden="true"/><strong>{t('empty')}</strong>{(appliedSearch||selectedCategory||activeTab!=='all')?<button className="ef-secondary" onClick={reset}>{t('resetFilters')}</button>:<Link className="ef-primary" href="/discussions/new">{t('newTopic')}</Link>}</div>}
       </section>
     </section><div className="min-w-0"><ClassicSidebar/></div></div>
   </div>;
