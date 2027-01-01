@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
@@ -15,12 +15,18 @@ interface ProfileViewClientProps {
  stats:{topicCount:number;commentCount:number};
  recentTopics:{id:string;title:string;created_at:string;comments_count?:number;views_count?:number}[];
  initialFollowing?:boolean;
+ viewerId?:string|null;
+ membersOnly?:boolean;
  badges?:{name:string;description?:string|null;icon?:string|null}[];
 }
 
-export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollowing=false,badges=[]}:ProfileViewClientProps){
- const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile,readOnly}=useAuth();
- const [following,setFollowing]=useState(initialFollowing),[busy,setBusy]=useState(false);
+export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollowing=false,badges=[],viewerId=null,membersOnly=false}:ProfileViewClientProps){
+ const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile,readOnly,loading}=useAuth();
+ const currentViewer=user?.id||null,viewerMatches=currentViewer===viewerId;
+ const identity=currentViewer+':'+targetProfile.id,identityRef=useRef(identity),pending=useRef(false),generation=useRef(0);identityRef.current=identity;
+ const [state,setState]=useState({identity,following:initialFollowing}),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');
+ const following=viewerMatches&&(state.identity===identity?state.following:initialFollowing);
+ useEffect(()=>{generation.current++;setState({identity,following:viewerMatches?initialFollowing:false});setBusy(false);pending.current=false;setFeedback('');},[identity,viewerMatches,initialFollowing]);
  const own=user?.id===targetProfile.id;
  const moderator=profile?.role==='admin'||profile?.role==='moderator';
  const label=targetProfile.role==='admin'?t('Yönetici','Administrator'):targetProfile.role==='moderator'?t('Moderatör','Moderator'):t('Üye','Member');
@@ -28,25 +34,28 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const signIn=()=>router.push('/login?returnTo='+encodeURIComponent('/profile/'+targetProfile.id));
  const toggle=async()=>{
   if(!user){signIn();return;}
-  if(own||busy||readOnly)return;
-  setBusy(true);
+  if(own||busy||pending.current||readOnly||!viewerMatches)return;
+  pending.current=true;setBusy(true);setFeedback('');const key=identity,ticket=++generation.current;const active=()=>identityRef.current===key&&generation.current===ticket;
   try{
-   const result=await toggleFollowAction(targetProfile.id);
-   if(!result.success){toast.error(result.error||t('Takip isteği tamamlanamadı.','Could not update follow status.'));return;}
-   setFollowing(Boolean(result.following));toast.success(result.following?t('Takip ediliyor','Following'):t('Takip bırakıldı','Unfollowed'));router.refresh();
-  }catch{toast.error(t('İşlem tamamlanamadı.','The action could not be completed.'))}finally{setBusy(false);}
+   const result=await toggleFollowAction(targetProfile.id);if(!active())return;
+   if(!result.success){setFeedback(t('Takip isteği tamamlanamadı.','Could not update follow status.'));return;}
+   setState({identity:key,following:Boolean(result.following)});toast.success(result.following?t('Takip ediliyor','Following'):t('Takip bırakıldı','Unfollowed'));router.refresh();
+  }catch{if(active())setFeedback(t('İşlem tamamlanamadı.','The action could not be completed.'))}finally{if(active()){pending.current=false;setBusy(false);}}
  };
+ if(membersOnly&&(loading||!user||!viewerMatches))return <section className="ef-resource-article"><h1>@{targetProfile.username}</h1>{loading?<p role="status">{t('Üye erişimi doğrulanıyor…','Checking member access…')}</p>:user?<><p role="status">{t('Üye erişimini yeniden doğrulayın.','Verify member access again.')}</p><button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></>:<><p>{t('Bu üye profilini yalnızca forum üyelerine açtı.','This profile is available to forum members only.')}</p><button type="button" className="ef-primary" onClick={signIn}>{t('Giriş yap','Sign in')}</button></>}</section>;
  return <div className="ef-resource">
-  <nav className="ef-resource-breadcrumb" aria-label={t('Sayfa yolu','Breadcrumb')}><Link href="/">{t('Forum','Forum')}</Link><span>/</span><span aria-current="page">@{targetProfile.username}</span></nav>
+  <nav className="ef-resource-breadcrumb" aria-label={t('Sayfa yolu','Breadcrumb')}><Link href="/">{t('Forum','Forum')}</Link><span aria-hidden="true">/</span><span aria-current="page">@{targetProfile.username}</span></nav>
   <section className="ef-profile-hero">
    <div className="ef-profile-identity">
     <UserAvatar src={targetProfile.avatar_url} username={targetProfile.username} name={targetProfile.full_name||targetProfile.username} size="xl"/>
-    <div><span className="ef-profile-role">{label}{targetProfile.is_verified&&<span className="inline-flex items-center gap-1 ml-2"><CheckCircle2 size={16}/>{t("Doğrulanmış","Verified")}</span>}</span><h1>{targetProfile.full_name||targetProfile.username}</h1><p>@{targetProfile.username}</p><p><Calendar size={15} aria-hidden="true"/> {t('Katılım','Joined')}: {formatDate(targetProfile.created_at)}</p></div>
+    <div className="min-w-0"><span className="ef-profile-role">{label}{targetProfile.is_verified&&<span className="inline-flex items-center gap-1 ml-2"><CheckCircle2 size={16}/>{t("Doğrulanmış","Verified")}</span>}</span><h1>{targetProfile.full_name||targetProfile.username}</h1><p>@{targetProfile.username}</p><p><Calendar size={15} aria-hidden="true"/> {t('Katılım','Joined')}: {formatDate(targetProfile.created_at)}</p></div>
    </div>
    <div className="ef-profile-actions">
-    {own?<><Link className="ef-resource-action" href="/profile"><Settings size={16}/>{t('Profili düzenle','Edit profile')}</Link><Link className="ef-profile-secondary" href="/messages"><MessageSquare size={16}/>{t('Mesajlarım','My messages')}</Link></>:<><button className="ef-resource-action" onClick={()=>user?router.push('/messages?userId='+targetProfile.id):signIn()}><MessageSquare size={16}/>{t('Mesaj gönder','Message')}</button><button className="ef-profile-secondary" aria-pressed={following} disabled={busy||Boolean(user&&readOnly)} onClick={toggle}>{following?<UserCheck size={16}/>:<UserPlus size={16}/>} {following?t('Takip ediliyor','Following'):t('Takip et','Follow')}</button></>}
+    {own?<><Link className="ef-resource-action" href="/profile"><Settings size={16}/>{t('Profili düzenle','Edit profile')}</Link><Link className="ef-profile-secondary" href="/messages"><MessageSquare size={16}/>{t('Mesajlarım','My messages')}</Link></>:<><button className="ef-resource-action" onClick={()=>user?router.push('/messages?userId='+targetProfile.id):signIn()}><MessageSquare size={16}/>{t('Mesaj gönder','Message')}</button><button className="ef-profile-secondary" aria-pressed={following} disabled={loading||busy||Boolean(user&&(readOnly||!viewerMatches))} onClick={toggle}>{following?<UserCheck size={16}/>:<UserPlus size={16}/>} {following?t('Takip ediliyor','Following'):t('Takip et','Follow')}</button></>}
    </div>
   </section>
+  {user&&!viewerMatches&&<p role="status" className="ef-resource-notice">{t('Hesap değişti; takip durumunu yenileyin.','Account changed; refresh the follow status.')} <button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></p>}
+  {feedback&&<p role="alert" className="ef-resource-notice">{feedback}</p>}
   {user&&readOnly&&!own&&<p className="ef-preview-note">{t("Önizlemede takip durumunu değiştiremezsiniz.","Follow status cannot be changed in preview.")}</p>}
   <div className="ef-profile-grid">
    <aside className="ef-resource-article"><h2>{t('Hakkında','About')}</h2><p>{targetProfile.bio||t('Henüz biyografi eklenmemiş.','No biography has been added yet.')}</p><dl className="ef-stat-grid">

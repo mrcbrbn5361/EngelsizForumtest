@@ -19,10 +19,12 @@ import {User,Settings,Save,Loader2,AlertCircle,CheckCircle2,RotateCcw,ExternalLi
 export default function ProfileManagementPage(){
  const t=useUiText(),router=useRouter(),{user,profile,loading:authLoading,refreshProfile,readOnly}=useAuth();
  const [draft,setDraft]=useState<ProfileDraft>(emptyProfileDraft),[baseline,setBaseline]=useState<ProfileDraft>(emptyProfileDraft),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[error,setError]=useState<{field?:keyof ProfileDraft;text:string}|null>(null),[success,setSuccess]=useState('');
- const identity=useRef<string|null>(null),baselineRef=useRef<ProfileDraft>(emptyProfileDraft),saving=useRef(false);
+ const identity=useRef<string|null>(null),baselineRef=useRef<ProfileDraft>(emptyProfileDraft),saving=useRef(false),accountRef=useRef(user?.id),saveGeneration=useRef(0);accountRef.current=user?.id;
  const {confirmAction,confirmationDialog}=useConfirmAction();
  const usernameId=useId(),fullNameId=useId(),bioId=useId(),errorId=useId();
- const dirty=!sameProfileDraft(draft,baseline);
+ const accountReady=Boolean(user&&profile&&ready&&profile.id===user.id&&identity.current===user.id);
+ const dirty=accountReady&&!sameProfileDraft(draft,baseline);
+ useEffect(()=>{saveGeneration.current++;saving.current=false;setBusy(false);setRefreshing(false);setError(null);setSuccess('');},[user?.id]);
  useEffect(()=>{
   if(!profile||profile.id!==user?.id){setReady(false);return;}
   const next={username:profile.username||'',fullName:profile.full_name||'',bio:profile.bio||''};
@@ -38,23 +40,23 @@ export default function ProfileManagementPage(){
  const change=(key:keyof ProfileDraft,value:string)=>{setDraft(previous=>({...previous,[key]:value}));setError(null);setSuccess('');};
  const messages={usernameFormat:t('Kullanıcı adı 3–30 karakter, küçük İngilizce harf, rakam veya alt çizgi olmalı.','Use 3–30 lowercase English letters, numbers or underscores.'),nameLength:t('Ad soyad 70 karakterden uzun olamaz.','Full name may contain up to 70 characters.'),bioLength:t('Biyografi 300 karakterden uzun olamaz.','Biography may contain up to 300 characters.')};
  const save=async(e:React.FormEvent)=>{
-  e.preventDefault();if(readOnly||!ready||!user||saving.current)return;
+  e.preventDefault();if(readOnly||!accountReady||!user||saving.current)return;
   setError(null);setSuccess('');const outcome=profileDraftPatch(draft,baseline);
   if(!outcome.ok){setError({field:outcome.field,text:messages[outcome.code as keyof typeof messages]||messages.usernameFormat});return;}
   if(!Object.keys(outcome.patch).length){setDraft(outcome.normalized);return;}
-  saving.current=true;setBusy(true);
-  try{const result=await updateProfileServerAction(outcome.patch);if(!result.success)throw Error();baselineRef.current=outcome.normalized;setBaseline(outcome.normalized);setDraft(outcome.normalized);setSuccess(t('Profil değişiklikleri kaydedildi.','Profile changes saved.'));await refreshProfile();}
-  catch{setError({text:t('Profil kaydedilemedi. Değişiklikleriniz korunuyor.','Could not save your profile. Your changes are still here.')});}
-  finally{saving.current=false;setBusy(false);}
+  saving.current=true;setBusy(true);const owner=user.id,generation=++saveGeneration.current;const active=()=>accountRef.current===owner&&saveGeneration.current===generation;
+  try{const result=await updateProfileServerAction(outcome.patch);if(!active())return;if(!result.success)throw Error();baselineRef.current=outcome.normalized;setBaseline(outcome.normalized);setDraft(outcome.normalized);setSuccess(t('Profil değişiklikleri kaydedildi.','Profile changes saved.'));await refreshProfile();}
+  catch{if(active())setError({text:t('Profil kaydedilemedi. Değişiklikleriniz korunuyor.','Could not save your profile. Your changes are still here.')});}
+  finally{if(active()){saving.current=false;setBusy(false);}}
  };
- const discard=async()=>{if(!dirty||busy)return;if(!await confirmAction({title:t('Değişiklikleri geri al?','Discard changes?'),description:t('Son kaydedilen profil bilgileri geri yüklenecek.','Your last saved profile details will be restored.'),actionLabel:t('Değişiklikleri geri al','Discard changes'),destructive:true}))return;setDraft(baseline);setError(null);setSuccess('');};
- const go=async(e:React.MouseEvent<HTMLAnchorElement>,href:string)=>{if(!dirty||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(await confirmAction({title:t('Kaydedilmemiş değişiklikler','Unsaved changes'),description:t('Bu sayfadan ayrılırsanız kaydedilmemiş profil düzenlemeleri kaybolur.','Leaving this page will discard unsaved profile edits.'),actionLabel:t('Sayfadan ayrıl','Leave page'),destructive:true}))router.push(href);};
- const refresh=async()=>{if(refreshing)return;setRefreshing(true);try{await refreshProfile();}finally{setRefreshing(false);}};
+ const discard=async()=>{if(!dirty||busy||!user)return;const owner=user.id;if(!await confirmAction({title:t('Değişiklikleri geri al?','Discard changes?'),description:t('Son kaydedilen profil bilgileri geri yüklenecek.','Your last saved profile details will be restored.'),actionLabel:t('Değişiklikleri geri al','Discard changes'),destructive:true})||accountRef.current!==owner)return;setDraft(baselineRef.current);setError(null);setSuccess('');};
+ const go=async(e:React.MouseEvent<HTMLAnchorElement>,href:string)=>{if(!dirty||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!user)return;e.preventDefault();const owner=user.id;if(await confirmAction({title:t('Kaydedilmemiş değişiklikler','Unsaved changes'),description:t('Bu sayfadan ayrılırsanız kaydedilmemiş profil düzenlemeleri kaybolur.','Leaving this page will discard unsaved profile edits.'),actionLabel:t('Sayfadan ayrıl','Leave page'),destructive:true})&&accountRef.current===owner)router.push(href);};
+ const refresh=async()=>{if(refreshing||!user)return;const owner=user.id;setRefreshing(true);try{await refreshProfile();}finally{if(accountRef.current===owner)setRefreshing(false);}};
  if(authLoading)return <div className="ef-state" role="status"><Loader2 size={23} className="animate-spin" aria-hidden="true"/>{t('Profil yükleniyor…','Loading your profile…')}</div>;
  if(!user)return <section className="ef-panel max-w-lg mx-auto ef-auth-body space-y-4"><User size={30} aria-hidden="true"/><h1 className="text-2xl font-bold font-heading">{t('Profil ve tercihler','Profile and preferences')}</h1><p className="text-fg-3">{t('Hesabınızı ve tercihlerinizi düzenlemek için giriş yapın.','Sign in to edit your account and preferences.')}</p><Link href="/login?returnTo=%2Fprofile" className="ef-primary">{t('Giriş yap','Sign in')}</Link></section>;
- if(!profile||!ready)return <section className="ef-panel max-w-lg mx-auto ef-auth-body space-y-4"><h1 className="text-2xl font-bold">{t('Profil bilgileri','Profile details')}</h1><p role="status">{t('Profil bilgileri şu anda alınamıyor. Tekrar deneyebilirsiniz.','Your profile details are temporarily unavailable. You can retry.')}</p><button className="ef-secondary" type="button" disabled={refreshing} onClick={refresh}><RefreshCw size={17} aria-hidden="true"/>{t('Tekrar dene','Try again')}</button></section>;
+ if(!profile||!accountReady)return <section className="ef-panel max-w-lg mx-auto ef-auth-body space-y-4"><h1 className="text-2xl font-bold">{t('Profil bilgileri','Profile details')}</h1><p role="status">{t('Profil bilgileri şu anda alınamıyor. Tekrar deneyebilirsiniz.','Your profile details are temporarily unavailable. You can retry.')}</p><button className="ef-secondary" type="button" disabled={refreshing} onClick={refresh}><RefreshCw size={17} aria-hidden="true"/>{t('Tekrar dene','Try again')}</button></section>;
  return <div className="ef-discussion-workspace space-y-6">
-  <nav aria-label={t('Sayfa yolu','Breadcrumb')} className="ef-breadcrumb"><Link href="/">{t('Ana sayfa','Home')}</Link><span aria-hidden="true">/</span><span aria-current="page">{t('Profil ve ayarlar','Profile & settings')}</span></nav>
+  <nav aria-label={t('Sayfa yolu','Breadcrumb')} className="ef-breadcrumb"><Link href="/" onClick={e=>go(e,'/')}>{t('Ana sayfa','Home')}</Link><span aria-hidden="true">/</span><span aria-current="page">{t('Profil ve ayarlar','Profile & settings')}</span></nav>
   <section className="ef-profile-hero">
    <div className="ef-profile-identity"><UserAvatar src={profile.avatar_url} username={draft.username} name={draft.fullName||profile.full_name} size="xl" decorative/><div className="min-w-0"><UserRoleBadge role={profile.role}/><h1 className="break-words">{draft.fullName||draft.username||t('Kullanıcı profili','User profile')}</h1><p className="break-all">@{draft.username}</p><p className="break-all">{user.email||''}</p></div></div>
    <div className="ef-profile-actions"><Link href={'/profile/'+user.id} onClick={e=>go(e,'/profile/'+user.id)} className="ef-secondary"><ExternalLink size={17} aria-hidden="true"/>{t('Herkese açık profil','Public profile')}</Link><Link href="/messages" onClick={e=>go(e,'/messages')} className="ef-primary"><MessageSquare size={17} aria-hidden="true"/>{t('Özel mesajlar','Direct messages')}</Link></div>
@@ -73,9 +75,9 @@ export default function ProfileManagementPage(){
      <div className="ef-confirm-actions"><button className="ef-secondary" type="button" disabled={!dirty||busy} onClick={discard}><RotateCcw size={17} aria-hidden="true"/>{t('Değişiklikleri geri al','Discard edits')}</button><button className="ef-primary" type="submit" disabled={readOnly||!dirty||busy}>{busy?<Loader2 size={17} className="animate-spin" aria-hidden="true"/>:<Save size={17} aria-hidden="true"/>}{busy?t('Kaydediliyor…','Saving…'):t('Değişiklikleri kaydet','Save changes')}</button></div>
     </form>
    </section>
-   <section className="ef-panel ef-auth-body" aria-label={t('Profil fotoğrafı','Profile picture')}><AvatarUploader userId={user.id} avatarUrl={profile.avatar_url||null} name={profile.full_name} username={profile.username} onChanged={refreshProfile} readOnly={readOnly}/></section>
+   <section className="ef-panel ef-auth-body" aria-label={t('Profil fotoğrafı','Profile picture')}><AvatarUploader key={user.id} userId={user.id} avatarUrl={profile.avatar_url||null} name={profile.full_name} username={profile.username} onChanged={refreshProfile} readOnly={readOnly}/></section>
    <section className="ef-panel"><div className="ef-panel-heading"><div><h2>{t('Tercihler ve erişilebilirlik','Preferences and accessibility')}</h2><p>{t('Bildirim, gizlilik ve erişilebilirlik tercihleri ayrı yönetilir.','Notifications, privacy and accessibility are handled separately.')}</p></div><Link href="/tercihler" onClick={e=>go(e,'/tercihler')} className="ef-secondary"><Settings size={17} aria-hidden="true"/>{t('Tercihlere git','Open preferences')}</Link></div></section>
-   <ChangePasswordCard user={user} readOnly={readOnly}/>
+   <ChangePasswordCard key={user.id} user={user} readOnly={readOnly}/>
   </div><div className="min-w-0"><ClassicSidebar/></div></div>{confirmationDialog}
  </div>;
 }

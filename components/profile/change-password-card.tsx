@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useId, useState, useEffect, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { KeyRound, Loader2, CheckCircle2, AlertCircle, Circle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -8,6 +8,7 @@ import { PasswordField } from '@/components/auth/password-field';
 import { useFormatAuthError } from '@/components/auth/use-auth-error';
 import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
 import { useUiText } from '@/hooks/use-ui-text';
+import {useAuth} from '@/components/providers/auth-provider';
 
 type Status = { type: 'success' | 'error'; text: string } | null;
 
@@ -39,6 +40,11 @@ function Rule({ ok, children }: { ok: boolean; children: React.ReactNode }) {
  */
 export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnly?:boolean }) {
   const t=useUiText();
+  const {user:currentViewer}=useAuth();
+  const mounted=useRef(false),active=useRef(false),viewerRef=useRef(currentViewer?.id),readOnlyRef=useRef(readOnly);
+  viewerRef.current=currentViewer?.id;readOnlyRef.current=readOnly;
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+  const currentAccount=()=>mounted.current&&viewerRef.current===user.id&&!readOnlyRef.current;
   const formatAuthError=useFormatAuthError();
   const ids = { current: useId(), next: useId(), confirm: useId(), rules: useId() };
   const [current, setCurrent] = useState('');
@@ -53,48 +59,52 @@ export function ChangePasswordCard({ user,readOnly=false }: { user: User;readOnl
 
   const handleChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(readOnly||busy)return;
+    if(!currentAccount()||busy||active.current||!user.email)return;
     setStatus(null);
     if (!current) return setStatus({ type: 'error', text: t("Lütfen mevcut şifrenizi girin.","Enter your current password.") });
     if (!isValid) return setStatus({ type: 'error', text: t('Yeni şifre belirtilen kuralları karşılamıyor.','Your new password does not meet the listed requirements.') });
     if (!isMatching) return setStatus({ type: 'error', text: t("Yeni şifreler birbiriyle eşleşmiyor.","The new passwords do not match.") });
     if (next === current) return setStatus({ type: 'error', text: t("Yeni şifre mevcut şifrenizle aynı olamaz.","The new password must differ from your current one.") });
 
-    setBusy(true);
+    active.current=true;setBusy(true);
     try {
-      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email!, password: current });
-      if (verifyError) {
+      const {data:verified,error: verifyError} = await supabase.auth.signInWithPassword({ email: user.email!, password: current });
+      if(!currentAccount())return;
+      if (verifyError||verified.user?.id!==user.id) {
         setStatus({ type: 'error', text: t("Mevcut şifreniz doğru değil.","Current password is incorrect.") });
         return;
       }
       const { error } = await supabase.auth.updateUser({ password: next });
+      if(!currentAccount())return;
       if (error) throw error;
       const {error:otherSessionsError}=await supabase.auth.signOut({ scope: 'others' });
+      if(!currentAccount())return;
       setCurrent('');
       setNext('');
       setConfirm('');
       setStatus({ type: 'success', text: otherSessionsError?t("Şifreniz değişti. Diğer cihazların oturumu kapatılamadı; güvenlik ayarlarını kontrol edin.","Your password changed, but other sessions could not be signed out. Review your security settings."):t("Şifreniz değiştirildi. Diğer cihazlardaki oturumlarınız kapatıldı.","Your password was changed and other sessions were signed out.") });
     } catch (err) {
-      setStatus({ type: 'error', text: formatAuthError(err, t("Şifre değiştirilemedi. Lütfen tekrar deneyin.","Could not change password. Please try again.")) });
+      if(currentAccount())setStatus({ type: 'error', text: formatAuthError(err, t("Şifre değiştirilemedi. Lütfen tekrar deneyin.","Could not change password. Please try again.")) });
     } finally {
-      setBusy(false);
+      active.current=false;if(currentAccount())setBusy(false);
     }
   };
 
   const handleSendSetupLink = async () => {
-    if(readOnly||busy)return;
+    if(!currentAccount()||busy||active.current||!user.email)return;
     setStatus(null);
-    setBusy(true);
+    active.current=true;setBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(user.email!, {
         redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
       });
+      if(!currentAccount())return;
       if (error) throw error;
       setStatus({ type: 'success', text: t(`Şifre belirleme bağlantısı ${user.email} adresine gönderildi.`,`A password setup link was sent to ${user.email}.`) });
     } catch (err) {
-      setStatus({ type: 'error', text: formatAuthError(err, t("Bağlantı gönderilemedi. Lütfen biraz sonra tekrar deneyin.","Could not send link. Please try again.")) });
+      if(currentAccount())setStatus({ type: 'error', text: formatAuthError(err, t("Bağlantı gönderilemedi. Lütfen biraz sonra tekrar deneyin.","Could not send link. Please try again.")) });
     } finally {
-      setBusy(false);
+      active.current=false;if(currentAccount())setBusy(false);
     }
   };
 

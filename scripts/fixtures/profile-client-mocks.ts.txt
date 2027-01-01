@@ -1,0 +1,18 @@
+// Append ONLY to the isolated synthetic profile fixture's lib/supabase.ts.
+// All returned account records and counters are fake. No network/credentials.
+if(typeof window!=='undefined'){
+ const holder=window as typeof window&{__efProfileMock?:{verifies:number;passwordUpdates:number;uploads:number;avatarSaves:number}};
+ const tally=holder.__efProfileMock={verifies:0,passwordUpdates:0,uploads:0,avatarSaves:0};
+ const auth=supabase.auth as any;
+ auth.signInWithPassword=async ({email}:{email:string})=>{
+  tally.verifies++;await new Promise(resolve=>setTimeout(resolve,700));
+  return {error:null,data:{user:{id:email==='second@example.invalid'?'00000000-0000-4000-8000-000000000002':'00000000-0000-4000-8000-000000000001'}}};
+ };
+ auth.updateUser=async()=>{tally.passwordUpdates++;return {error:null,data:{}}};
+ auth.signOut=async()=>({error:null});
+ auth.resetPasswordForEmail=async()=>({error:null,data:{}});
+ (supabase.storage as any).from=()=>({
+  upload:async()=>{tally.uploads++;await new Promise(resolve=>setTimeout(resolve,650));return {error:null,data:{}}},
+  getPublicUrl:()=>({data:{publicUrl:'https://synthetic.supabase.invalid/storage/v1/object/public/avatars/fixture.png'}})
+ });
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useRef, useState, useEffect } from 'react';
 import { Camera, Trash2, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { UserAvatar } from '@/components/ui/user-avatar';
@@ -9,6 +9,7 @@ import { processAvatarImage } from '@/lib/avatar-image';
 import { updateAvatarAction } from '@/app/actions';
 import { useConfirmAction } from '@/components/layout/confirm-action';
 import { useUiText } from '@/hooks/use-ui-text';
+import {useAuth} from '@/components/providers/auth-provider';
 
 interface AvatarUploaderProps {
   userId: string;
@@ -28,7 +29,12 @@ type Status = { type: 'progress' | 'success' | 'error'; text: string } | null;
 export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, readOnly=false }: AvatarUploaderProps) {
   const t=useUiText();
   const {confirmAction,confirmationDialog}=useConfirmAction();
-  const active=useRef(false);
+  const active=useRef(false),mounted=useRef(false);
+  const {user}=useAuth();
+  const accountRef=useRef(user?.id),readOnlyRef=useRef(readOnly);
+  accountRef.current=user?.id;readOnlyRef.current=readOnly;
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+  const currentAccount=()=>mounted.current&&accountRef.current===userId&&!readOnlyRef.current;
   const inputId = useId();
   const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,16 +42,19 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
   const busy = status?.type === 'progress';
 
   const save = async (url: string | null, success: string) => {
+    if(!currentAccount())return;
     const result = await updateAvatarAction(url);
+    if(!currentAccount())return;
     if (!result.success) throw new Error(result.error);
     await onChanged();
+    if(!currentAccount())return;
     setStatus({ type: 'success', text: success });
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file||readOnly||active.current) return;
+    if (!file||!currentAccount()||active.current) return;
     const problem = validateAvatarFile(file);
     if (problem) return setStatus({ type: 'error', text: file.size>10*1024*1024?t('Resim en fazla 10 MB olabilir.','The image must be 10 MB or smaller.'):t('Desteklenen bir resim dosyası seçin.','Choose a supported image file.') });
     active.current=true;
@@ -53,6 +62,7 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
     try {
       setStatus({ type: 'progress', text: t("Fotoğraf hazırlanıyor...","Preparing image…") });
       const { blob, extension } = await processAvatarImage(file);
+      if(!currentAccount())return;
       setStatus({ type: 'progress', text: t("Fotoğraf yükleniyor...","Uploading image…") });
       const path = avatarObjectPath(userId, extension);
       const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, blob, {
@@ -60,23 +70,24 @@ export function AvatarUploader({ userId, avatarUrl, name, username, onChanged, r
         cacheControl: '31536000',
         upsert: false,
       });
+      if(!currentAccount())return;
       if (error) throw new Error(t("Fotoğraf yüklenemedi. Lütfen tekrar deneyin.","Could not upload the image. Please try again."));
       const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
       await save(data.publicUrl, t("Profil resminiz güncellendi.","Profile picture updated."));
     } catch (err) {
-      setStatus({ type: 'error', text: t("Fotoğraf yüklenemedi. Yeniden deneyin.","Could not upload the picture. Try again.") });
+      if(currentAccount())setStatus({ type: 'error', text: t("Fotoğraf yüklenemedi. Yeniden deneyin.","Could not upload the picture. Try again.") });
     } finally {active.current=false;}
   };
 
   const handleRemove = async () => {
-    if(readOnly||active.current)return;
-    if(!await confirmAction({title:t('Profil resmini kaldır?','Remove profile picture?'),description:t('Profilinizde artık fotoğraf yerine baş harfleriniz gösterilir.','Your profile will show your initials instead of this picture.'),actionLabel:t('Profil resmini kaldır','Remove picture'),destructive:true}))return;
+    if(!currentAccount()||active.current)return;
     active.current=true;
+    if(!await confirmAction({title:t('Profil resmini kaldır?','Remove profile picture?'),description:t('Profilinizde artık fotoğraf yerine baş harfleriniz gösterilir.','Your profile will show your initials instead of this picture.'),actionLabel:t('Profil resmini kaldır','Remove picture'),destructive:true})||!currentAccount()){active.current=false;return;}
     try {
       setStatus({ type: 'progress', text: t("Profil resmi kaldırılıyor...","Removing profile picture…") });
       await save(null, t("Profil resminiz kaldırıldı.","Profile picture removed."));
     } catch (err) {
-      setStatus({ type: 'error', text: t("Profil resmi kaldırılamadı.","Could not remove the profile picture.") });
+      if(currentAccount())setStatus({ type: 'error', text: t("Profil resmi kaldırılamadı.","Could not remove the profile picture.") });
     } finally {active.current=false;}
   };
 

@@ -1,0 +1,7 @@
+// Synthetic fixture-only action. No live DB/auth/storage operation.
+export async function updateProfileServerAction(profileData:{username?:string;fullName?:string|null;bio?:string|null;avatarUrl?:string|null;accessibilityPrefs?:any;notificationPrefs?:any}){
+ if(process.env.VERCEL_ENV==='preview')return {success:false,error:'Unexpected preview save'};
+ await new Promise(resolve=>setTimeout(resolve,850));
+ if(profileData.bio==='Fixture failure')return {success:false,error:'Synthetic save error'};
+ return {success:true};
+}
