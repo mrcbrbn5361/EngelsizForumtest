@@ -15,7 +15,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
  * Tells the visitor to confirm their email address and lets them request a new confirmation email.
  * Shown after sign-up and when someone tries to log in before confirming.
  */
-export function VerifyEmailNotice({ email, startWithCooldown = true, destination='/discussions' }: { email: string; startWithCooldown?: boolean; destination?:string }) {
+export function VerifyEmailNotice({ email, startWithCooldown = true, destination='/discussions', focusRef }: { email: string; startWithCooldown?: boolean; destination?:string; focusRef?:React.RefObject<HTMLElement|null> }) {
   const t = useTranslations('auth.verifyEmail');
   const shared=useTranslations('auth.shared');
   const {readOnly}=useAuth();
@@ -51,7 +51,7 @@ export function VerifyEmailNotice({ email, startWithCooldown = true, destination
   };
 
   return (
-    <section aria-labelledby="verify-email-title" className="space-y-4 text-sm text-fg-3">
+    <section ref={focusRef} tabIndex={focusRef?-1:undefined} aria-labelledby="verify-email-title" className="space-y-4 text-sm text-fg-3">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-md bg-emerald-500/15 text-emerald-400 light:text-emerald-700 border border-emerald-500/30 flex items-center justify-center shrink-0">
           <MailCheck size={20} aria-hidden="true" />

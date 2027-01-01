@@ -70,11 +70,13 @@ export function AuthCard({
 }
 
 /** Success or error message inside an auth card. */
-export function AuthAlert({ type, id, children }: { type: 'success' | 'error'; id?: string; children: React.ReactNode }) {
+export function AuthAlert({ type, id, children, focusRef }: { type: 'success' | 'error'; id?: string; children: React.ReactNode; focusRef?: React.RefObject<HTMLDivElement | null> }) {
   const Icon = type === 'success' ? CheckCircle2 : AlertCircle;
   return (
     <div
       id={id}
+      ref={focusRef}
+      tabIndex={focusRef?-1:undefined}
       role={type === 'error' ? 'alert' : 'status'}
       className={`flex items-start gap-3 p-4 rounded-md border text-sm font-medium ${
         type === 'success'

@@ -1,6 +1,6 @@
 'use client';
 
-import React,{useState,useEffect,useRef,Suspense} from 'react';
+import React,{useState,useEffect,useLayoutEffect,useRef,Suspense} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {supabase} from '@/lib/supabase';
@@ -21,27 +21,51 @@ function LoginForm(){
  const destination=sanitizeRedirectPath(params.get('returnTo')||params.get('redirect')||params.get('redirectTo'),'/');
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[remember,setRemember]=useState(true),[busy,setBusy]=useState<'password'|'google'|null>(null),[error,setError]=useState(''),[unconfirmedEmail,setUnconfirmedEmail]=useState<string|null>(null);
  const pending=useRef(false);
+ const errorFeedbackRef=useRef<HTMLDivElement>(null),verificationFeedbackRef=useRef<HTMLElement>(null);
+ const pendingFeedback=useRef<{kind:'error'|'verification';origin:HTMLElement|null}|null>(null);
+ // Native disabled controls lose focus during authentication. Restore keyboard
+ // orientation to the actual feedback once it is rendered, unless the user
+ // deliberately moved to another control while the request was pending.
+ useLayoutEffect(()=>{
+  const request=pendingFeedback.current;
+  if(busy||!request)return;
+  pendingFeedback.current=null;
+  if(authLoading||user)return;
+  if(document.activeElement!==document.body&&document.activeElement!==request.origin)return;
+  (request.kind==='verification'?verificationFeedbackRef.current:errorFeedbackRef.current)?.focus();
+ },[busy,error,unconfirmedEmail,user,authLoading]);
  const callbackError=Boolean(params.get('error')),success=params.get('success')==='password-reset';
  useEffect(()=>{if(!authLoading&&user)router.replace(destination);},[user,authLoading,router,destination]);
  const saveRemember=()=>{document.cookie=rememberCookieString(remember,window.location.protocol==='https:');};
  const handleLogin=async(e:React.FormEvent)=>{
-  e.preventDefault();if(pending.current)return;pending.current=true;setBusy('password');setError('');setUnconfirmedEmail(null);
+  e.preventDefault();if(pending.current)return;
+  const origin=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  pending.current=true;pendingFeedback.current=null;setBusy('password');setError('');setUnconfirmedEmail(null);
   try{saveRemember();const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;router.replace(destination);}
-  catch(err:any){if(err?.code==='email_not_confirmed'||/email not confirmed/i.test(err?.message||''))setUnconfirmedEmail(email.trim());
-    else setError(t('failure',{reason:formatAuthError(err,t('failureDefault'))}));}
+  catch(err:any){
+    if(err?.code==='email_not_confirmed'||/email not confirmed/i.test(err?.message||'')){
+      pendingFeedback.current={kind:'verification',origin};setUnconfirmedEmail(email.trim());
+    }else{
+      pendingFeedback.current={kind:'error',origin};
+      const reason=formatAuthError(err?.code==='invalid_credentials'?'Invalid login credentials':err,t('failureDefault'));
+      setError(t('failure',{reason}));
+    }
+  }
   finally{pending.current=false;setBusy(null);}
  };
  const google=async()=>{
-  if(pending.current)return;pending.current=true;setBusy('google');setError('');
+  if(pending.current)return;
+  const origin=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  pending.current=true;pendingFeedback.current=null;setBusy('google');setError('');
   try{saveRemember();const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:`${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`}});if(error)throw error;}
-  catch(err){setError(t('googleFailure',{reason:formatAuthError(err,t('googleFailureDefault'))}));}
+  catch(err){pendingFeedback.current={kind:'error',origin};setError(t('googleFailure',{reason:formatAuthError(err,t('googleFailureDefault'))}));}
   finally{pending.current=false;setBusy(null);}
  };
  const registrationHref='/register?returnTo='+encodeURIComponent(destination);
  return <AuthCard crumb={t('breadcrumb')} icon={LogIn} title={t('heading')} subtitle={t('subtitle')}>
   {success&&!error&&<AuthAlert type="success">{resetText('successNotice')}</AuthAlert>}
-  {(error||callbackError)&&<AuthAlert type="error" id="login-error">{error||t('callbackError')}</AuthAlert>}
-  {unconfirmedEmail&&<VerifyEmailNotice email={unconfirmedEmail} startWithCooldown={false} destination={destination}/>}
+  {(error||callbackError)&&<AuthAlert type="error" id="login-error" focusRef={errorFeedbackRef}>{error||t('callbackError')}</AuthAlert>}
+  {unconfirmedEmail&&<VerifyEmailNotice email={unconfirmedEmail} startWithCooldown={false} destination={destination} focusRef={verificationFeedbackRef}/>}
   <form onSubmit={handleLogin} aria-busy={busy==='password'} className="space-y-4">
    <div className="space-y-2"><label htmlFor="login-email" className={authLabelClass}>{shared('emailLabel')} <span aria-hidden="true">*</span></label><div className="relative"><Mail size={18} aria-hidden="true" className="ef-auth-field-icon"/><input id="login-email" type="email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setError('');setUnconfirmedEmail(null);}} className={authInputClass} placeholder={shared('emailPlaceholder')} required disabled={Boolean(busy)} aria-describedby={error?'login-error':undefined}/></div></div>
    <div className="space-y-2"><div className="ef-auth-labelrow"><label htmlFor="login-password" className={authLabelClass}>{shared('passwordLabel')} <span aria-hidden="true">*</span></label><Link className="ef-text-link" href="/auth/forgot-password">{t('forgotPassword')}</Link></div><PasswordField id="login-password" value={password} onChange={v=>{setPassword(v);setError('');}} autoComplete="current-password" disabled={Boolean(busy)} describedBy={error?'login-error':undefined}/></div>
