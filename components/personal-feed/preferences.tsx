@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useLocale} from 'next-intl';
 import {usePersonalFeed} from './use-personal-feed';
 import {EMPTY_PERSONAL_FEED,FEED_FREQUENCIES,INTEREST_IDS,PERSONAL_INTERESTS,type FeedFrequency,type InterestId,type PersonalFeedPrefs} from '@/lib/personal-feed';
+import {sameFeedSelection} from '@/lib/personal-feed-device-write';
 import './personal-feed.css';
 
 const frequencies:Record<FeedFrequency,{tr:string;en:string}> = {
@@ -16,21 +17,33 @@ const frequencies:Record<FeedFrequency,{tr:string;en:string}> = {
 
 export default function PersonalFeedPreferences({accountId}:{accountId:string}){
  const lang=useLocale()==='en'?'en':'tr',t=(tr:string,en:string)=>lang==='tr'?tr:en;
- const {prefs,ready,available,save}=usePersonalFeed(accountId);
+ const {prefs,ready,available,saveSelection}=usePersonalFeed(accountId);
  const [draft,setDraft]=useState<PersonalFeedPrefs>(EMPTY_PERSONAL_FEED);
  const [status,setStatus]=useState('');
- useEffect(()=>{if(ready)setDraft({...prefs,interests:[...prefs.interests]});},[prefs,ready]);
+ const [reviewed,setReviewed]=useState<PersonalFeedPrefs|null>(null);
+ const dirty=!!reviewed&&!sameFeedSelection(draft,reviewed);
+ const conflict=!!reviewed&&dirty&&!sameFeedSelection(prefs,reviewed);
+ useEffect(()=>{
+  if(!ready)return;
+  if(!reviewed||!dirty){setDraft({...prefs,interests:[...prefs.interests]});setReviewed(prefs);}
+ },[prefs,ready,reviewed,dirty]);
+ const reload=()=>{setDraft({...prefs,interests:[...prefs.interests]});setReviewed(prefs);setStatus('');};
+ const conflictText=t('Seçimler başka bir sekmede değişti. Güncel seçimleri yükleyip tekrar düzenleyin.','Choices changed in another tab. Load the current choices and edit again.');
  const change=(patch:Partial<PersonalFeedPrefs>)=>{setDraft(previous=>({...previous,...patch}));setStatus('');};
  const toggle=(id:InterestId)=>change({interests:draft.interests.includes(id)?draft.interests.filter(x=>x!==id):[...draft.interests,id]});
  const apply=()=>{
-  if(!ready||!draft.enabled||!draft.interests.length)return;
-  const now=Date.now(),same=!!prefs.enabled&&prefs.interests.length===draft.interests.length&&prefs.interests.every(id=>draft.interests.includes(id))&&prefs.frequency===draft.frequency;
-  if(save({...draft,seenAt:same?prefs.seenAt??now:now}))setStatus(t('Tercihler yalnızca bu cihazda kaydedildi.','Preferences saved on this device only.'));
-  else setStatus(t('Tarayıcı depolaması kullanılamıyor; tercihler kaydedilmedi.','Browser storage is unavailable; preferences were not saved.'));
+  if(!ready||!reviewed||conflict||!draft.enabled||!draft.interests.length)return;
+  const result=saveSelection(draft,reviewed);
+  if(result==='saved'){
+   setReviewed(draft);
+   setStatus(t('Tercihler yalnızca bu cihazda kaydedildi.','Preferences saved on this device only.'));
+  }else setStatus(result==='conflict'?conflictText:t('Tarayıcı depolaması kullanılamıyor; tercihler kaydedilmedi.','Browser storage is unavailable; preferences were not saved.'));
  };
  const clear=()=>{
-  if(save(EMPTY_PERSONAL_FEED)){setDraft(EMPTY_PERSONAL_FEED);setStatus(t('Kişiselleştirme kapatıldı; kayıtlı seçimler silindi.','Personalisation turned off; saved choices removed.'));}
-  else setStatus(t('Kayıtlı tercihler silinemedi.','Could not remove the saved preferences.'));
+  if(!reviewed||conflict)return;
+  const result=saveSelection(EMPTY_PERSONAL_FEED,reviewed);
+  if(result==='saved'){setDraft(EMPTY_PERSONAL_FEED);setReviewed(EMPTY_PERSONAL_FEED);setStatus(t('Kişiselleştirme kapatıldı; kayıtlı seçimler silindi.','Personalisation turned off; saved choices removed.'));}
+  else setStatus(result==='conflict'?conflictText:t('Kayıtlı tercihler silinemedi.','Could not remove the saved preferences.'));
  };
  return <section className="ef-panel ef-personal-prefs" id="personal-feed" tabIndex={-1} aria-labelledby="personal-feed-title">
   <div className="ef-panel-heading"><div><h2 id="personal-feed-title"><Compass size={20} aria-hidden="true"/> {t('Kişisel gündem ve bildirim tercihleri','Personal feed and updates')}</h2><p>{t('Yalnızca seçtiğiniz konuları öne çıkarın. Bu özellik AI kredisi kullanmaz.','Prioritise only topics you choose. This feature uses no AI credits.')}</p></div><Link prefetch={false} href="/" className="ef-secondary">{t('Gündeme git','Open feed')}</Link></div>
@@ -49,10 +62,11 @@ export default function PersonalFeedPreferences({accountId}:{accountId:string}){
     </label>
     {draft.enabled&&!draft.interests.length&&<p className="ef-subtle">{t('Kaydetmek için en az bir ilgi alanı seçin.','Choose at least one interest to save.')}</p>}
     <div className="ef-personal-actions">
-     <button type="button" className="ef-primary" disabled={!draft.enabled||!draft.interests.length} onClick={apply}><Check size={17} aria-hidden="true"/>{t('Bu cihazda kaydet','Save on this device')}</button>
-     <button type="button" className="ef-secondary" onClick={clear} disabled={!prefs.enabled&&!draft.enabled&&!draft.interests.length}><Trash2 size={17} aria-hidden="true"/>{t('Kapat ve seçimleri sil','Turn off and clear choices')}</button>
+     <button type="button" className="ef-primary" disabled={!reviewed||conflict||!draft.enabled||!draft.interests.length} onClick={apply}><Check size={17} aria-hidden="true"/>{t('Bu cihazda kaydet','Save on this device')}</button>
+     <button type="button" className="ef-secondary" onClick={clear} disabled={!reviewed||conflict||(!prefs.enabled&&!draft.enabled&&!draft.interests.length)}><Trash2 size={17} aria-hidden="true"/>{t('Kapat ve seçimleri sil','Turn off and clear choices')}</button>
     </div>
-    {status&&<p role="status" className="ef-subtle">{status}</p>}
+    {conflict&&<div role="status" className="ef-subtle"><p>{conflictText}</p><button type="button" className="ef-secondary" onClick={reload}>{t('Güncel seçimleri yükle','Load current choices')}</button></div>}
+    {status&&!conflict&&<p role="status" className="ef-subtle">{status}</p>}
    </>}
   </div>
  </section>;
