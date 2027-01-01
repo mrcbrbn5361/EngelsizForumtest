@@ -1131,14 +1131,15 @@ export async function sendVoiceMessageAction(_params: {
 
 /**
  * True when the recipient has not turned this notification type off on /tercihler.
- * Fails open (sends) when preferences cannot be read.
+ * Unknown lookup state suppresses optional notifications; verified legacy NULL keeps defaults.
  */
 async function recipientWantsNotification(serviceClient: ReturnType<typeof getSupabaseServer>, recipientId: string, type: string): Promise<boolean> {
   try {
-    const { data } = await serviceClient.from('profiles').select('notification_prefs').eq('id', recipientId).maybeSingle();
-    return wantsNotification(data?.notification_prefs, type);
+    const { data, error } = await serviceClient.from('profiles').select('id,notification_prefs').eq('id', recipientId).maybeSingle();
+    if (error || data?.id !== recipientId || data.notification_prefs === undefined) return false;
+    return wantsNotification(data.notification_prefs, type);
   } catch {
-    return true;
+    return false;
   }
 }
 

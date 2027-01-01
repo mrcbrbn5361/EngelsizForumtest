@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase-server',()=>({supabaseServer:{},getSupabaseServer:()=>{f
  let filters:Record<string,unknown>={},op='read',patch:Record<string,unknown>={};
  let q:any;
  const execute=()=>{
-  if(table==='profiles') return {data:{username:'Synthetic',notification_prefs:null},error:null};
+  if(table==='profiles') return {data:{id:filters.id,username:'Synthetic',notification_prefs:null},error:null};
   if(table==='notifications'){f.notifications++;return {data:null,error:null};}
   if(op==='read')return {data:f.wrongRow?{id:'wrong',follower_id:'other',following_id:'target'}:f.rows.find(row=>Object.entries(filters).every(([k,v])=>row[k]===v))||null,error:f.legacy&&('follower_id' in filters)?{code:'42703'}:f.lookupError};
   f.mutations.push({op,filters:{...filters}});
