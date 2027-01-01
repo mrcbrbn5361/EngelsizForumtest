@@ -1,0 +1,9 @@
+# Personal feed / Kişisel gündem
+
+The preview intentionally works without an AI provider, credits, additional network requests, new application routes or database changes. Users choose one or more broad topics explicitly in `/tercihler#personal-feed`; their own profile links to this private device setting. A verified signed-in account sees a home-page card that ranks already loaded, public forum topics by category (including known public parent categories) and recency. The latest six matching topics, their categories and official/primary source links are shown. Unknown/private categories are excluded. This does not read a member's biography, diagnosis, private messages, or infer a disability type.
+
+Choices are off by default and stored in browser storage under a separate account key. The feature hides on sign-out or an unverified account transition. Users explicitly clear preferences or mark new content as seen. The optional in-site indicator appears for matching topics after the previous mark and chosen interval; no notification is delivered outside the site. Shared-device users can remove choices. Account separation is a UI storage precaution, not encryption against another person who has access to the browser's storage.
+
+Primary sources are ordinary links, not a live article feed or an AI summary. This avoids false headlines and unexpected API costs. The WebMCP news tool indicates its existing provider dependency and that fallback text must not be represented as verified current news. No live tool calls or server handlers are changed.
+
+Future work is a separate, approved backend phase: verified source feeds and provenance, consent-aware account-synced options, scheduled delivery, server-enforced authorization and explicit deletion. No paid model is required for deterministic matching; optional summaries would require separate budget, provider and privacy decisions.

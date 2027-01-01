@@ -76,7 +76,7 @@ export default function ProfileManagementPage(){
     </form>
    </section>
    <section className="ef-panel ef-auth-body" aria-label={t('Profil fotoğrafı','Profile picture')}><AvatarUploader key={user.id} userId={user.id} avatarUrl={profile.avatar_url||null} name={profile.full_name} username={profile.username} onChanged={refreshProfile} readOnly={readOnly}/></section>
-   <section className="ef-panel"><div className="ef-panel-heading"><div><h2>{t('Tercihler ve erişilebilirlik','Preferences and accessibility')}</h2><p>{t('Bildirim, gizlilik ve erişilebilirlik tercihleri ayrı yönetilir.','Notifications, privacy and accessibility are handled separately.')}</p></div><Link href="/tercihler" onClick={e=>go(e,'/tercihler')} className="ef-secondary"><Settings size={17} aria-hidden="true"/>{t('Tercihlere git','Open preferences')}</Link></div></section>
+   <section className="ef-panel"><div className="ef-panel-heading"><div><h2>{t('Tercihler ve erişilebilirlik','Preferences and accessibility')}</h2><p>{t('Bildirim, gizlilik ve erişilebilirlik tercihleri ayrı yönetilir.','Notifications, privacy and accessibility are handled separately.')}</p></div><Link href="/tercihler" onClick={e=>go(e,'/tercihler')} className="ef-secondary"><Settings size={17} aria-hidden="true"/>{t('Tercihlere git','Open preferences')}</Link></div><div className="px-4 pb-4"><Link prefetch={false} href="/tercihler#personal-feed" onClick={e=>go(e,'/tercihler#personal-feed')} className="ef-secondary">{t('Kişisel gündem ve ilgi alanlarım','Personal feed and my interests')}</Link></div></section>
    <ChangePasswordCard key={user.id} user={user} readOnly={readOnly}/>
   </div><div className="min-w-0"><ClassicSidebar/></div></div>{confirmationDialog}
  </div>;

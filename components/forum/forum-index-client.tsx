@@ -7,6 +7,7 @@ import { Accessibility, ArrowRight, BookOpen, Calculator, Car, ChevronDown, Circ
 import { useAuth } from '@/components/providers/auth-provider';
 import { accountProfileForView } from '@/lib/account-profile-view';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import PersonalFeed from '@/components/personal-feed/feed';
 import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
 import { categoryLabel } from '@/lib/category-labels';
 import type { Category, Topic } from '@/types/database';
@@ -100,6 +101,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
 
       <div className="ef-forum-layout">
         <div className="min-w-0 space-y-8">
+          {user&&profile&&<PersonalFeed key={user.id} accountId={user.id} topics={initialTopics} categories={initialCategories} loading={topicLoading||categoryLoading} error={topicError||categoryError}/>}
           <section className="ef-panel" aria-labelledby="latest-discussions">
             <div className="ef-panel-heading"><div><h2 id="latest-discussions">{l.latest}</h2><p>{l.latestDesc}</p><p className="ef-subtle">{l.original}</p></div><Link className="ef-text-link" href={allDiscussionsUrl}>{l.allTopics}<ArrowRight size={15} aria-hidden="true" /></Link></div>
             <div className="ef-filter-bar">

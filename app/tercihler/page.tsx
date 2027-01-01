@@ -7,6 +7,8 @@ import { Bell, Shield, Cookie, Accessibility, Loader2, LogIn, RefreshCw } from '
 import { useAuth } from '@/components/providers/auth-provider';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
 import { SwitchRow } from '@/components/ui/switch-row';
+import PersonalFeedPreferences from '@/components/personal-feed/preferences';
+import {accountProfileForView} from '@/lib/account-profile-view';
 import { updatePreferencesAction } from '@/app/actions';
 import {supabase} from '@/lib/supabase';
 import {
@@ -52,7 +54,8 @@ function Section({ id, icon, title, children }: { id: string; icon: React.ReactN
 export default function PreferencesPage() {
   const t=useUiText();
   const notificationEnglish = {comment:{title:"When someone replies to my topic",desc:"A new reply to a topic you started"},like:{title:"When someone likes my topic",desc:"A new like on a topic you started"},follow:{title:"When someone follows me",desc:"A new follower"},message:{title:"When I get a direct message",desc:"A new private message"}};
-  const { user, loading: authLoading, readOnly } = useAuth();
+  const { user, profile, loading: authLoading, readOnly } = useAuth();
+  const personalAccount=accountProfileForView(user?.id,profile,authLoading);
   const { showReadingPresence, updateSettings, syncStatus, retrySync } = useAccessibility();
   const [notifications, setNotifications] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
   const [privacy, setPrivacy] = useState<PrivacyPrefs>(DEFAULT_PRIVACY_PREFS);
@@ -174,6 +177,7 @@ export default function PreferencesPage() {
         </Section>
       )}
 
+      {personalAccount&&user&&<PersonalFeedPreferences key={user.id} accountId={user.id}/>} 
       {user && (
         <Section id="pref-privacy" icon={<Shield size={18} />} title={t("Gizlilik","Privacy")}>
           {accountReady?<div className="space-y-2">
