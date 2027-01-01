@@ -53,21 +53,36 @@ export async function GET(request:NextRequest){
  const params=request.nextUrl.searchParams;
  const q=(params.get('q')||'').slice(0,160),category=params.get('category')||'';
  const terms=forumSearchTerms(q);
- const categoriesOnly=params.get('mode')==='categories';
- if(!categoriesOnly&&((!q.trim()&&!category)||(q.trim()&&!terms.length)||(category&&!isCategoryId(category)&&!isCategorySlug(category))))return empty();
+ const categoriesOnly=params.get('mode')==='categories',listMode=params.get('mode')==='discussions';
+ const rawPage=params.get('page')||'1',page=Number(rawPage);
+ const filter=params.get('filter')||'all';
+ const tab=['all','unanswered','solved','pinned','popular'].includes(filter)?filter:'all';
+ const emptyResult=()=>listMode?json({results:[],hasMore:false}):empty();
+ // Bound offset-based discovery requests while preserving the 20+1 UI page.
+ if(listMode&&(!/^\d+$/.test(rawPage)||!Number.isSafeInteger(page)||page<1||page>500))return json({error:'Invalid page'},400);
+ if(!categoriesOnly&&((!listMode&&!q.trim()&&!category)||(q.trim()&&!terms.length)||(category&&!isCategoryId(category)&&!isCategorySlug(category))))return emptyResult();
  try{
   const db=publicSearchClient();
   const categories=await readCategories(db);
   if(categoriesOnly)return json({categories:[...categories.values()]});
   const allowed=selectedCategories(categories,category);
-  if(!allowed.length)return empty();
+  if(!allowed.length)return emptyResult();
   const groups=await readGroups(db);
   const communityFilter=groups.size?`community_id.is.null,community_id.in.(${[...groups].join(',')})`:'community_id.is.null';
-  const queryFilter=terms.length?`and(or(${communityFilter}),or(${buildTopicSearchFilter(terms)}))`:communityFilter;
-  const {data,error}=await db.from('topics')
-   .select('id,title,content,author_id,category_id,community_id,views_count,comments_count,created_at,is_pinned,is_locked,is_solved,category:categories!inner(id,is_private),author:profiles(id,username,avatar_url)')
-   .in('category_id',allowed).or('is_private.eq.false,is_private.is.null',{referencedTable:'category'}).or(queryFilter)
-   .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(51);
+  const predicates=[`or(${communityFilter})`];
+  if(terms.length)predicates.push(`or(${buildTopicSearchFilter(terms)})`);
+  if(listMode&&tab==='unanswered')predicates.push('or(comments_count.is.null,comments_count.eq.0)');
+  const queryFilter=predicates.length===1?communityFilter:`and(${predicates.join(',')})`;
+  const fields='id,title,author_id,category_id,community_id,views_count,comments_count,created_at,is_pinned,is_locked,is_solved,category:categories!inner(id,is_private),author:profiles(id,username,avatar_url)';
+  const projection:string=listMode?fields:`id,title,content,author_id,category_id,community_id,views_count,comments_count,created_at,is_pinned,is_locked,is_solved,category:categories!inner(id,is_private),author:profiles(id,username,avatar_url)`;
+  let query=db.from('topics').select(projection)
+   .in('category_id',allowed).or('is_private.eq.false,is_private.is.null',{referencedTable:'category'}).or(queryFilter);
+  if(listMode&&tab==='solved')query=query.eq('is_solved',true);
+  if(listMode&&tab==='pinned')query=query.eq('is_pinned',true);
+  if(listMode)query=tab==='popular'?query.order('views_count',{ascending:false,nullsFirst:false}):query.order('is_pinned',{ascending:false});
+  query=query.order('created_at',{ascending:false}).order('id',{ascending:false});
+  const from=(page-1)*20;
+  const {data,error}=await (listMode?query.range(from,from+20):query.limit(51));
   if(error||!Array.isArray(data))return fail();
   // Recheck public ancestry and community scope after the topic query. This
   // is not atomic RLS, but does not serialize a row with contradictory visibility.
@@ -75,18 +90,20 @@ export async function GET(request:NextRequest){
   const finalAllowed=new Set(selectedCategories(finalCategories,category));
   const initialAllowed=new Set(allowed),seen=new Set<string>();
   const results=[];
-  for(const row of data){
+  for(const row of data as any[]){
    if(!validId(row.id)||seen.has(row.id)||!initialAllowed.has(row.category_id)||!finalAllowed.has(row.category_id))continue;
    const relation=exactRelation(row.category,row.category_id);
    if(!relation||!publicFlag(relation.is_private))continue;
    if(row.community_id!==null&&(!validId(row.community_id)||!groups.has(row.community_id)||!finalGroups.has(row.community_id)))continue;
    if(typeof row.title!=='string')continue;
+   if(listMode&&((tab==='solved'&&row.is_solved!==true)||(tab==='pinned'&&row.is_pinned!==true)||
+     (tab==='unanswered'&&row.comments_count!==null&&row.comments_count!==0)))continue;
    const author=exactRelation(row.author,row.author_id);
    seen.add(row.id);
    results.push({id:row.id,title:row.title,created_at:row.created_at,is_pinned:row.is_pinned,is_locked:row.is_locked,is_solved:row.is_solved,
     category:finalCategories.get(row.category_id),author:author?{id:author.id,username:author.username,avatar_url:author.avatar_url}:null,
-    replyCount:row.comments_count||0,viewCount:row.views_count||0,snippet:typeof row.content==='string'?discussionPlainText(row.content).slice(0,400):''});
+    replyCount:row.comments_count||0,viewCount:row.views_count||0,...(listMode?{}:{snippet:typeof row.content==='string'?discussionPlainText(row.content).slice(0,400):''})});
   }
-  return json({results:results.slice(0,50),truncated:results.length>50});
+  return listMode?json({results:results.slice(0,20),hasMore:results.length>20&&page<500}):json({results:results.slice(0,50),truncated:results.length>50});
  }catch{return fail()}
 }

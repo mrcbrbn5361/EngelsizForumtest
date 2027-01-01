@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,describe,expect,test,vi} from 'vitest';
 import {NextRequest} from 'next/server';
 import {GET} from '../api/search/route';
-const db=vi.hoisted(()=>({createClient:vi.fn(),from:vi.fn(),select:vi.fn(),or:vi.fn(),in:vi.fn(),order:vi.fn(),limit:vi.fn()}));
+const db=vi.hoisted(()=>({createClient:vi.fn(),from:vi.fn(),select:vi.fn(),or:vi.fn(),in:vi.fn(),order:vi.fn(),limit:vi.fn(),range:vi.fn(),eq:vi.fn()}));
 vi.mock('@supabase/supabase-js',()=>({createClient:db.createClient}));
 const uuid=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const root={id:uuid(1),parent_id:null,name:'Root',slug:'root',is_private:false};
@@ -24,7 +24,7 @@ beforeEach(()=>{
   reads[name]=(reads[name]||0)+1;
   const result=reads[name]>1&&final[name]?final[name]:tables[name];
   const query:any={select:(field:string)=>{db.select(name,field);return query},in:(...args:any[])=>{db.in(name,...args);return query},or:(...args:any[])=>{db.or(name,...args);return query},
-   order:(...args:any[])=>{db.order(name,...args);return query},limit:(...args:any[])=>{db.limit(name,...args);return query},then:(resolve:any)=>Promise.resolve(result).then(resolve)};
+   eq:(...args:any[])=>{db.eq(name,...args);return query},range:(...args:any[])=>{db.range(name,...args);return query},order:(...args:any[])=>{db.order(name,...args);return query},limit:(...args:any[])=>{db.limit(name,...args);return query},then:(resolve:any)=>Promise.resolve(result).then(resolve)};
   return query;
  });db.createClient.mockReturnValue({from:db.from});
 });
@@ -117,5 +117,77 @@ describe('public search actual server route',()=>{
   expect(body.results).toHaveLength(1);
   expect(db.in).toHaveBeenCalledWith('topics','category_id',[leaf.id]);
   expect(db.or.mock.calls.some(c=>String(c[1]).includes('title.ilike'))).toBe(false);
+ });
+});
+
+describe('public discussions list mode on the same verified discovery route',()=>{
+ test('unfiltered list reads 20+1 without fetching full content and preserves pinned/recency/id order',async()=>{
+  tables.topics.data=Array.from({length:21},(_,i)=>({...topic,id:uuid(200+i)}));
+  const response=await GET(request('mode=discussions&page=1'));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  const body=await response.json();
+  expect(body.results).toHaveLength(20);expect(body.hasMore).toBe(true);
+  expect(db.range).toHaveBeenCalledExactlyOnceWith('topics',0,20);
+  expect(db.limit).not.toHaveBeenCalled();
+  expect(db.order.mock.calls.filter(c=>c[0]==='topics')).toEqual([['topics','is_pinned',{ascending:false}],['topics','created_at',{ascending:false}],['topics','id',{ascending:false}]]);
+  const fields=db.select.mock.calls.find(([table])=>table==='topics')?.[1];
+  expect(fields).not.toContain('content');expect(fields).not.toContain('*');
+  expect(JSON.stringify(body)).not.toMatch(/"snippet"|"content"|PRIVATE_AUDIO|PRIVATE_PREFS|RAW_TOPIC/);
+ });
+ test('second page popular descending nulls last and public category/terms remain',async()=>{
+  const response=await GET(request('mode=discussions&page=2&filter=popular&category=leaf&q=engelli'));
+  expect(response.status).toBe(200);
+  expect((await response.json()).hasMore).toBe(false);
+  expect(db.range).toHaveBeenCalledExactlyOnceWith('topics',20,40);
+  expect(db.order.mock.calls.filter(c=>c[0]==='topics')).toEqual([['topics','views_count',{ascending:false,nullsFirst:false}],['topics','created_at',{ascending:false}],['topics','id',{ascending:false}]]);
+  expect(db.in).toHaveBeenCalledWith('topics','category_id',[leaf.id]);
+  expect(db.or.mock.calls.some(c=>String(c[1]).includes('content.ilike.%engelli%'))).toBe(true);
+ });
+ test.each(['pinned','solved'])('exact %s filter is applied and unexpected row excluded',async(tab)=>{
+  const field=tab==='pinned'?'is_pinned':'is_solved';
+  tables.topics.data.push({...topic,id:uuid(9),[field]:true});
+  const body=await (await GET(request('mode=discussions&filter='+tab))).json();
+  expect(body.results.map((r:any)=>r.id)).toEqual([uuid(9)]);
+  expect(db.eq).toHaveBeenCalledWith('topics',field,true);
+ });
+ test('unanswered and search/community predicates are explicitly ANDed; postcheck denies nonzero or unknown replies',async()=>{
+  tables.topics.data.push({...topic,id:uuid(9),comments_count:0},{...topic,id:uuid(10),comments_count:null},{...topic,id:uuid(11),comments_count:undefined});
+  const body=await (await GET(request('mode=discussions&filter=unanswered&q=engelli'))).json();
+  expect(body.results.map((r:any)=>r.id)).toEqual([uuid(9),uuid(10)]);
+  const logic=db.or.mock.calls.find(c=>String(c[1]).startsWith('and('))?.[1];
+  expect(logic).toContain('community_id.is.null');
+  expect(logic).toContain('title.ilike.%engelli%');
+  expect(logic).toContain('or(comments_count.is.null,comments_count.eq.0)');
+ });
+ test('private ancestor and group, unknown and mismatched topic relations never reach list',async()=>{
+  tables.topics.data.push({...topic,id:uuid(9),community_id:group.id},{...topic,id:uuid(10),category_id:hiddenChild.id,category:{id:hiddenChild.id,is_private:false}},{...topic,id:uuid(11),community_id:privateGroup.id},{...topic,id:uuid(12),community_id:undefined},{...topic,id:uuid(13),category:{id:root.id,is_private:false}});
+  const body=await (await GET(request('mode=discussions'))).json();
+  expect(body.results.map((r:any)=>r.id)).toEqual([uuid(8),uuid(9)]);
+  expect(body.hasMore).toBe(false);
+ });
+ test('category scope change during second-page retrieval fails closed',async()=>{
+  final.categories={data:[{...root,is_private:true},{...leaf}],error:null};
+  expect(await (await GET(request('mode=discussions&page=2'))).json()).toEqual({results:[],hasMore:false});
+ });
+ test('community scope failure refuses page rather than exposing unknown communities',async()=>{
+  final.communities={data:null,error:{message:'synthetic error'}};
+  const response=await GET(request('mode=discussions&page=2'));
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({error:'Search unavailable'});
+ });
+ test.each(['0','-1','2e1','abc','501','9007199254740992'])('invalid/out-of-bound page %s does not query DB',async(page)=>{
+  const response=await GET(request('mode=discussions&page='+page));
+  expect(response.status).toBe(400);expect(db.createClient).not.toHaveBeenCalled();
+ });
+ test('last bounded page has no continuation even with sentinel',async()=>{
+  tables.topics.data=Array.from({length:21},(_,i)=>({...topic,id:uuid(300+i)}));
+  const body=await (await GET(request('mode=discussions&page=500'))).json();
+  expect(body.results).toHaveLength(20);expect(body.hasMore).toBe(false);
+  expect(db.range).toHaveBeenCalledExactlyOnceWith('topics',9980,10000);
+ });
+ test.each(['category=hidden-child','category=bogus','category=%28bad%29','q=%25%2A'])('unknown/invalid filter %s gives empty list and no topic query',async(query)=>{
+  expect(await (await GET(request('mode=discussions&'+query))).json()).toEqual({results:[],hasMore:false});
+  expect(db.from).not.toHaveBeenCalledWith('topics');
  });
 });
