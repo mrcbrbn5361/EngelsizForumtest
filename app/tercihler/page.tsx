@@ -9,7 +9,9 @@ import { useAccessibility } from '@/components/providers/accessibility-provider'
 import { SwitchRow } from '@/components/ui/switch-row';
 import PersonalFeedPreferences from '@/components/personal-feed/preferences';
 import {accountProfileForView} from '@/lib/account-profile-view';
-import { getPreferencesAction, updatePreferencesAction } from '@/app/actions';
+import { getPreferencesAction, updatePreferencesAction,updateNotificationPreferenceAction } from '@/app/actions';
+import type {NotificationToggle} from '@/lib/notification-toggle';
+import {parsePreferencesWrite} from '@/lib/preferences-write-boundary';
 import {
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_PRIVACY_PREFS,
@@ -92,20 +94,28 @@ export default function PreferencesPage() {
     return()=>{cancelled=true};
   },[user?.id,loadRevision]);
   const accountReady=Boolean(user)&&loadedAccount===user?.id&&!loadError;
-  const persist=async(input:{notifications?:NotificationPrefs;privacy?:PrivacyPrefs},rollback:()=>void)=>{
+  const persist=async(input:{notificationChange:NotificationToggle}|{privacy:PrivacyPrefs},rollback:()=>void)=>{
     const account=user?.id;if(!account||!accountReady||readOnly||busyRef.current)return;
     busyRef.current=true;setAccountBusy(true);const ticket=++saveTicket.current;
     const active=()=>accountRef.current===account&&saveTicket.current===ticket;
     setStatus({type:'saving',text:t('Kaydediliyor…','Saving…')});
     try{
-      const result=await updatePreferencesAction(input,account);if(!active())return;
+      const result='notificationChange' in input?await updateNotificationPreferenceAction(input.notificationChange,account):await updatePreferencesAction(input,account);if(!active())return;
       if(!result.success){
         rollback();
-        if(result.error==='PREFERENCES_UNVERIFIED'||result.error==='SESSION_CHANGED'){
+        if(result.error==='PREFERENCES_CHANGED'){
+          setLoadedAccount(null);setLoadError(true);
+          setStatus({type:'error',text:t('Bildirim tercihleriniz başka bir yerde değişti. Yeniden yükleyip tekrar seçin.','Your notification preferences changed elsewhere. Reload and choose again.')});
+        }else if(result.error==='PREFERENCES_UNVERIFIED'||result.error==='SESSION_CHANGED'){
           setLoadedAccount(null);setLoadError(true);
           setStatus({type:'error',text:t('Kayıt doğrulanamadı. Hesap tercihlerinizi yeniden yükleyin.','The save could not be verified. Reload your account preferences.')});
         }else setStatus({type:'error',text:t('Tercih kaydedilemedi. Ekrandaki önceki değer geri yüklendi.','Could not save the preference. The previous displayed value was restored.')});
         return;
+      }
+      if('notificationChange' in input){
+        const canonical='notifications' in result?parsePreferencesWrite({notifications:result.notifications})?.notifications:null;
+        if(!canonical||canonical.types[input.notificationChange.type]!==input.notificationChange.value)throw Error('Preference receipt unavailable');
+        setNotifications(canonical);
       }
       setStatus({type:'saved',text:t('Hesap tercihiniz kaydedildi.','Account preference saved.')});
     }catch{if(active()){rollback();setLoadedAccount(null);setLoadError(true);setStatus({type:'error',text:t('Kayıt doğrulanamadı. Hesap tercihlerinizi yeniden yükleyin.','The save could not be verified. Reload your account preferences.')})}}
@@ -114,7 +124,7 @@ export default function PreferencesPage() {
   const toggleNotification=(type:NotificationType,value:boolean)=>{
     if(!accountReady||readOnly||busyRef.current)return;
     const before=notifications,next={types:{...before.types,[type]:value}};setNotifications(next);
-    void persist({notifications:next},()=>setNotifications(before));
+    void persist({notificationChange:{type,observed:before.types[type],value}},()=>setNotifications(before));
   };
   const chooseVisibility=(profileVisibility:ProfileVisibility)=>{
     if(!accountReady||readOnly||busyRef.current||profileVisibility===privacy.profileVisibility)return;

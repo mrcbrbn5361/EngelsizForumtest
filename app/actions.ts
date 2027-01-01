@@ -16,6 +16,7 @@ import { publicCategoryIds } from '@/lib/public-category-boundary';
 import { readFollowRelationship } from '@/lib/follow-relationship';
 import {profileReviewColumns,type ProfilePatch,type ProfileReview} from '@/lib/profile-draft';
 import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
+import {parseNotificationToggle,notificationTogglePlan,samePreferenceJson,type NotificationToggle} from '@/lib/notification-toggle';
 import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
 
 /**
@@ -504,6 +505,41 @@ export async function updatePreferencesAction(input: { notifications?: Notificat
   } catch {
     return { success: false, error: 'PREFERENCES_UNVERIFIED' };
   }
+}
+
+/**
+ * Change one notification toggle without replacing a stale full preference
+ * snapshot. Preserve all sibling/unknown JSON keys and guard the current raw
+ * stored value in the same update. Existing aggregate callers remain separate.
+ */
+export async function updateNotificationPreferenceAction(input:NotificationToggle,expectedUserId:string){
+ const fail=(error:string)=>({success:false as const,error});
+ if(process.env.VERCEL_ENV==='preview')return fail('PREVIEW_READ_ONLY');
+ const intent=parseNotificationToggle(input);
+ if(!intent)return fail('INVALID_REQUEST');
+ try{
+  const db=await getSupabaseServerClient();
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user)return fail('FORBIDDEN');
+  if(typeof expectedUserId!=='string'||expectedUserId!==user.id)return fail('SESSION_CHANGED');
+  const current=await db.from('profiles').select('id,notification_prefs').eq('id',user.id).maybeSingle();
+  if(current.error||current.data?.id!==user.id||current.data.notification_prefs===undefined)return fail('PREFERENCES_UNVERIFIED');
+  const raw=current.data.notification_prefs;
+  const plan=notificationTogglePlan(raw,intent);
+  if(!plan)return fail('PREFERENCES_UNVERIFIED');
+  if(plan.kind==='unchanged')return {success:true as const,notifications:plan.notifications};
+  if(plan.kind==='conflict')return fail('PREFERENCES_CHANGED');
+  let query=db.from('profiles').update({notification_prefs:plan.merged}).eq('id',user.id);
+  // PostgREST eq passes the serialized JSONB operand as one equality value;
+  // SQL NULL is matched separately, never normalized into an empty object.
+  query=raw===null?query.is('notification_prefs',null):query.eq('notification_prefs',JSON.stringify(raw));
+  const result=await query.select('id,notification_prefs').maybeSingle();
+  if(result.error)return fail('PREFERENCES_UNVERIFIED');
+  if(result.data===null)return fail('PREFERENCES_CHANGED');
+  if(result.data?.id!==user.id||!samePreferenceJson(result.data.notification_prefs,plan.merged))return fail('PREFERENCES_UNVERIFIED');
+  revalidatePath(`/profile/${user.id}`);
+  return {success:true as const,notifications:normalizeNotificationPrefs(result.data.notification_prefs)};
+ }catch{return fail('PREFERENCES_UNVERIFIED');}
 }
 
 /**
