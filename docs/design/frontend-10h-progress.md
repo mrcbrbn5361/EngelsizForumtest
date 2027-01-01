@@ -86,7 +86,7 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 | V60 | Yedi hesaplayıcıda sonuç duyurusu ve geçerli giriş, 420 hedefli gözlem + 42 axe, 217 birim | [Hesaplama Preview](https://engelsizforumtest-3hlco01sa-mrcbrbn5361s-projects.vercel.app/hesaplama) |
 
-| V61 | Tek erişilebilir rota duyurusu ve %200 navbar reflow; 14 geçiş, 288 navbar, 168 renk/geçiş, 217 birim | Preview doğrulama bekliyor |
+| V61 | Tek erişilebilir rota duyurusu ve %200 navbar reflow; 14 geçiş, 288 navbar, 168 renk/geçiş, 217 birim | [V61 Preview](https://engelsizforumtest-i5j90n3lr-mrcbrbn5361s-projects.vercel.app/) |
 
 ## V40 yeniden denetimi
 
@@ -102,3 +102,5 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 - Sayfa bağlantıları, bölüm bağlantıları ve tema korumalı geçişler; eksik kalan durumların tekrar taranması.
 
 **Supabase aşaması ayrı onay gerektirir.** Gerçek rol verme yetkisi, mesaj okundu sayacı, özel ses depolama, canlı OAuth/AI sağlayıcı işlemleri ve güncel mevzuat tutarları bu frontend çalışmasıyla doğrulanmadı veya değiştirilmedi.
+
+| V62 | 2027 ÖTV resmî fiyat referansı / 2026 tarihsel model ayrımı, 48 sınır gözlemi, 315 bağlantı geçiş gözlemi (tekrar dahil), 217 birim | Preview doğrulaması bekleniyor |

@@ -22,7 +22,12 @@ import {
   Sparkles
 } from 'lucide-react';
 
-const OTV_LIMIT_2026 = 2873972; // 2026 Resmi ÖTV Üst Sınırı
+// GİB 2026 guidance and 31.12.2026 Official Gazette, Series 18, Article 1.
+const OTV_LIMIT_2026 = 2873900;
+// Current-year figure is informational ONLY; it does not update the 2026 calculation.
+const OTV_REFERENCE_2027 = 3673700;
+const OTV_REFERENCE_SOURCE = 'https://www.resmigazete.gov.tr/eskiler/2026/12/20261231M5-11.pdf#page=1';
+const OTV_2026_SOURCE = 'https://gib.gov.tr/vergi-konulari/1_bireysel/8_engelliler_icin_vergi_avantajlari/8';
 
 interface EngineOption {
   id: string;
@@ -48,6 +53,8 @@ export default function OtvHesaplamaPage() {
     return Math.round(val).toLocaleString(locale) + ' ₺';
   };
 
+  const referenceRelation = listPrice < OTV_REFERENCE_2027 ? 'below' : listPrice === OTV_REFERENCE_2027 ? 'at' : 'above';
+  const referenceStatus = t(`reference2027.${referenceRelation}`);
   const engineBadge = (opt: EngineOption) => t('engineBadge', { rate: opt.rate });
 
   const currentEngine = useMemo(() => {
@@ -120,7 +127,18 @@ export default function OtvHesaplamaPage() {
       icon={Car}
       meta={t('header.limitBadge', { limit: OTV_LIMIT_2026.toLocaleString(locale) })}
       onReset={() => { setListPrice(1850000); setSelectedEngine('ice_1600'); }}
-      summary={calculation.isExceeded ? t('results.invalid') : t('results.netPriceTitle') + ': ' + formatCurrency(calculation.engelliOdenecekTutar)}
+      notice={
+        <section aria-labelledby="otv-2027-reference-heading" className="rounded-lg border border-line bg-surface-raised p-4 sm:p-5 space-y-3">
+          <h2 id="otv-2027-reference-heading" className="font-bold text-fg text-lg">{t('reference2027.title')}</h2>
+          <p className="text-fg font-semibold text-xl break-words" data-otv-reference-value>{formatCurrency(OTV_REFERENCE_2027)}</p>
+          <p className="text-sm text-fg-3 leading-relaxed">{t('reference2027.scope')}</p>
+          <p className="text-sm text-fg-3 leading-relaxed">{t('reference2027.modelWarning')}</p>
+          <a href={OTV_REFERENCE_SOURCE} target="_blank" rel="noopener noreferrer" className="ef-text-link inline-flex min-h-11 items-center break-words">{t('reference2027.source')}</a>
+          <p className="text-sm text-fg-3">{t('reference2027.historical', { limit: formatCurrency(OTV_LIMIT_2026) })}</p>
+          <a href={OTV_2026_SOURCE} target="_blank" rel="noopener noreferrer" className="ef-text-link inline-flex min-h-11 items-center break-words">{t('reference2027.historicalSource')}</a>
+        </section>
+      }
+      summary={t('reference2027.comparisonTitle') + ': ' + referenceStatus + ' ' + (calculation.isExceeded ? t('results.invalid') : t('results.netPriceTitle') + ': ' + formatCurrency(calculation.engelliOdenecekTutar))}
       controls={<>
 {/* Girdi Formu */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -208,7 +226,12 @@ export default function OtvHesaplamaPage() {
         </div>
       </>}
       results={<>
-{/* 2026 Üst Limit Aşıldı Uyarısı */}
+      <section aria-labelledby="otv-reference-comparison" className="rounded-lg border border-line bg-surface-raised p-4 space-y-2">
+        <h3 id="otv-reference-comparison" className="font-bold text-fg">{t('reference2027.comparisonTitle')}</h3>
+        <p data-otv-reference-relation={referenceRelation} className="text-sm text-fg-3 break-words">{referenceStatus}</p>
+        <p className="text-sm text-fg-3">{t('reference2027.notEligibility')}</p>
+      </section>
+      {/* 2026 Üst Limit Aşıldı Uyarısı */}
       {calculation.isExceeded && (
         <div className="bg-rose-950/20 light:bg-rose-50/20 border border-rose-800 p-5 rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="flex items-start gap-4">
@@ -286,13 +309,13 @@ export default function OtvHesaplamaPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white shadow-sm">
-                {t('results.savingsBadge', { percent: calculation.indirimYuzdesi })}
+                {calculation.isExceeded ? '—' : t('results.savingsBadge', { percent: calculation.indirimYuzdesi })}
               </span>
             </div>
           </div>
 
           <div className="text-4xl font-black text-indigo-400 light:text-indigo-700 mb-3 tracking-tighter">
-            {calculation.isExceeded ? '0 ₺' : formatCurrency(calculation.toplamVergiAvantaji)}
+            {calculation.isExceeded ? '—' : formatCurrency(calculation.toplamVergiAvantaji)}
           </div>
 
           <div className="text-xs text-fg-4 leading-relaxed font-medium flex items-center gap-1.5">

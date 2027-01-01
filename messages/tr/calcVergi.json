@@ -84,10 +84,10 @@
   },
   "otv": {
     "meta": {
-      "title": "ÖTV muafiyetli araç fiyatı tahmini | EngelsizForum",
-      "description": "Araç fiyatı ve vergi varsayımlarını kayıtlı 2026 modeliyle karşılaştırın. Sonuç güncel istisna hakkı veya tavan doğrulaması değildir.",
-      "twitterTitle": "ÖTV muafiyetli araç fiyatı tahmini",
-      "twitterDescription": "Araç fiyatı ve vergi varsayımlarını kayıtlı 2026 modeliyle karşılaştırın. Sonuç güncel istisna hakkı veya tavan doğrulaması değildir."
+      "title": "2027 ÖTV istisna fiyat sınırı ve 2026 araç fiyatı tahmini | EngelsizForum",
+      "description": "2027 için yayımlanan ÖTV istisna fiyat sınırını inceleyin. Araç fiyatı hesabı tarihsel 2026 varsayımlarına dayanır; 2027 hesaplaması veya hak sahipliği kararı değildir.",
+      "twitterTitle": "2027 ÖTV fiyat sınırı ve 2026 araç tahmini",
+      "twitterDescription": "2027 fiyat sınırı bilgisi ve tarihsel 2026 fiyat modeli; güncel hesaplama veya hak sahipliği kararı değildir."
     },
     "engineBadge": "%{rate} ÖTV",
     "engines": {
@@ -121,22 +121,22 @@
       "body": "Girilen fiyat ({price}), kayıtlı 2026 modelindeki <strong>{limit}</strong> tutarını <strong>{over}</strong> aşıyor. Güncel yasal tavan ve istisna hakkı ayrıca resmî kaynaklardan doğrulanmalıdır."
     },
     "header": {
-      "title": "Engelli ÖTV İndirimli Araç Hesaplama (2026)",
-      "legal": "Varsayımsal ÖTV model hesabı; güncel koşullar ayrıca doğrulanmalı",
-      "limitBadge": "2026 MODEL TAVANI: {limit} ₺"
+      "title": "ÖTV istisnası: 2027 fiyat sınırı ve 2026 araç tahmini",
+      "legal": "2027 fiyat sınırı bilgisi; hesaplama yalnızca tarihsel 2026 varsayımlarını kullanır",
+      "limitBadge": "2026 TARİHSEL MODEL SINIRI: {limit} ₺"
     },
     "form": {
       "priceLabel": "Araç Anahtar Teslim Liste Fiyatı",
       "pricePlaceholder": "Örn: 1850000",
       "currencyUnit": "TL",
       "presets": "Hazır tutarlar:",
-      "capPreset": "2026 TAVAN",
-      "engineLabel": "Motor Tipi ve Vergi Dilimi"
+      "capPreset": "2026 MODEL SINIRI",
+      "engineLabel": "Motor tipi ve 2026 model vergi varsayımı"
     },
     "results": {
       "netPriceTitle": "İstisna varsayımıyla tahmini fiyat",
       "exemptBadge": "İSTİSNA VARSAYIMI (%0)",
-      "invalid": "GEÇERSİZ",
+      "invalid": "2026 SINIRI AŞILDI",
       "exceededNote": "Fiyat, kayıtlı model tavanını aşıyor.",
       "includedNote": "Fabrika çıkış bedeli + %20 KDV dahil anahtar teslim tutardır.",
       "savingsTitle": "Modelde tahmini vergi farkı",
@@ -174,6 +174,19 @@
         "body": "15.01.2025 tarihli GİB Tebliği, ilk edinimden itibaren <strong>5 yıllık satışta vergi işlemi</strong> ile <strong>10 yıllık yeni istisnalı araç edinme</strong> süresini ayrı düzenler. Beş yıl geçmesi yeni araç hakkı doğduğu anlamına gelmez. Aracı satmadan veya yeniden almadan önce alım tarihiniz ve güncel kuralları vergi dairesiyle doğrulayın.",
         "source": "15 Ocak 2025 Resmî Gazete, GİB Tebliği (yeni sekme)"
       }
+    },
+    "reference2027": {
+      "title": "2027 fiyat sınırı (bilgilendirme)",
+      "scope": "1 Ocak 2027 itibarıyla, 87.03 tarife pozisyonundaki ilgili araçlar için ÖTV ve diğer vergiler dahil fiyat sınırı. Kaynak: 31 Aralık 2026 tarihli Resmî Gazete, Seri No: 18, madde 1 ve 3.",
+      "modelWarning": "Yalnızca bu tutar doğrulanmıştır. Aşağıdaki hesaplama 2026 modelinin vergi varsayımlarını kullanır; 2027 vergi oranları veya gerçek araç satış bedeli hesaplanmaz.",
+      "source": "2027 sınırı: Resmî Gazete (PDF, yeni sekme)",
+      "historical": "2026 tarihsel model sınırı: {limit}.",
+      "historicalSource": "2026 tarihsel tutarı: GİB (yeni sekme)",
+      "comparisonTitle": "Girilen fiyatın 2027 sınırıyla karşılaştırması",
+      "below": "Girilen fiyat yayımlanan sınırın altında.",
+      "at": "Girilen fiyat yayımlanan sınıra eşit. Eşitlik durumunu vergi dairesinden doğrulayın.",
+      "above": "Girilen fiyat yayımlanan sınırın üzerinde.",
+      "notEligibility": "Bu yalnızca sayısal karşılaştırmadır. İstisnaya uygunluk veya satış fiyatı belirlenmez. Eşitlik dahil uygulanacak şartları vergi dairesinden doğrulayın."
     }
   }
 }

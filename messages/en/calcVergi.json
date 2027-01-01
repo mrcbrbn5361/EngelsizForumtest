@@ -84,10 +84,10 @@
   },
   "otv": {
     "meta": {
-      "title": "Vehicle tax exemption price estimate | EngelsizForum",
-      "description": "Compare vehicle prices and tax assumptions using the saved 2026 model. The result does not verify current exemption eligibility or limits.",
-      "twitterTitle": "Vehicle tax exemption price estimate",
-      "twitterDescription": "Compare vehicle prices and tax assumptions using the saved 2026 model. The result does not verify current exemption eligibility or limits."
+      "title": "2027 ÖTV exemption price threshold and 2026 vehicle estimate | EngelsizForum",
+      "description": "See the published 2027 ÖTV exemption price threshold. Vehicle estimates use historical 2026 assumptions, not a 2027 calculator or eligibility decision.",
+      "twitterTitle": "2027 ÖTV price threshold and 2026 estimate",
+      "twitterDescription": "2027 threshold information and the historical 2026 price model; not a current calculation or eligibility decision."
     },
     "engineBadge": "{rate}% ÖTV",
     "engines": {
@@ -121,22 +121,22 @@
       "body": "The entered price ({price}) exceeds the recorded 2026 model cap of <strong>{limit}</strong> by <strong>{over}</strong>. Verify the current statutory cap and exemption entitlement through official sources."
     },
     "header": {
-      "title": "Disabled ÖTV-Discounted Vehicle Calculator (2026)",
-      "legal": "Hypothetical ÖTV model; verify current conditions separately",
-      "limitBadge": "2026 MODEL CAP: {limit} ₺"
+      "title": "ÖTV exemption: 2027 price threshold and 2026 vehicle estimate",
+      "legal": "2027 threshold information; the calculation uses historical 2026 assumptions only",
+      "limitBadge": "2026 HISTORICAL MODEL THRESHOLD: {limit} ₺"
     },
     "form": {
       "priceLabel": "Vehicle Turnkey List Price",
       "pricePlaceholder": "E.g. 1850000",
       "currencyUnit": "TL",
       "presets": "Presets:",
-      "capPreset": "2026 CAP",
-      "engineLabel": "Engine Type and Tax Bracket"
+      "capPreset": "2026 MODEL THRESHOLD",
+      "engineLabel": "Engine type and 2026 model tax assumption"
     },
     "results": {
       "netPriceTitle": "Estimated price assuming exemption",
       "exemptBadge": "ASSUMED EXEMPTION (0%)",
-      "invalid": "INVALID",
+      "invalid": "2026 THRESHOLD EXCEEDED",
       "exceededNote": "The price exceeds the recorded model cap.",
       "includedNote": "Turnkey amount including the factory price + 20% KDV (VAT).",
       "savingsTitle": "Estimated model tax difference",
@@ -174,6 +174,19 @@
         "body": "The Revenue Administration communiqué dated 15 January 2025 distinguishes the <strong>five-year resale tax treatment</strong> from the <strong>ten-year period for a new exempt acquisition</strong>. Five years passing does not establish a new vehicle entitlement. Before selling or purchasing again, verify your acquisition date and current rules with the tax office.",
         "source": "15 January 2025 Official Gazette, Revenue Administration communiqué (new tab)"
       }
+    },
+    "reference2027": {
+      "title": "2027 price threshold (information only)",
+      "scope": "From 1 January 2027, the price threshold for relevant vehicles under tariff heading 87.03, including ÖTV and other taxes. Source: Official Gazette dated 31 December 2026, Series 18, Articles 1 and 3.",
+      "modelWarning": "Only this figure has been verified. The calculator below uses 2026 model tax assumptions; it does not calculate 2027 tax rates or the actual vehicle sale price.",
+      "source": "2027 threshold: Official Gazette (PDF, new tab)",
+      "historical": "2026 historical model threshold: {limit}.",
+      "historicalSource": "2026 historical amount: Revenue Administration (new tab)",
+      "comparisonTitle": "Entered price compared with the 2027 threshold",
+      "below": "The entered price is below the published threshold.",
+      "at": "The entered price equals the published threshold. Verify the equality case with the tax office.",
+      "above": "The entered price is above the published threshold.",
+      "notEligibility": "This is a numerical comparison only. It does not determine exemption eligibility or sale price. Verify applicable conditions, including equality, with the tax office."
     }
   }
 }
