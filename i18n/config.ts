@@ -28,16 +28,33 @@ export function isLocale(value: unknown): value is Locale {
 export function pickLocaleFromHeader(header: string | null | undefined): Locale {
   if (!header) return defaultLocale;
 
+  // A language range may have an optional quality value between 0 and 1,
+  // with at most three fractional digits. Do not let parseFloat accept
+  // invalid values such as "2", "Infinity" or "0.9junk".
   const candidates = header
     .split(',')
-    .map((part, index) => {
+    .flatMap((part, index) => {
       const [tag, ...params] = part.trim().split(';');
-      const qParam = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
-      const quality = qParam ? Number.parseFloat(qParam.slice(2)) : 1;
-      return { primary: tag.trim().toLowerCase().split('-')[0], quality: Number.isNaN(quality) ? 0 : quality, index };
+      const language = tag.trim().toLowerCase();
+      // Match a well-formed basic language range (e.g. en-GB or tr-TR).
+      // Unsupported languages and the wildcard never create a new UI locale.
+      if (!/^[a-z]{1,8}(?:-[a-z0-9]{1,8})*$/.test(language)) return [];
+      const primary = language.split('-')[0];
+      if (!isLocale(primary)) return [];
+      if (params.length > 1) return [];
+      const match = params.length
+        ? /^q\s*=\s*(0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$/i.exec(params[0].trim())
+        : null;
+      if (params.length && !match) return [];
+      const quality = match ? Number(match[1]) : 1;
+      return quality > 0 ? [{primary, quality, index}] : [];
     })
-    .filter((c) => c.quality > 0 && isLocale(c.primary))
     .sort((a, b) => b.quality - a.quality || a.index - b.index);
 
-  return candidates.length > 0 ? (candidates[0].primary as Locale) : defaultLocale;
+  return candidates[0]?.primary ?? defaultLocale;
+}
+
+/** Only exactly supported, explicitly saved choices override browser negotiation. */
+export function resolveRequestLocale(saved: unknown, header: string | null | undefined): Locale {
+  return isLocale(saved) ? saved : pickLocaleFromHeader(header);
 }
