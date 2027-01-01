@@ -1175,4 +1175,4 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
  #main-content,#main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply,.ef-a11y-choice[id],#preferences){scroll-margin-block-start:calc(var(--ef-sticky-header-height,14rem) + .75rem);}
 }
 @media(max-height:550px){.ef-global-nav{position:relative;}}
-#main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply):focus-visible{outline:2px solid var(--ef-link);outline-offset:3px;}
+#main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply,.ef-a11y-choice[id],#preferences):focus-visible{outline:2px solid var(--ef-link);outline-offset:3px;}

@@ -1,7 +1,7 @@
 'use client';
 export const dynamic='force-dynamic';
 
-import React from 'react';
+import React,{useEffect} from 'react';
 import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {useUiText} from '@/hooks/use-ui-text';
@@ -18,6 +18,24 @@ const FONTS=['default','lexend','opendyslexic'] as const;
 const FILTERS=['none','protanopia','deuteranopia','tritanopia','achromatopsia'] as const;
 export default function AccessibilitySettingsPage(){
  const t=useTranslations('a11y.menu'),ui=useUiText(),a=useAccessibility(),{confirmAction,confirmationDialog}=useConfirmAction();
+ // The App Router may finish a streamed navigation before these fragment targets exist.
+ useEffect(()=>{
+  let frame=0;
+  const reveal=()=>{
+   cancelAnimationFrame(frame);
+   const hash=window.location.hash.slice(1);
+   if(hash!=='text-size'&&hash!=='preferences')return;
+   frame=requestAnimationFrame(()=>{
+    const target=document.getElementById(hash);
+    if(!target||window.location.hash!=='#'+hash)return;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start',behavior:'instant'});
+   });
+  };
+  reveal();
+  window.addEventListener('hashchange',reveal);
+  return()=>{cancelAnimationFrame(frame);window.removeEventListener('hashchange',reveal);};
+ },[]);
  const reset=async()=>{if(await confirmAction({title:ui('Erişilebilirlik ayarları sıfırlansın mı?','Reset accessibility settings?'),description:ui('Görünüm ve erişilebilirlik ayarları varsayılana döner. Okuma durumu gizlilik tercihiniz korunur.','Appearance and accessibility settings return to defaults. Your reading-presence privacy preference is preserved.'),actionLabel:ui('Ayarları sıfırla','Reset settings'),destructive:true}))a.resetSettings();};
  return <div className="ef-discussion-workspace space-y-6">
   <nav aria-label={ui('Sayfa yolu','Breadcrumb')} className="ef-breadcrumb"><Link href="/">{ui('Forum','Forum')}</Link><span aria-hidden="true">/</span><span aria-current="page">{ui('Erişilebilirlik ayarları','Accessibility settings')}</span></nav>
@@ -48,7 +66,7 @@ export default function AccessibilitySettingsPage(){
    </div>
    <aside className="min-w-0 space-y-5">
     <section className="ef-panel ef-sidebar"><h2><Type size={22} aria-hidden="true"/>{ui('Canlı görünüm örneği','Live reading sample')}</h2><p className="text-fg-2">{ui('Bu metin seçtiğiniz yazı boyutu, yazı tipi ve renklerle görüntülenir.','This text reflects your chosen text size, font and colours.')}</p><p><strong>{ui('Önemli bilgi:','Important:')}</strong> {ui('Her bireyin erişim ihtiyacı farklıdır. Ayarları kendi konforunuza göre değiştirebilirsiniz.','Everyone has different access needs. Adjust preferences to suit your comfort.')}</p><div className="ef-a11y-sample"><span className="ef-primary">{ui('Birincil düğme','Primary button')}</span><span className="ef-secondary">{ui('İkincil düğme','Secondary button')}</span></div></section>
-    <section id="preferences" className="ef-panel ef-sidebar"><h2><Shield size={21} aria-hidden="true"/>{ui('Okuma gizliliği','Reading privacy')}</h2><Toggle label={ui('Okuma durumumu göster','Show my reading presence')} description={ui('Diğer üyeler o anda bir tartışmayı okuduğunuzu görebilir.','Other members can see that you are currently reading a discussion.')} active={a.showReadingPresence} onChange={()=>a.updateSettings({showReadingPresence:!a.showReadingPresence})}/><Link href="/tercihler" className="ef-text-link">{ui('Tüm gizlilik tercihleri','All privacy preferences')}<ArrowRight size={16}/></Link></section>
+    <section id="preferences" tabIndex={-1} className="ef-panel ef-sidebar"><h2><Shield size={21} aria-hidden="true"/>{ui('Okuma gizliliği','Reading privacy')}</h2><Toggle label={ui('Okuma durumumu göster','Show my reading presence')} description={ui('Diğer üyeler o anda bir tartışmayı okuduğunuzu görebilir.','Other members can see that you are currently reading a discussion.')} active={a.showReadingPresence} onChange={()=>a.updateSettings({showReadingPresence:!a.showReadingPresence})}/><Link href="/tercihler" className="ef-text-link">{ui('Tüm gizlilik tercihleri','All privacy preferences')}<ArrowRight size={16}/></Link></section>
     <section className="ef-panel ef-sidebar"><h2><Accessibility size={21} aria-hidden="true"/>{ui('Erişilebilirlik yaklaşımımız','Our accessibility approach')}</h2><p>{ui('Bu ayarlar engelleri azaltmaya yardımcı olur. Erişilebilirlik, gerçek kullanıcı değerlendirmeleri ve sürekli testle geliştirilir.','These tools help reduce barriers. Accessibility improves through real user feedback and ongoing testing.')}</p><Link href="/accessibility" className="ef-text-link">{ui('Erişilebilirlik beyanı','Accessibility statement')}<ArrowRight size={16}/></Link></section>
    </aside>
   </div>{confirmationDialog}
