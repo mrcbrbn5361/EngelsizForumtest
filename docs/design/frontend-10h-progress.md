@@ -2,7 +2,7 @@
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
 **Güncellenen çalışma süresi:** 4 Ocak 2027 Pazartesi, 13:00'e kadar  
-**Son doğrulama:** 1 Ocak 2027, 13:40 (Türkiye saati; V55 yerel, V54 READY)
+**Son doğrulama:** 1 Ocak 2027, 13:43 (Türkiye saati; V55 READY)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
@@ -71,7 +71,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 | V52 | DM tablet, footer sınırı, erişilebilir seçenekler ve takvim içeriğe geç; 908 arayüz, 198 birim | [DM önizlemesi](https://engelsizforumtest-nisahq7ci-mrcbrbn5361s-projects.vercel.app/messages) |
 | V53 | Widget paleti, iki dil, dört konum ve bağımsız gerçek önizleme; 1.454 arayüz, 199 birim | [Widget önizlemesi](https://engelsizforumtest-rho99icjk-mrcbrbn5361s-projects.vercel.app/developers) |
 | V54 | Açık tercihe dayalı kredi harcamayan kişisel gündem, profil ve MCP uyarısı; 670 arayüz, 203 birim | [Kişisel gündem tercihleri](https://engelsizforumtest-oupdmey9l-mrcbrbn5361s-projects.vercel.app/tercihler#personal-feed) |
-| V55 | OAuth izin ve hata ekranı dar reflow, 984 gözlem + 246 tekrar, 203 birim | Vercel READY doğrulaması bekleniyor |
+| V55 | OAuth izin ve hata ekranı dar reflow, 984 gözlem + 246 tekrar, 203 birim | [OAuth önizlemesi](https://engelsizforumtest-qs6774rev-mrcbrbn5361s-projects.vercel.app/oauth/authorize) |
+
+| V56 | WebMCP/footer ve geliştirici belge dili; 1.128 hedefli arayüz, 8.736 rol ekran ölçümü, 203 birim | Preview adayı; doğrulanmış bağlantı sonraki kayıt |
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -81,7 +83,7 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 ## Şu anki odak
 
-- V51 25 özel gün takvimi READY. V52 DM/tablet/footer ve erişilebilirlik düzeltmeleri READY. V53 widget gerçek önizleme ve palet düzeni READY. V54 kullanıcı seçimine dayalı kişisel gündem READY. V55 OAuth yerel doğrulaması tamamlandı; kalan roller ve gerçek sayfa bağlantıları sırada.
+- V51 25 özel gün takvimi READY. V52 DM/tablet/footer ve erişilebilirlik düzeltmeleri READY. V53 widget gerçek önizleme ve palet düzeni READY. V54 kullanıcı seçimine dayalı kişisel gündem READY. V55 OAuth READY. V56 üç rolün tam matrisinde 1.092 durum/8.736 ekran ölçümü temiz; gerçek sayfa bağlantıları ve sonraki PR #19 iyileştirmeleri sırada.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

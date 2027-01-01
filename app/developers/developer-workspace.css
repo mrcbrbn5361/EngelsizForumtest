@@ -116,3 +116,6 @@
 .ef-dev-widget-custom-color>code{color:var(--ef-fg-3)}
 .ef-dev-widget-choice-grid>button{white-space:normal;overflow-wrap:anywhere;min-height:44px;min-width:0}
 @media(max-width:420px){html:is([data-font-size="lg"],[data-font-size="xl"]) .ef-dev-widget-choice-grid{grid-template-columns:minmax(0,1fr)}}
+/* Keep framework names readable instead of splitting NextAuth.js in a tight
+   three-column group. The rem-based basis also responds to enlarged text. */
+@media(max-width:480px){.ef-dev-doc-languages button{flex:1 1 7.25rem;white-space:normal}}

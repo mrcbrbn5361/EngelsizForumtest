@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter,usePathname} from 'next/navigation';
 import {useUiText} from '@/hooks/use-ui-text';
 import {getWebMCPContextStatus,registerEngelsizForumWebMCPTools,executeRegisteredWebMCPTool,type AccessibilityFeature} from '@/lib/webmcp';
@@ -10,6 +10,15 @@ import {ModalSurface} from '@/components/layout/modal-surface';
 import {Cpu,Play,ExternalLink,RefreshCw} from 'lucide-react';
 import Link from 'next/link';
 import './webmcp-provider.css';
+
+const WebMCPConnectionContext=createContext<(()=>void)|null>(null);
+/** The route owns the visual trigger; the provider still owns the connection
+ * state and existing local-only modal. This keeps the action inside main. */
+export function WebMCPConnectionStatusButton(){
+ const show=useContext(WebMCPConnectionContext),t=useUiText();
+ if(!show)return null;
+ return <button type="button" className="ef-secondary ef-mcp-provider-status" onClick={show}><Cpu size={17} aria-hidden="true"/>{t('WebMCP bağlantı bilgisi','WebMCP connection information')}</button>;
+}
 
 export function WebMCPProvider({children}:{children:ReactNode}){
  const router=useRouter(),path=usePathname(),t=useUiText(),settings=useAccessibility(),{readOnly,user}=useAuth();
@@ -50,8 +59,8 @@ export function WebMCPProvider({children}:{children:ReactNode}){
  },[]);
  useEffect(()=>{if(path!=='/webmcp')setOpen(false)},[path]);
  const test=async()=>{if(busy)return;setBusy(true);try{setResult(JSON.stringify(await executeRegisteredWebMCPTool('engelsizforum_balthazard_calc',{rates:[40,20,10]}),null,2))}finally{setBusy(false)}};
- return <>{children}
-  {path==='/webmcp'&&<div className="ef-mcp-provider-status"><button type="button" className="ef-secondary" onClick={()=>{setStatus(getWebMCPContextStatus());setOpen(true)}}><Cpu size={17} aria-hidden="true"/>{t('WebMCP bağlantı bilgisi','WebMCP connection information')}</button></div>}
+ const showConnection=useCallback(()=>{setStatus(getWebMCPContextStatus());setOpen(true)},[]);
+ return <WebMCPConnectionContext.Provider value={showConnection}>{children}
   <ModalSurface open={open} onClose={()=>setOpen(false)} label={t('Tarayıcı araçları','Browser tools')} className="ef-mcp-native-modal">
    <div className="ef-mcp-native-content"><h2>{t('Tarayıcı araçları','Browser tools')}</h2><p>{t('Yerel kayıtlar, tarayıcı tarafından kabul edilen kayıtlar ve sunucu MCP araçları ayrı kavramlardır.','Local registrations, native browser registrations and server MCP tools are separate concepts.')}</p>
     <dl className="ef-mcp-status-grid"><div><dt>{t('Yerel araçlar','Local tools')}</dt><dd>{status.toolCount}</dd></div><div><dt>{t('Yerleşik API','Native API')}</dt><dd>{status.nativeDocument||status.nativeNavigator?t('Algılandı','Detected'):t('Algılanmadı','Not detected')}</dd></div><div><dt>{t('Yerleşik kabul','Native accepted')}</dt><dd>{status.nativeRegistered}</dd></div></dl>
@@ -61,5 +70,5 @@ export function WebMCPProvider({children}:{children:ReactNode}){
     <div className="ef-resource-actions"><Link className="ef-text-link" href="/accessibility-settings" onClick={()=>setOpen(false)}>{t('Erişilebilirlik ayarları','Accessibility settings')}<ExternalLink size={16} aria-hidden="true"/></Link><button type="button" className="ef-secondary" onClick={()=>setOpen(false)}>{t('Kapat','Close')}</button></div>
    </div>
   </ModalSurface>{confirmationDialog}
- </>;
+ </WebMCPConnectionContext.Provider>;
 }
