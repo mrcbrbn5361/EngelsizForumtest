@@ -1,10 +1,10 @@
 {
   "incomeTax": {
     "meta": {
-      "title": "Disability Income Tax Discount Calculator (2026) | Engelsiz Forum",
-      "description": "Calculate your 2026 monthly and yearly cash tax savings on net pay for 1st, 2nd and 3rd degree disabled employees under Article 31 of Income Tax Law (GVK) No. 193.",
-      "shortDescription": "Calculate the tax discount reflected in the pay of 1st, 2nd and 3rd degree disabled employees under Article 31 of Income Tax Law (GVK) No. 193.",
-      "twitterTitle": "Disability Income Tax Discount Calculator (2026)"
+      "title": "Disability income tax relief estimate | EngelsizForum",
+      "description": "Explore potential payroll effects using the saved 2026 model and entered degree; verify current amounts with official sources.",
+      "shortDescription": "Explore potential payroll effects using the saved 2026 model and entered degree; verify current amounts with official sources.",
+      "twitterTitle": "Disability income tax relief estimate"
     },
     "header": {
       "title": "Disability Income Tax Discount Calculator (2026)",
@@ -84,10 +84,10 @@
   },
   "otv": {
     "meta": {
-      "title": "2026 ÖTV-Exempt Vehicle Calculator (2,873,972 TL Cap) | Engelsiz Forum",
-      "description": "Calculate the ÖTV-exempt (special consumption tax) price of a new vehicle for a disabled person under the 2026 exemption cap of 2,873,972 TL, plus your KDV (VAT) and ÖTV tax savings, using reverse tax math.",
-      "twitterTitle": "2026 ÖTV-Exempt Vehicle Calculator (2,873,972 TL Cap)",
-      "twitterDescription": "Calculate the ÖTV-exempt price of a new vehicle for a disabled person and your tax savings under the 2026 exemption cap of 2,873,972 TL."
+      "title": "Vehicle tax exemption price estimate | EngelsizForum",
+      "description": "Compare vehicle prices and tax assumptions using the saved 2026 model. The result does not verify current exemption eligibility or limits.",
+      "twitterTitle": "Vehicle tax exemption price estimate",
+      "twitterDescription": "Compare vehicle prices and tax assumptions using the saved 2026 model. The result does not verify current exemption eligibility or limits."
     },
     "engineBadge": "{rate}% ÖTV",
     "engines": {

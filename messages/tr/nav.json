@@ -1,11 +1,11 @@
 {
   "footer": {
     "sponsors": {
-      "label": "Resmi Destekçiler & Sponsorlar:",
+      "label": "Proje destekçileri ve sponsorlar:",
       "becomeSponsor": "Sponsor Olun →"
     },
     "links": {
-      "calculators": "Hesaplama Robotları",
+      "calculators": "Hesaplayıcılar",
       "discussions": "Tartışmalar",
       "communities": "Topluluklar",
       "about": "Hakkımızda",
@@ -21,39 +21,39 @@
     "accessibilityLabel": "Erişilebilirlik araçları"
   },
   "drawer": {
-    "dialogAria": "Tüm Sayfalar ve Yetki Menüsü",
-    "title": "Navigasyon & Yetki Menüsü",
+    "dialogAria": "Gezinme menüsü",
+    "title": "Gezinme menüsü",
     "roleLabel": "Rol:",
     "visitor": "Ziyaretçi",
     "closeAria": "Menüyü Kapat",
     "newTopic": "Yeni Konu Başlat",
     "sections": {
       "community": "Topluluk & Forum",
-      "calculators": "Hesaplama Robotları (2026)",
-      "userPanel": "Kullanıcı Paneli (@{username})",
-      "admin": "Yönetim Yetkileri ({role})",
+      "calculators": "Hesaplayıcılar ve rehberler",
+      "userPanel": "Hesap ({username})",
+      "admin": "Yönetim ({role})",
       "corporate": "Kurumsal & Bilgi"
     },
     "items": {
-      "home": "Forum Ana Sayfası",
-      "discussions": "Tüm Tartışmalar",
-      "communities": "Tanı & Dayanışma Toplulukları",
-      "calculatorsIndex": "Tüm Robotlar Dizini",
-      "balthazard": "Balthazard Oran Robotu",
-      "otv": "2026 ÖTV Muafiyetli Araç",
-      "earlyRetirement": "Engelli Erken Emeklilik",
-      "taxDeduction": "Gelir Vergisi İndirimi",
-      "disabilityAllowance": "2022 Engelli Maaşı Kriteri",
-      "profile": "Kullanıcı Profilim & Konularım",
-      "messages": "Özel Mesajlarım (DM)",
+      "home": "Forum ana sayfası",
+      "discussions": "Tartışmalar",
+      "communities": "Topluluklar",
+      "calculatorsIndex": "Tüm hesaplayıcılar",
+      "balthazard": "Balthazard hesaplayıcı",
+      "otv": "ÖTV muafiyeti",
+      "earlyRetirement": "Engelli emekliliği",
+      "taxDeduction": "Gelir vergisi indirimi",
+      "disabilityAllowance": "Engelli aylığı",
+      "profile": "Profilim ve konularım",
+      "messages": "Özel mesajlar",
       "settings": "Hesap tercihleri",
-      "developerPortal": "Geliştirici Portalı (OAuth & API)",
-      "adminPanel": "Yönetim Kontrol Paneli (ACP)",
-      "visitorStats": "Canlı Ziyaretçi İstatistikleri",
-      "developerApi": "Geliştirici & WebMCP Ajan API",
-      "widgets": "0 TL Erişilebilirlik & WebMCP Widget",
+      "developerPortal": "Geliştirici portalı",
+      "adminPanel": "Yönetim paneli",
+      "visitorStats": "Ziyaretçi istatistikleri",
+      "developerApi": "WebMCP ve API",
+      "widgets": "Erişilebilirlik widget’ı",
       "about": "Hakkımızda",
-      "help": "Yardım & Sıkça Sorulan Sorular",
+      "help": "Yardım ve SSS",
       "terms": "Kullanım Kuralları",
       "privacy": "Gizlilik Politikası",
       "homeCare": "Evde bakım yardımı",
@@ -65,13 +65,14 @@
       "editProfile": "Profili düzenle"
     },
     "badges": {
-      "officialAnnex": "Resmî Ek-2",
-      "earlyRetirementLaw": "5510 m.28",
-      "taxLaw": "GVK 31",
       "devPortal": "Dev Portal",
       "authorized": "Yetkili",
       "free": "0 TL",
-      "community": "Topluluk"
+      "community": "Topluluk",
+      "modelEstimate": "Model",
+      "reviewRequired": "Doğrulama",
+      "modelDescription": "Önceki modele dayalı tahmin",
+      "reviewDescription": "Güncel mevzuat doğrulaması gerekli"
     },
     "sponsors": "Proje Destekçileri",
     "signOut": "Çıkış",
@@ -80,15 +81,15 @@
   },
   "navbar": {
     "hotkeys": {
-      "toggleMenu": "Navigasyon Menüsünü Aç/Kapat",
+      "toggleMenu": "Gezinme menüsünü aç/kapat",
       "toggleAccessibility": "Erişilebilirlik Menüsünü Aç/Kapat",
       "goHome": "Ana Sayfaya Git",
       "goCalculators": "Hesaplama Araçlarına Git",
       "newTopic": "Yeni Konu Aç"
     },
     "menu": "Menü",
-    "menuAria": "Tüm Sayfalar ve Yetki Menüsü",
-    "menuTitle": "Tüm Sayfaları Göster (Alt + M)",
+    "menuAria": "Gezinme menüsü",
+    "menuTitle": "Gezinme menüsünü aç (Alt + M)",
     "links": {
       "forum": "Forum",
       "discussions": "Tartışmalar",

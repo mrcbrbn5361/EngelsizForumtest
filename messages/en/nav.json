@@ -1,11 +1,11 @@
 {
   "footer": {
     "sponsors": {
-      "label": "Official Supporters & Sponsors:",
+      "label": "Project supporters and sponsors:",
       "becomeSponsor": "Become a sponsor →"
     },
     "links": {
-      "calculators": "Calculator Bots",
+      "calculators": "Calculators",
       "discussions": "Discussions",
       "communities": "Communities",
       "about": "About us",
@@ -21,39 +21,39 @@
     "accessibilityLabel": "Accessibility tools"
   },
   "drawer": {
-    "dialogAria": "All pages and permissions menu",
-    "title": "Navigation & Permissions Menu",
+    "dialogAria": "Navigation menu",
+    "title": "Navigation menu",
     "roleLabel": "Role:",
     "visitor": "Visitor",
     "closeAria": "Close menu",
     "newTopic": "Start a New Topic",
     "sections": {
       "community": "Community & Forum",
-      "calculators": "Calculator Bots (2026)",
-      "userPanel": "User Panel (@{username})",
-      "admin": "Admin Permissions ({role})",
+      "calculators": "Calculators and guides",
+      "userPanel": "Account ({username})",
+      "admin": "Staff workspace ({role})",
       "corporate": "About & Info"
     },
     "items": {
-      "home": "Forum Home",
-      "discussions": "All Discussions",
-      "communities": "Diagnosis & Solidarity Communities",
-      "calculatorsIndex": "All Bots Directory",
-      "balthazard": "Balthazard Rate Bot",
-      "otv": "2026 ÖTV-Exempt Vehicle (special consumption tax)",
-      "earlyRetirement": "Early Retirement for Disabled People",
-      "taxDeduction": "Income Tax Deduction",
-      "disabilityAllowance": "2022 Disability Allowance Criteria",
-      "profile": "My Profile & Topics",
-      "messages": "My Private Messages (DM)",
+      "home": "Forum home",
+      "discussions": "Discussions",
+      "communities": "Communities",
+      "calculatorsIndex": "All calculators",
+      "balthazard": "Balthazard calculator",
+      "otv": "Special consumption tax exemption",
+      "earlyRetirement": "Disability retirement",
+      "taxDeduction": "Income tax deduction",
+      "disabilityAllowance": "Disability allowance",
+      "profile": "My profile and topics",
+      "messages": "Private messages",
       "settings": "Account preferences",
-      "developerPortal": "Developer Portal (OAuth & API)",
-      "adminPanel": "Admin Control Panel (ACP)",
-      "visitorStats": "Live Visitor Statistics",
-      "developerApi": "Developer & WebMCP Agent API",
-      "widgets": "Free (0 TL) Accessibility & WebMCP Widget",
+      "developerPortal": "Developer portal",
+      "adminPanel": "Staff workspace",
+      "visitorStats": "Visitor statistics",
+      "developerApi": "WebMCP and API",
+      "widgets": "Accessibility widget",
       "about": "About us",
-      "help": "Help & Frequently Asked Questions",
+      "help": "Help and FAQ",
       "terms": "Terms of Use",
       "privacy": "Privacy Policy",
       "homeCare": "Home care allowance",
@@ -65,13 +65,14 @@
       "editProfile": "Edit profile"
     },
     "badges": {
-      "officialAnnex": "Official Annex-2",
-      "earlyRetirementLaw": "Law 5510 Art. 28",
-      "taxLaw": "ITL Art. 31",
       "devPortal": "Dev Portal",
       "authorized": "Staff",
       "free": "Free",
-      "community": "Community"
+      "community": "Community",
+      "modelEstimate": "Model",
+      "reviewRequired": "Review",
+      "modelDescription": "Estimate based on the saved model",
+      "reviewDescription": "Current-law verification required"
     },
     "sponsors": "Project Supporters",
     "signOut": "Sign out",
@@ -80,15 +81,15 @@
   },
   "navbar": {
     "hotkeys": {
-      "toggleMenu": "Open/close the navigation menu",
+      "toggleMenu": "Open or close the navigation menu",
       "toggleAccessibility": "Open/close the accessibility menu",
       "goHome": "Go to the home page",
       "goCalculators": "Go to the calculators",
       "newTopic": "Start a new topic"
     },
     "menu": "Menu",
-    "menuAria": "All pages and permissions menu",
-    "menuTitle": "Show all pages (Alt + M)",
+    "menuAria": "Navigation menu",
+    "menuTitle": "Open navigation menu (Alt + M)",
     "links": {
       "forum": "Forum",
       "discussions": "Discussions",

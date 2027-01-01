@@ -52,11 +52,11 @@
       "homeCareHelp": "Bu model kayıtlı bir varsayım kullanır; güncel gelir kapsamı ve tutarını SYDV’den doğrulayın."
     },
     "meta": {
-      "title": "2022 Engelli Aylığı Muhtaçlık Testi ve Maaş Hesabı (2026) | Engelsiz Forum",
-      "description": "2022 Sayılı Kanun kapsamında hane kişi başı 1/3 asgari ücret muhtaçlık sınırını denetleyin, %40-%69 ve %70 üzeri güncel 2026 engelli aylığı tutarlarını görün.",
-      "ogDescription": "2022 Sayılı Kanun kapsamında hane kişi başı 1/3 asgari ücret muhtaçlık sınırını denetleyin, 2026 engelli aylığı tutarlarını görün.",
-      "twitterTitle": "2022 Engelli Aylığı Muhtaçlık Testi ve Maaş Hesabı (2026)",
-      "twitterDescription": "2022 Sayılı Kanun kapsamında kişi başı gelir sınırını denetleyin, güncel maaş tutarını öğrenin."
+      "title": "Engelli aylığı gelir ön değerlendirmesi | EngelsizForum",
+      "description": "Hane gelirini kayıtlı modelle karşılaştırın; sonuç resmî hak sahipliği veya güncel ödeme tutarı değildir.",
+      "ogDescription": "Hane gelirini kayıtlı modelle karşılaştırın; sonuç resmî hak sahipliği veya güncel ödeme tutarı değildir.",
+      "twitterTitle": "Engelli aylığı gelir ön değerlendirmesi",
+      "twitterDescription": "Hane gelirini kayıtlı modelle karşılaştırın; sonuç resmî hak sahipliği veya güncel ödeme tutarı değildir."
     }
   },
   "homeCare": {
@@ -104,11 +104,11 @@
       "item3": "Ödeme ve hakların uygulanmasını ilgili müdürlükten güncel olarak doğrulayın."
     },
     "meta": {
-      "title": "Evde Bakım Maaşı Gelir Kriteri Hesaplama (2026) | Engelsiz Forum",
-      "description": "Hane fert sayısı ve toplam gelirleri karşılaştırarak kişi başı 2/3 net asgari ücret gelir testini uygulayın, evde bakım maaşı bağlanma şartlarını öğrenin.",
-      "ogDescription": "2828 Sayılı Kanun kapsamında hane kişi başı gelir sınırını test edin, evde bakım maaşı şartlarını öğrenin.",
-      "twitterTitle": "Evde Bakım Maaşı Gelir Kriteri Hesaplama (2026)",
-      "twitterDescription": "Hane fert sayısı ve toplam gelirleri karşılaştırarak evde bakım maaşı gelir testi yapın."
+      "title": "Evde bakım yardımı gelir ön değerlendirmesi | EngelsizForum",
+      "description": "Hane ve bakım bilgilerini kayıtlı modelle karşılaştırın; güncel gelir şartları ve başvuru sonucunu ilgili kurumdan doğrulayın.",
+      "ogDescription": "Hane ve bakım bilgilerini kayıtlı modelle karşılaştırın; güncel gelir şartları ve başvuru sonucunu ilgili kurumdan doğrulayın.",
+      "twitterTitle": "Evde bakım yardımı gelir ön değerlendirmesi",
+      "twitterDescription": "Hane ve bakım bilgilerini kayıtlı modelle karşılaştırın; güncel gelir şartları ve başvuru sonucunu ilgili kurumdan doğrulayın."
     }
   }
 }

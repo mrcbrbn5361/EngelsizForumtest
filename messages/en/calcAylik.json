@@ -52,11 +52,11 @@
       "homeCareHelp": "The model uses a recorded assumption; verify current income treatment and amounts with SYDV."
     },
     "meta": {
-      "title": "Disability Pension (Law no. 2022) Needs Test and Payment Calculator (2026) | Engelsiz Forum",
-      "description": "Check the household per-capita income limit of one third of the minimum wage under Law no. 2022 and see the current 2026 disability pension amounts for 40%-69% and 70%+ disability rates.",
-      "ogDescription": "Check the household per-capita income limit of one third of the minimum wage under Law no. 2022 and see the 2026 disability pension amounts.",
-      "twitterTitle": "Disability Pension (Law no. 2022) Needs Test and Payment Calculator (2026)",
-      "twitterDescription": "Check the per-capita income limit under Law no. 2022 and find out the current pension amount."
+      "title": "Disability allowance income assessment | EngelsizForum",
+      "description": "Compare household income with the saved model; the result is not an official eligibility decision or current payment amount.",
+      "ogDescription": "Compare household income with the saved model; the result is not an official eligibility decision or current payment amount.",
+      "twitterTitle": "Disability allowance income assessment",
+      "twitterDescription": "Compare household income with the saved model; the result is not an official eligibility decision or current payment amount."
     }
   },
   "homeCare": {
@@ -104,11 +104,11 @@
       "item3": "Verify current payment and rights requirements with the relevant directorate."
     },
     "meta": {
-      "title": "Home Care Allowance Income Criterion Calculator (2026) | Engelsiz Forum",
-      "description": "Compare household size and total income to apply the per-capita income test of two thirds of the net minimum wage and learn the eligibility conditions for the home care allowance.",
-      "ogDescription": "Test the household per-capita income limit under Law no. 2828 and learn the conditions for the home care allowance.",
-      "twitterTitle": "Home Care Allowance Income Criterion Calculator (2026)",
-      "twitterDescription": "Compare household size and total income to run the home care allowance income test."
+      "title": "Home care allowance income assessment | EngelsizForum",
+      "description": "Compare household and care details with the saved model; verify current income conditions and application outcomes with the responsible authority.",
+      "ogDescription": "Compare household and care details with the saved model; verify current income conditions and application outcomes with the responsible authority.",
+      "twitterTitle": "Home care allowance income assessment",
+      "twitterDescription": "Compare household and care details with the saved model; verify current income conditions and application outcomes with the responsible authority."
     }
   }
 }

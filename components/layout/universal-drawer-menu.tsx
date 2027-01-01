@@ -196,7 +196,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 <Percent size={15} className="text-indigo-400 light:text-indigo-700" />
                 <span>{t('items.balthazard')}</span>
               </span>
-                              <span className="text-[10px] font-mono text-fg-5">{t('badges.officialAnnex')}</span>
+                              <span className="ef-drawer-calc-badge" data-calculator-kind="model" title={t('badges.modelDescription')}>{t('badges.modelEstimate')}</span>
             </Link>
 
             <Link
@@ -210,7 +210,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 <Car size={15} className="text-indigo-400 light:text-indigo-700" />
                 <span>{t('items.otv')}</span>
               </span>
-              <span className="text-[10px] font-mono text-emerald-400 light:text-emerald-700">{t('badges.officialAnnex')}</span>
+              <span className="ef-drawer-calc-badge" data-calculator-kind="model" title={t('badges.modelDescription')}>{t('badges.modelEstimate')}</span>
             </Link>
 
             <Link
@@ -224,7 +224,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 <Calendar size={15} className="text-indigo-400 light:text-indigo-700" />
                 <span>{t('items.earlyRetirement')}</span>
               </span>
-                              <span className="text-[10px] font-mono text-fg-5">{t('badges.earlyRetirementLaw')}</span>
+                              <span className="ef-drawer-calc-badge" data-calculator-kind="review" title={t('badges.reviewDescription')}>{t('badges.reviewRequired')}</span>
             </Link>
 
             <Link
@@ -238,7 +238,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 <Receipt size={15} className="text-indigo-400 light:text-indigo-700" />
                 <span>{t('items.taxDeduction')}</span>
               </span>
-                              <span className="text-[10px] font-mono text-fg-5">{t('badges.taxLaw')}</span>
+                              <span className="ef-drawer-calc-badge" data-calculator-kind="model" title={t('badges.modelDescription')}>{t('badges.modelEstimate')}</span>
             </Link>
 
             <Link
@@ -252,15 +252,15 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
                 <HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" />
                 <span>{t('items.disabilityAllowance')}</span>
               </span>
-              <span className="text-[10px] font-mono text-fg-5">SYDV</span>
+              <span className="ef-drawer-calc-badge" data-calculator-kind="model" title={t('badges.modelDescription')}>{t('badges.modelEstimate')}</span>
             </Link>
-            <Link href="/hesaplama/evde-bakim" aria-current={current('/hesaplama/evde-bakim')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.homeCare')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link><Link href="/hesaplama/kidem-ihbar" aria-current={current('/hesaplama/kidem-ihbar')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Receipt size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.severance')}</span></span><ChevronRight size={13} aria-hidden="true"/></Link>
+            <Link href="/hesaplama/evde-bakim" aria-current={current('/hesaplama/evde-bakim')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><HeartHandshake size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.homeCare')}</span></span><span className="ef-drawer-calc-badge" data-calculator-kind="model" title={t('badges.modelDescription')}>{t('badges.modelEstimate')}</span></Link><Link href="/hesaplama/kidem-ihbar" aria-current={current('/hesaplama/kidem-ihbar')} onClick={onClose} className="flex items-center justify-between gap-2 px-3 py-2 rounded-md font-medium text-fg-2 hover:bg-surface-hover hover:text-fg transition-colors"><span className="flex items-center gap-2.5"><Receipt size={15} className="text-indigo-400 light:text-indigo-700" aria-hidden="true"/><span>{t('items.severance')}</span></span><span className="ef-drawer-calc-badge" data-calculator-kind="model" title={t('badges.modelDescription')}>{t('badges.modelEstimate')}</span></Link>
           </div>
           {/* 3. Kullanıcı Yetkisi / Özel Alanlar (Üye Girişi Yapıldıysa) */}
           {isLoggedIn && (
             <div className="space-y-1.5 pt-2 border-t border-line">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
-                {t('sections.userPanel', { username: accountLabel })}
+                {t('sections.userPanel', { username: profile?.username?'@'+profile.username:roleLabel })}
               </div>
 
               <Link

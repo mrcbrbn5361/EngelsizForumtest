@@ -1,10 +1,10 @@
 {
   "incomeTax": {
     "meta": {
-      "title": "Engelli Gelir Vergisi İndirimi Hesaplama (2026) | Engelsiz Forum",
-      "description": "1., 2. ve 3. derece engelli çalışanlar için 193 Sayılı GVK 31. maddeye göre net maaşa yansıyacak 2026 aylık ve yıllık nakit vergi kazancını hesaplayın.",
-      "shortDescription": "193 Sayılı GVK 31. maddeye göre 1., 2. ve 3. derece engelli çalışanların maaşlarına yansıyacak vergi indirimini hesaplayın.",
-      "twitterTitle": "Engelli Gelir Vergisi İndirimi Hesaplama (2026)"
+      "title": "Engellilik gelir vergisi indirimi tahmini | EngelsizForum",
+      "description": "Kayıtlı 2026 modeli ve girilen dereceye göre olası bordro etkisini inceleyin; güncel tutarları resmî kaynaklardan doğrulayın.",
+      "shortDescription": "Kayıtlı 2026 modeli ve girilen dereceye göre olası bordro etkisini inceleyin; güncel tutarları resmî kaynaklardan doğrulayın.",
+      "twitterTitle": "Engellilik gelir vergisi indirimi tahmini"
     },
     "header": {
       "title": "Engelli Gelir Vergisi İndirimi Hesaplama (2026)",
@@ -84,10 +84,10 @@
   },
   "otv": {
     "meta": {
-      "title": "2026 ÖTV Muafiyetli Araç Hesaplama Robotu (2.873.972 TL Tavan) | Engelsiz Forum",
-      "description": "2026 yılı 2.873.972 TL istisna tavanı ile sıfır araçlar için ÖTV muafiyetli engelli araç fiyatını, KDV ve ÖTV vergi tasarrufunu ters matematikle hesaplayın.",
-      "twitterTitle": "2026 ÖTV Muafiyetli Araç Hesaplama Robotu (2.873.972 TL Tavan)",
-      "twitterDescription": "2026 yılı 2.873.972 TL istisna tavanı ile sıfır araçlar için ÖTV muafiyetli engelli araç fiyatını ve vergi tasarrufunu hesaplayın."
+      "title": "ÖTV muafiyetli araç fiyatı tahmini | EngelsizForum",
+      "description": "Araç fiyatı ve vergi varsayımlarını kayıtlı 2026 modeliyle karşılaştırın. Sonuç güncel istisna hakkı veya tavan doğrulaması değildir.",
+      "twitterTitle": "ÖTV muafiyetli araç fiyatı tahmini",
+      "twitterDescription": "Araç fiyatı ve vergi varsayımlarını kayıtlı 2026 modeliyle karşılaştırın. Sonuç güncel istisna hakkı veya tavan doğrulaması değildir."
     },
     "engineBadge": "%{rate} ÖTV",
     "engines": {
