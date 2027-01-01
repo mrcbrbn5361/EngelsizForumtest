@@ -12,8 +12,16 @@ vi.mock('@/lib/supabase-server',()=>({getSupabaseServer:()=>{f.service++;return 
   if(table==='profiles')return ok(op==='update'?f.memberResult:fields==='id'?f.memberLookup:[{id:member}]);
   if(table==='badges'){if(op==='insert')return ok(f.badgeResult);return ok('slug' in filters?null:fields==='id'?f.badgeLookup:[]);}
   if(table==='user_badges'){
-   if(op==='upsert'&&!f.unchanged)f.awardRows=[patch];
-   if(op==='delete'&&!f.unchanged)f.awardRows=f.awardRows.filter(r=>r.user_id!==filters.user_id||r.badge_id!==filters.badge_id);
+   if(op==='upsert'){
+    if(f.unchanged||f.awardRows.some(r=>r.user_id===patch.user_id&&r.badge_id===patch.badge_id))return ok(null);
+    f.awardRows.push(patch);return ok(fields?patch:null);
+   }
+   if(op==='delete'){
+    const receipt=f.awardRows.find(r=>r.user_id===filters.user_id&&r.badge_id===filters.badge_id)||null;
+    if(f.unchanged||!receipt)return ok(null);
+    f.awardRows=f.awardRows.filter(r=>r.user_id!==filters.user_id||r.badge_id!==filters.badge_id);
+    return ok(fields?receipt:null);
+   }
    return ok(fields==='user_id,badge_id'?f.awardRows.find(r=>r.user_id===filters.user_id&&r.badge_id===filters.badge_id)||null:f.awardRows);
   }
   throw Error('Unexpected synthetic table '+table);
@@ -40,7 +48,7 @@ describe('member dashboard expected actor and verified outcomes',()=>{
  it('rejects returned wrong member identity or zero row',async()=>{f.memberResult={id:other,is_verified:true};expect((await verify(member,{is_verified:true},admin)).ok).toBe(false);f.memberResult=null;expect((await verify(member,{is_verified:true},admin)).ok).toBe(false);});
  it('creates only normalized declared badge values and verifies outcome',async()=>{expect(await define({...badgeInput,name:' Synthetic badge ',slug:' SYNTHETIC-BADGE '},admin)).toEqual({ok:true});expect(f.mutations[0].patch).toMatchObject({...badgeInput,criteria:{type:'manual'}});f.badgeResult!.name='Mismatched';expect((await define(badgeInput,admin)).ok).toBe(false);});
  it('rejects malformed badge definition before service access',async()=>{expect((await define(null,admin)).ok).toBe(false);expect(f.service).toBe(0);});
- it('preserves verified award and revocation with correct exact relationship',async()=>{expect(await award(member,badge,true,admin)).toEqual({ok:true});expect(f.awardRows).toEqual([{user_id:member,badge_id:badge}]);expect(await award(member,badge,false,admin)).toEqual({ok:true});expect(f.awardRows).toEqual([]);expect(f.mutations[1].filters).toEqual({user_id:member,badge_id:badge});});
+ it('preserves verified award and revocation with correct exact relationship',async()=>{expect(await award(member,badge,true,admin)).toEqual({ok:true,changed:true});expect(f.awardRows).toEqual([{user_id:member,badge_id:badge}]);expect(await award(member,badge,false,admin)).toEqual({ok:true,changed:true});expect(f.awardRows).toEqual([]);expect(f.mutations[1].filters).toEqual({user_id:member,badge_id:badge});});
  it('rejects mismatched referenced member or badge before mutation',async()=>{f.memberLookup={id:other};expect((await award(member,badge,true,admin)).ok).toBe(false);f.memberLookup={id:member};f.badgeLookup={id:other};expect((await award(member,badge,true,admin)).ok).toBe(false);expect(f.mutations).toHaveLength(0);});
  it('does not acknowledge revocation if relationship persists',async()=>{f.awardRows=[{user_id:member,badge_id:badge}];f.unchanged=true;expect((await award(member,badge,false,admin)).ok).toBe(false);});
  it('denies moderator, anonymous and preview mutations before privileged access',async()=>{f.staff=null;expect((await list(admin)).ok).toBe(false);f.staff={id:admin,role:'moderator'};expect((await list(admin)).ok).toBe(false);expect((await verify(member,{is_verified:true},admin)).ok).toBe(false);expect((await define(badgeInput,admin)).ok).toBe(false);expect((await award(member,badge,true,admin)).ok).toBe(false);f.staff.role='admin';vi.stubEnv('VERCEL_ENV','preview');expect((await verify(member,{is_verified:true},admin)).error).toBe('PREVIEW_READ_ONLY');expect((await define(badgeInput,admin)).error).toBe('PREVIEW_READ_ONLY');expect((await award(member,badge,true,admin)).error).toBe('PREVIEW_READ_ONLY');expect(f.service).toBe(0);});

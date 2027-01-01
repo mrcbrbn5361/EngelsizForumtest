@@ -14,7 +14,13 @@ export async function listReportsAction(expectedStaffId:string){if(expectedStaff
 export async function updateMemberAction(id:string,patch:any,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};if('role' in patch)return{ok:false,error:'ROLE_ASSIGNMENT_RESTRICTED'};members=members.map(m=>m.id===id?{...m,...patch}:m);return{ok:true}}
 export async function updateReportAction(id:string,status:string,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};reports=reports.map(r=>r.id===id?{...r,status}:r);return{ok:true}}
 export async function createBadgeAction(input:any,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};badges.push({id:uid(210+badges.length),...input});return{ok:true}}
-export async function setBadgeAwardAction(memberId:string,b:string,value:boolean,expectedStaffId:string){if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};awards=awards.filter(a=>a.user_id!==memberId||a.badge_id!==b);if(value)awards.push({user_id:memberId,badge_id:b});return{ok:true}}
+export async function setBadgeAwardAction(memberId:string,b:string,value:boolean,expectedStaffId:string){
+ if(expectedStaffId!==me)return {ok:false as const,error:'FORBIDDEN'};if(readOnly())return{ok:false as const,error:'FIXTURE_READ_ONLY'};
+ if(!members.some(m=>m.id===memberId)||!badges.some(badge=>badge.id===b))return {ok:false as const,error:'NOT_FOUND'};
+ const existing=awards.some(a=>a.user_id===memberId&&a.badge_id===b);
+ if(existing===value)return {ok:true as const,changed:false};
+ awards=awards.filter(a=>a.user_id!==memberId||a.badge_id!==b);if(value)awards.push({user_id:memberId,badge_id:b});return{ok:true as const,changed:true};
+}
 export async function saveCategoryAction(input:any,expectedStaffId:string,observed?:any){
  if(expectedStaffId!==me)return {ok:false,error:'FORBIDDEN'};if(readOnly())return{ok:false,error:'FIXTURE_READ_ONLY'};
  if(input.id){

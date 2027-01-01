@@ -63,17 +63,27 @@ export async function createBadgeAction(input:{name:string;slug:string;descripti
  const verified=!error&&typeof data?.id==='string'&&uuidPattern.test(data.id)&&data.name===name&&data.slug===slug&&data.description===description&&data.icon===input.icon;
  return verified?{ok:true}:{ok:false,error:'CREATE_FAILED'};
 }
-export async function setBadgeAwardAction(memberId:string,badgeId:string,award:boolean,expectedStaffId:string){
+type BadgeAwardResult={ok:true;changed:boolean}|{ok:false;error:string};
+export async function setBadgeAwardAction(memberId:string,badgeId:string,award:boolean,expectedStaffId:string):Promise<BadgeAwardResult>{
  const staff=await getStaffAccess();if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
  if(typeof memberId!=='string'||typeof badgeId!=='string'||!uuidPattern.test(memberId)||!uuidPattern.test(badgeId)||typeof award!=='boolean')return {ok:false,error:'INVALID_REQUEST'};
- const db=getSupabaseServer();const [member,badge]=await Promise.all([db.from('profiles').select('id').eq('id',memberId).maybeSingle(),db.from('badges').select('id').eq('id',badgeId).maybeSingle()]);
- if(member.error||badge.error||member.data?.id!==memberId||badge.data?.id!==badgeId)return {ok:false,error:'NOT_FOUND'};
- const result=award?await db.from('user_badges').upsert({user_id:memberId,badge_id:badgeId},{onConflict:'user_id,badge_id',ignoreDuplicates:true}):await db.from('user_badges').delete().eq('user_id',memberId).eq('badge_id',badgeId);
- if(result.error)return {ok:false,error:'UPDATE_FAILED'};
- const confirmed=await db.from('user_badges').select('user_id,badge_id').eq('user_id',memberId).eq('badge_id',badgeId).maybeSingle();
- const verified=!confirmed.error&&(award?confirmed.data?.user_id===memberId&&confirmed.data?.badge_id===badgeId:confirmed.data===null);
- return verified?{ok:true}:{ok:false,error:'UPDATE_FAILED'};
+ try{
+  const db=getSupabaseServer();const [member,badge]=await Promise.all([db.from('profiles').select('id').eq('id',memberId).maybeSingle(),db.from('badges').select('id').eq('id',badgeId).maybeSingle()]);
+  if(member.error||badge.error||member.data?.id!==memberId||badge.data?.id!==badgeId)return {ok:false,error:'NOT_FOUND'};
+  const fields='user_id,badge_id';
+  const exact=(row:unknown)=>Boolean(row&&typeof row==='object'&&!Array.isArray(row)&&(row as Record<string,unknown>).user_id===memberId&&(row as Record<string,unknown>).badge_id===badgeId);
+  // Preserve duplicate-safe upsert and exact relationship removal. The returned
+  // representation is the mutation receipt; zero affected rows are not a change.
+  const query=award?db.from('user_badges').upsert({user_id:memberId,badge_id:badgeId},{onConflict:'user_id,badge_id',ignoreDuplicates:true}):db.from('user_badges').delete().eq('user_id',memberId).eq('badge_id',badgeId);
+  const result=await query.select(fields).maybeSingle();
+  if(result.error||(result.data!==null&&!exact(result.data)))return {ok:false,error:'UPDATE_FAILED'};
+  const changed=result.data!==null;
+  const confirmed=await db.from('user_badges').select(fields).eq('user_id',memberId).eq('badge_id',badgeId).maybeSingle();
+  if(confirmed.error||(confirmed.data!==null&&!exact(confirmed.data)))return {ok:false,error:'UPDATE_FAILED'};
+  if(award?!exact(confirmed.data):confirmed.data!==null)return {ok:false,error:'STATE_CHANGED_OR_UNAVAILABLE'};
+  return {ok:true,changed};
+ }catch{return {ok:false,error:'UPDATE_FAILED'};}
 }
 
 export async function listCategoriesAdminAction(expectedStaffId:string){

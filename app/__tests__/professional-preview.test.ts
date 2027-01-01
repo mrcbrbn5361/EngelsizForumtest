@@ -19,7 +19,7 @@ describe('Professional preview safety',()=>{
    const badge={name:'Synthetic badge',slug:'synthetic-badge',description:'Fixture',icon:'award'};
    const category={name:'Synthetic category',slug:'synthetic-category',description:'Fixture',icon:'FolderTree',sort_order:1,parent_id:null};
    expect((await createBadgeAction(badge,admin)).error).toBe('PREVIEW_READ_ONLY');
-   expect((await setBadgeAwardAction(target,target,true,admin)).error).toBe('PREVIEW_READ_ONLY');
+   expect(await setBadgeAwardAction(target,target,true,admin)).toEqual({ok:false,error:'PREVIEW_READ_ONLY'});
    expect((await saveCategoryAction(category,admin)).error).toBe('PREVIEW_READ_ONLY');
    expect(await updateTopicModerationAction(target,{is_locked:true},admin,{is_locked:false})).toEqual({ok:false,error:'PREVIEW_READ_ONLY'});
    expect(mocks.from).not.toHaveBeenCalled();
