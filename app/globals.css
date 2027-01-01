@@ -1176,3 +1176,21 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 }
 @media(max-height:550px){.ef-global-nav{position:relative;}}
 #main-content :is(.ef-policy-body article[id],#ef-calc-output,#discussion-reply,.ef-a11y-choice[id],#preferences):focus-visible{outline:2px solid var(--ef-link);outline-offset:3px;}
+
+
+/* Keep the full accessibility profile label inside its target. Let the row
+   grow naturally only when the actual text and font controls no longer fit. */
+.ef-quick-controls{display:contents}
+.ef-quick-current>svg{flex-shrink:0}
+.ef-quick-current>span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:start}
+@media(max-width:700px){
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-options{flex-wrap:wrap;align-items:stretch}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-current{flex:1 0 max-content;max-width:100%;padding-inline:.5rem}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-controls{display:flex;flex:1 0 max-content;max-width:100%;min-width:0;align-items:stretch;gap:.35rem}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-font-controls{align-items:stretch;flex:2 0 auto}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-font-controls>button{flex:1 1 44px}
+ .ef-quick-bar:not(.ef-quick-bar-panel) .ef-quick-reset{flex:1 0 44px;margin-left:0}
+}
+@media(max-width:360px){
+ html:is([data-font-size="lg"],[data-font-size="xl"]) .ef-global-nav .ef-nav-links a{flex-basis:calc((100% - .25rem)/2)}
+}

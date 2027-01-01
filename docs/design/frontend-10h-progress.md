@@ -52,7 +52,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V43 | Kompakt yönetim üst menüsü; 214 arayüz, 184 birim | [Yönetim önizlemesi](https://engelsizforumtest-kdi84bmgr-mrcbrbn5361s-projects.vercel.app/admin) |
 
-| V44 | Eski hesaplayıcı adresleri ve MCP mevzuat uyarısı; 1.052 arayüz, 184 birim | Preview doğrulaması sürüyor |
+| V44 | Eski hesaplayıcı adresleri ve MCP mevzuat uyarısı; 1.052 arayüz, 184 birim | [MCP önizlemesi](https://engelsizforumtest-o7sa063um-mrcbrbn5361s-projects.vercel.app/webmcp) |
+
+| V45 | Dar ekran üst menü metni ve erişilebilirlik kontrollerinin gruplanması; 748 arayüz, 184 birim | Preview doğrulaması sürüyor |
 
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -62,7 +64,7 @@ Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayr
 
 ## Şu anki odak
 
-- V44 eski bağlantılar ve MCP uyarıları son testleri tamamlandı; ortak üst menü dar ekran metinleri doğrulanıyor.
+- V45 dar ekran üst menü son testleri tamamlandı; ortak hesap menüsü, profil eşleşmesi ve kalan sayfa durumları denetleniyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

@@ -86,7 +86,7 @@ export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () =>
 
         {/* Profiles Pill Buttons - High Contrast, Clear Text with horizontal scroll safety */}
         <div className="ef-quick-options">
-          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={t('regionLabel')} aria-description={summary}><Sparkles size={15} aria-hidden="true" />{summary}</button>}
+          {!inPanel && <button type="button" className="ef-quick-current" onClick={onOpen} aria-label={t('regionLabel')} aria-description={summary}><Sparkles size={15} aria-hidden="true" /><span>{summary}</span></button>}
           {PROFILES.map((p) => {
             const Icon = p.icon;
             const isSelected=p.id==='standard'?standard:activeProfiles.includes(p.id);
@@ -110,7 +110,8 @@ export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () =>
             );
           })}
 
-          {/* Quick Font Size Controls (A- / A+) */}
+          {/* Keep the font controls and reset together when the header wraps. */}
+          <div className="ef-quick-controls">
           <div className="ef-font-controls flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -142,6 +143,7 @@ export function DisabilityQuickBar({ onOpen, inPanel = false }: { onOpen?: () =>
             <RotateCcw size={11} />
             <span>{t('resetLabel')}</span>
           </button>
+          </div>
         </div>
 
       </div>
