@@ -1,0 +1,19 @@
+// Local fake only, copied into isolated test checkout. Never deployed as app code.
+const fixturePrefState=globalThis as typeof globalThis&{__efPreferences?:Record<string,{reads:number;notifications:NotificationPrefs;privacy:PrivacyPrefs;writes:number}>};
+async function fixturePreferences(){
+ const {cookies}=await import('next/headers');const key=(await cookies()).get('ef-fixture-preferences')?.value||'default';
+ fixturePrefState.__efPreferences ||= {};
+ return fixturePrefState.__efPreferences[key] ||= {reads:0,notifications:{types:{comment:true,like:false,follow:true,message:false}},privacy:{profileVisibility:'members'},writes:0};
+}
+export async function getPreferencesAction():Promise<{success:true;notifications:NotificationPrefs;privacy:PrivacyPrefs}|{success:false;error:string}>{
+ const state=await fixturePreferences();state.reads++;if(state.reads===1)return{success:false,error:'Synthetic read failure'};
+ return {success:true,notifications:state.notifications,privacy:state.privacy};
+}
+export async function updatePreferencesAction(input:{notifications?:NotificationPrefs;privacy?:PrivacyPrefs}){
+ const state=await fixturePreferences();state.writes++;
+ if(process.env.VERCEL_ENV==='preview')return {success:false,error:'Unexpected preview write'};
+ await new Promise(resolve=>setTimeout(resolve,500));
+ if(state.writes===1)return {success:false,error:'Synthetic save failure'};
+ if(input.notifications)state.notifications=input.notifications;if(input.privacy)state.privacy=input.privacy;
+ return {success:true};
+}

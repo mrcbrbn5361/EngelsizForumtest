@@ -1098,7 +1098,11 @@ html.reduced-motion .ef-loading-indicator { animation:none; border-color:var(--e
 .ef-route-missing>p:not(.ef-eyebrow){line-height:1.65;color:var(--ef-fg-3)}
 .ef-route-missing .ef-resource-actions{gap:.55rem}
 @media(max-width:480px){.ef-route-missing .ef-resource-actions>a{flex:1 1 100%}}
-
 .ef-route-error-code{font-size:.9rem;line-height:1.5;overflow-wrap:anywhere;background:var(--ef-surface-hover);border:1px solid var(--ef-line);border-radius:.4rem;padding:.6rem}
 .ef-route-error-code code{color:var(--ef-link)}
 .ef-route-missing .ef-resource-actions button{min-height:44px}
+.ef-preferences-workspace h1{font-size:clamp(1.5rem,3vw,2rem);line-height:1.35}
+.ef-preferences-workspace section{border-radius:.55rem}
+.ef-preferences-workspace section h2{font-size:1.05rem}
+.ef-pref-selected{background:var(--ef-accent-soft);border-color:var(--ef-link)}
+.ef-preferences-workspace :is(button,a):focus-visible{outline:2px solid var(--ef-link);outline-offset:3px}

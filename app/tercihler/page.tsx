@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useUiText } from '@/hooks/use-ui-text';
 import Link from 'next/link';
-import { Bell, Shield, Cookie, Accessibility, Loader2, LogIn } from 'lucide-react';
+import { Bell, Shield, Cookie, Accessibility, Loader2, LogIn, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
 import { SwitchRow } from '@/components/ui/switch-row';
-import { getPreferencesAction, updatePreferencesAction } from '@/app/actions';
+import { updatePreferencesAction } from '@/app/actions';
+import {supabase} from '@/lib/supabase';
 import {
+  normalizeNotificationPrefs,
+  normalizePrivacyPrefs,
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_PRIVACY_PREFS,
   NOTIFICATION_LABELS,
@@ -18,7 +21,7 @@ import {
   type PrivacyPrefs,
   type ProfileVisibility,
 } from '@/lib/preferences';
-import { COOKIE_CONSENT_CHANGED_EVENT, readCookieConsent, saveCookieConsent } from '@/lib/cookie-consent';
+import { COOKIE_CONSENT_CHANGED_EVENT, COOKIE_CONSENT_STORAGE_KEY, readCookieConsent, saveCookieConsent } from '@/lib/cookie-consent';
 
 type Status = { type: 'saving' | 'saved' | 'error'; text: string } | null;
 
@@ -49,91 +52,101 @@ function Section({ id, icon, title, children }: { id: string; icon: React.ReactN
 export default function PreferencesPage() {
   const t=useUiText();
   const notificationEnglish = {comment:{title:"When someone replies to my topic",desc:"A new reply to a topic you started"},like:{title:"When someone likes my topic",desc:"A new like on a topic you started"},follow:{title:"When someone follows me",desc:"A new follower"},message:{title:"When I get a direct message",desc:"A new private message"}};
-  const { user, loading: authLoading } = useAuth();
-  const { showReadingPresence, updateSettings } = useAccessibility();
+  const { user, loading: authLoading, readOnly } = useAuth();
+  const { showReadingPresence, updateSettings, syncStatus, retrySync } = useAccessibility();
   const [notifications, setNotifications] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
   const [privacy, setPrivacy] = useState<PrivacyPrefs>(DEFAULT_PRIVACY_PREFS);
-  const [loaded, setLoaded] = useState(false);
-  const [cookies, setCookies] = useState({ analytics: false, marketing: false });
-  const [status, setStatus] = useState<Status>(null);
+  const [loadedAccount,setLoadedAccount]=useState<string|null>(null),[loadError,setLoadError]=useState(false),[loadRevision,setLoadRevision]=useState(0),[accountBusy,setAccountBusy]=useState(false);
+  const accountRef=useRef(user?.id),saveTicket=useRef(0),busyRef=useRef(false);accountRef.current=user?.id;
+  const [cookies, setCookies] = useState({ analytics: false, marketing: false }),[deviceReady,setDeviceReady]=useState(false);
+  const [status, setStatus] = useState<Status>(null),[deviceStatus,setDeviceStatus]=useState(''),[readingStatus,setReadingStatus]=useState('');
 
   useEffect(() => {
-    const sync = () => {
-      const saved = readCookieConsent();
-      setCookies({ analytics: saved?.analytics ?? false, marketing: saved?.marketing ?? false });
+    const sync = (event?:Event) => {
+      // The consent event also carries the current page's choice when browser
+      // storage is unavailable. Do not revert it to the old persisted value.
+      const detail=event instanceof CustomEvent?event.detail:null;
+      const saved=detail&&typeof detail.analytics==='boolean'&&typeof detail.marketing==='boolean'?detail:readCookieConsent();
+      setCookies({analytics:saved?.analytics===true,marketing:saved?.marketing===true});setDeviceReady(true);
     };
+    const onStorage=(event:StorageEvent)=>{if(event.key===COOKIE_CONSENT_STORAGE_KEY||event.key===null)sync()};
     sync();
-    window.addEventListener(COOKIE_CONSENT_CHANGED_EVENT, sync);
-    return () => window.removeEventListener(COOKIE_CONSENT_CHANGED_EVENT, sync);
+    window.addEventListener(COOKIE_CONSENT_CHANGED_EVENT,sync);
+    window.addEventListener('storage',onStorage);
+    return()=>{window.removeEventListener(COOKIE_CONSENT_CHANGED_EVENT,sync);window.removeEventListener('storage',onStorage)};
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
-    getPreferencesAction().then((res) => {
-      if (res.success) {
-        setNotifications(res.notifications);
-        setPrivacy(res.privacy);
-      }
-      setLoaded(true);
-    });
-  }, [user]);
-
-  const persist = async (input: { notifications?: NotificationPrefs; privacy?: PrivacyPrefs }, rollback: () => void) => {
-    setStatus({ type: 'saving', text: t("Kaydediliyor...","Saving…") });
-    const res = await updatePreferencesAction(input);
-    if (res.success) {
-      setStatus({ type: 'saved', text: t("Tercihiniz kaydedildi.","Preference saved.") });
-    } else {
-      rollback();
-      setStatus({ type: 'error', text: res.error || t("Tercih kaydedilemedi.","Could not save the preference.") });
-    }
+  useEffect(()=>{
+    const account=user?.id;
+    setLoadedAccount(null);setLoadError(false);setStatus(null);setAccountBusy(false);busyRef.current=false;saveTicket.current++;
+    if(!account)return;
+    let cancelled=false;
+    void(async()=>{
+      try{
+        const result=await supabase.from('profiles').select('notification_prefs,privacy_prefs').eq('id',account).maybeSingle();
+        if(cancelled||accountRef.current!==account)return;
+        if(result.error||!result.data){setLoadError(true);return}
+        setNotifications(normalizeNotificationPrefs(result.data.notification_prefs));setPrivacy(normalizePrivacyPrefs(result.data.privacy_prefs));setLoadedAccount(account);
+      }catch{if(!cancelled&&accountRef.current===account)setLoadError(true)}
+    })();
+    return()=>{cancelled=true};
+  },[user?.id,loadRevision]);
+  const accountReady=Boolean(user)&&loadedAccount===user?.id&&!loadError;
+  const persist=async(input:{notifications?:NotificationPrefs;privacy?:PrivacyPrefs},rollback:()=>void)=>{
+    const account=user?.id;if(!account||!accountReady||readOnly||busyRef.current)return;
+    busyRef.current=true;setAccountBusy(true);const ticket=++saveTicket.current;
+    const active=()=>accountRef.current===account&&saveTicket.current===ticket;
+    setStatus({type:'saving',text:t('Kaydediliyor…','Saving…')});
+    try{
+      const result=await updatePreferencesAction(input);if(!active())return;
+      if(!result.success)throw Error(result.error||'save');
+      setStatus({type:'saved',text:t('Hesap tercihiniz kaydedildi.','Account preference saved.')});
+    }catch{if(active()){rollback();setStatus({type:'error',text:t('Tercih kaydedilemedi. Önceki değer geri yüklendi.','Could not save the preference. The previous value was restored.')})}}
+    finally{if(active()){busyRef.current=false;setAccountBusy(false)}}
   };
-
-  const toggleNotification = (type: NotificationType, value: boolean) => {
-    const before = notifications;
-    const next = { types: { ...notifications.types, [type]: value } };
-    setNotifications(next);
-    persist({ notifications: next }, () => setNotifications(before));
+  const toggleNotification=(type:NotificationType,value:boolean)=>{
+    if(!accountReady||readOnly||busyRef.current)return;
+    const before=notifications,next={types:{...before.types,[type]:value}};setNotifications(next);
+    void persist({notifications:next},()=>setNotifications(before));
   };
-
-  const chooseVisibility = (profileVisibility: ProfileVisibility) => {
-    if (profileVisibility === privacy.profileVisibility) return;
-    const before = privacy;
-    const next = { ...privacy, profileVisibility };
-    setPrivacy(next);
-    persist({ privacy: next }, () => setPrivacy(before));
+  const chooseVisibility=(profileVisibility:ProfileVisibility)=>{
+    if(!accountReady||readOnly||busyRef.current||profileVisibility===privacy.profileVisibility)return;
+    const before=privacy,next={...before,profileVisibility};setPrivacy(next);
+    void persist({privacy:next},()=>setPrivacy(before));
   };
-
   const setCookie = (key: 'analytics' | 'marketing', value: boolean) => {
+    if(!deviceReady)return;
     const next = { ...cookies, [key]: value };
     setCookies(next);
-    saveCookieConsent(next.analytics, next.marketing);
-    setStatus({ type: 'saved', text: t("Çerez tercihiniz kaydedildi.","Cookie preference saved.") });
+    const applied=saveCookieConsent(next.analytics,next.marketing);
+    const stored=readCookieConsent();
+    const persisted=stored?.timestamp===applied.timestamp&&stored.analytics===applied.analytics&&stored.marketing===applied.marketing;
+    setDeviceStatus(persisted?t('Çerez tercihi bu tarayıcıda kaydedildi.','Cookie preference saved on this browser.'):t('Tarayıcı depolaması kullanılamıyor. Tercih yalnızca bu sayfa için geçerli.','Browser storage is unavailable. The preference applies only to this page.'));
   };
 
-  const accountReady = Boolean(user) && loaded;
 
   return (
-    <div className="max-w-3xl mx-auto w-full py-6 sm:py-10 px-1 space-y-6">
+    <div className="ef-preferences-workspace max-w-3xl mx-auto w-full min-w-0 py-3 space-y-4">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-fg font-heading">{t("Tercihler","Preferences")}</h1>
         <p className="text-sm text-fg-3">
-          {t("Bildirimlerinizi, gizliliğinizi ve çerezleri buradan yönetin. Değişiklikler hemen kaydedilir.","Manage notifications, privacy and cookies here. Changes are saved immediately.")}
+          {t("Bildirimlerinizi, gizliliğinizi ve çerezleri buradan yönetin. Hesap ve cihaz tercihleri ayrı saklanır.","Manage notifications, privacy and cookies here. Account and device preferences are saved separately.")}
           {user && <> {t("Kullanıcı adı, biyografi ve fotoğraf için:","For your username, biography and photo:")} <Link href="/profile" className="font-semibold text-indigo-400 light:text-indigo-700 underline">{t("Profil","Profile")}</Link>.</>}
         </p>
       </header>
 
       <p
-        role={status?.type === 'error' ? 'alert' : 'status'}
-        className={`text-sm font-bold min-h-[1.25rem] ${status?.type === 'error' ? 'text-rose-400 light:text-rose-700' : 'text-emerald-400 light:text-emerald-700'}`}
-      >
-        {status?.text}
-      </p>
+        role="status"
+        className={`text-sm font-semibold min-h-[1.25rem] ${status?.type==='saved'?'text-emerald-400 light:text-emerald-700':'text-fg-3'}`}
+      >{status?.type!=='error'?status?.text:''}</p>
+      {status?.type==='error'&&<p role="alert" className="text-sm font-semibold text-rose-400 light:text-rose-700">{status.text}</p>}
+      {user&&readOnly&&<p className="ef-preview-note">{t('Önizlemede hesap bildirim ve gizlilik tercihleri değiştirilemez. Cihaz ayarlarını yerel olarak deneyebilirsiniz.','Account notification and privacy preferences are read-only in preview. Device settings can be tested locally.')}</p>}
+      {user&&loadError&&<div className="ef-resource-notice" role="alert"><p>{t('Hesap tercihleri alınamadı. Varsayılan değerler gerçek tercihleriniz gibi gösterilmiyor.','Account preferences could not be loaded. Defaults are not shown as your actual settings.')}</p><button type="button" className="ef-secondary mt-2" onClick={()=>setLoadRevision(v=>v+1)}><RefreshCw size={16} aria-hidden="true"/>{t('Tekrar dene','Retry')}</button></div>}
 
       {!authLoading && !user && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-md border border-line bg-surface-raised text-sm text-fg-3">
           <span>{t("Bildirim ve gizlilik tercihleri için giriş yapın. Çerez tercihlerinizi aşağıdan girişsiz değiştirebilirsiniz.","Sign in for notification and privacy preferences. You can change cookie preferences without an account.")}</span>
-          <Link href="/login?redirect=/tercihler" className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+          <Link href="/login?returnTo=%2Ftercihler" className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
             <LogIn size={15} aria-hidden="true" /> {t("Giriş yap","Sign in")}
           </Link>
         </div>
@@ -143,7 +156,7 @@ export default function PreferencesPage() {
         <Section id="pref-notifications" icon={<Bell size={18} />} title={t("Bildirimler","Notifications")}>
           <p className="text-xs text-fg-4">{t("Hangi durumlarda bildirim zilinize bildirim gelsin?","Choose which activity should trigger notifications.")}</p>
           {!accountReady ? (
-            <Loader2 className="animate-spin text-fg-4" size={18} aria-label={t("Yükleniyor","Loading")} />
+            loadError?<p className="ef-subtle">{t('Bildirim tercihleri yüklenemedi.','Notification preferences are unavailable.')}</p>:<Loader2 className="animate-spin text-fg-4" size={18} aria-label={t("Yükleniyor","Loading")} />
           ) : (
             <div className="space-y-2">
               {NOTIFICATION_TYPES.map((type) => (
@@ -153,7 +166,7 @@ export default function PreferencesPage() {
                   description={t(NOTIFICATION_LABELS[type].desc,notificationEnglish[type].desc)}
                   checked={notifications.types[type]}
                   onChange={(v) => toggleNotification(type, v)}
-                  disabled={status?.type === 'saving'}
+                  disabled={readOnly||accountBusy}
                 />
               ))}
             </div>
@@ -163,7 +176,7 @@ export default function PreferencesPage() {
 
       {user && (
         <Section id="pref-privacy" icon={<Shield size={18} />} title={t("Gizlilik","Privacy")}>
-          <div className="space-y-2">
+          {accountReady?<div className="space-y-2">
             <span id="profile-visibility-label" className="block text-sm font-bold text-fg">{t("Profilimi kimler görebilir?","Who can see my profile?")}</span>
             <div role="group" aria-labelledby="profile-visibility-label" className="grid gap-2 sm:grid-cols-2">
               {VISIBILITY_OPTIONS.map((opt) => (
@@ -171,10 +184,10 @@ export default function PreferencesPage() {
                   key={opt.id}
                   type="button"
                   aria-pressed={privacy.profileVisibility === opt.id}
-                  disabled={!accountReady || status?.type === 'saving'}
+                  disabled={readOnly||accountBusy}
                   onClick={() => chooseVisibility(opt.id)}
                   className={`text-left p-4 rounded-md border min-h-[44px] cursor-pointer disabled:cursor-not-allowed ${
-                    privacy.profileVisibility === opt.id ? 'border-indigo-500 bg-indigo-500/10' : 'border-line bg-surface hover:border-line-strong'
+                    privacy.profileVisibility === opt.id ? 'ef-pref-selected' : 'border-line bg-surface hover:border-line-strong'
                   }`}
                 >
                   <span className="block text-sm font-bold text-fg">{t(opt.label,opt.id==='everyone'?'Everyone':'Members only')}</span>
@@ -182,16 +195,18 @@ export default function PreferencesPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </div>:<p role="status" className="ef-subtle">{loadError?t('Gizlilik tercihleri yüklenemedi.','Privacy preferences are unavailable.'):t('Gizlilik tercihleri yükleniyor…','Loading privacy preferences…')}</p>}
           <SwitchRow
             title={t("Okuduğum konularda adımı göster","Show my name in topics I read")}
             description={t("Kapalıysa konuların altındaki 'okuyanlar' listesinde adınız yerine 'gizli üye' yazar.","When off, you appear as a hidden member in the readers list.")}
             checked={showReadingPresence}
             onChange={(v) => {
               updateSettings({ showReadingPresence: v });
-              setStatus({ type: 'saved', text: t("Tercihiniz kaydedildi.","Preference saved.") });
+              setReadingStatus(readOnly?t("Okuma tercihi yerel olarak değiştirildi.","Reading preference changed locally."):t("Okuma tercihi cihazda güncellendi; hesap eşitleme durumu aşağıda.","Reading preference updated on this device; account sync status is below."));
             }}
           />
+          <p role="status" className="ef-subtle">{readingStatus}</p>
+          <p role="status" className="ef-subtle">{readOnly?t('Bu cihaz · Önizleme','This device · Preview'):syncStatus==='loading'?t('Hesap tercihi yükleniyor…','Loading account preference…'):syncStatus==='saving'?t('Hesapla eşitleniyor…','Syncing to account…'):syncStatus==='synced'?t('Hesapla eşitlendi','Synced to account'):syncStatus==='error'?t('Hesap eşitlemesi başarısız. Cihaz tercihi korunuyor.','Account sync failed. Device preference is retained.'):t('Bu cihaz','This device')}{!readOnly&&syncStatus==='error'&&<button type="button" className="ef-secondary ml-2" onClick={retrySync}>{t('Tekrar eşitle','Retry sync')}</button>}</p>
         </Section>
       )}
 
@@ -199,10 +214,11 @@ export default function PreferencesPage() {
         <p className="text-xs text-fg-4">
           {t("Çerez tercihiniz yalnızca bu tarayıcıda saklanır. Ayrıntılar:","Cookie preferences are stored in this browser. Details:")} <Link href="/privacy" className="underline">{t("Gizlilik Politikası","Privacy policy")}</Link>.
         </p>
+        <p role="status" className="ef-subtle">{deviceReady?deviceStatus:t('Cihaz tercihleri yükleniyor…','Loading device preferences…')}</p>
         <div className="space-y-2">
           <SwitchRow title={t("Zorunlu çerezler","Essential cookies")} description={t("Oturum açma ve güvenlik için gereklidir; kapatılamaz.","Required for sign-in and security; cannot be disabled.")} checked onChange={() => {}} disabled />
-          <SwitchRow title={t("Analitik çerezler","Analytics cookies")} description={t("Hangi sayfaların kullanıldığını anonim olarak ölçmemize yardım eder (Google Analytics).","Help us measure which pages are used (Google Analytics).")} checked={cookies.analytics} onChange={(v) => setCookie('analytics', v)} />
-          <SwitchRow title={t("Reklam çerezleri","Advertising cookies")} description={t("Kişiselleştirilmiş reklamlar için kullanılır (Google).","Used for personalised advertising (Google).")} checked={cookies.marketing} onChange={(v) => setCookie('marketing', v)} />
+          {deviceReady&&<><SwitchRow title={t("Analitik çerezler","Analytics cookies")} description={t("Hangi sayfaların kullanıldığını anonim olarak ölçmemize yardım eder (Google Analytics).","Help us measure which pages are used (Google Analytics).")} checked={cookies.analytics} onChange={(v) => setCookie('analytics', v)} />
+          <SwitchRow title={t("Reklam çerezleri","Advertising cookies")} description={t("Kişiselleştirilmiş reklamlar için kullanılır (Google).","Used for personalised advertising (Google).")} checked={cookies.marketing} onChange={(v) => setCookie('marketing', v)} /></>}
         </div>
       </Section>
 
