@@ -17,7 +17,8 @@ import { readFollowRelationship } from '@/lib/follow-relationship';
 import {profileReviewColumns,type ProfilePatch,type ProfileReview} from '@/lib/profile-draft';
 import { parsePreferencesWrite, preferencesWriteVerified } from '@/lib/preferences-write-boundary';
 import {parseNotificationToggle,notificationTogglePlan,samePreferenceJson,type NotificationToggle} from '@/lib/notification-toggle';
-import { normalizeNotificationPrefs, normalizePrivacyPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
+import { normalizeNotificationPrefs, wantsNotification, type NotificationPrefs, type PrivacyPrefs } from '@/lib/preferences';
+import {profileVisibilityState,visibilityEditable,parseVisibilityChange,visibilityChangePlan,type VisibilityChange} from '@/lib/privacy-visibility-change';
 
 /**
  * Creates an authenticated Supabase server client bound to request cookies.
@@ -461,7 +462,7 @@ export async function updateProfileServerAction(profileData: ProfilePatch, expec
  * Bind the UI account to the authenticated request to avoid stale-account reads.
  */
 export async function getPreferencesAction(expectedUserId: string): Promise<
-  { success: true; notifications: NotificationPrefs; privacy: PrivacyPrefs } | { success: false; error: string }
+  { success: true; notifications: NotificationPrefs; privacy: PrivacyPrefs|null; privacyEditable?:boolean } | { success: false; error: string }
 > {
   try {
     const supabase = await getSupabaseServerClient();
@@ -470,11 +471,13 @@ export async function getPreferencesAction(expectedUserId: string): Promise<
     if (typeof expectedUserId !== 'string' || expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
     const { data, error } = await supabase.from('profiles').select('id,notification_prefs,privacy_prefs').eq('id', user.id).maybeSingle();
     if (error || !data || data.id !== user.id) return { success: false, error: 'PREFERENCES_UNVERIFIED' };
-    return {
-      success: true,
-      notifications: normalizeNotificationPrefs(data.notification_prefs),
-      privacy: normalizePrivacyPrefs(data.privacy_prefs),
-    };
+    const visibility=profileVisibilityState(data.privacy_prefs);
+    const notifications=normalizeNotificationPrefs(data.notification_prefs);
+    // Match the public profile gate: only documented legacy null/missing key
+    // defaults to everyone. Unknown root/explicit values are never shown public.
+    return visibility==='unknown'
+      ?{success:true,notifications,privacy:null,privacyEditable:visibilityEditable(data.privacy_prefs)}
+      :{success:true,notifications,privacy:{profileVisibility:visibility}};
   } catch {
     return { success: false, error: 'PREFERENCES_UNVERIFIED' };
   }
@@ -539,6 +542,38 @@ export async function updateNotificationPreferenceAction(input:NotificationToggl
   if(result.data?.id!==user.id||!samePreferenceJson(result.data.notification_prefs,plan.merged))return fail('PREFERENCES_UNVERIFIED');
   revalidatePath(`/profile/${user.id}`);
   return {success:true as const,notifications:normalizeNotificationPrefs(result.data.notification_prefs)};
+ }catch{return fail('PREFERENCES_UNVERIFIED');}
+}
+
+/**
+ * Explicit profile visibility choice with current raw JSONB compare-and-set.
+ * An unknown object is repairable only by explicit user choice; malformed
+ * roots cannot be silently replaced.
+ */
+export async function updateProfileVisibilityAction(input:VisibilityChange,expectedUserId:string){
+ const fail=(error:string)=>({success:false as const,error});
+ if(process.env.VERCEL_ENV==='preview')return fail('PREVIEW_READ_ONLY');
+ const intent=parseVisibilityChange(input);
+ if(!intent)return fail('INVALID_REQUEST');
+ try{
+  const db=await getSupabaseServerClient();
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user)return fail('FORBIDDEN');
+  if(typeof expectedUserId!=='string'||expectedUserId!==user.id)return fail('SESSION_CHANGED');
+  const current=await db.from('profiles').select('id,privacy_prefs').eq('id',user.id).maybeSingle();
+  if(current.error||current.data?.id!==user.id||current.data.privacy_prefs===undefined)return fail('PREFERENCES_UNVERIFIED');
+  const raw=current.data.privacy_prefs,plan=visibilityChangePlan(raw,intent);
+  if(!plan)return fail('PREFERENCES_UNVERIFIED');
+  if(plan.kind==='unchanged')return {success:true as const,privacy:plan.privacy};
+  if(plan.kind==='conflict')return fail('PREFERENCES_CHANGED');
+  let query=db.from('profiles').update({privacy_prefs:plan.merged}).eq('id',user.id);
+  query=raw===null?query.is('privacy_prefs',null):query.eq('privacy_prefs',JSON.stringify(raw));
+  const result=await query.select('id,privacy_prefs').maybeSingle();
+  if(result.error)return fail('PREFERENCES_UNVERIFIED');
+  if(result.data===null)return fail('PREFERENCES_CHANGED');
+  if(result.data?.id!==user.id||!samePreferenceJson(result.data.privacy_prefs,plan.merged)||profileVisibilityState(result.data.privacy_prefs)!==intent.value)return fail('PREFERENCES_UNVERIFIED');
+  revalidatePath(`/profile/${user.id}`);
+  return {success:true as const,privacy:{profileVisibility:intent.value}};
  }catch{return fail('PREFERENCES_UNVERIFIED');}
 }
 

@@ -9,12 +9,12 @@ import { useAccessibility } from '@/components/providers/accessibility-provider'
 import { SwitchRow } from '@/components/ui/switch-row';
 import PersonalFeedPreferences from '@/components/personal-feed/preferences';
 import {accountProfileForView} from '@/lib/account-profile-view';
-import { getPreferencesAction, updatePreferencesAction,updateNotificationPreferenceAction } from '@/app/actions';
+import { getPreferencesAction,updateNotificationPreferenceAction,updateProfileVisibilityAction } from '@/app/actions';
+import type {VisibilityChange} from '@/lib/privacy-visibility-change';
 import type {NotificationToggle} from '@/lib/notification-toggle';
 import {parsePreferencesWrite} from '@/lib/preferences-write-boundary';
 import {
   DEFAULT_NOTIFICATION_PREFS,
-  DEFAULT_PRIVACY_PREFS,
   NOTIFICATION_LABELS,
   NOTIFICATION_TYPES,
   type NotificationPrefs,
@@ -57,7 +57,7 @@ export default function PreferencesPage() {
   const personalAccount=accountProfileForView(user?.id,profile,authLoading);
   const { showReadingPresence, readingPresenceAllowed, updateSettings, syncStatus, retrySync } = useAccessibility();
   const [notifications, setNotifications] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
-  const [privacy, setPrivacy] = useState<PrivacyPrefs>(DEFAULT_PRIVACY_PREFS);
+  const [privacy,setPrivacy]=useState<PrivacyPrefs|null>(null),[privacyEditable,setPrivacyEditable]=useState(false);
   const [loadedAccount,setLoadedAccount]=useState<string|null>(null),[loadError,setLoadError]=useState(false),[loadRevision,setLoadRevision]=useState(0),[accountBusy,setAccountBusy]=useState(false);
   const accountRef=useRef(user?.id),saveTicket=useRef(0),busyRef=useRef(false);accountRef.current=user?.id;
   const [cookies, setCookies] = useState({ analytics: false, marketing: false }),[deviceReady,setDeviceReady]=useState(false);
@@ -80,7 +80,7 @@ export default function PreferencesPage() {
 
   useEffect(()=>{
     const account=user?.id;
-    setLoadedAccount(null);setLoadError(false);setStatus(null);setAccountBusy(false);busyRef.current=false;saveTicket.current++;
+    setLoadedAccount(null);setPrivacyEditable(false);setLoadError(false);setStatus(null);setAccountBusy(false);busyRef.current=false;saveTicket.current++;
     if(!account)return;
     let cancelled=false;
     void(async()=>{
@@ -88,24 +88,24 @@ export default function PreferencesPage() {
         const result=await getPreferencesAction(account);
         if(cancelled||accountRef.current!==account)return;
         if(!result.success){setLoadError(true);return}
-        setNotifications(result.notifications);setPrivacy(result.privacy);setLoadedAccount(account);
+        setNotifications(result.notifications);setPrivacy(result.privacy);setPrivacyEditable(result.privacy!==null||result.privacyEditable===true);setLoadedAccount(account);
       }catch{if(!cancelled&&accountRef.current===account)setLoadError(true)}
     })();
     return()=>{cancelled=true};
   },[user?.id,loadRevision]);
   const accountReady=Boolean(user)&&loadedAccount===user?.id&&!loadError;
-  const persist=async(input:{notificationChange:NotificationToggle}|{privacy:PrivacyPrefs},rollback:()=>void)=>{
+  const persist=async(input:{notificationChange:NotificationToggle}|{visibilityChange:VisibilityChange},rollback:()=>void)=>{
     const account=user?.id;if(!account||!accountReady||readOnly||busyRef.current)return;
     busyRef.current=true;setAccountBusy(true);const ticket=++saveTicket.current;
     const active=()=>accountRef.current===account&&saveTicket.current===ticket;
     setStatus({type:'saving',text:t('Kaydediliyor…','Saving…')});
     try{
-      const result='notificationChange' in input?await updateNotificationPreferenceAction(input.notificationChange,account):await updatePreferencesAction(input,account);if(!active())return;
+      const result='notificationChange' in input?await updateNotificationPreferenceAction(input.notificationChange,account):await updateProfileVisibilityAction(input.visibilityChange,account);if(!active())return;
       if(!result.success){
         rollback();
         if(result.error==='PREFERENCES_CHANGED'){
           setLoadedAccount(null);setLoadError(true);
-          setStatus({type:'error',text:t('Bildirim tercihleriniz başka bir yerde değişti. Yeniden yükleyip tekrar seçin.','Your notification preferences changed elsewhere. Reload and choose again.')});
+          setStatus({type:'error',text:'notificationChange' in input?t('Bildirim tercihleriniz başka bir yerde değişti. Yeniden yükleyip tekrar seçin.','Your notification preferences changed elsewhere. Reload and choose again.'):t('Profil görünürlüğünüz başka bir yerde değişti. Yeniden yükleyip tekrar seçin.','Your profile visibility changed elsewhere. Reload and choose again.')});
         }else if(result.error==='PREFERENCES_UNVERIFIED'||result.error==='SESSION_CHANGED'){
           setLoadedAccount(null);setLoadError(true);
           setStatus({type:'error',text:t('Kayıt doğrulanamadı. Hesap tercihlerinizi yeniden yükleyin.','The save could not be verified. Reload your account preferences.')});
@@ -116,6 +116,10 @@ export default function PreferencesPage() {
         const canonical='notifications' in result?parsePreferencesWrite({notifications:result.notifications})?.notifications:null;
         if(!canonical||canonical.types[input.notificationChange.type]!==input.notificationChange.value)throw Error('Preference receipt unavailable');
         setNotifications(canonical);
+      }else{
+        const canonical='privacy' in result?parsePreferencesWrite({privacy:result.privacy})?.privacy:null;
+        if(!canonical||canonical.profileVisibility!==input.visibilityChange.value)throw Error('Visibility receipt unavailable');
+        setPrivacy(canonical);setPrivacyEditable(true);
       }
       setStatus({type:'saved',text:t('Hesap tercihiniz kaydedildi.','Account preference saved.')});
     }catch{if(active()){rollback();setLoadedAccount(null);setLoadError(true);setStatus({type:'error',text:t('Kayıt doğrulanamadı. Hesap tercihlerinizi yeniden yükleyin.','The save could not be verified. Reload your account preferences.')})}}
@@ -127,9 +131,9 @@ export default function PreferencesPage() {
     void persist({notificationChange:{type,observed:before.types[type],value}},()=>setNotifications(before));
   };
   const chooseVisibility=(profileVisibility:ProfileVisibility)=>{
-    if(!accountReady||readOnly||busyRef.current||profileVisibility===privacy.profileVisibility)return;
-    const before=privacy,next={...before,profileVisibility};setPrivacy(next);
-    void persist({privacy:next},()=>setPrivacy(before));
+    if(!accountReady||readOnly||busyRef.current||!privacyEditable||profileVisibility===privacy?.profileVisibility)return;
+    const before=privacy;setPrivacy({profileVisibility});
+    void persist({visibilityChange:{observed:before?.profileVisibility??'unknown',value:profileVisibility}},()=>setPrivacy(before));
   };
   const setCookie = (key: 'analytics' | 'marketing', value: boolean) => {
     if(!deviceReady)return;
@@ -196,16 +200,17 @@ export default function PreferencesPage() {
         <Section id="pref-privacy" icon={<Shield size={18} />} title={t("Gizlilik","Privacy")}>
           {accountReady?<div className="space-y-2">
             <span id="profile-visibility-label" className="block text-sm font-bold text-fg">{t("Profilimi kimler görebilir?","Who can see my profile?")}</span>
+            {privacy===null&&<div role="status" className="ef-resource-notice"><p>{privacyEditable?t('Mevcut profil görünürlüğünüz doğrulanamadı. Herkese açık olduğu varsayılmıyor. Bir görünürlük seçeneğini açıkça seçin.','Your current profile visibility could not be verified. Public visibility is not assumed. Explicitly choose a visibility option.'):t('Profil gizlilik verisi doğrulanamadı; değiştirilmeden korunuyor. Yeniden yükleyebilirsiniz.','Profile privacy data could not be verified; it is preserved unchanged. You can reload it.')}</p>{!privacyEditable&&<button type="button" className="ef-secondary mt-2" onClick={()=>setLoadRevision(v=>v+1)}>{t('Yeniden yükle','Reload')}</button>}</div>}
             <div role="group" aria-labelledby="profile-visibility-label" className="grid gap-2 sm:grid-cols-2">
               {VISIBILITY_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
-                  aria-pressed={privacy.profileVisibility === opt.id}
-                  disabled={readOnly||accountBusy}
+                  aria-pressed={privacy?.profileVisibility === opt.id}
+                  disabled={readOnly||accountBusy||!privacyEditable}
                   onClick={() => chooseVisibility(opt.id)}
                   className={`text-left p-4 rounded-md border min-h-[44px] cursor-pointer disabled:cursor-not-allowed ${
-                    privacy.profileVisibility === opt.id ? 'ef-pref-selected' : 'border-line bg-surface hover:border-line-strong'
+                    privacy?.profileVisibility === opt.id ? 'ef-pref-selected' : 'border-line bg-surface hover:border-line-strong'
                   }`}
                 >
                   <span className="block text-sm font-bold text-fg">{t(opt.label,opt.id==='everyone'?'Everyone':'Members only')}</span>
