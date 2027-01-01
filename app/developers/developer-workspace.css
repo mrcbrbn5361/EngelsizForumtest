@@ -50,3 +50,29 @@
 .ef-dev-button-preview{display:flex;justify-content:center;min-width:0;width:100%;padding:.6rem}
 .ef-dev-button-preview button[style]{max-width:100%;height:auto}
 .ef-dev-snippet-note{padding:.6rem .75rem;font-size:.9rem;color:var(--ef-fg-3);background:var(--ef-surface);border-bottom:1px solid var(--ef-line)}
+
+/* Reference records keep URLs and descriptions together on small and enlarged screens. */
+.ef-dev-reference{border:1px solid var(--ef-line);border-radius:.5rem;background:var(--ef-surface-raised);min-width:0}
+.ef-dev-reference>header{padding:.85rem 1rem;border-bottom:1px solid var(--ef-line);display:grid;gap:.4rem;min-width:0}
+.ef-dev-reference h2{font-size:1.1rem;line-height:1.4;color:var(--ef-fg);font-weight:700;overflow-wrap:anywhere}
+.ef-dev-reference header p,.ef-dev-reference-list p{color:var(--ef-fg-3);line-height:1.55;overflow-wrap:anywhere}
+.ef-dev-reference-list{list-style:none;margin:0;padding:.8rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.7rem;min-width:0}
+.ef-dev-reference-list>li{display:grid;align-content:start;gap:.55rem;min-width:0;border:1px solid var(--ef-line);border-radius:.4rem;padding:.85rem;background:var(--ef-surface)}
+.ef-dev-reference-list h3{font-size:1rem;color:var(--ef-fg);font-weight:700;overflow-wrap:anywhere}
+.ef-dev-reference-list dl{display:grid;gap:.55rem;min-width:0}
+.ef-dev-reference-list dt{font-size:.85rem;font-weight:650;color:var(--ef-fg-3)}
+.ef-dev-reference-list dd{margin:.15rem 0 0;color:var(--ef-fg);min-width:0;overflow-wrap:anywhere}
+.ef-dev-reference-list code{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.ef-dev-doc-toolbar{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem!important}
+.ef-dev-doc-languages,.ef-dev-doc-code-toolbar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;min-width:0}
+.ef-dev-doc-languages button{min-width:44px!important;min-height:44px;overflow-wrap:anywhere}
+.ef-dev-doc-languages button[aria-pressed=true]{border-color:var(--ef-link);background:var(--ef-accent-soft);color:var(--ef-fg)}
+.ef-dev-doc-note{font-size:.9rem;color:var(--ef-fg-3);line-height:1.5;overflow-wrap:anywhere}
+.ef-dev-reference>p,.ef-dev-doc-code-toolbar{padding:.8rem 1rem}
+.ef-dev-doc-code-toolbar button{min-height:44px;min-width:44px!important}
+.ef-dev-doc-code-toolbar button>span{display:inline-flex;align-items:center}
+.ef-dev-doc-code-toolbar [role=status]{color:var(--ef-fg-3)}
+.ef-dev-reference pre.ef-dev-doc-code{margin:0;padding:1rem;max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:var(--ef-surface);border-top:1px solid var(--ef-line);border-radius:0 0 .5rem .5rem}
+@media(max-width:600px){.ef-dev-doc-toolbar{align-items:start}.ef-dev-doc-languages{width:100%}.ef-dev-doc-languages button{flex:1 1 6rem}.ef-dev-reference-list{padding:.55rem}.ef-dev-reference-list>li{padding:.7rem}}
+
+.ef-dev-doc-banner>div{flex:1 1 18rem;min-width:0}.ef-dev-doc-banner>div>div:last-child{min-width:0;overflow-wrap:anywhere}.ef-dev-doc-banner>button{max-width:100%;min-width:44px!important;overflow-wrap:anywhere;text-align:start;white-space:normal}

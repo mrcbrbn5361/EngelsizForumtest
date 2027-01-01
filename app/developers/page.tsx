@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ModalSurface } from '@/components/layout/modal-surface';
+import { developerDocExample, type DeveloperDocLanguage } from '@/lib/developer-doc-examples';
 import { useConfirmAction } from '@/components/layout/confirm-action';
 import { useUiText } from '@/hooks/use-ui-text';
 import { getConsoleRequestPath } from '@/lib/developer-console';
@@ -113,7 +114,7 @@ function DeveloperPortalWorkspace() {
   const widgetOrigin=useWidgetOrigin();
   const [widgetTarget,setWidgetTarget]=useState<'preview'|'production'>('preview');
   const widgetSrc=(widgetTarget==='preview'&&widgetOrigin?widgetOrigin:'https://engelsizforum.com')+widgetPath;
-  const [selectedDocLang, setSelectedDocLang] = useState<'nextauth' | 'nodejs' | 'python' | 'php'>('nextauth');
+  const [selectedDocLang, setSelectedDocLang] = useState<DeveloperDocLanguage>('nextauth');
 
   // Erişilebilirlik Widget'ı Generator & Wappalyzer Test State
   const [widgetPosition, setWidgetPosition] = useState<'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'>('bottom-right');
@@ -678,7 +679,7 @@ widget.close();`;
         {activeTab === 'docs' && (
           <div role="tabpanel" id="dev-panel-docs" aria-labelledby="dev-tab-docs" tabIndex={0} className="space-y-4">
             {/* Quick Action: Logolu Giriş Butonu Banner */}
-            <div className="p-4 bg-indigo-950/40 light:bg-indigo-50/40 border border-indigo-800/40 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="ef-dev-doc-banner p-4 border border-line bg-surface-raised rounded-md flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-md bg-indigo-600 flex items-center justify-center text-white shrink-0 font-bold shadow-2xs">
                   <LogIn size={15} />
@@ -691,228 +692,36 @@ widget.close();`;
               <button
                 type="button"
                 onClick={() => setActiveTab('button')}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-md text-xs whitespace-nowrap cursor-pointer transition-colors shadow-2xs self-start sm:self-auto min-h-[36px]"
+                className="ef-primary px-3.5 py-2 font-bold rounded-md text-sm whitespace-normal cursor-pointer self-start min-h-11"
               >
                 {tx("Logolu Buton Kılavuzu →","Branded button guide →")}
               </button>
             </div>
 
-            {/* Endpoints Table */}
-            <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-              <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
-                <span>{tx("OAuth 2.0 Standart Uç Noktaları (Endpoints)","OAuth 2.0 endpoints")}</span>
-                <span className="text-[10px] text-fg-4 font-mono">{tx("RFC 6749 Standardı","RFC 6749 standard")}</span>
-              </div>
-              <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
-                <table className="w-full text-left text-sm border-collapse">
-                  <caption className="text-left p-3 text-fg-3">{tx("Widget seçenekleri tek başına WCAG uyumu sağlamaz. Entegrasyonu gerçek içerik, klavye ve ekran okuyucularla test edin.","Widget options alone do not guarantee WCAG conformance. Test the integration with real content, keyboard and screen readers.")}</caption>
-                  <thead>
-                    <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
-                      <th className="p-3">{tx("Protokol Adımı","Protocol step")}</th>
-                      <th className="p-3">Metot</th>
-                      <th className="p-3">{tx("Uç Nokta (URL)","Endpoint (URL)")}</th>
-                      <th className="p-3">{tx("Açıklama","Description")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">{tx("Yetkilendirme (Authorize)","Authorization")}</td>
-                      <td className="p-3 font-mono text-emerald-400 light:text-emerald-700 font-bold">GET</td>
-                      <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/authorize</td>
-                      <td className="p-3 text-fg-3">{tx("Kullanıcının izin onayını verdiği web consent sayfası.","The web consent page where the user grants permission.")}</td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">{tx("Erişim Jetonu (Token)","Access token")}</td>
-                      <td className="p-3 font-mono text-indigo-400 light:text-indigo-700 font-bold">POST</td>
-                      <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/token</td>
-                      <td className="p-3 text-fg-3">{tx("Yetkilendirme kodu (code) ile Bearer Access Token takası.","Exchange an authorization code for a bearer access token.")}</td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">{tx("Kullanıcı Bilgileri (Userinfo)","User information")}</td>
-                      <td className="p-3 font-mono text-emerald-400 light:text-emerald-700 font-bold">GET</td>
-                      <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">https://engelsizforum.com/api/oauth/userinfo</td>
-                      <td className="p-3 text-fg-3">{tx("Bearer token ile kullanıcının ID, isim, e-posta ve rollerini alma.","Retrieve authorized user information using a bearer token.")}</td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30 transition-colors">
-                      <td className="p-3 font-bold text-fg">{tx("Jeton İptali (Revoke)","Token revocation")}</td>
-                      <td className="p-3 font-mono text-indigo-400 light:text-indigo-700 font-bold">POST</td>
-                      <td className="p-3 font-mono text-indigo-300 light:text-indigo-700 select-all">—</td>
-                      <td className="p-3 text-fg-3">{tx("Bu sürümde ayrı bir token iptal uç noktası yayınlanmamaktadır.","A separate revocation endpoint is not currently published.")}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            {/* OAuth reference records reflow without horizontal clipping. */}
+            <section className="ef-dev-reference" aria-labelledby="dev-oauth-reference">
+              <header><h2 id="dev-oauth-reference">{tx("OAuth 2.0 uç noktaları","OAuth 2.0 endpoints")}</h2><p>{tx("Mevcut uygulama akışı; RFC 6749 yetkilendirme kodu modeli.","Current application flow; RFC 6749 authorization code model.")}</p></header>
+              <ul className="ef-dev-reference-list">
+                {[
+                  {title:tx("Yetkilendirme","Authorization"),method:"GET",url:"https://engelsizforum.com/api/oauth/authorize",description:tx("İstek doğrulanır; kullanıcı giriş veya izin ekranına yönlendirilir.","The request is checked and the user is directed to sign-in or consent.")},
+                  {title:tx("Erişim jetonu","Access token"),method:"POST",url:"https://engelsizforum.com/api/oauth/token",description:tx("Sunucuda doğrulanan yetkilendirme kodu erişim jetonuyla değiştirilir.","Exchange a server-verified authorization code for an access token.")},
+                  {title:tx("Kullanıcı bilgileri","User information"),method:"GET",url:"https://engelsizforum.com/api/oauth/userinfo",description:tx("Yetkili erişim jetonu ile kullanıcı bilgilerini alır.","Retrieve authorized user information with an access token.")},
+                  {title:tx("Jeton iptali","Token revocation"),method:"",url:"",description:tx("Bu sürümde ayrı bir jeton iptal uç noktası yayınlanmamaktadır.","A separate revocation endpoint is not currently published.")},
+                ].map(item=><li key={item.title}><h3>{item.title}</h3><dl><div><dt>{tx("Metot","Method")}</dt><dd>{item.method||tx("Yayınlanmadı","Not published")}</dd></div><div><dt>{tx("Uç nokta","Endpoint")}</dt><dd>{item.url?<code>{item.url}</code>:tx("Mevcut değil","Not available")}</dd></div></dl><p>{item.description}</p></li>)}
+              </ul>
+            </section>
 
-            {/* Code Examples */}
-            <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-              <div className="bg-surface-hover text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between border-b border-line">
-                <span>{tx("Entegrasyon Kod Örnekleri","Integration code examples")}</span>
-                <div className="flex items-center gap-1 text-[11px]">
-                  {(['nextauth', 'nodejs', 'python', 'php'] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      onClick={() => setSelectedDocLang(lang)}
-                      className={`px-2.5 py-1 rounded-md font-bold uppercase cursor-pointer transition-colors ${
-                        selectedDocLang === lang
-                          ? 'bg-indigo-600 text-white'
-                          : 'text-fg-3 hover:bg-surface-hover'
-                      }`}
-                    >
-                      {lang === 'nextauth' ? 'NextAuth.js' : lang}
-                    </button>
-                  ))}
+            {/* One text model for displayed and copied examples. */}
+            <section className="ef-dev-reference" aria-labelledby="dev-integration-examples">
+              <header className="ef-dev-doc-toolbar"><h2 id="dev-integration-examples">{tx("Entegrasyon kod örnekleri","Integration code examples")}</h2>
+                <div role="group" aria-label={tx("Kod dili","Code language")} className="ef-dev-doc-languages">
+                  {(['nextauth','nodejs','python','php'] as const).map(lang=><button key={lang} type="button" aria-pressed={selectedDocLang===lang} className="ef-secondary" onClick={()=>{setSelectedDocLang(lang);setCopiedKey(null)}}>{lang==='nextauth'?'NextAuth.js':lang==='nodejs'?'Node.js':lang==='python'?'Python':'PHP'}</button>)}
                 </div>
-              </div>
-
-              <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="p-4 bg-surface text-fg-1 font-mono text-xs overflow-x-auto relative border border-line">
-                <button
-                  onClick={() => {
-                    const codeSnippets: Record<string, string> = {
-                      nextauth: `// NextAuth.js (Auth.js v5) Özel Sağlayıcı Yapılandırması
-export const authOptions = {
-  providers: [
-    {
-      id: "engelsizforum",
-      name: "EngelsizForum",
-      type: "oauth",
-      authorization: {
-        url: "https://engelsizforum.com/api/oauth/authorize",
-        params: { scope: "read" },
-      },
-      token: "https://engelsizforum.com/api/oauth/token",
-      userinfo: "https://engelsizforum.com/api/oauth/userinfo",
-      clientId: process.env.ENGELSIZFORUM_CLIENT_ID,
-      clientSecret: process.env.ENGELSIZFORUM_CLIENT_SECRET,
-      profile(profile) {
-        return {
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          image: profile.avatar_url,
-        };
-      },
-    },
-  ],
-};`,
-                      nodejs: `// Node.js / Express ile Token Takası
-const response = await fetch("https://engelsizforum.com/api/oauth/token", {
-  method: "POST",
-  headers: { "Content-Type": "application/x-www-form-urlencoded" },
-  body: new URLSearchParams({
-    grant_type: "authorization_code",
-    client_id: YOUR_CLIENT_ID,
-    client_secret: YOUR_CLIENT_SECRET,
-    code: authCodeFromQuery,
-    redirect_uri: "http://localhost:3000/api/auth/callback/engelsizforum",
-  }),
-});
-const { access_token } = await response.json();`,
-                      python: `# Python / FastAPI / Requests ile Kullanıcı Bilgisi Alma
-import requests
-
-headers = {"Authorization": f"Bearer {access_token}"}
-userinfo = requests.get("https://engelsizforum.com/api/oauth/userinfo", headers=headers).json()
-print(f"Hoş geldin, {userinfo['name']}!")`,
-                      php: `// PHP cURL ile Jeton Alma
-$ch = curl_init("https://engelsizforum.com/api/oauth/token");
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
-    'grant_type'    => 'authorization_code',
-    'client_id'     => $clientId,
-    'client_secret' => $clientSecret,
-    'code'          => $_GET['code'],
-    'redirect_uri'  => $redirectUri,
-]));
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$result = json_decode(curl_exec($ch), true);`,
-                    };
-                    copyToClipboard(codeSnippets[selectedDocLang] || '', 'code-snippet');
-                  }}
-                  className="absolute top-3 right-3 px-2 py-1 bg-surface-hover hover:bg-surface-active text-fg rounded-sm text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  {copiedKey === 'code-snippet' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
-                  <span>{tx("Kopyala","Copy")}</span>
-                </button>
-
-                {selectedDocLang === 'nextauth' && (
-                  <pre className="leading-relaxed">
-{`// NextAuth.js (Auth.js) Özel Sağlayıcı Yapılandırması
-export const authOptions = {
-  providers: [
-    {
-      id: "engelsizforum",
-      name: "EngelsizForum",
-      type: "oauth",
-      authorization: {
-        url: "https://engelsizforum.com/api/oauth/authorize",
-        params: { scope: "read" },
-      },
-      token: "https://engelsizforum.com/api/oauth/token",
-      userinfo: "https://engelsizforum.com/api/oauth/userinfo",
-      clientId: process.env.ENGELSIZFORUM_CLIENT_ID,
-      clientSecret: process.env.ENGELSIZFORUM_CLIENT_SECRET,
-      profile(profile) {
-        return {
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          image: profile.avatar_url,
-        };
-      },
-    },
-  ],
-};`}
-                  </pre>
-                )}
-
-                {selectedDocLang === 'nodejs' && (
-                  <pre className="leading-relaxed">
-{`// Node.js / Express ile Token Takası
-const response = await fetch("https://engelsizforum.com/api/oauth/token", {
-  method: "POST",
-  headers: { "Content-Type": "application/x-www-form-urlencoded" },
-  body: new URLSearchParams({
-    grant_type: "authorization_code",
-    client_id: YOUR_CLIENT_ID,
-    client_secret: YOUR_CLIENT_SECRET,
-    code: authCodeFromQuery,
-    redirect_uri: "http://localhost:3000/api/auth/callback/engelsizforum",
-  }),
-});
-const { access_token } = await response.json();`}
-                  </pre>
-                )}
-
-                {selectedDocLang === 'python' && (
-                  <pre className="leading-relaxed">
-{`# Python / FastAPI / Requests ile Kullanıcı Bilgisi Alma
-import requests
-
-headers = {"Authorization": f"Bearer {access_token}"}
-userinfo = requests.get("https://engelsizforum.com/api/oauth/userinfo", headers=headers).json()
-print(f"Hoş geldin, {userinfo['name']}!")`}
-                  </pre>
-                )}
-
-                {selectedDocLang === 'php' && (
-                  <pre className="leading-relaxed">
-{`// PHP cURL ile Jeton Alma
-$ch = curl_init("https://engelsizforum.com/api/oauth/token");
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
-    'grant_type'    => 'authorization_code',
-    'client_id'     => $clientId,
-    'client_secret' => $clientSecret,
-    'code'          => $_GET['code'],
-    'redirect_uri'  => $redirectUri,
-]));
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$result = json_decode(curl_exec($ch), true);`}
-                  </pre>
-                )}
-              </div>
-            </div>
+              </header>
+              <p className="ef-dev-doc-note">{tx("Örnekler çalıştırılmış entegrasyon değildir. Gizli istemci anahtarını sunucuda saklayın; her istek için state doğrulaması ve kayıtlı dönüş adresi kullanın. Kullandığınız kütüphane sürümüne göre doğrulayın.","These are illustrative, unexecuted integration examples. Keep the client secret server-side, verify state for every request, and use the registered redirect URI. Validate against your library version.")}</p>
+              <div className="ef-dev-doc-code-toolbar"><button type="button" className="ef-secondary" onClick={()=>copyToClipboard(developerDocExample(selectedDocLang,locale),'code-snippet')}><span aria-hidden="true">{copiedKey==='code-snippet'?<Check size={17}/>:<Copy size={17}/>}</span>{tx("Kodu kopyala","Copy code")}</button><span role="status">{copiedKey==='code-snippet'?tx("Kod kopyalandı.","Code copied."):''}</span></div>
+              <pre data-doc-example className="ef-dev-doc-code"><code>{developerDocExample(selectedDocLang,locale)}</code></pre>
+            </section>
           </div>
         )}
 
@@ -1710,78 +1519,24 @@ $result = json_decode(curl_exec($ch), true);`}
               </div>
             </div>
 
-            {/* WCAG 2.1 AAA ve TEKNOFEST 2027 UYUM TABLOSU */}
-            <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-sm">
-              <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center gap-1.5">
-                <CheckCircle2 size={13} className="text-emerald-400 light:text-emerald-700" />
-                <span>{tx("Erişilebilirlik özellikleri ve testleri","Accessibility features and testing")}</span>
-              </div>
-
-              <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px]">
-                      <th className="p-3">{tx("İlgili WCAG konusu","Relevant WCAG topic")}</th>
-                      <th className="p-3">{tx("Özellik Adı","Feature")}</th>
-                      <th className="p-3">{tx("Kullanıcı ihtiyaçları","User needs")}</th>
-                      <th className="p-3">{tx("Teknik İşleyiş","Technical behavior")}</th>
-                      <th className="p-3">{tx("Doğrulama","Verification")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line text-fg-3">
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.3 / 1.4.6</td>
-                      <td className="p-3 font-bold text-fg">{tx("Yüksek Kontrast Modları","High-contrast modes")}</td>
-                      <td className="p-3">{tx("Az Görenler / Yaşlılar","Low vision / older adults")}</td>
-                      <td className="p-3 text-fg-4">{tx("Derin siyah/beyaz ve sarı/siyah yüksek kontrast filtreleri","High-contrast black, white and yellow filters")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.4</td>
-                      <td className="p-3 font-bold text-fg">{tx("Yazı Boyutu Ölçekleme","Text size scaling")}</td>
-                      <td className="p-3">{tx("Görsel okuma","Visual reading")}</td>
-                      <td className="p-3 text-fg-4">{tx("%90–%140 metin ölçeği; büyütülmüş görünümü sitenizde test edin","90–140% text scaling; test your site at enlarged sizes")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">—</td>
-                      <td className="p-3 font-bold text-fg">{tx("Okuma aralıkları","Reading spacing")}</td>
-                      <td className="p-3">{tx("Disleksi / DEHB / Nöroçeşitlilik","Dyslexia / ADHD / neurodiversity")}</td>
-                      <td className="p-3 text-fg-4">{tx("Sistem yazı tipi ile daha geniş harf ve satır aralıkları","Wider letter and line spacing with a system font")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.8</td>
-                      <td className="p-3 font-bold text-fg">{tx("Okuma cetveli","Reading ruler")}</td>
-                      <td className="p-3">{tx("Odaklanma / DEHB","Focus / ADHD")}</td>
-                      <td className="p-3 text-fg-4">{tx("Fare hareketini takip eden yatay görsel odaklama barı","A horizontal visual focus bar following pointer movement")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">1.4.1</td>
-                      <td className="p-3 font-bold text-fg">{tx("Renk Körlüğü Filtreleri","Color vision filters")}</td>
-                      <td className="p-3">{tx("Protanopi, Döteranopi, Tritanopi","Protanopia, deuteranopia, tritanopia")}</td>
-                      <td className="p-3 text-fg-4">{tx("feColorMatrix tabanlı gerçek zamanlı SVG renk matris dönüşümü","Real-time SVG color matrix filter")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">3.1.2</td>
-                      <td className="p-3 font-bold text-fg">{tx("Sesli okuma (TTS)","Read aloud (TTS)")}</td>
-                      <td className="p-3">{tx("Görme Engelliler","Blind and low-vision users")}</td>
-                      <td className="p-3 text-fg-4">{tx("Web Speech Synthesis API ile paragrafları ve seçilen metni Türkçe seslendirme","Read paragraphs and selected text with the Web Speech Synthesis API")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                    <tr className="hover:bg-surface-hover/30">
-                      <td className="p-3 font-mono font-bold text-indigo-300 light:text-indigo-700">2.1.1</td>
-                      <td className="p-3 font-bold text-fg">{tx("Klavye Erişilebilirliği","Keyboard accessibility")}</td>
-                      <td className="p-3">{tx("Motor erişim","Motor access")}</td>
-                      <td className="p-3 text-fg-4">{tx("Alt+A / Alt+E kısayolları, Escape ile kapatma ve odağın geri dönmesi","Alt+A / Alt+E shortcuts, Escape to close and focus management")}</td>
-                      <td className="p-3"><span className="bg-emerald-950/40 light:bg-emerald-50/40 text-emerald-400 light:text-emerald-700 border border-emerald-800/40 px-2 py-0.5 rounded-md text-[10px] font-bold">{tx("Sitede test edin","Test on host")}</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            {/* Widget feature guidance, not a conformance declaration. */}
+            <section className="ef-dev-reference" aria-labelledby="dev-widget-testing">
+              <header><h2 id="dev-widget-testing">{tx("Erişilebilirlik özellikleri ve testleri","Accessibility features and testing")}</h2>
+                <p>{tx("Widget seçenekleri tek başına WCAG uyumu sağlamaz. Entegrasyonu gerçek içerik, klavye ve ekran okuyucularla test edin.","Widget options alone do not guarantee WCAG conformance. Test the integration with real content, keyboard and screen readers.")}</p>
+                <a className="ef-text-link" href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener noreferrer">{tx("W3C WCAG 2.2 ölçütleri (yeni sekme)","W3C WCAG 2.2 criteria (new tab)")}</a>
+              </header>
+              <ul className="ef-dev-reference-list">
+                {[
+                  {title:tx("Yüksek kontrast modları","High-contrast modes"),criteria:"1.4.3 / 1.4.6",need:tx("Az görenler / yaşlılar","Low vision / older adults"),behavior:tx("Yüksek kontrast görünüm seçenekleri; gerçek içerikte renk karşıtlığını ölçün.","High-contrast display options; measure contrast on the host content.")},
+                  {title:tx("Yazı boyutu ölçekleme","Text size scaling"),criteria:"1.4.4",need:tx("Görsel okuma","Visual reading"),behavior:tx("Widget metin ölçeği ile tarayıcı büyütmesi farklıdır; büyütüldüğünde içerik kaybolmamalı.","Widget text scale and browser zoom differ; verify no content is lost when enlarged.")},
+                  {title:tx("Okuma aralıkları","Reading spacing"),criteria:"1.4.12",need:tx("Disleksi / DEHB / nöroçeşitlilik","Dyslexia / ADHD / neurodiversity"),behavior:tx("Harf ve satır aralıkları; metinler ve kontroller taşmadan okunabilmeli.","Letter and line spacing; text and controls should remain readable without clipping.")},
+                  {title:tx("Okuma cetveli","Reading ruler"),criteria:"",need:tx("Odaklanma / DEHB","Focus / ADHD"),behavior:tx("Fareyle hareket eden yatay görsel odak çubuğu; isteğe bağlı destek.","Horizontal visual focus bar following pointer movement; optional aid.")},
+                  {title:tx("Renk görme filtreleri","Colour vision filters"),criteria:"1.4.1",need:tx("Protanopi, döteranopi, tritanopi","Protanopia, deuteranopia, tritanopia"),behavior:tx("SVG renk matrisleri; bilgi yalnız renge bağlı kalmamalı.","SVG colour matrices; information must not rely on colour alone.")},
+                  {title:tx("Sesli okuma (TTS)","Read aloud (TTS)"),criteria:"",need:tx("Görme ve okuma desteği","Vision and reading support"),behavior:tx("Web Speech Synthesis API ile metin seslendirme; tarayıcı ve ses desteğine bağlı.","Read text via Web Speech Synthesis API; depends on browser and available voices.")},
+                  {title:tx("Klavye erişilebilirliği","Keyboard accessibility"),criteria:"2.1.1 / 2.4.7",need:tx("Motor erişim","Motor access"),behavior:tx("Alt+A / Alt+E, Escape ve odak yönetimi; tüm kontrolleri klavye ile deneyin.","Alt+A / Alt+E, Escape and focus management; test controls with keyboard.")},
+                ].map(item=><li key={item.title}><h3>{item.title}</h3><dl><div><dt>{tx("İlgili ölçüt","Related criterion")}</dt><dd>{item.criteria||tx("İsteğe bağlı destek","Optional aid")}</dd></div><div><dt>{tx("Kullanıcı ihtiyaçları","User needs")}</dt><dd>{item.need}</dd></div></dl><p>{item.behavior}</p><p className="ef-dev-doc-note">{tx("Doğrulama: sitenizde test edin.","Verification: test on the host site.")}</p></li>)}
+              </ul>
+            </section>
           </div>
         )}
 

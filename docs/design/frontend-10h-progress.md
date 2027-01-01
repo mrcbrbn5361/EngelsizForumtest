@@ -2,14 +2,16 @@
 
 **Başlangıç:** 31 Aralık 2026, 23:49 (Türkiye saati)  
 **Güncellenen çalışma süresi:** 1 Ocak 2027, 20:00'ye kadar  
-**Son doğrulama:** 1 Ocak 2027, 07:12 (Türkiye saati)
+**Son doğrulama:** 1 Ocak 2027, 07:18 (Türkiye saati)
 
 Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal ve Supabase şeması, verileri, depolama ve yetkilendirme ayarları değiştirilmedi.
 
 ## Ayrıntılı raporlar
 
 - [Sayfa bazlı inceleme ve sürüm notları](frontend-route-audit.md)
-- [48 sayfa şablonunun geniş kapsamlı temel matrisi](frontend-full-matrix-baseline-v28-2.md)
+- [48 sayfa şablonunun V40 son yeniden denetimi](frontend-full-matrix-v40.md)
+- [182 oturumlu rol/durumun görünür kontrol envanteri](frontend-signed-in-control-inventory-v40.md)
+- [V28.2 önceki temel matris](frontend-full-matrix-baseline-v28-2.md)
 - [Görünen sayfa ve kontrol envanteri](frontend-visible-control-inventory.md)
 
 48 kaynak şablonundan 44'ü sabit, 4'ü dinamik. Gerçek içerik URL'lerinin toplamı ve benzersiz özellik sayısı doğrulanmadığından 300+ sayfa veya 800–900 özellik tamamlanmış olarak sunulmuyor. Testlerde sentetik içerik ve kullanıcı durumları kullanılıyor. Otomatik kontroller tek başına tam WCAG uygunluğu veya tüm gerçek kullanıcı işlemlerinin çalıştığı anlamına gelmez.
@@ -42,11 +44,17 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V39 | Yönetim/moderasyon güncel veri ve hata ekranı; 190 arayüz, 175 birim | [Yönetim önizlemesi](https://engelsizforumtest-pvh3kgdkq-mrcbrbn5361s-projects.vercel.app/admin) |
 
+| V40 | Özel mesaj hesap sınırı ve çalışma alanı; 168 arayüz, 175 birim | [Özel mesaj önizlemesi](https://engelsizforumtest-lzsyzwz40-mrcbrbn5361s-projects.vercel.app/messages) |
+
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
+
+## V40 yeniden denetimi
+
+576/576 anonim durum, 4.608/4.608 ekran ölçüsü ve 576/576 otomatik erişilebilirlik taraması; bu matriste otomatik ihlal, taşma, isimsiz kontrol veya yanlış yönlendirme gözlenmedi. Üç rolde 182 oturumlu görünüm, 2.190 durum bazlı kontrol gözlemi (benzersiz özellik sayısı değil); 182 TR ekran görüntüsü alındı. 244 kaynak içi sabit bağlantı gözleminde çözümlenmeyen rota yok.
 
 ## Şu anki odak
 
-- V40 özel mesaj oturum sınırı ve çalışma alanı yerelde doğrulandı; Preview bekleniyor.
+- V40 tam anonim matris ve rol envanteri tamamlandı; V41 geliştirici rehberi doğrulandı, Preview bekleniyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.
