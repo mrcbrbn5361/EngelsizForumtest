@@ -1,12 +1,12 @@
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
 const f=vi.hoisted(()=>({pref:{data:{id:'recipient',notification_prefs:null} as Record<string,unknown>|null,error:null as {code:string}|null},throwPref:false,notifications:[] as Record<string,unknown>[],messages:[] as Record<string,unknown>[],follows:[] as Record<string,unknown>[],lookups:[] as Record<string,unknown>[]}));
-const actor='00000000-0000-4000-8000-000000000001',recipient='00000000-0000-4000-8000-000000000002',conv='conversation',topic='00000000-0000-4000-8000-000000000003',event='00000000-0000-4000-8000-000000000004',category='00000000-0000-4000-8000-000000000005';
+const actor='00000000-0000-4000-8000-000000000001',recipient='00000000-0000-4000-8000-000000000002',conv='00000000-0000-4000-8000-000000000006',topic='00000000-0000-4000-8000-000000000003',event='00000000-0000-4000-8000-000000000004',category='00000000-0000-4000-8000-000000000005';
 vi.mock('next/headers',()=>({cookies:async()=>({getAll:()=>[],get:()=>undefined,set:()=>{}})}));
 vi.mock('next/cache',()=>({revalidatePath:()=>{}}));
 vi.mock('@supabase/ssr',()=>({createServerClient:()=>({auth:{getUser:async()=>({data:{user:{id:actor}},error:null})},from:query})}));
 vi.mock('@/lib/supabase-server',()=>({supabaseServer:{},getSupabaseServer:()=>({from:query})}));
 function query(table:string){
- let fields='',op='read',filters:Record<string,unknown>={},patch:Record<string,unknown>={};
+ let fields='',op='read',others=false,filters:Record<string,unknown>={},patch:Record<string,unknown>={};
  const execute=()=>{
   const ok=(data:unknown)=>({data,error:null});
   if(table==='profiles'){
@@ -18,8 +18,8 @@ function query(table:string){
   if(table==='reactions')return ok({id:event,topic_id:topic,user_id:actor,reaction_type:'like'});
   if(table==='comments')return ok({id:event,topic_id:topic,author_id:actor,visibility:'public'});
   if(table==='conversations')return ok({id:conv});
-  if(table==='conversation_members')return ok(fields==='user_id'?[{user_id:recipient}]:{conversation_id:conv});
-  if(table==='messages'&&op==='insert'){f.messages.push(patch);return ok(patch);}
+  if(table==='conversation_members')return ok(others?[{conversation_id:conv,user_id:recipient}]:{conversation_id:conv,user_id:actor});
+  if(table==='messages'){if(op==='insert'){f.messages.push(patch);return ok(patch);}return ok(f.messages.find(row=>Object.entries(filters).every(([k,v])=>row[k]===v))||null);}
   if(table==='follows'){
    if(op==='insert'){f.follows.push(patch);return ok(patch);}
    return ok(f.follows.find(row=>Object.entries(filters).every(([k,v])=>row[k]===v))||null);
@@ -27,14 +27,14 @@ function query(table:string){
   if(table==='notifications'&&op==='insert'){f.notifications.push(patch);return ok(null);}
   throw Error('Unexpected synthetic query '+table);
  };
- const q:any={select:(value:string)=>{fields=value;return q;},eq:(key:string,value:unknown)=>{filters[key]=value;return q;},neq:()=>q,insert:(value:Record<string,unknown>)=>{op='insert';patch=value;return q;},update:()=>q,maybeSingle:async()=>execute(),then:(ok:any,bad:any)=>Promise.resolve().then(execute).then(ok,bad)};
+ const q:any={select:(value:string)=>{fields=value;return q;},eq:(key:string,value:unknown)=>{filters[key]=value;return q;},neq:()=>{others=true;return q;},insert:(value:Record<string,unknown>)=>{op='insert';patch=value;return q;},update:()=>q,maybeSingle:async()=>execute(),then:(ok:any,bad:any)=>Promise.resolve().then(execute).then(ok,bad)};
  return q;
 }
 const {createNotificationAction,sendMessageAction,toggleFollowAction}=await import('@/app/actions');
 const events=[
  ['like',()=>createNotificationAction({type:'like',topicId:topic,eventId:event,expectedUserId:actor})],
  ['comment',()=>createNotificationAction({type:'comment',topicId:topic,eventId:event,expectedUserId:actor})],
- ['message',()=>sendMessageAction({conversationId:conv,expectedUserId:actor,content:'Synthetic text',messageId:'message'})],
+ ['message',()=>sendMessageAction({conversationId:conv,expectedUserId:actor,content:'Synthetic text',messageId:'00000000-0000-4000-8000-000000000007'})],
  ['follow',()=>toggleFollowAction(recipient,actor,true)]
 ] as const;
 describe('optional notification delivery requires a verified recipient preference read',()=>{

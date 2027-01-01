@@ -55,6 +55,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
   errorTextRef.current = ui('Mesajlar yüklenemedi. Bağlantınızı kontrol edin ve tekrar deneyin.', 'Messages could not be loaded. Check your connection and try again.');
 
   const sendingRef = useRef(false);
+  const retryMessage=useRef<{id:string;owner:string;conversation:string;text:string}|null>(null);
 
   const scrollToBottom = useCallback((smooth = true) => {
     const history = historyRef.current;
@@ -121,7 +122,11 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
     if (readOnly || !textToSend || sendingRef.current) return;
     sendingRef.current = true;
 
-    const messageId = generateUUID();
+    const owner=currentUserProfile.id;
+    if(retryMessage.current?.owner!==owner||retryMessage.current.conversation!==conversationId||retryMessage.current.text!==textToSend){
+      retryMessage.current={id:generateUUID(),owner,conversation:conversationId,text:textToSend};
+    }
+    const messageId=retryMessage.current.id;
     const tempId = messageId;
     pendingIds.current.add(messageId);
     const optimisticMessage: Message = {
@@ -136,7 +141,7 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
 
     // Optimistic UI update
     setMessages(prev => {
-      const updated = [...prev, optimisticMessage];
+      const updated=prev.some(m=>m.id===messageId)?prev:[...prev,optimisticMessage];
       return updated;
     });
     setDraft('');
@@ -152,11 +157,12 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
         messageId,
       });
 
-      if (!res.success) {
-        throw new Error(t('toast.sendFailed'));
+      if(!res.success||!res.message||res.message.id!==messageId||res.message.conversation_id!==conversationId||res.message.sender_id!==owner||res.message.content!==textToSend){
+        throw new Error('Message state could not be verified');
       }
 
       if (!mounted.current) return;
+      retryMessage.current=null;
       // Replace optimistic message with server-confirmed same-id message
       if (res.message) {
         setMessages(prev => {
@@ -167,13 +173,14 @@ export function ChatBox({ conversationId, currentUserProfile, otherUser, onBack,
       void fetchMessages();
     } catch (err: any) {
       if (!mounted.current) {onDraftChange?.(textToSend);return;}
-      toast.error(t('toast.sendFailed'));
+      toast.error(ui('Mesaj kaydı doğrulanamadı. Aynı taslakla tekrar deneyin.','Message could not be verified. Retry the same draft.'));
       // Rollback optimistic message
       setMessages(prev => {
         const rolledBack = prev.filter(m => m.id !== tempId);
         return rolledBack;
       });
       setDraft(textToSend);
+      void fetchMessages();
     } finally {
       pendingIds.current.delete(messageId);
       sendingRef.current = false;

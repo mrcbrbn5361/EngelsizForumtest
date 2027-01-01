@@ -694,7 +694,7 @@ async function resolveServerAudioUrl(audioPath: string | null | undefined, servi
 }
 
 /**
- * Server Action: Sends a direct message with strict membership and conversation-bound signed URL resolution.
+ * Sends canonical text only and acknowledges an exact persisted message.
  */
 export async function sendMessageAction(params: {
   expectedUserId: string;
@@ -706,118 +706,74 @@ export async function sendMessageAction(params: {
   messageId?: string;
 }) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  const { conversationId, content, messageType = 'text', audioUrl, duration, messageId } = params;
-  // Upload voice through the dedicated server action only; never let a caller reference or delete another audio object.
-  if (audioUrl || messageType !== 'text' || containsRecordedAudioAttachment(content)) return {success:false,error:'VOICE_MESSAGES_DISABLED'};
-  if (!conversationId || typeof content !== 'string' || !content.trim() || content.length>20000) {
-    return { success: false, error: 'Mesaj içeriği boş olamaz.' };
-  }
+  const unverified={success:false as const,error:'Mesaj kaydı doğrulanamadı / Message could not be verified.'};
+  if(!params||typeof params.content!=='string')return unverified;
+  const {conversationId,content,messageType='text',audioUrl,messageId}=params;
+  if(audioUrl||messageType!=='text'||containsRecordedAudioAttachment(content))return {success:false,error:'VOICE_MESSAGES_DISABLED'};
+  const isId=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  if(!isId(conversationId)||(messageId!==undefined&&!isId(messageId))||!content.trim()||content.length>20000)return unverified;
 
-  const supabaseUserClient = await getSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
+  const supabaseUserClient=await getSupabaseServerClient();
+  const {data:{user},error:authError}=await supabaseUserClient.auth.getUser();
+  if(authError||!user)return {success:false,error:'Mesaj göndermek için oturum açmalısınız.'};
+  if(params.expectedUserId!==user.id)return {success:false,error:'SESSION_CHANGED'};
 
-  if (authError || !user) {
-    return { success: false, error: 'Mesaj göndermek için oturum açmalısınız.' };
-  }
+  const id=messageId||generateUUID(),now=new Date().toISOString(),text=content.trim();
+  const serviceClient=getSupabaseServer();
+  try{
+    const {data:conv,error:convError}=await serviceClient.from('conversations').select('id').eq('id',conversationId).maybeSingle();
+    if(convError||conv?.id!==conversationId)return unverified;
+    const {data:member,error:memberError}=await serviceClient.from('conversation_members')
+      .select('conversation_id,user_id').eq('conversation_id',conversationId).eq('user_id',user.id).maybeSingle();
+    if(memberError||member?.conversation_id!==conversationId||member.user_id!==user.id)return unverified;
 
-  if (params.expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
-
-  const serviceClient = getSupabaseServer();
-  const id = messageId || generateUUID();
-  const now = new Date().toISOString();
-
-  // 1. Verify conversation exists and sender is ALREADY a member (No auto-joining)
-  try {
-    const { data: conv } = await serviceClient
-      .from('conversations')
-      .select('id')
-      .eq('id', conversationId)
-      .maybeSingle();
-
-    if (!conv) {
-      return { success: false, error: 'Sohbet bulunamadı.' };
+    const fields='id,conversation_id,sender_id,content,created_at,read_at';
+    const read=()=>serviceClient.from('messages').select(fields).eq('id',id).eq('conversation_id',conversationId).eq('sender_id',user.id).maybeSingle();
+    const checked=(row:Record<string,unknown>|null|undefined)=>{
+      if(!row||row.id!==id||row.conversation_id!==conversationId||row.sender_id!==user.id||row.content!==text||
+        typeof row.created_at!=='string'||!Number.isFinite(Date.parse(row.created_at)))return null;
+      return {id,conversation_id:conversationId,sender_id:user.id,content:text,created_at:row.created_at,
+        read_at:typeof row.read_at==='string'?row.read_at:null,message_type:'text' as const,is_voice_message:false};
+    };
+    const before=await read();
+    if(before.error||before.data===undefined)return unverified;
+    if(before.data!==null){
+      const message=checked(before.data);
+      return message?{success:true as const,message}:unverified;
+    }
+    const payload={id,conversation_id:conversationId,sender_id:user.id,content:text,created_at:now};
+    const {data:inserted,error:insertError}=await serviceClient.from('messages').insert(payload).select(fields).maybeSingle();
+    const message=insertError?null:checked(inserted);
+    if(!message){
+      const confirmed=await read();
+      const recovered=confirmed.error?null:checked(confirmed.data);
+      return recovered?{success:true as const,message:recovered}:unverified;
     }
 
-    const { data: member } = await serviceClient
-      .from('conversation_members')
-      .select('conversation_id')
-      .eq('conversation_id', conversationId)
-      .eq('user_id', user.id)
-      .maybeSingle();
+    try{
+      await serviceClient.from('conversations').update({updated_at:now}).eq('id',conversationId);
+    }catch{}
 
-    if (!member) {
-      return { success: false, error: 'Bu sohbete mesaj gönderme yetkiniz yok.' };
-    }
-  } catch (convErr: any) {
-    console.error('Conversation membership verification error:', convErr);
-    return { success: false, error: 'Sohbet üyelik kontrolü başarısız oldu.' };
-  }
-
-  // 2. Insert message with canonical schema columns only (no audio_url in messages table)
-  const fullPayload: any = {
-    id,
-    conversation_id: conversationId,
-    sender_id: user.id,
-    content: content.trim(),
-    created_at: now,
-  };
-
-  const { data: inserted, error: insertError } = await serviceClient
-    .from('messages')
-    .insert(fullPayload)
-    .select('*')
-    .maybeSingle();
-
-  if (insertError) {
-    console.error('Error inserting message via server action:', insertError);
-    return { success: false, error: insertError.message || 'Mesaj iletilemedi.' };
-  }
-
-  // 3. Update conversation updated_at
-  try {
-    await serviceClient
-      .from('conversations')
-      .update({ updated_at: now })
-      .eq('id', conversationId);
-  } catch {}
-
-  // 4. Send notification to conversation participants
-  try {
-    const { data: otherMembers } = await serviceClient
-      .from('conversation_members')
-      .select('user_id')
-      .eq('conversation_id', conversationId)
-      .neq('user_id', user.id);
-
-    if (otherMembers && otherMembers.length > 0) {
-      const { data: senderProfile } = await serviceClient
-        .from('profiles')
-        .select('full_name, username')
-        .eq('id', user.id)
-        .maybeSingle();
-      const senderName = senderProfile?.full_name || senderProfile?.username || 'Bir üye';
-
-      for (const other of otherMembers) {
-        if (!other?.user_id) continue;
-        if (!(await recipientWantsNotification(serviceClient, other.user_id, 'message'))) continue;
-        await serviceClient.from('notifications').insert({
-          id: generateUUID(),
-          user_id: other.user_id,
-          sender_id: user.id,
-          type: 'message',
-          title: 'Yeni Doğrudan Mesaj',
-          body: `${senderName} size bir mesaj gönderdi.`,
-          content: `${senderName} size bir mesaj gönderdi.`,
-          data: { conversation_id: conversationId, link: `/messages?userId=${user.id}` },
-          created_at: now,
-        });
+    try{
+      const {data:members,error:membersError}=await serviceClient.from('conversation_members')
+        .select('conversation_id,user_id').eq('conversation_id',conversationId).neq('user_id',user.id);
+      if(!membersError&&Array.isArray(members)){
+        const recipients=new Set(members.filter(row=>row.conversation_id===conversationId&&isId(row.user_id)&&row.user_id!==user.id).map(row=>row.user_id));
+        const {data:sender,error:senderError}=await serviceClient.from('profiles').select('id,full_name,username').eq('id',user.id).maybeSingle();
+        const senderName=!senderError&&sender?.id===user.id?(sender.full_name||sender.username||'Bir üye'):'Bir üye';
+        for(const recipientId of recipients){
+          if(!(await recipientWantsNotification(serviceClient,recipientId,'message')))continue;
+          await serviceClient.from('notifications').insert({
+            id:uuidv5(JSON.stringify(['engelsizforum-dm-notification',id,recipientId]),uuidv5.URL),
+            user_id:recipientId,sender_id:user.id,type:'message',title:'Yeni Doğrudan Mesaj',
+            body:`${senderName} size bir mesaj gönderdi.`,content:`${senderName} size bir mesaj gönderdi.`,
+            data:{conversation_id:conversationId,link:`/messages?userId=${user.id}`},created_at:now,
+          });
+        }
       }
-    }
-  } catch (notifErr) {
-    console.warn('Could not generate message notification:', notifErr);
-  }
-
-  return { success:true,message:{...(inserted||fullPayload),message_type:'text',is_voice_message:false} };
+    }catch{}
+    return {success:true as const,message};
+  }catch{return unverified;}
 }
 
 /**

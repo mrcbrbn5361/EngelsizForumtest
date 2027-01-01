@@ -33,11 +33,11 @@ describe('recorded audio disabled, ordinary text retained',()=>{
   test('actual text action keeps successful authenticated member sending and canonical text payload',async()=>{
     mocked.from.mockImplementation((table:string)=>{
       if(table==='conversations')return query({data:{id:conv},error:null});
-      if(table==='conversation_members')return query({data:{conversation_id:conv},error:null});
-      if(table==='messages')return {insert:mocked.insert};
+      if(table==='conversation_members')return query({data:{conversation_id:conv,user_id:actor},error:null});
+      if(table==='messages')return {...query({data:null,error:null}),insert:mocked.insert};
       throw Error('Unexpected synthetic table');
     });
-    mocked.insert.mockReturnValue(query({data:{id:messageId,conversation_id:conv,sender_id:actor,content:'Synthetic text'},error:null}));
+    mocked.insert.mockReturnValue(query({data:{id:messageId,conversation_id:conv,sender_id:actor,content:'Synthetic text',created_at:'2027-01-01T00:00:00Z',read_at:null},error:null}));
     const out=await sendMessageAction({expectedUserId:actor,conversationId:conv,content:'Synthetic text',messageId});
     expect(out.success).toBe(true);
     expect(mocked.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({id:messageId,conversation_id:conv,sender_id:actor,content:'Synthetic text'}));
