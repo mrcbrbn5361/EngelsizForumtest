@@ -1,0 +1,53 @@
+import {fixtureCommunityState} from './community-fixture-state';
+/** Local synthetic database surface for dynamic frontend fixtures. No network or writes. */
+const author={id:'10000000-0000-4000-8000-000000000001',username:'fixture-author',full_name:'Fixture Author',avatar_url:null,bio:'Synthetic public profile.',role:'user',level:4,xp:300,is_verified:true,reputation_points:8,created_at:'2026-12-22T08:00:00Z',privacy_prefs:{profileVisibility:'public'}};
+const member={...author,id:'10000000-0000-4000-8000-000000000002',username:'fixture-private',full_name:'PRIVATE-NAME-FIXTURE',bio:'PRIVATE-BIO-FIXTURE',privacy_prefs:{profileVisibility:'members'}};
+const cat={id:'20000000-0000-4000-8000-000000000001',slug:'fixture-category',name:'Fixture category',description:'A synthetic public category.',parent_id:null,is_private:false,sort_order:1};
+const child={...cat,id:'20000000-0000-4000-8000-000000000002',slug:'fixture-child',name:'Fixture child category',parent_id:cat.id};
+const privateCat={...cat,id:'20000000-0000-4000-8000-000000000003',slug:'fixture-private-category',name:'PRIVATE-CATEGORY-FIXTURE',is_private:true};
+const community={id:'30000000-0000-4000-8000-000000000001',slug:'fixture-community',name:'Fixture community',description:'A synthetic public group.',category_id:cat.id,is_private:false};
+const privateCommunity={...community,id:'30000000-0000-4000-8000-000000000002',slug:'fixture-private-community',name:'PRIVATE-COMMUNITY-FIXTURE',is_private:true};
+// Tiny silent 8 kHz mono WAV fixture, generated from zeros, not real user audio.
+const wav=Buffer.alloc(44+16000);wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
+const topic={id:'40000000-0000-4000-8000-000000000001',slug:'fixture-topic',title:'Fixture public discussion',content:'This is a synthetic discussion with sample content only. A second sentence. A third sentence. A fourth sentence.\n\n## Sample heading\n**Bold sample** and a long word: '+ 'sample'.repeat(30)+'\n[AUDIO]data:audio/wav;base64,'+wav.toString('base64')+'[/AUDIO]',author_id:author.id,category_id:cat.id,community_id:community.id,author,category:cat,created_at:'2026-12-30T11:30:00Z',likes_count:3,views_count:22,comments_count:1,is_solved:false,is_pinned:true,is_locked:false};
+const privateTopic={...topic,id:'40000000-0000-4000-8000-000000000002',slug:'fixture-private-topic',title:'PRIVATE-TOPIC-FIXTURE',content:'PRIVATE-CONTENT-FIXTURE',category_id:privateCat.id,category:privateCat};
+const privateGroupTopic={...topic,id:'40000000-0000-4000-8000-000000000003',slug:'fixture-private-group-topic',title:'PRIVATE-GROUP-TOPIC-FIXTURE',community_id:privateCommunity.id};
+const absentCatTopic={...topic,id:'40000000-0000-4000-8000-000000000004',slug:'fixture-absent-category-topic',title:'MISSING-CATEGORY-FIXTURE',category:null,category_id:'missing'};
+const comment={id:'50000000-0000-4000-8000-000000000001',topic_id:topic.id,author_id:author.id,author,content:'Synthetic comment for the frontend fixture.',is_solution:false,likes_count:2,created_at:'2026-12-30T12:00:00Z'};
+const data:Record<string,any[]>={profiles:[author,member],categories:[cat,child,privateCat],communities:[community,privateCommunity],topics:[topic,privateTopic,privateGroupTopic,absentCatTopic],comments:[comment],community_members:[{id:'60000000-0000-4000-8000-000000000001',community_id:community.id,user_id:author.id}],user_badges:[],follows:[]};
+class Query {
+ rows:any[]; table:string; equality:[string,any][]=[]; head=false; fields='*'; count=false; max=1000; anonymous:boolean;
+ constructor(table:string,anon:boolean){this.table=table;this.anonymous=anon;this.rows=[...(data[table]||[])];if(anon&&table==='topics')this.rows=this.rows.filter(r=>r.category&&!r.category.is_private&&r.community_id!==privateCommunity.id);if(anon&&(table==='categories'||table==='communities'))this.rows=this.rows.filter(r=>!r.is_private)}
+ select(fields='*',options:any={}){this.fields=fields;this.head=Boolean(options.head);this.count=Boolean(options.count);return this}
+ eq(key:string,value:any){this.equality.push([key,value]);this.rows=this.rows.filter(r=>r[key]===value);return this}
+ neq(key:string,value:any){this.equality.push([key,value]);this.rows=this.rows.filter(r=>r[key]!==value);return this}
+ is(key:string,value:any){return this.eq(key,value)}
+ in(key:string,values:any[]){this.rows=this.rows.filter(r=>values.includes(r[key]));return this}
+ or(value:string,options?:any){if(value.includes('is_private.eq.false'))this.rows=this.rows.filter(r=>options?.referencedTable==='category'?r.category&&!r.category.is_private:!r.is_private);return this}
+ not(){return this}
+ order(){return this}
+ limit(max:number){this.max=max;return this}
+ range(from:number,to:number){this.rows=this.rows.slice(from,to+1);return this}
+ private async result(single=false){
+  const {mode,state}=await fixtureCommunityState();
+  let rows=[...this.rows];
+  if(mode==='directory-error'&&['categories','communities'].includes(this.table))return {data:null,count:null,error:{message:'Synthetic directory failure'}};
+  if(mode==='topics-error'&&this.table==='topics')return {data:null,count:null,error:{message:'Synthetic topics failure'}};
+  if(mode==='membership-error'&&this.table==='community_members'&&!this.head)return {data:null,count:null,error:{message:'Synthetic membership failure'}};
+  if(mode==='count-error'&&this.table==='community_members'&&this.head)return {data:null,count:null,error:{message:'Synthetic count failure'}};
+  if(mode==='empty'&&this.table==='communities')rows=[];
+  if(this.table==='community_members'&&state.joined){
+   const fixtureMember={id:'synthetic-membership',community_id:'30000000-0000-4000-8000-000000000001',user_id:'00000000-0000-4000-8000-000000000001'};
+   if(this.equality.every(([key,val])=>(fixtureMember as any)[key]===val))rows.push(fixtureMember);
+  }
+  return {data:single?(rows[0]||null):this.head?null:rows.slice(0,this.max),count:this.count?rows.length:null,error:null};
+ }
+ maybeSingle(){return this.result(true)}
+ single(){return this.maybeSingle()}
+ then(resolve:any,reject?:any){return this.result().then(resolve,reject)}
+ insert(){throw Error('SYNTHETIC FIXTURE WRITE BLOCKED')}
+ update(){throw Error('SYNTHETIC FIXTURE WRITE BLOCKED')}
+ delete(){throw Error('SYNTHETIC FIXTURE WRITE BLOCKED')}
+ upsert(){throw Error('SYNTHETIC FIXTURE WRITE BLOCKED')}
+}
+export function mockDatabase(anonymous:boolean){return {from:(table:string)=>new Query(table,anonymous),auth:{getUser:async()=>({data:{user:null},error:null}),getSession:async()=>({data:{session:null},error:null}),admin:{getUserById:async()=>({data:{user:null},error:null})}},rpc:async()=>({data:[],error:null})} as any}

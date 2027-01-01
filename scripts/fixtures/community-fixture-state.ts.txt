@@ -1,0 +1,9 @@
+// Synthetic test data only, isolated by a fake browser cookie.
+import {cookies} from 'next/headers';
+type State={joined:boolean;attempts:number;creates:number};
+const store=globalThis as typeof globalThis&{__efCommunityState?:Record<string,State>};
+export async function fixtureCommunityState(){
+ const jar=await cookies(),id=jar.get('ef-community-fixture')?.value||'default';
+ store.__efCommunityState||={};
+ return {mode:jar.get('ef-community-mode')?.value||'normal',state:store.__efCommunityState[id]||={joined:false,attempts:0,creates:0}};
+}
