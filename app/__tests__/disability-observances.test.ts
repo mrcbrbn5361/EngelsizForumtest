@@ -29,6 +29,11 @@ describe('disability awareness calendar',()=>{
     expect(ids('2027-01-14T12:00:00Z')).toContain('white-cane-week');
     expect(ids('2027-01-15T12:00:00Z')).not.toContain('white-cane-week');
   });
+  it('keeps the national accessibility day decree separate from population statistics',()=>{
+    const day=DISABILITY_OBSERVANCES.find(o=>o.id==='accessibility-tr');
+    expect(day?.dateSource.url).toBe('https://www.resmigazete.gov.tr/eskiler/2025/05/20250516-22.htm');
+    expect(day?.turkey?.source.url).toContain('cdn.tbmm.gov.tr');
+  });
   it('has unique identifiers, localized messages and source metadata for every published statistic',()=>{
     expect(new Set(DISABILITY_OBSERVANCES.map(o=>o.id)).size).toBe(DISABILITY_OBSERVANCES.length);
     for(const o of DISABILITY_OBSERVANCES){

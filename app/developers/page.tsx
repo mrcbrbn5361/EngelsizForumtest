@@ -1122,10 +1122,8 @@ widget.close();`;
                   <div className="p-4 space-y-3.5 text-xs">
                     {/* Pozisyon */}
                     <div className="space-y-1">
-                      <label className="block font-bold text-fg-3 uppercase text-[10px]">
-                        {tx("Buton konumu","Button position")}:
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <p id="dev-widget-position-label" className="block font-bold text-fg-3">{tx("Buton konumu","Button position")}</p>
+                      <div role="group" aria-labelledby="dev-widget-position-label" className="ef-dev-widget-choice-grid grid grid-cols-2 gap-1.5">
                         {[
                           { id: 'bottom-right', label: tx('Sağ alt (varsayılan)','Bottom right (default)') },
                           { id: 'bottom-left', label: tx('Sol alt','Bottom left') },
@@ -1151,49 +1149,41 @@ widget.close();`;
 
                     {/* Ana Tema Rengi */}
                     <div className="space-y-1.5">
-                      <label className="block font-bold text-fg-3 uppercase text-[10px]">
-                        {tx("Widget rengi","Widget color")}:
-                      </label>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <p className="block font-bold text-fg-3" id="dev-widget-color-label">{tx("Widget rengi","Widget color")}</p>
+                      <div className="ef-dev-widget-palette" role="group" aria-labelledby="dev-widget-color-label">
                         {[
-                          { color: '#4F46E5', name: 'İndigo' },
-                          { color: '#185886', name: 'Engelsiz Mavisi' },
-                          { color: '#00875a', name: 'Zümrüt Yeşili' },
-                          { color: '#f2930d', name: 'Turuncu' },
-                          { color: '#7c3aed', name: 'Mor' }
-                        ].map((t) => (
-                          <button
-                            key={t.color}
-                            type="button"
-                            onClick={() => setWidgetColor(t.color)}
-                            className={`w-11 h-11 rounded-full border-2 transition-transform cursor-pointer flex items-center justify-center ${
-                              widgetColor === t.color ? 'scale-110 border-white shadow-sm' : 'border-transparent hover:scale-105'
-                            }`}
-                            style={{ backgroundColor: t.color }}
-                            title={t.name}
-                            aria-label={t.name}
-                            aria-pressed={widgetColor===t.color}
-                          >
-                            {widgetColor === t.color && <Check size={13} className="text-fg drop-shadow-sm" />}
-                          </button>
-                        ))}
-                        <input
-                          type="color"
-                          aria-label={tx("Özel widget rengi","Custom widget color")}
-                          value={widgetColor}
-                          onChange={(e) => {if(validWidgetColor(e.target.value))setWidgetColor(e.target.value)}}
-                          placeholder="#4F46E5"
-                          className="w-24 min-h-11 px-2.5 py-1 text-xs border border-line rounded-md font-mono bg-surface-hover text-fg"
-                        />
+                          { color: '#4F46E5', name: tx('İndigo','Indigo') },
+                          { color: '#185886', name: tx('Engelsiz Mavisi','EngelsizForum blue') },
+                          { color: '#00875a', name: tx('Zümrüt Yeşili','Emerald green') },
+                          { color: '#f2930d', name: tx('Turuncu','Orange') },
+                          { color: '#7c3aed', name: tx('Mor','Purple') }
+                        ].map((choice) => {
+                          const selected=widgetColor.toLowerCase()===choice.color.toLowerCase();
+                          return <button key={choice.color} type="button"
+                            onClick={() => setWidgetColor(choice.color)}
+                            className="ef-dev-widget-swatch"
+                            data-widget-color={choice.color}
+                            aria-pressed={selected}
+                            aria-label={choice.name}>
+                            <span className="ef-dev-widget-color-dot" aria-hidden="true" style={{backgroundColor:choice.color}}/>
+                            <span>{choice.name}</span>
+                            {selected&&<Check size={16} aria-hidden="true"/>}
+                          </button>;
+                        })}
                       </div>
+                      <label className="ef-dev-widget-custom-color">
+                        <span>{tx("Özel widget rengi","Custom widget color")}</span>
+                        <input type="color" aria-label={tx("Özel widget rengi","Custom widget color")} value={widgetColor}
+                          onChange={(e) => {if(validWidgetColor(e.target.value))setWidgetColor(e.target.value)}}
+                          className="w-24 min-h-11 px-2.5 py-1 text-xs border border-line rounded-md font-mono bg-surface-hover text-fg"/>
+                        <code aria-hidden="true">{widgetColor.toUpperCase()}</code>
+                      </label>
                     </div>
 
                     {/* Dil */}
                     <div className="space-y-1">
-                      <label className="block font-bold text-fg-4 uppercase text-[10px]">
-                        {tx("Arayüz Dili:","Interface language:")}
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <p id="dev-widget-lang-label" className="block font-bold text-fg-3">{tx("Widget dili","Widget language")}</p>
+                      <div role="group" aria-labelledby="dev-widget-lang-label" className="ef-dev-widget-choice-grid grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
                           onClick={() => setWidgetLang('tr')}

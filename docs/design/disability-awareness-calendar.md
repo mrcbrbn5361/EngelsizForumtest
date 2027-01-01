@@ -24,7 +24,7 @@ The canonical bilingual list, rules, source URLs, reference metadata and wording
 - 21 March: UN World Down Syndrome Day
 - 2 April: UN World Autism Awareness Day
 - 10–16 May: Türkiye Disability Awareness Week
-- 16 May: Türkiye National Accessibility Day (also falls within the week)
+- 16 May: Türkiye National Accessibility Day ([Official Gazette, Circular 2025/8](https://www.resmigazete.gov.tr/eskiler/2025/05/20250516-22.htm); also falls within the week)
 - Third Thursday of May: Global Accessibility Awareness Day
 - 30 May: World MS Day
 - 13 June: UN International Albinism Awareness Day
