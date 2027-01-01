@@ -121,7 +121,12 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       if (!res.success || !Array.isArray(res.conversations)) throw new Error('Conversation retrieval failed');
       setConversations(res.conversations);
     } catch {
-      if (request === requestId.current && currentUserRef.current === userId) setListError(true);
+      if (request === requestId.current && currentUserRef.current === userId) {
+        // A failed current membership verification cannot authorize stale
+        // private summaries or an already selected conversation.
+        setConversations([]);setSelectedConvId(null);setShowListOnMobile(true);
+        setListError(true);
+      }
     } finally {
       if (request === requestId.current && currentUserRef.current === userId) setLoading(false);
     }

@@ -948,76 +948,88 @@ export async function getConversationMessagesAction(conversationId: string, expe
 export async function getUserConversationsAction(expectedUserId: string) {
   const supabaseUserClient = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: 'Oturum açılmamış.' };
-  }
-
+  if (authError || !user) return { success: false, error: 'Oturum açılmamış.' };
   if (expectedUserId !== user.id) return { success: false, error: 'SESSION_CHANGED' };
 
+  const unverified={success:false as const,error:'Konuşmalar doğrulanamadı / Conversations could not be verified.'};
+  if(!isDirectChatId(user.id))return unverified;
+
   const serviceClient = getSupabaseServer();
-
   try {
-    // 1. Get conversation memberships for user
-    const { data: memberships, error: memErr } = await serviceClient
-      .from('conversation_members')
-      .select('conversation_id')
-      .eq('user_id', user.id);
-
-    if (memErr) {
-      console.error('Error fetching conversation memberships:', memErr);
-      return { success: false, error: memErr.message };
+    // A capped, failed, duplicate or foreign owner-membership result is not an
+    // authoritative empty or complete inbox.
+    const own=await serviceClient.from('conversation_members')
+      .select('conversation_id,user_id',{count:'exact'}).eq('user_id',user.id);
+    if(own.error||!Array.isArray(own.data)||own.count!==own.data.length)return unverified;
+    const convIds=new Set<string>();
+    for(const row of own.data){
+      if(!row||row.user_id!==user.id||!isDirectChatId(row.conversation_id)||convIds.has(row.conversation_id))return unverified;
+      convIds.add(row.conversation_id);
     }
+    if(!convIds.size)return {success:true as const,conversations:[]};
+    const ids=[...convIds];
 
-    const convIds = (memberships || []).map(m => m.conversation_id);
-    if (convIds.length === 0) {
-      return { success: true, conversations: [] };
+    // Verify complete member sets independently of embedded query pagination.
+    const membership=await serviceClient.from('conversation_members')
+      .select('conversation_id,user_id',{count:'exact'}).in('conversation_id',ids);
+    if(membership.error||!Array.isArray(membership.data)||membership.count!==membership.data.length)return unverified;
+    const membersById=new Map(ids.map(id=>[id,new Set<string>()]));
+    for(const row of membership.data){
+      const set=membersById.get(row?.conversation_id);
+      if(!set||!isDirectChatId(row?.user_id)||set.has(row.user_id))return unverified;
+      set.add(row.user_id);
     }
+    if([...membersById.values()].some(set=>!set.has(user.id)))return unverified;
 
-    // 2. Fetch conversations
-    const { data: convData, error: convErr } = await serviceClient
-      .from('conversations')
-      .select(`
+    const result=await serviceClient.from('conversations').select(`
         id,created_at,updated_at,
         members:conversation_members(
           user_id,
           user:profiles(id,username,full_name,avatar_url,last_seen_at)
         ),
-        messages:messages(id,content,created_at,sender_id,read_at)
-      `)
-      .in('id', convIds)
+        messages:messages(id,conversation_id,content,created_at,sender_id,read_at)
+      `,{count:'exact'})
+      .in('id',ids)
       .order('created_at',{ascending:false,referencedTable:'messages'})
       .limit(1,{referencedTable:'messages'})
-      .order('updated_at', { ascending: false });
+      .order('updated_at',{ascending:false});
+    if(result.error||!Array.isArray(result.data)||result.count!==result.data.length||result.data.length!==ids.length)return unverified;
 
-    if (convErr) {
-      console.error('Error fetching conversations details:', convErr);
-      return { success: false, error: convErr.message };
+    const seen=new Set<string>();
+    const optional=(value:unknown)=>typeof value==='string'?value:null;
+    type Other={id:string;username:string;full_name:string|null;avatar_url:string|null;last_seen_at:string|null};
+    type Last={id:string;content:string;created_at:string;sender_id:string;read_at:string|null};
+    const conversations:{id:string;created_at:string|null;updated_at:string;other_user:Other|null;last_message:Last|null;unread_count:number}[]=[];
+    for(const conv of result.data){
+      const verified=membersById.get(conv?.id);
+      if(!verified||seen.has(conv.id)||!Array.isArray(conv.members)||conv.members.length!==verified.size||!Array.isArray(conv.messages)||conv.messages.length>1)return unverified;
+      seen.add(conv.id);
+      const nested=new Set<string>();
+      let otherUser:Other|null=null,foundOther=false;
+      for(const member of conv.members){
+        if(!member||!verified.has(member.user_id)||nested.has(member.user_id))return unverified;
+        nested.add(member.user_id);
+        const raw=member.user;
+        if(Array.isArray(raw)&&raw.length>1)return unverified;
+        const profile=Array.isArray(raw)?raw[0]??null:raw;
+        if(profile===undefined||profile!==null&&profile.id!==member.user_id)return unverified;
+        // Keep the existing first-other display for a verified group and the
+        // existing deleted-user fallback on a null joined profile.
+        if(member.user_id!==user.id&&!foundOther){
+          foundOther=true;
+          if(profile)otherUser={id:profile.id,username:optional(profile.username)||'',full_name:optional(profile.full_name),avatar_url:optional(profile.avatar_url),last_seen_at:optional(profile.last_seen_at)};
+        }
+      }
+      const msg=conv.messages[0];
+      let lastMessage:Last|null=null;
+      if(msg){
+        if(!isDirectChatId(msg.id)||msg.conversation_id!==conv.id||!verified.has(msg.sender_id)||typeof msg.content!=='string')return unverified;
+        lastMessage={id:msg.id,content:msg.content,created_at:optional(msg.created_at)||'',sender_id:msg.sender_id,read_at:optional(msg.read_at)};
+      }else if(conv.messages.length)return unverified;
+      conversations.push({id:conv.id,created_at:optional(conv.created_at),updated_at:optional(conv.updated_at)||'',other_user:otherUser,last_message:lastMessage,unread_count:0});
     }
-
-    const processed = (convData || [])
-      .map(conv => {
-        const otherMember = conv.members?.find((m: any) => m?.user_id !== user.id);
-        const messagesList = conv.messages || [];
-        const lastMsg = messagesList.length > 0
-          ? [...messagesList].sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
-          : null;
-
-        return {
-          id: conv.id,
-          created_at: conv.created_at,
-          updated_at: conv.updated_at,
-          other_user: (Array.isArray(otherMember?.user)?otherMember.user[0]:otherMember?.user)||null,
-          last_message: lastMsg,
-          unread_count: 0
-        };
-      });
-
-    return { success: true, conversations: processed };
-  } catch (err: any) {
-    console.error('Fatal error in getUserConversationsAction:', err);
-    return { success: false, error: err?.message || 'Sohbetler alınamadı.' };
-  }
+    return {success:true as const,conversations};
+  } catch {return unverified;}
 }
 
 /**

@@ -6,10 +6,16 @@ const profile=(id:string,username:string)=>({id,username,full_name:username,avat
 export function createSyntheticDirectDb(initial='normal'){
  const state={
   mode:initial,startCalls:0,actor:SYN_ACTOR as string|null,profiles:[profile(SYN_ACTOR,'synthetic_actor'),profile(SYN_TARGET,'synthetic_target'),profile(SYN_OTHER,'synthetic_other')] as Row[],
-  conversations:[] as Row[],members:[] as Row[],writes:[] as {table:string;op:string;rows:Row[]}[],queries:[] as {table:string;fields:string;filters:unknown[]}[],
+  conversations:[] as Row[],members:[] as Row[],messages:[] as Row[],writes:[] as {table:string;op:string;rows:Row[]}[],queries:[] as {table:string;fields:string;filters:unknown[]}[],
  };
  function reset(mode='normal'){
-  state.mode=mode;state.startCalls=0;state.actor=SYN_ACTOR;state.profiles=[profile(SYN_ACTOR,'synthetic_actor'),profile(SYN_TARGET,'synthetic_target'),profile(SYN_OTHER,'synthetic_other')];state.conversations=[];state.members=[];state.writes=[];state.queries=[];
+  state.mode=mode;state.startCalls=0;state.actor=SYN_ACTOR;state.profiles=[profile(SYN_ACTOR,'synthetic_actor'),profile(SYN_TARGET,'synthetic_target'),profile(SYN_OTHER,'synthetic_other')];state.conversations=[];state.members=[];state.messages=[];state.writes=[];state.queries=[];
+  if(mode.startsWith('list-')){
+   state.conversations=[{id:SYN_EXISTING,created_at:'2027-01-01T00:00:00Z',updated_at:'2027-01-01T00:00:00Z'}];
+   state.members=[{conversation_id:SYN_EXISTING,user_id:SYN_ACTOR},{conversation_id:SYN_EXISTING,user_id:SYN_TARGET}];
+   if(['list-group','list-incomplete-nested','list-members-count-capped'].includes(mode))state.members.push({conversation_id:SYN_EXISTING,user_id:SYN_OTHER});
+   if(mode!=='list-empty-message')state.messages=[{id:id(20),conversation_id:SYN_EXISTING,sender_id:SYN_TARGET,content:'Synthetic verified message',created_at:'2027-01-01T00:00:00Z',read_at:null}];
+  }
   if(mode==='legacy-null')state.profiles[1].account_status=null;
   if(mode==='inactive')state.profiles[1].account_status='suspended';
   if(mode==='unknown-status')delete state.profiles[1].account_status;
@@ -35,12 +41,40 @@ export function createSyntheticDirectDb(initial='normal'){
      rows=state.profiles.filter(match);
      if(state.mode==='wrong-target'&&filters.some(f=>f.key==='id'&&f.value===SYN_TARGET))rows=[state.profiles[2]];
      if(state.mode==='target-error')return bad(single?rows[0]||null:rows);
-    }else if(table==='conversations')rows=state.conversations.filter(match);
+    }else if(table==='conversations'){
+     rows=state.conversations.filter(match);
+     if(fields.includes('members:conversation_members')){
+      if(state.mode==='list-missing-conversation')rows=[];
+      if(state.mode==='list-foreign-conversation')rows=[{...rows[0],id:SYN_MISSING}];
+      if(state.mode==='list-duplicate-conversation')rows=[...rows,...rows];
+      const data=rows.map(r=>{
+       let members:{user_id:string;user:Row|Row[]|null|undefined}[]=state.members.filter(m=>m.conversation_id===r.id||state.mode==='list-foreign-conversation').map(m=>({user_id:m.user_id,user:state.profiles.find(p=>p.id===m.user_id)}));
+       if(state.mode==='list-incomplete-nested')members=members.filter(m=>m.user_id!==SYN_OTHER);
+       if(state.mode==='list-no-actor')members=members.filter(m=>m.user_id!==SYN_ACTOR);
+       if(state.mode==='list-duplicate-member')members=[...members,...members];
+       if(state.mode==='list-deleted-profile')members=members.map(m=>m.user_id===SYN_TARGET?{...m,user:null}:m);
+       if(state.mode==='list-wrong-profile')members=members.map(m=>m.user_id===SYN_TARGET?{...m,user:state.profiles[2]}:m);
+       if(state.mode==='list-array-profile'||state.mode==='list-ambiguous-profile')members=members.map(m=>({...m,user:state.mode==='list-array-profile'?[m.user]:[m.user,state.profiles[2]]}) as any);
+       let messages=state.messages.filter(m=>m.conversation_id===r.id||state.mode==='list-foreign-conversation');
+       if(state.mode==='list-wrong-message-conv')messages=messages.map(m=>({...m,conversation_id:SYN_MISSING}));
+       if(state.mode==='list-wrong-message-sender')messages=messages.map(m=>({...m,sender_id:SYN_OTHER}));
+       if(state.mode==='list-duplicate-message')messages=[...messages,...messages];
+       return {...r,members,messages:state.mode==='list-null-messages'?null:messages.map(m=>fields.includes('messages(id,conversation_id')?m:Object.fromEntries(Object.entries(m).filter(([k])=>k!=='conversation_id')))};
+      });
+      return ok(data,state.mode==='list-capped-conversations'?data.length+1:data.length);
+     }
+    }
     else if(table==='conversation_members'){
      rows=state.members.filter(match);
      const own=filters.some(f=>f.key==='user_id'&&f.value===SYN_ACTOR)&&!filters.some(f=>f.key==='conversation_id');
      const common=filters.some(f=>f.key==='user_id'&&f.value===SYN_TARGET)&&filters.some(f=>f.kind==='in');
      const pair=filters.some(f=>f.key==='conversation_id'&&f.kind==='eq')&&!filters.some(f=>f.key==='user_id');
+     if(filters.some(f=>f.key==='conversation_id'&&f.kind==='in')&&!filters.some(f=>f.key==='user_id')&&state.mode==='list-members-count-capped')return ok(rows.slice(0,2),rows.length);
+     if(own&&state.mode==='list-own-error-data')return bad(rows);
+     if(own&&state.mode==='list-own-null')return ok(null,0);
+     if(own&&state.mode==='list-own-capped')return ok([],1);
+     if(own&&state.mode==='list-wrong-owner')rows=rows.map(r=>({...r,user_id:SYN_OTHER}));
+     if(own&&state.mode==='list-duplicate-owner')rows=[...rows,...rows];
      if(own&&state.mode==='own-error')return bad([]);
      if(own&&state.mode==='incomplete-own')return {data:[],error:null,count:1};
      if(own&&state.mode==='wrong-own')rows=[{conversation_id:SYN_EXISTING,user_id:SYN_OTHER}];

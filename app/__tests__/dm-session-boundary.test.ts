@@ -47,7 +47,7 @@ describe.each(calls)('%s actual server action',(_,call)=>{
 });
 
 test('matched identity permits the existing empty-conversation list operation',async()=>{
-  const eq=vi.fn().mockResolvedValue({data:[],error:null});
+  const eq=vi.fn().mockResolvedValue({data:[],error:null,count:0});
   mocked.from.mockReturnValue({select:()=>({eq})});
   expect(await getUserConversationsAction(active)).toEqual({success:true,conversations:[]});
   expect(eq).toHaveBeenCalledExactlyOnceWith('user_id',active);

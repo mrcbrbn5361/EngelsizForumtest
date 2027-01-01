@@ -1,7 +1,7 @@
 """Real MessagesScreen -> local HTTP bridge -> actual createOrGetConversationAction.
 Synthetic auth/database only; no Supabase SDK networking, live accounts, or external calls.
 """
-import json,os,shutil,socket,subprocess,tempfile,time,urllib.request
+import json,os,shutil,socket,subprocess,tempfile,time,urllib.request,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -25,6 +25,7 @@ if(url.pathname==='/__fixture/state')return json(fx.state);
 if(url.pathname==='/__fixture/mode'){{fx.state.mode=body.mode;return json({{ok:true}});}}
 if(url.pathname==='/__fixture/start'){{fx.state.startCalls=(fx.state.startCalls||0)+1;const result=await action.createOrGetConversationAction(body.target,body.actor);if(result.success)opened=result;
  if(fx.state.mode==='ui-tamper'&&result.success)return json({{...result,otherUser:{{...result.otherUser,id:svc.SYN_OTHER,username:'synthetic_other',full_name:'synthetic_other'}}}});return json(result);}}
+if(url.pathname==='/__fixture/list'&&fx.state.mode.startsWith('list-'))return json(await action.getUserConversationsAction(body.actor));
 if(url.pathname==='/__fixture/list')return json({{success:true,conversations:opened?[{{id:opened.conversationId,other_user:opened.otherUser,updated_at:'2027-01-01T00:00:00Z',last_message:null,unread_count:0}}]:[]}});
 if(url.pathname==='/__fixture/history')return json(await action.getConversationMessagesAction(body.id,body.actor));
 res.statusCode=404;return json({{success:false}});
@@ -65,6 +66,41 @@ const locale=new URLSearchParams(location.search).get('lang')||'en';createRoot(d
                     try:
                         results=[]
                         target="00000000-0000-4000-8000-000000000002"
+                        if "--list" in sys.argv:
+                            for lang in ["en","tr"]:
+                                for scenario in ["list-valid","list-group","list-no-actor","list-wrong-owner","list-wrong-profile","list-wrong-message-conv","list-wrong-message-sender","list-capped-conversations","list-refresh-error"]:
+                                    api("reset",{"mode":"list-valid" if scenario=="list-refresh-error" else scenario})
+                                    context=browser.new_context(viewport={"width":390 if lang=="tr" else 1366,"height":800})
+                                    context.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin+"/") else r.abort())
+                                    page=context.new_page();errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+                                    try:
+                                        page.goto(origin+"/?lang="+lang,wait_until="domcontentloaded")
+                                        page.locator(".msp-page").wait_for()
+                                        for _ in range(100):
+                                            if page.locator(".msp-listpane .msp-list-content").count():break
+                                            page.wait_for_timeout(50)
+                                        pane=page.locator(".msp-listpane")
+                                        if scenario=="list-refresh-error":
+                                            pane.get_by_text("Synthetic verified message",exact=True).wait_for(timeout=10000)
+                                            pane.locator(".msp-conversation").click()
+                                            page.locator(".msp-chat-header h2").wait_for(timeout=10000)
+                                            api("mode",{"mode":"list-own-error-data"})
+                                            page.get_by_role("button",name="Yenile" if lang=="tr" else "Refresh",exact=True).click()
+                                            pane.locator("[role=alert]").wait_for()
+                                        text=pane.inner_text();alert=pane.locator("[role=alert]").count()
+                                        good=scenario in ("list-valid","list-group")
+                                        success=("Synthetic verified message" in text and "synthetic_target" in text and alert==0) if good else ("Synthetic verified message" not in text and "synthetic_target" not in text and "synthetic_other" not in text and alert>0)
+                                        if scenario=="list-refresh-error":
+                                            success=success and page.locator(".msp-chat-header h2").count()==0
+                                            api("mode",{"mode":"list-valid"})
+                                            pane.get_by_role("button",name="Tekrar dene" if lang=="tr" else "Retry",exact=True).click()
+                                            pane.get_by_text("Synthetic verified message",exact=True).wait_for(timeout=10000)
+                                            success=success and pane.locator("[role=alert]").count()==0 and page.locator(".msp-chat-header h2").count()==0
+                                        state=api("state");success=success and not state["writes"] and state["startCalls"]==0
+                                        row={"scenario":scenario,"locale":lang,"success":bool(success),"alert":alert,"messageVisible":"Synthetic verified message" in text};results.append(row);print(json.dumps(row),flush=True);assert not errors,errors
+                                    finally:context.close()
+                            if not all(r["success"] for r in results):raise AssertionError("Conversation list verification mismatch")
+                            return
                         for lang in ["en","tr"]:
                             for scenario in ["normal","username","existing","wrong-target","uuid-fallback","own-error","zero-members","final-pair-missing","ui-tamper","preview","manual","manual-failure","retry"]:
                                 api("reset",{"mode":"normal" if scenario in ("username","preview","manual") else "wrong-target" if scenario=="manual-failure" else "zero-members" if scenario=="retry" else scenario})
