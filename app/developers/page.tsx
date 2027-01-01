@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
 import { 
   Key, 
   Shield, 
@@ -65,8 +66,34 @@ interface OAuthApp {
   updated_at?: string;
 }
 
+type ApplicationLoadError = 'unavailable' | 'access' | 'invalid';
+
+function parseOAuthApps(value: unknown): OAuthApp[] | null {
+  if (!Array.isArray(value)) return null;
+  const seen = new Set<string>();
+  const result: OAuthApp[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || typeof item.client_id !== 'string' || !item.client_id ||
+        typeof item.client_name !== 'string' || !Array.isArray(item.redirect_uris) ||
+        !item.redirect_uris.every((uri: unknown) => typeof uri === 'string') || seen.has(item.client_id)) return null;
+    seen.add(item.client_id);
+    result.push({client_id:item.client_id, client_name:item.client_name, redirect_uris:item.redirect_uris,
+      description:typeof item.description==='string'?item.description:null, logo_url:typeof item.logo_url==='string'?item.logo_url:null,
+      created_at:typeof item.created_at==='string'?item.created_at:'',updated_at:typeof item.updated_at==='string'?item.updated_at:undefined});
+  }
+  return result;
+}
+
+// Per-account remount prevents even a single stale app, form draft or secret
+// dialog from being rendered when the authenticated viewer changes.
 export default function DeveloperPortalPage() {
+  const {user,loading}=useAuth();
+  return <DeveloperPortalWorkspace key={loading?'auth-loading':user?.id||'anonymous'} />;
+}
+
+function DeveloperPortalWorkspace() {
   const tx = useUiText();
+  const locale = useLocale();
   const { user, loading: authLoading, readOnly } = useAuth();
   const { confirmAction, confirmationDialog } = useConfirmAction();
   const [actionBusy, setActionBusy] = useState(false);
@@ -75,8 +102,9 @@ export default function DeveloperPortalPage() {
   const [activeTab, setActiveTab] = useState<DeveloperTab>('apps');
   const userId=user?.id;
   const userRef=useRef(userId);userRef.current=userId;
-  const txRef=useRef(tx);txRef.current=tx;
   const loadSequence=useRef(0);const consoleSequence=useRef(0);
+  const appLoadAbort=useRef<AbortController|null>(null),mountedRef=useRef(true);
+  useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;appLoadAbort.current?.abort();};},[]);
   const [signatureBusy,setSignatureBusy]=useState(false);
   const [signatureError,setSignatureError]=useState(false);
   const widgetDemoRef=useRef<WidgetDemoHandle>(null);
@@ -257,7 +285,7 @@ widget.close();`;
   const [formLogoUrl, setFormLogoUrl] = useState('');
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<{ message: string; details?: string; hint?: string } | null>(null);
+  const [loadError, setLoadError] = useState<ApplicationLoadError | null>(null);
 
   // Kopyalama geri bildirimi
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -272,42 +300,37 @@ widget.close();`;
     }
   };
 
-  // Uygulama verilerini yükle
+  // Read only the current account's list; a failed refresh preserves its
+  // previously verified list unless the server rejects account access.
   const loadData = useCallback(async () => {
     if (!userId) return;
+    appLoadAbort.current?.abort();
+    const request=new AbortController();appLoadAbort.current=request;
     const generation=++loadSequence.current;
+    const current=()=>mountedRef.current&&!request.signal.aborted&&generation===loadSequence.current&&userRef.current===userId;
+    setLoading(true);setLoadError(null);
     try {
-      setLoading(true);
+      const res=await fetch('/api/developer/apps',{signal:request.signal,cache:'no-store'});
+      const data=await res.json().catch(()=>null);
+      if(!current())return;
+      if(res.status===401||res.status===403){setApps([]);setBtnAppClientId('');setLoadError('access');return;}
+      if(!res.ok){setLoadError('unavailable');return;}
+      const loadedApps=parseOAuthApps(data?.apps);
+      if(!loadedApps){setLoadError('invalid');return;}
+      setApps(loadedApps);
+      setBtnAppClientId(prev=>loadedApps.some(app=>app.client_id===prev)?prev:loadedApps[0]?.client_id||'');
       setLoadError(null);
-      
-      const res = await fetch('/api/developer/apps');
-      const data = await res.json().catch(() => ({}));
-      if(generation!==loadSequence.current||userRef.current!==userId)return;
-      if (res.ok&&Array.isArray(data.apps)) {
-        const loadedApps = data.apps;
-        setApps(loadedApps);
-        if (loadedApps.length > 0) {
-          setBtnAppClientId(prev=>loadedApps.some((app:OAuthApp)=>app.client_id===prev)?prev:loadedApps[0].client_id);
-        }
-        setLoadError(null);
-      } else {
-        setLoadError({
-          message: txRef.current('Uygulamalar yüklenemedi.','Could not load applications.'),
-          details: data.details,
-          hint: data.hint,
-        });
-      }
-    } catch (err: any) {
-      if(generation===loadSequence.current&&userRef.current===userId)setLoadError({message:txRef.current('Sunucuya bağlanılamadı.','Could not connect to the server.')});
+    } catch {
+      if(current())setLoadError('unavailable');
     } finally {
-      if(generation===loadSequence.current&&userRef.current===userId)setLoading(false);
+      if(current()){setLoading(false);appLoadAbort.current=null;}
     }
-  }, [userId]);
+  },[userId]);
 
   useEffect(()=>{
-    loadSequence.current++;consoleSequence.current++;setApps([]);setBtnAppClientId('');setSecretModalData(null);setIsCreateModalOpen(false);setIsEditModalOpen(false);setEditingApp(null);setConsoleToken('');setConsoleResponse(null);setConsoleLoading(false);
+    loadSequence.current++;consoleSequence.current++;setApps([]);setBtnAppClientId('');setSecretModalData(null);setIsCreateModalOpen(false);setIsEditModalOpen(false);setEditingApp(null);setConsoleToken('');setConsoleResponse(null);setConsoleLoading(false);setLoadError(null);
     if(authLoading)setLoading(true);else if(userId)void loadData();else setLoading(false);
-    return()=>{loadSequence.current++};
+    return()=>{loadSequence.current++;appLoadAbort.current?.abort();};
   },[userId,authLoading,loadData]);
 
   // Yeni Uygulama Oluşturma
@@ -330,7 +353,7 @@ widget.close();`;
       });
 
       const data = await res.json();
-      if(userRef.current!==userId)return;
+      if(!mountedRef.current||userRef.current!==userId)return;
       if (!res.ok) {
         setFormError(tx('Uygulama oluşturulamadı.','Could not create application.'));
         return;
@@ -376,7 +399,7 @@ widget.close();`;
       });
 
       const data = await res.json();
-      if(userRef.current!==userId)return;
+      if(!mountedRef.current||userRef.current!==userId)return;
       if (!res.ok) {
         setFormError(tx('Uygulama güncellenemedi.','Could not update application.'));
         return;
@@ -400,15 +423,15 @@ widget.close();`;
       description: tx(`“${app.client_name}” için eski anahtar anında geçersiz olacak. Yeni anahtar yalnızca bir kez gösterilir.`, `The current secret for “${app.client_name}” will stop working immediately. The new secret is shown only once.`),
       actionLabel: tx("Anahtarı yenile", "Rotate secret"), destructive: true,
     })) return;
-    if(userRef.current!==userId)return;
+    if(!mountedRef.current||userRef.current!==userId)return;
     setActionBusy(true);
     try {
       const res = await fetch(`/api/developer/apps/${app.client_id}/rotate-secret`, { method: 'POST' });
       const data = await res.json();
-      if(userRef.current!==userId)return;
+      if(!mountedRef.current||userRef.current!==userId)return;
       if (!res.ok) { toast.error(tx('Anahtar yenilenemedi.', 'Could not rotate the secret.')); return; }
       setSecretModalData({ clientId: app.client_id, clientSecret: data.plain_client_secret, appName: app.client_name });
-    } catch { toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
+    } catch { if(mountedRef.current&&userRef.current===userId)toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
     finally { setActionBusy(false); }
   };
 
@@ -419,14 +442,14 @@ widget.close();`;
       description: tx(`“${app.client_name}” silinecek ve uygulamanın OAuth oturumları iptal edilecek. Bu işlem geri alınamaz.`, `“${app.client_name}” will be deleted and its OAuth sessions revoked. This cannot be undone.`),
       actionLabel: tx("Uygulamayı sil", "Delete application"), destructive: true,
     })) return;
-    if(userRef.current!==userId)return;
+    if(!mountedRef.current||userRef.current!==userId)return;
     setActionBusy(true);
     try {
       const res = await fetch(`/api/developer/apps/${app.client_id}`, { method: 'DELETE' });
-      if(userRef.current!==userId)return;
+      if(!mountedRef.current||userRef.current!==userId)return;
       if (res.ok) { toast.success(tx('Uygulama silindi.', 'Application deleted.')); await loadData(); }
       else toast.error(tx('Uygulama silinemedi.', 'Could not delete the application.'));
-    } catch { toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
+    } catch { if(mountedRef.current&&userRef.current===userId)toast.error(tx('Bağlantı hatası. Yeniden deneyin.', 'Connection failed. Try again.')); }
     finally { setActionBusy(false); }
   };
 
@@ -444,6 +467,19 @@ widget.close();`;
     const firstRedirect = app.redirect_uris[0] || 'http://localhost:3000/api/auth/callback/engelsizforum';
     return `/api/oauth/authorize?client_id=${encodeURIComponent(app.client_id)}&redirect_uri=${encodeURIComponent(firstRedirect)}&response_type=code&scope=read&state=ef_test_${Math.floor(Math.random() * 10000)}`;
   };
+
+  const appStatusText=loadError==='access'
+    ?tx('Bu uygulama listesine erişim doğrulanamadı.','Access to this application list could not be verified.')
+    :loadError==='invalid'?tx('Uygulama listesi beklenen biçimde alınamadı.','The application list was not returned in the expected format.')
+    :tx('Uygulamalar şu anda yüklenemedi.','Applications could not be loaded right now.');
+  const appReadOnly=Boolean(loadError)||loading;
+  const appErrorNotice=loadError&&<div role="alert" className="ef-dev-app-status"><AlertTriangle size={21} aria-hidden="true"/>
+    <div><h3>{appStatusText}</h3><p>{apps.length
+      ?tx('Önceki başarılı liste gösteriliyor. Güncellenene kadar uygulama işlemleri kapalı.','The last successful list is shown. Application actions are disabled until it is refreshed.')
+      :tx('Yeniden deneyebilir veya geliştirici rehberini inceleyebilirsiniz.','Try again or consult the developer guide.')}</p>
+      <div className="ef-dev-app-actions"><button type="button" className="ef-secondary" disabled={loading} onClick={()=>void loadData()}><RefreshCw size={17} aria-hidden="true"/>{tx('Tekrar dene','Try again')}</button><button type="button" className="ef-secondary" onClick={()=>setActiveTab('docs')}><Code2 size={17} aria-hidden="true"/>{tx('Geliştirici rehberi','Developer guide')}</button></div>
+    </div></div>;
+  const formatCreated=(value:string)=>{const date=new Date(value);return Number.isNaN(date.getTime())?'—':new Intl.DateTimeFormat(locale,{dateStyle:'medium'}).format(date);};
 
   return (
     <SiteLayout showQuickLinks={false}>
@@ -474,7 +510,8 @@ widget.close();`;
                   setFormError(null);
                   setIsCreateModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 shadow-sm min-h-[44px]"
+                disabled={authLoading||loading||Boolean(loadError)}
+                className="ef-primary shrink-0 disabled:opacity-50"
               >
                 <Plus size={16} />
                 <span>{tx("Yeni Uygulama Kaydet","Register app")}</span>
@@ -533,8 +570,8 @@ widget.close();`;
         {developerTabs.filter(tab=>tab!==activeTab).map(tab=><div key={tab} hidden role="tabpanel" id={'dev-panel-'+tab} aria-labelledby={'dev-tab-'+tab}/>)}
         {/* TAB 1: APPS LIST */}
         {activeTab === 'apps' && (
-          <div role="tabpanel" id="dev-panel-apps" aria-labelledby="dev-tab-apps" tabIndex={0} className="space-y-4">
-            {!user ? (
+          <div role="tabpanel" id="dev-panel-apps" aria-labelledby="dev-tab-apps" tabIndex={0} aria-busy={Boolean(user)&&loading} className="space-y-4">
+            {authLoading ? <p className="ef-state" role="status">{tx("Hesap bilgileri yükleniyor…","Loading account information…")}</p> : !user ? (
               <div className="border border-line rounded-md overflow-hidden bg-surface-raised">
                 <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center gap-2">
                   <Lock size={13} className="text-amber-400 light:text-amber-800" />
@@ -553,57 +590,10 @@ widget.close();`;
                   </Link>
                 </div>
               </div>
-            ) : loading ? (
-              <div className="border border-line rounded-md p-8 text-center text-xs text-fg-4 bg-surface-raised">
-                {tx("Uygulama listesi yükleniyor...","Loading applications…")}
-              </div>
-            ) : loadError ? (
-              <div className="border border-amber-500/30 rounded-md overflow-hidden bg-surface-raised shadow-xs">
-                <div className="bg-amber-950/40 light:bg-amber-50/40 border-b border-amber-800/40 text-amber-200 light:text-amber-800 font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle size={14} className="text-amber-400 light:text-amber-800" />
-                    <span>{tx("Veritabanı / Şema Uyarısı","Database / schema warning")}</span>
-                  </div>
-                  <button
-                    onClick={() => loadData()}
-                    className="text-[11px] font-bold text-indigo-400 light:text-indigo-700 hover:underline cursor-pointer flex items-center gap-1"
-                  >
-                    <RefreshCw size={12} />
-                    <span>Tekrar Dene</span>
-                  </button>
-                </div>
-                <div className="p-5 space-y-3 text-xs text-fg-3">
-                  <div className="font-semibold text-amber-200 light:text-amber-800 flex items-center gap-2">
-                    <span>{loadError.message}</span>
-                  </div>
-                  {loadError.details && (
-                    <div className="p-2.5 bg-surface text-amber-300 light:text-amber-800 rounded-md font-mono text-[11px] break-all border border-line">
-                      {tx("Hata Detayı:","Error details:")} {loadError.details}
-                    </div>
-                  )}
-                  <p className="text-fg-4 leading-relaxed">
-                    {loadError.hint || 'Supabase projenizde `oauth_clients` tablosu eksik veya gerekli izinler tanımlanmamış. Lütfen aşağıdaki güncel SQL şemasını Supabase SQL Editöründe çalıştırarak veritabanınızı güncelleyin.'}
-                  </p>
-                  <div className="pt-2 flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => loadData()}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-bold shadow-xs cursor-pointer min-h-[36px]"
-                    >
-                      <RefreshCw size={12} />
-                      <span>{tx("Bağlantıyı Yeniden Kontrol Et","Check connection again")}</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setActiveTab('docs');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-surface-hover border border-line hover:bg-line text-fg-2 px-3.5 py-2 text-xs font-semibold cursor-pointer min-h-[36px]"
-                    >
-                      <Code2 size={12} />
-                      <span>{tx("Dokümantasyon & Kurulum","Documentation & setup")}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+            ) : loading && apps.length === 0 ? (
+              <div className="ef-state ef-panel" role="status">{tx("Uygulama listesi yükleniyor…","Loading applications…")}</div>
+            ) : loadError && apps.length === 0 ? (
+              appErrorNotice
             ) : apps.length === 0 ? (
               <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-xs">
                 <div className="bg-surface-hover border-b border-line text-fg-2 font-bold text-xs uppercase py-2.5 px-4">
@@ -636,109 +626,34 @@ widget.close();`;
                 </div>
               </div>
             ) : (
-              <div className="border border-line rounded-md overflow-hidden bg-surface-raised shadow-xs">
-                <div className="bg-surface-hover border-b border-line text-fg font-bold text-xs uppercase py-2.5 px-4 flex items-center justify-between">
-                  <span>{tx("Kayıtlı OAuth 2.0 İstemcileri (","Registered OAuth 2.0 clients (")}{apps.length})</span>
-                  <span className="text-fg-4 text-[10px] font-normal">{tx("İstemci Kimlikleri ve Yönlendirme Adresleri","Client IDs and callback addresses")}</span>
+              <section className="ef-panel ef-dev-app-registry" aria-labelledby="dev-app-registry-heading">
+                <div className="ef-panel-heading">
+                  <div><h2 id="dev-app-registry-heading">{tx("Kayıtlı OAuth 2.0 istemcileri","Registered OAuth 2.0 clients")} ({apps.length})</h2>
+                    <p>{tx("İstemci kimlikleri, yönlendirme adresleri ve uygulama işlemleri.","Client IDs, callback addresses and application actions.")}</p></div>
+                  <button type="button" className="ef-secondary" disabled={loading||actionBusy||formSubmitting} onClick={()=>void loadData()}><RefreshCw size={17} aria-hidden="true"/>{tx("Yenile","Refresh")}</button>
                 </div>
-
-                <div tabIndex={0} role="region" aria-label={tx("Kaydırılabilir içerik","Scrollable content")} className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-surface-hover/80 border-b border-line text-fg-4 font-bold uppercase text-[10px] tracking-wider">
-                        <th className="p-3">{tx("Uygulama Adı","Application name")}</th>
-                        <th className="p-3">{tx("Client ID","Client ID")}</th>
-                        <th className="p-3">{tx("Yönlendirme URI (Callback)","Redirect URI (callback)")}</th>
-                        <th className="p-3">{tx("Kayıt Tarihi","Created")}</th>
-                        <th className="p-3 text-right">{tx("İşlemler","Actions")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {apps.map((app) => (
-                        <tr key={app.client_id} className="hover:bg-surface-hover/40 transition-colors">
-                          <td className="p-3 align-top font-bold text-fg">
-                            <div className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 light:bg-emerald-700 shrink-0" />
-                              <span>{app.client_name}</span>
-                            </div>
-                            {app.description && (
-                              <p className="text-[11px] text-fg-4 font-normal mt-0.5 pl-4">
-                                {app.description}
-                              </p>
-                            )}
-                          </td>
-                          <td className="p-3 align-top font-mono text-[11px] text-fg-3">
-                            <div className="flex items-center gap-1.5 bg-surface-hover border border-line px-2 py-1 rounded-md w-fit">
-                              <span className="truncate max-w-[160px] text-indigo-300 light:text-indigo-700">{app.client_id}</span>
-                              <button
-                                onClick={() => copyToClipboard(app.client_id, `cid-${app.client_id}`)}
-                                title={tx("Client ID'yi kopyala","Copy client ID")}
-                                className="text-fg-4 hover:text-fg cursor-pointer"
-                              >
-                                {copiedKey === `cid-${app.client_id}` ? (
-                                  <Check size={12} className="text-emerald-400 light:text-emerald-700" />
-                                ) : (
-                                  <Copy size={12} />
-                                )}
-                              </button>
-                            </div>
-                          </td>
-                          <td className="p-3 align-top">
-                            <div className="space-y-1">
-                              {app.redirect_uris.map((uri, idx) => (
-                                <div key={idx} className="font-mono text-[11px] text-fg-4 truncate max-w-xs">
-                                  {uri}
-                                </div>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="p-3 align-top text-fg-4 whitespace-nowrap">
-                            {new Date(app.created_at).toLocaleDateString('tr-TR')}
-                          </td>
-                          <td className="p-3 align-top text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <a
-                                href={getSampleAuthUrl(app)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={tx("OAuth Giriş Ekranını Test Et","Test OAuth sign-in")}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-line text-indigo-300 light:text-indigo-700 border border-line text-[11px] font-bold transition-colors"
-                              >
-                                <ExternalLink size={11} />
-                                <span>{tx("Test et","Test")}</span>
-                              </a>
-                              <button
-                                onClick={() => openEditModal(app)}
-                                title={tx("Uygulamayı Düzenle","Edit application")}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-line text-fg-2 border border-line text-[11px] font-bold cursor-pointer transition-colors"
-                              >
-                                <Edit3 size={11} />
-                                <span>{tx("Düzenle","Edit")}</span>
-                              </button>
-                              <button
-                                onClick={() => handleRotateSecret(app)} disabled={readOnly || actionBusy}
-                                title={tx("Gizli anahtarı yenile","Rotate client secret")}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-amber-950/40 light:hover:bg-amber-50/40 text-amber-300 light:text-amber-800 border border-amber-800/40 text-[11px] font-bold cursor-pointer transition-colors"
-                              >
-                                <RefreshCw size={11} />
-                                <span>{tx("Anahtarı yenile","Rotate secret")}</span>
-                              </button>
-                              <button
-                                onClick={() => handleDeleteApp(app)} disabled={readOnly || actionBusy}
-                                title={tx("Uygulamayı Sil","Delete application")}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface-hover hover:bg-rose-950/40 light:hover:bg-rose-50/40 text-rose-300 light:text-rose-700 border border-rose-800/40 text-[11px] font-bold cursor-pointer transition-colors"
-                              >
-                                <Trash2 size={11} />
-                                <span>{tx("Sil","Delete")}</span>
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                {loading&&<p role="status" className="ef-dev-app-refresh">{tx("Uygulama listesi yenileniyor…","Refreshing applications…")}</p>}
+                {appErrorNotice}
+                <ul className="ef-dev-app-list">{apps.map((app,index)=>{
+                  const labelId="dev-app-label-"+index;
+                  return <li key={app.client_id}><article aria-labelledby={labelId} className="ef-dev-app-record">
+                    <header><h3 id={labelId}>{app.client_name||tx("Adsız uygulama","Unnamed application")}</h3>{app.description&&<p>{app.description}</p>}</header>
+                    <dl className="ef-dev-app-fields">
+                      <div><dt>Client ID</dt><dd className="ef-dev-app-id"><code>{app.client_id}</code><button type="button" className="ef-secondary" onClick={()=>copyToClipboard(app.client_id,`cid-${app.client_id}`)} aria-label={tx("Client ID'yi kopyala","Copy client ID")} title={tx("Client ID'yi kopyala","Copy client ID")}>{copiedKey===`cid-${app.client_id}`?<Check size={17} aria-hidden="true"/>:<Copy size={17} aria-hidden="true"/>}</button></dd>
+                        {copiedKey===`cid-${app.client_id}`&&<dd className="ef-dev-app-copy-status"><span role="status">{tx("Kimlik kopyalandı.","Client ID copied.")}</span></dd>}</div>
+                      <div><dt>{tx("Yönlendirme URI’leri","Redirect URIs")}</dt><dd>{app.redirect_uris.length?<ul>{app.redirect_uris.map((uri,i)=><li key={i}><code>{uri}</code></li>)}</ul>:<span>{tx("Adres kayıtlı değil.","No address registered.")}</span>}</dd></div>
+                      <div><dt>{tx("Kayıt tarihi","Created")}</dt><dd>{formatCreated(app.created_at)}</dd></div>
+                    </dl>
+                    <div className="ef-dev-app-actions" role="group" aria-label={tx("Uygulama işlemleri","Application actions")+": "+app.client_name}>
+                      {appReadOnly?<button type="button" className="ef-secondary" disabled><ExternalLink size={16} aria-hidden="true"/>{tx("Test et","Test")}</button>:
+                        <a href={getSampleAuthUrl(app)} target="_blank" rel="noopener noreferrer" title={tx("OAuth Giriş Ekranını Test Et","Test OAuth sign-in")} className="ef-secondary"><ExternalLink size={16} aria-hidden="true"/>{tx("Test et","Test")}</a>}
+                      <button type="button" className="ef-secondary" title={tx("Uygulamayı Düzenle","Edit application")} disabled={appReadOnly||actionBusy} onClick={()=>openEditModal(app)}><Edit3 size={16} aria-hidden="true"/>{tx("Düzenle","Edit")}</button>
+                      <button type="button" className="ef-secondary" disabled={readOnly||actionBusy||appReadOnly} title={tx("Gizli anahtarı yenile","Rotate client secret")} onClick={()=>handleRotateSecret(app)}><RefreshCw size={16} aria-hidden="true"/>{tx("Anahtarı yenile","Rotate secret")}</button>
+                      <button type="button" className="ef-danger" disabled={readOnly||actionBusy||appReadOnly} title={tx("Uygulamayı Sil","Delete application")} onClick={()=>handleDeleteApp(app)}><Trash2 size={16} aria-hidden="true"/>{tx("Sil","Delete")}</button>
+                    </div>
+                  </article></li>;
+                })}</ul>
+              </section>
             )}
           </div>
         )}
@@ -898,7 +813,7 @@ $result = json_decode(curl_exec($ch), true);`,
                     };
                     copyToClipboard(codeSnippets[selectedDocLang] || '', 'code-snippet');
                   }}
-                  className="absolute top-3 right-3 px-2 py-1 bg-slate-700 hover:bg-slate-600 text-fg rounded-sm text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  className="absolute top-3 right-3 px-2 py-1 bg-surface-hover hover:bg-surface-active text-fg rounded-sm text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                 >
                   {copiedKey === 'code-snippet' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
                   <span>{tx("Kopyala","Copy")}</span>
@@ -1014,14 +929,14 @@ $result = json_decode(curl_exec($ch), true);`}
                   <div className="flex items-center gap-3 shrink-0 p-2.5 bg-surface rounded-md border border-line shadow-2xs">
                     <div className="text-center">
                       <span className="text-[10px] font-bold text-fg-5 uppercase block mb-1">{tx("Önceki (Jenerik)","Previous (generic)")}</span>
-                      <div className="bg-slate-800 text-fg-3 px-2.5 py-1 text-[11px] font-semibold rounded-md flex items-center gap-1 opacity-70">
+                      <div className="bg-slate-800 text-white px-2.5 py-1 text-[11px] font-semibold rounded-md flex items-center gap-1">
                         <Globe size={11} />
                         <span>{tx("Giriş Yap","Sign in")}</span>
                       </div>
                     </div>
                     <span className="text-fg-6 font-bold">&rarr;</span>
                     <div className="text-center">
-                      <span className="text-[10px] font-bold text-indigo-400 light:text-indigo-700 uppercase block mb-1">Yeni (Resmi Logolu)</span>
+                      <span className="text-[10px] font-bold text-indigo-400 light:text-indigo-700 uppercase block mb-1">{tx("Yeni (Resmi Logolu)","New (official logo)")}</span>
                       <div className="bg-indigo-600 text-white px-2.5 py-1 text-[11px] font-bold rounded-md flex items-center gap-1.5 shadow-xs">
                         <div className="w-3.5 h-3.5 rounded-sm bg-indigo-900 light:bg-indigo-100 flex items-center justify-center text-[9px] font-black leading-none">
                           E
@@ -1073,12 +988,12 @@ $result = json_decode(curl_exec($ch), true);`}
                           onClick={() => setBtnTheme('dark')}
                           className={`p-2 rounded-md border text-left flex items-center gap-2 cursor-pointer transition-all ${
                             btnTheme === 'dark'
-                              ? 'border-slate-500 bg-slate-800 text-fg font-bold ring-1 ring-slate-500'
+                              ? 'border-slate-500 bg-slate-800 text-white font-bold ring-1 ring-slate-500'
                               : 'border-line bg-surface-hover text-fg-3 hover:text-fg'
                           }`}
                         >
                           <span className="w-3.5 h-3.5 rounded-full bg-surface border border-slate-700 shrink-0"></span>
-                          <span className="text-xs">Koyu Gece</span>
+                          <span className="text-xs">{tx("Koyu Gece","Dark night")}</span>
                         </button>
                         <button
                           type="button"
@@ -1097,7 +1012,7 @@ $result = json_decode(curl_exec($ch), true);`}
 
                     {/* Boyut Seçimi */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-fg-3 block">Buton Boyutu:</label>
+                      <label className="text-xs font-bold text-fg-3 block">{tx("Buton Boyutu:","Button size:")}</label>
                       <div className="grid grid-cols-3 gap-2">
                         {(['sm', 'md', 'lg'] as const).map((sz) => (
                           <button
@@ -1313,10 +1228,10 @@ export function LoginWithEngelsizForum() {
 
                             copyToClipboard(snippet, 'btn-snippet');
                           }}
-                          className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-fg rounded-xs font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 bg-surface-hover hover:bg-surface-active text-fg rounded-xs font-bold text-[11px] flex items-center gap-1 cursor-pointer"
                         >
                           {copiedKey === 'btn-snippet' ? <Check size={12} className="text-emerald-400 light:text-emerald-700" /> : <Copy size={12} />}
-                          <span>Kodu Kopyala</span>
+                          <span>{tx("Kodu Kopyala","Copy code")}</span>
                         </button>
                       </div>
 
@@ -1491,7 +1406,7 @@ export function LoginWithEngelsizForum() {
                     <div className="text-xs font-bold text-fg mt-0.5">{tx("Yüksek kontrast ve yazı ölçeği","High contrast and text scaling")}</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
-                    <div className="text-[10px] font-black uppercase text-emerald-400 light:text-emerald-700">{tx("Nöroçeşitlilik","Neurodiversity")}</div>
+                    <div className="text-[10px] font-black uppercase text-fg">{tx("Nöroçeşitlilik","Neurodiversity")}</div>
                     <div className="text-xs font-bold text-fg mt-0.5">{tx("Okuma aralıkları","Reading spacing")}</div>
                   </div>
                   <div className="p-2.5 bg-surface-hover border border-line rounded-md">
