@@ -235,36 +235,69 @@ export async function deleteTopicAction(topicId: string) {
 
   try {
     const serviceClient = getSupabaseServer();
-    const [{ data: topicRow }, { data: threadRow }, { data: profile }] = await Promise.all([
+    const [topicLookup, threadLookup, profileLookup] = await Promise.all([
       serviceClient.from('topics').select('author_id').eq('id', topicId).maybeSingle(),
       serviceClient.from('threads').select('author_id').eq('id', topicId).maybeSingle(),
-      serviceClient.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+      serviceClient.from('profiles').select('role,account_status').eq('id', user.id).maybeSingle(),
     ]);
-
-    if (!topicRow && !threadRow) {
-      return { success: false, error: 'Konu bulunamadı veya zaten silinmiş.' };
+    // A legacy relation may be absent; every other read error leaves the ownership
+    // and deletion result unverified and must not permit any mutation.
+    const missingLegacyRelation = (error: {code?: string} | null) =>
+      Boolean(error && ['42P01', 'PGRST205'].includes(error.code || ''));
+    if (topicLookup.error || (threadLookup.error && !missingLegacyRelation(threadLookup.error))) {
+      return { success: false, error: 'Konu sahipliği doğrulanamadı.' };
     }
 
-    const authorId = topicRow?.author_id ?? threadRow?.author_id;
-    const isStaff = profile?.role === 'admin' || profile?.role === 'moderator';
-    if (authorId !== user.id && !isStaff) {
-      return { success: false, error: 'Yalnızca konunun sahibi veya moderatörler silebilir.' };
+    const topicRow = topicLookup.data;
+    const threadRow = threadLookup.error ? null : threadLookup.data;
+    if (!topicRow && !threadRow) return { success: false, error: 'Konu bulunamadı veya zaten silinmiş.' };
+
+    const profile = profileLookup.error ? null : profileLookup.data;
+    // The existing staff-access contract tolerates legacy NULL account status, but
+    // an explicitly non-active account or a failed profile lookup grants no staff authority.
+    const isStaff = Boolean(profile && (profile.account_status == null || profile.account_status === 'active') &&
+      (profile.role === 'admin' || profile.role === 'moderator'));
+    const ownsEveryRow = [topicRow, threadRow].filter(Boolean).every(row => row?.author_id === user.id);
+    if (!isStaff && !ownsEveryRow) {
+      return { success: false, error: 'Yalnızca konunun sahibi veya aktif moderatörler silebilir.' };
     }
 
-    const { error: topicError } = await serviceClient.from('topics').delete().eq('id', topicId);
-    if (topicError) {
-      return { success: false, error: topicError.message };
+    // An author may delete only their own rows at mutation time, including a
+    // legacy relation with a colliding ID. Staff authorization remains unchanged.
+    if (topicRow) {
+      let query = serviceClient.from('topics').delete().eq('id', topicId);
+      if (!isStaff) query = query.eq('author_id', user.id);
+      const { error } = await query;
+      if (error) return { success: false, error: 'Konu silinemedi.' };
+      const confirmed = await serviceClient.from('topics').select('id').eq('id', topicId).maybeSingle();
+      if (confirmed.error || confirmed.data) return { success: false, error: 'Konu silinemedi veya sahipliği değişti.' };
     }
 
-    const { error: threadError } = await serviceClient.from('threads').delete().eq('id', topicId);
+    if (threadRow) {
+      // A legacy view can already be empty after deleting its underlying topic.
+      const current = await serviceClient.from('threads').select('author_id').eq('id', topicId).maybeSingle();
+      if (current.error && !missingLegacyRelation(current.error)) {
+        return { success: false, error: 'Eski konu kaydı doğrulanamadı.' };
+      }
+      if (!current.error && current.data) {
+        if (!isStaff && current.data.author_id !== user.id) {
+          return { success: false, error: 'Eski konu kaydının sahipliği değişti.' };
+        }
+        let query = serviceClient.from('threads').delete().eq('id', topicId);
+        if (!isStaff) query = query.eq('author_id', user.id);
+        const { error } = await query;
+        if (error) return { success: false, error: 'Eski konu kaydı silinemedi.' };
+      }
+    }
 
-    const [{ data: topicLeft }, { data: threadLeft }] = await Promise.all([
+    const [topicLeft, threadLeft] = await Promise.all([
       serviceClient.from('topics').select('id').eq('id', topicId).maybeSingle(),
       serviceClient.from('threads').select('id').eq('id', topicId).maybeSingle(),
     ]);
-    if (topicLeft || threadLeft) {
-      return { success: false, error: threadError?.message || 'Konu tamamen silinemedi.' };
+    if (topicLeft.error || (threadLeft.error && !missingLegacyRelation(threadLeft.error)) || topicLeft.data || threadLeft.data) {
+      return { success: false, error: 'Konu tamamen silinemedi.' };
     }
+
   } catch (err: any) {
     return { success: false, error: err?.message || 'Konu silinirken bir hata oluştu.' };
   }
