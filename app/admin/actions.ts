@@ -1,6 +1,7 @@
 'use server';
 
 import { getStaffAccess } from '@/lib/admin-access';
+import { createClient } from '@/lib/supabase/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
 
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -105,10 +106,19 @@ export async function saveCategoryAction(input:{id?:string;name:string;slug:stri
  return {ok:true};
 }
 
-export async function updateTopicModerationAction(id:string,patch:{is_pinned?:boolean;is_locked?:boolean}){
- const staff=await getStaffAccess();if(!staff||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
+/** List the existing moderator workspace with the same authenticated RLS projection. */
+export async function listTopicModerationAction(expectedStaffId:string){
+ const staff=await getStaffAccess();
+ if(!staff||staff.id!==expectedStaffId)return {ok:false,topics:[]};
+ const db=await createClient();
+ const {data,error}=await db.from('topics').select('id,title,is_pinned,is_locked,views_count,comments_count,created_at,author:profiles(username,full_name),category:categories(name,slug)').order('created_at',{ascending:false}).limit(100);
+ return {ok:!error,topics:error?[]:data||[]};
+}
+export async function updateTopicModerationAction(id:string,patch:{is_pinned?:boolean;is_locked?:boolean},expectedStaffId:string){
+ const staff=await getStaffAccess();if(!staff||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
- if(!uuidPattern.test(id)||!patch||typeof patch!=='object'||Object.keys(patch).length===0||Object.keys(patch).some(key=>!['is_pinned','is_locked'].includes(key)||typeof patch[key as keyof typeof patch]!=='boolean'))return {ok:false,error:'INVALID_REQUEST'};
- const {data,error}=await getSupabaseServer().from('topics').update(patch).eq('id',id).select('id').maybeSingle();
- return {ok:!error&&!!data,error:error?'UPDATE_FAILED':undefined};
+ if(typeof id!=='string'||!uuidPattern.test(id)||!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).length===0||Object.keys(patch).some(key=>!['is_pinned','is_locked'].includes(key)||typeof patch[key as keyof typeof patch]!=='boolean'))return {ok:false,error:'INVALID_REQUEST'};
+ const {data,error}=await getSupabaseServer().from('topics').update(patch).eq('id',id).select('id,is_pinned,is_locked').maybeSingle();
+ const verified=!error&&data?.id===id&&Object.entries(patch).every(([key,value])=>(data as Record<string,unknown>)[key]===value);
+ return verified?{ok:true}:{ok:false,error:'UPDATE_FAILED'};
 }

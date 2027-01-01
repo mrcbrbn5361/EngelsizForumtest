@@ -21,7 +21,7 @@ describe('Professional preview safety',()=>{
    expect((await createBadgeAction(badge,admin)).error).toBe('PREVIEW_READ_ONLY');
    expect((await setBadgeAwardAction(target,target,true,admin)).error).toBe('PREVIEW_READ_ONLY');
    expect((await saveCategoryAction(category,admin)).error).toBe('PREVIEW_READ_ONLY');
-   expect((await updateTopicModerationAction(target,{is_locked:true})).error).toBe('PREVIEW_READ_ONLY');
+   expect((await updateTopicModerationAction(target,{is_locked:true},admin)).error).toBe('PREVIEW_READ_ONLY');
    expect(mocks.from).not.toHaveBeenCalled();
  });
  it('rejects unauthorized admin data and badge operations',async()=>{
@@ -31,7 +31,7 @@ describe('Professional preview safety',()=>{
    expect(mocks.from).not.toHaveBeenCalled();
  });
  it('validates topic moderation flags',async()=>{
-   expect((await updateTopicModerationAction(target,{is_locked:'true'} as any)).ok).toBe(false);
+   expect((await updateTopicModerationAction(target,{is_locked:'true'} as any,admin)).ok).toBe(false);
    expect(mocks.from).not.toHaveBeenCalled();
  });
  it('rejects every role-bearing patch before service client creation, including mixed and invalid role',async()=>{

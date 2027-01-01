@@ -1,0 +1,20 @@
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {beforeEach,describe,it,expect,vi} from 'vitest';
+const f=vi.hoisted(()=>({id:'staff',loading:false,locale:'en'}));
+vi.mock('@/components/providers/auth-provider',()=>({useAuth:()=>({user:f.id?{id:f.id}:null,loading:f.loading,readOnly:false})}));
+vi.mock('@/hooks/use-ui-text',()=>({useUiText:()=> (tr:string,en:string)=>f.locale==='tr'?tr:en}));
+vi.mock('next/navigation',()=>({useRouter:()=>({refresh:vi.fn()})}));
+vi.mock('next-intl',()=>({useLocale:()=>f.locale}));
+vi.mock('@/app/admin/actions',()=>({listTopicModerationAction:vi.fn(),updateTopicModerationAction:vi.fn()}));
+vi.mock('@/app/actions',()=>({deleteTopicAction:vi.fn()}));
+vi.mock('@/components/layout/confirm-action',()=>({useConfirmAction:()=>({confirmAction:vi.fn(),confirmationDialog:null})}));
+const {ContentModerationView}=await import('@/components/admin/content-moderation');
+const view=()=>renderToStaticMarkup(createElement(ContentModerationView,{expectedStaffId:'staff',readOnly:false}));
+describe('content moderation workspace matches current verified staff viewer',()=>{
+ beforeEach(()=>{f.id='staff';f.loading=false;f.locale='en';});
+ it('shows checking state while auth unresolved',()=>{f.loading=true;expect(view()).toContain('Checking account');expect(view()).not.toContain('moderation-heading');});
+ it.each(['en','tr'])('hides workspace and offers refresh after account change (%s)',locale=>{f.locale=locale;f.id='other';expect(view()).toContain(locale==='tr'?'Hesap değişti':'Account changed');expect(view()).toContain(locale==='tr'?'Yenile':'Refresh');expect(view()).not.toContain('moderation-heading');});
+ it('hides workspace after logout',()=>{f.id='';expect(view()).not.toContain('moderation-heading');});
+ it('renders actual workspace when viewer matches',()=>{expect(view()).toContain('moderation-heading');});
+});

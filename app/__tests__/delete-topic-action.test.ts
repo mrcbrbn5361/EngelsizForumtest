@@ -91,8 +91,15 @@ describe('deleteTopicAction', () => {
     currentUserId = 'author';
   });
 
+  it('rejects a stale staff UI identity before destructive mutation',async()=>{
+    currentUserId='mod';
+    const call=deleteTopicAction as unknown as (id:string,expected:string,staffOnly?:boolean)=>Promise<{success:boolean}>;
+    expect((await call(TOPIC,'admin',true)).success).toBe(false);
+    expect(deletionCalls).toHaveLength(0);
+  });
+
   it('removes the topic from both topics and a separate threads table', async () => {
-    const result = await deleteTopicAction(TOPIC);
+    const result = await deleteTopicAction(TOPIC,currentUserId||'');
     expect(result).toEqual({ success: true });
     expect(db.topics).toHaveLength(0);
     expect(db.threads).toHaveLength(0);
@@ -100,26 +107,26 @@ describe('deleteTopicAction', () => {
 
   it('works when threads is a view over topics', async () => {
     db.threadsIsView = true;
-    const result = await deleteTopicAction(TOPIC);
+    const result = await deleteTopicAction(TOPIC,currentUserId||'');
     expect(result.success).toBe(true);
     expect(db.topics).toHaveLength(0);
   });
 
   it('removes a topic that only exists in the threads table', async () => {
     db.topics = [];
-    const result = await deleteTopicAction(TOPIC);
+    const result = await deleteTopicAction(TOPIC,currentUserId||'');
     expect(result.success).toBe(true);
     expect(db.threads).toHaveLength(0);
   });
 
   it('lets a moderator delete someone else\'s topic', async () => {
     currentUserId = 'mod';
-    expect((await deleteTopicAction(TOPIC)).success).toBe(true);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(true);
   });
 
   it('refuses a user who is neither the author nor staff', async () => {
     currentUserId = 'other';
-    const result = await deleteTopicAction(TOPIC);
+    const result = await deleteTopicAction(TOPIC,currentUserId||'');
     expect(result.success).toBe(false);
     expect(db.topics).toHaveLength(1);
     expect(db.threads).toHaveLength(1);
@@ -127,19 +134,19 @@ describe('deleteTopicAction', () => {
 
   it('refuses an anonymous request', async () => {
     currentUserId = null;
-    expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
     expect(db.topics).toHaveLength(1);
   });
 
   it('reports a missing topic instead of claiming success', async () => {
     db.topics = [];
     db.threads = [];
-    const result = await deleteTopicAction(TOPIC);
+    const result = await deleteTopicAction(TOPIC,currentUserId||'');
     expect(result.success).toBe(false);
   });
   it('lets an active administrator delete another author’s topic', async()=>{
     currentUserId='admin';
-    expect((await deleteTopicAction(TOPIC)).success).toBe(true);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(true);
     expect(db.topics).toHaveLength(0);
     expect(db.threads).toHaveLength(0);
   });
@@ -148,7 +155,7 @@ describe('deleteTopicAction', () => {
     for(const actor of ['mod','admin']){
       currentUserId=actor;
       db.profiles.find(p=>p.id===actor)!.account_status=status;
-      expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+      expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
     }
     expect(deletionCalls).toHaveLength(0);
     expect(db.topics).toHaveLength(1);expect(db.threads).toHaveLength(1);
@@ -156,31 +163,31 @@ describe('deleteTopicAction', () => {
 
   it('retains existing compatibility for legacy null account status',async()=>{
     currentUserId='mod';db.profiles.find(p=>p.id==='mod')!.account_status=null;
-    expect((await deleteTopicAction(TOPIC)).success).toBe(true);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(true);
   });
 
   it('does not grant staff authority when profile query also returns an error',async()=>{
     currentUserId='mod';readErrors.profiles={code:'PGRST500',message:'synthetic profile failure'};
-    expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
     expect(deletionCalls).toHaveLength(0);
   });
 
   it('denies an owner whose same-ID rows have different owners before mutation',async()=>{
     db.threads[0].author_id='other';
-    expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
     expect(deletionCalls).toHaveLength(0);
     expect(db.topics).toHaveLength(1);expect(db.threads).toHaveLength(1);
   });
 
   it('denies an owner of the legacy row if main row is owned by someone else',async()=>{
     db.topics[0].author_id='other';
-    expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
     expect(deletionCalls).toHaveLength(0);
   });
 
   it('scopes ordinary owner deletion at mutation time and rejects an ownership race',async()=>{
     mutateBeforeDelete=table=>{if(table==='topics')db.topics[0].author_id='other';};
-    expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
     expect(db.topics).toHaveLength(1);
     expect(db.topics[0].author_id).toBe('other');
     expect(db.threads).toHaveLength(1);
@@ -189,14 +196,14 @@ describe('deleteTopicAction', () => {
 
   it('keeps own-row deletion available to non-staff, matching existing owner policy',async()=>{
     db.profiles.find(p=>p.id==='author')!.account_status='suspended';
-    expect((await deleteTopicAction(TOPIC)).success).toBe(true);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(true);
     expect(deletionCalls.every(c=>c.filters.author_id==='author')).toBe(true);
   });
 
   it('does not mutate when either source lookup has an unverified error',async()=>{
     for(const table of ['topics','threads']){
       readErrors[table]={code:'PGRST500',message:'synthetic query failure'};
-      expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+      expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
       delete readErrors[table];
     }
     expect(deletionCalls).toHaveLength(0);
@@ -205,13 +212,23 @@ describe('deleteTopicAction', () => {
   it.each(['42P01','PGRST205'])('permits primary deletion when optional legacy relation is explicitly absent (%s)',async(code)=>{
     db.threads=[];
     readErrors.threads={code,message:'synthetic absent legacy relation'};
-    expect((await deleteTopicAction(TOPIC)).success).toBe(true);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(true);
     expect(deletionCalls.map(c=>c.table)).toEqual(['topics']);
   });
 
   it('does not claim success when final verification fails',async()=>{
     verifyErrors.topics={code:'PGRST500',message:'synthetic verification failure'};
-    expect((await deleteTopicAction(TOPIC)).success).toBe(false);
+    expect((await deleteTopicAction(TOPIC,currentUserId||'')).success).toBe(false);
   });
 
+  it('denies staff-only deletion after staff role loss while preserving ordinary author deletion',async()=>{
+    currentUserId='author';
+    expect((await deleteTopicAction(TOPIC,'author',true)).success).toBe(false);
+    expect(deletionCalls).toHaveLength(0);
+    expect((await deleteTopicAction(TOPIC,'author')).success).toBe(true);
+  });
+  it('denies missing expected actor without touching topic or legacy thread',async()=>{
+    expect((await deleteTopicAction(TOPIC,undefined as any)).success).toBe(false);
+    expect(deletionCalls).toHaveLength(0);
+  });
 });

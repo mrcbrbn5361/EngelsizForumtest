@@ -225,25 +225,25 @@ export async function createCommentAction(formData: {
  * separate table in some databases) and verifies that nothing is left behind, so a
  * deleted topic cannot keep appearing in listings.
  */
-export async function deleteTopicAction(topicId: string) {
+export async function deleteTopicAction(topicId: string, expectedUserId:string, staffOnly=false) {
   if (process.env.VERCEL_ENV === 'preview') return { success: false, error: 'Önizleme salt okunur / Preview is read-only.' };
-  if (!topicId) {
+  if (typeof topicId!=='string'||!topicId||typeof staffOnly!=='boolean') {
     return { success: false, error: 'Geçersiz konu.' };
   }
 
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-  if (authError || !user) {
+  if (authError || !user || user.id!==expectedUserId) {
     return { success: false, error: 'Bu işlem için oturum açmalısınız.' };
   }
 
   try {
     const serviceClient = getSupabaseServer();
     const [topicLookup, threadLookup, profileLookup] = await Promise.all([
-      serviceClient.from('topics').select('author_id').eq('id', topicId).maybeSingle(),
-      serviceClient.from('threads').select('author_id').eq('id', topicId).maybeSingle(),
-      serviceClient.from('profiles').select('role,account_status').eq('id', user.id).maybeSingle(),
+      serviceClient.from('topics').select('id,author_id').eq('id', topicId).maybeSingle(),
+      serviceClient.from('threads').select('id,author_id').eq('id', topicId).maybeSingle(),
+      serviceClient.from('profiles').select('id,role,account_status').eq('id', user.id).maybeSingle(),
     ]);
     // A legacy relation may be absent; every other read error leaves the ownership
     // and deletion result unverified and must not permit any mutation.
@@ -255,15 +255,16 @@ export async function deleteTopicAction(topicId: string) {
 
     const topicRow = topicLookup.data;
     const threadRow = threadLookup.error ? null : threadLookup.data;
+    if ((topicRow&&topicRow.id!==topicId)||(threadRow&&threadRow.id!==topicId)) return {success:false,error:'Konu sahipliği doğrulanamadı / Topic ownership could not be verified.'};
     if (!topicRow && !threadRow) return { success: false, error: 'Konu bulunamadı veya zaten silinmiş.' };
 
     const profile = profileLookup.error ? null : profileLookup.data;
     // The existing staff-access contract tolerates legacy NULL account status, but
     // an explicitly non-active account or a failed profile lookup grants no staff authority.
-    const isStaff = Boolean(profile && (profile.account_status == null || profile.account_status === 'active') &&
+    const isStaff = Boolean(profile && profile.id===user.id && (profile.account_status == null || profile.account_status === 'active') &&
       (profile.role === 'admin' || profile.role === 'moderator'));
     const ownsEveryRow = [topicRow, threadRow].filter(Boolean).every(row => row?.author_id === user.id);
-    if (!isStaff && !ownsEveryRow) {
+    if (!isStaff && (staffOnly || !ownsEveryRow)) {
       return { success: false, error: 'Yalnızca konunun sahibi veya aktif moderatörler silebilir.' };
     }
 
@@ -280,11 +281,12 @@ export async function deleteTopicAction(topicId: string) {
 
     if (threadRow) {
       // A legacy view can already be empty after deleting its underlying topic.
-      const current = await serviceClient.from('threads').select('author_id').eq('id', topicId).maybeSingle();
+      const current = await serviceClient.from('threads').select('id,author_id').eq('id', topicId).maybeSingle();
       if (current.error && !missingLegacyRelation(current.error)) {
         return { success: false, error: 'Eski konu kaydı doğrulanamadı.' };
       }
       if (!current.error && current.data) {
+        if(current.data.id!==topicId)return {success:false,error:'Eski konu kaydı doğrulanamadı / Legacy topic could not be verified.'};
         if (!isStaff && current.data.author_id !== user.id) {
           return { success: false, error: 'Eski konu kaydının sahipliği değişti.' };
         }

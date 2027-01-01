@@ -2,26 +2,34 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {MessageSquare,Search,Pin,Lock,Unlock,Trash2,RefreshCw,AlertCircle,ArrowRight} from 'lucide-react';
-import {supabase,isSupabaseConfigured} from '@/lib/supabase';
+import {useRouter} from 'next/navigation';
+import {useAuth} from '@/components/providers/auth-provider';
 import {useConfirmAction} from '@/components/layout/confirm-action';
 import {useStaffWriteGuard} from '@/hooks/use-staff-write-guard';
 import {useUiText} from '@/hooks/use-ui-text';
 import {useLocale} from 'next-intl';
 import {deleteTopicAction} from '@/app/actions';
-import {updateTopicModerationAction} from '@/app/admin/actions';
+import {updateTopicModerationAction,listTopicModerationAction} from '@/app/admin/actions';
 import {categoryLabel} from '@/lib/category-labels';
 type Topic={id:string;title:string;is_pinned?:boolean|null;is_locked?:boolean|null;views_count?:number|null;comments_count?:number|null;created_at:string;author?:{username?:string|null;full_name?:string|null}|null;category?:{name:string;slug?:string|null}|null};
 type Filter='all'|'pinned'|'locked'|'open';
-export function ContentModerationView({readOnly=false}:{readOnly?:boolean}){
+type ContentModerationProps={expectedStaffId:string;readOnly?:boolean};
+export function ContentModerationView({expectedStaffId,readOnly=false}:ContentModerationProps){
+ const {user,loading,readOnly:accountReadOnly}=useAuth(),t=useUiText(),router=useRouter();
+ if(loading)return <section className="ef-panel"><p role="status" className="ef-state">{t('Hesap doğrulanıyor…','Checking account…')}</p></section>;
+ if(user?.id!==expectedStaffId)return <section className="ef-panel"><p role="status" className="ef-staff-error">{t('Hesap değişti; içerik moderasyonunu yeniden doğrulayın.','Account changed; verify content moderation again.')}</p><button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></section>;
+ return <VerifiedContentModerationView key={expectedStaffId} expectedStaffId={expectedStaffId} readOnly={readOnly||accountReadOnly}/>;
+}
+function VerifiedContentModerationView({expectedStaffId,readOnly=false}:ContentModerationProps){
  const t=useUiText(),locale=useLocale(),{confirmAction,confirmationDialog}=useConfirmAction();
  const [rows,setRows]=useState<Topic[]>([]),[loading,setLoading]=useState(true),[loaded,setLoaded]=useState(false),[loadError,setLoadError]=useState(false),[actionError,setActionError]=useState(''),[notice,setNotice]=useState(''),[busyId,setBusyId]=useState<string|null>(null),[filter,setFilter]=useState<Filter>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
  const seq=useRef(0),mutating=useRef(false),pageSize=25;
  const ready=loaded&&!loading&&!loadError,{canWrite,invalidate,writableNow}=useStaffWriteGuard(ready,readOnly);
  const hideUnverified=useCallback(()=>{invalidate();setRows([]);setLoaded(false);setNotice('');setLoadError(true);},[invalidate]);
  const refresh=useCallback(async()=>{const generation=++seq.current;invalidate();setLoading(true);setLoadError(false);
- try{if(!isSupabaseConfigured)throw Error();const {data,error}=await supabase.from('topics').select('id,title,is_pinned,is_locked,views_count,comments_count,created_at,author:profiles(username,full_name),category:categories(name,slug)').order('created_at',{ascending:false}).limit(100);
-   if(generation!==seq.current)return;if(error)throw error;setRows((data||[]).map(row=>({...row,author:Array.isArray(row.author)?row.author[0]:row.author,category:Array.isArray(row.category)?row.category[0]:row.category})) as Topic[]);setLoaded(true);
- }catch{if(generation===seq.current)hideUnverified()}finally{if(generation===seq.current)setLoading(false)}},[hideUnverified,invalidate]);
+ try{const {ok,topics:data}=await listTopicModerationAction(expectedStaffId);
+   if(generation!==seq.current)return;if(!ok)throw Error();setRows((data||[]).map(row=>({...row,author:Array.isArray(row.author)?row.author[0]:row.author,category:Array.isArray(row.category)?row.category[0]:row.category})) as Topic[]);setLoaded(true);
+ }catch{if(generation===seq.current)hideUnverified()}finally{if(generation===seq.current)setLoading(false)}},[hideUnverified,invalidate,expectedStaffId]);
  useEffect(()=>{void refresh();return()=>{seq.current++}},[refresh]);useEffect(()=>{setPage(1)},[filter,query]);
  const categoryName=(row:Topic)=>row.category?categoryLabel({name:row.category.name,slug:row.category.slug||''},locale).name:t('Genel','General');
  const filtered=rows.filter(row=>(filter==='all'||filter==='pinned'&&row.is_pinned||filter==='locked'&&row.is_locked||filter==='open'&&!row.is_locked)&&[row.title,row.author?.username,row.author?.full_name,categoryName(row)].join(' ').toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
@@ -32,9 +40,9 @@ export function ContentModerationView({readOnly=false}:{readOnly?:boolean}){
   try{
    if(action==='delete'&&!await confirmAction({title:t('Konuyu sil','Delete topic'),description:t('“'+row.title+'” kaldırılacak. Bu işlem geri alınamaz.','“'+row.title+'” will be removed. This cannot be undone.'),actionLabel:t('Konuyu sil','Delete topic'),destructive:true}))return;
    if(!writableNow())return;setBusyId(row.id);
-   if(action==='delete'){const result=await deleteTopicAction(row.id);if(!result.success)throw Error();setRows(prev=>prev.filter(r=>r.id!==row.id));setNotice(t('Konu silindi.','Topic deleted.'))}
-   else{const patch=action==='pin'?{is_pinned:!row.is_pinned}:{is_locked:!row.is_locked};const result=await updateTopicModerationAction(row.id,patch);if(!result.ok){if(result.error==='FORBIDDEN'){hideUnverified();return;}throw Error();}setRows(prev=>prev.map(r=>r.id===row.id?{...r,...patch}:r));setNotice(action==='pin'?(row.is_pinned?t('Sabitleme kaldırıldı.','Topic unpinned.'):t('Konu sabitlendi.','Topic pinned.')):(row.is_locked?t('Konu kilidi açıldı.','Topic unlocked.'):t('Konu kilitlendi.','Topic locked.')))}
-  }catch{setActionError(t('İşlem tamamlanamadı. Konu durumu değiştirilmedi.','Could not complete the action. The topic was not updated.'))}finally{setBusyId(null);mutating.current=false}
+   if(action==='delete'){const result=await deleteTopicAction(row.id,expectedStaffId,true);if(!result.success)throw Error();setRows(prev=>prev.filter(r=>r.id!==row.id));setNotice(t('Konu silindi.','Topic deleted.'))}
+   else{const patch=action==='pin'?{is_pinned:!row.is_pinned}:{is_locked:!row.is_locked};const result=await updateTopicModerationAction(row.id,patch,expectedStaffId);if(!result.ok){if(result.error==='FORBIDDEN'){hideUnverified();return;}throw Error();}setRows(prev=>prev.map(r=>r.id===row.id?{...r,...patch}:r));setNotice(action==='pin'?(row.is_pinned?t('Sabitleme kaldırıldı.','Topic unpinned.'):t('Konu sabitlendi.','Topic pinned.')):(row.is_locked?t('Konu kilidi açıldı.','Topic unlocked.'):t('Konu kilitlendi.','Topic locked.')))}
+  }catch{setActionError(t('İşlem tamamlanamadı. Güncel konu durumunu kontrol edin.','Could not verify the action. Check the current topic status.'));await refresh()}finally{setBusyId(null);mutating.current=false}
  };
  const nf=new Intl.NumberFormat(locale);
  return <section className="ef-panel" aria-labelledby="moderation-heading">

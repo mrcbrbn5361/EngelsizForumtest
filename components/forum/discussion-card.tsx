@@ -11,6 +11,7 @@ import { Topic } from '@/types/database';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { UserRoleBadge } from '@/components/ui/user-badge';
 import { deleteTopicAction } from '@/app/actions';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useRole } from '@/hooks/use-role';
 import { toast } from 'sonner';
 import { ClientDate } from '@/components/ui/client-date';
@@ -30,13 +31,14 @@ interface DiscussionCardProps {
  */
 export function DiscussionCard({ topic, onSummarize, isLoading }: DiscussionCardProps) {
   const { isStaff } = useRole();
+  const {user,readOnly}=useAuth();
   const t = useTranslations('forum.card');
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm(t('confirmDelete'))) return;
-    const result = await deleteTopicAction(topic.id);
+    if (!user || !isStaff || readOnly || !confirm(t('confirmDelete'))) return;
+    const result = await deleteTopicAction(topic.id,user.id,true);
     if (!result.success) {
       toast.error(t('deleteFailed', { error: result.error ?? '' }));
     } else {

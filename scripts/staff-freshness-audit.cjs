@@ -26,7 +26,7 @@ try{for(const locale of ['tr','en'])for(const fontSize of ['md','xl']){
   const region=p.locator(v.scope),sample=region.getByText(v.sample,{exact:true}).first();
   const action=()=>region.getByRole('button',{name:v.action,exact:true}).first();
   await sample.waitFor();await action().waitFor();assert(await action().isEnabled());rows.push({...row,initialReady:true});
-  if(v.kind==='topics')topicFailure=true;else await c.addCookies([{name:'ef_fixture_fail',value:v.kind,url:base}]);
+  await c.addCookies([{name:'ef_fixture_fail',value:v.kind,url:base}]);
   await region.getByRole('button',{name:en?'Refresh':'Yenile',exact:true}).first().click();await p.waitForFunction(({scope,name})=>[...document.querySelectorAll(scope+' button')].some(b=>((b.getAttribute('aria-label')||b.textContent||'').trim()===name)&&b.disabled),{scope:v.scope,name:v.action});
   rows.push({...row,refreshLocked:true});
   await region.getByRole('alert').filter({hasText:en?/could not be verified/i:/doğrulanamadı/i}).waitFor();assert.equal(await sample.count(),0);
