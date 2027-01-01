@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/hesaplama/otv-hesaplama', destination: '/hesaplama/otv', permanent: false },
+      { source: '/hesaplama/balthazard-hesaplama', destination: '/hesaplama/balthazard', permanent: false },
+      { source: '/hesaplama/erken-emeklilik-hesaplama', destination: '/hesaplama/erken-emeklilik', permanent: false },
       {
         source: '/demo-thread',
         destination: '/discussions',

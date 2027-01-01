@@ -1876,6 +1876,12 @@ widget.close();`;
                   {tx("EngelsizForum erişilebilirlik, topluluk verileri ve Türkiye engelli hakları için MCP araçları sunar. Uyumlu istemciler araçları keşfedebilir.","EngelsizForum exposes tools for accessibility, community data and Turkish disability-rights information through MCP. Compatible clients can discover available tools.")}
                 </p>
 
+                <aside role="note" className="ef-dev-legal-review rounded-md border border-line p-3 space-y-1 break-words">
+                  <strong className="block text-fg">{tx("Mevzuat doğrulaması gerekli","Legal review required")}</strong>
+                  <p>{tx("Sunucu araçlarının güncel mevzuat ve tutarlara uygunluğu henüz doğrulanmadı. Emeklilik veya yardım hakkını kesinleştirmek için bu çıktıları kullanmayın.","Server tools have not yet been verified against current laws and amounts. Do not use their output to determine pension or benefit eligibility.")}</p>
+                  <Link href="/hesaplama/erken-emeklilik" className="ef-text-link">{tx("Emeklilik doğrulama rehberi","Retirement verification guide")}</Link>
+                </aside>
+
                 <div className="p-4 bg-surface-hover/40 border border-line rounded-md space-y-2.5">
                   <div className="font-semibold text-indigo-400 light:text-indigo-700 uppercase text-xs tracking-wider">{tx("Canlı MCP Manifest URL:","Live MCP manifest URL:")}</div>
                   <div className="flex items-center justify-between gap-2 bg-surface border border-line p-3 rounded-md font-mono text-xs text-indigo-200 light:text-indigo-800">

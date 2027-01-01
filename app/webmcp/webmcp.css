@@ -27,3 +27,5 @@ textarea.ef-mcp-code{resize:vertical;min-height:5rem}
 .ef-mcp-steps{display:grid;gap:1rem}.ef-mcp-steps li{display:flex;gap:1rem;align-items:start}.ef-mcp-steps li>span{flex:none;border:1px solid var(--ef-line-strong);border-radius:.35rem;padding:.35rem .65rem;font-weight:700}.ef-mcp-steps p{color:var(--ef-fg-3);margin:.3rem 0}
 @media(max-width:800px){.ef-mcp-console{grid-template-columns:minmax(0,1fr)}.ef-mcp-tool-list{max-height:18rem}.ef-mcp-filters,.ef-mcp-status-grid{grid-template-columns:minmax(0,1fr)}.ef-mcp-directory>li{flex-wrap:wrap}.ef-mcp-directory>li>div{flex-basis:100%}.ef-mcp-header{align-items:start}}
 @media(max-width:480px){.ef-mcp-body{padding:.75rem}.ef-mcp-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))}.ef-mcp-tabs button{font-size:.9rem;align-items:start;text-align:start}.ef-mcp-tabs svg{flex:none}.ef-mcp-tool-list button{padding:.65rem}}
+
+.ef-mcp-legal-review>div{min-width:0;overflow-wrap:anywhere}.ef-mcp-legal-review strong{color:var(--ef-fg);display:block;margin-bottom:.25rem}.ef-mcp-legal-review .ef-text-link{max-width:100%;white-space:normal}

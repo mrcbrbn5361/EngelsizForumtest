@@ -50,7 +50,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 
 | V42 | Emeklilik doğrulama bekleyen görünüm ve model dili; 1.488 arayüz, 184 birim | [Emeklilik önizlemesi](https://engelsizforumtest-jj8mb3zmk-mrcbrbn5361s-projects.vercel.app/hesaplama/erken-emeklilik) |
 
-| V43 | Kompakt yönetim üst menüsü; 214 arayüz, 184 birim | Preview doğrulaması sürüyor |
+| V43 | Kompakt yönetim üst menüsü; 214 arayüz, 184 birim | [Yönetim önizlemesi](https://engelsizforumtest-kdi84bmgr-mrcbrbn5361s-projects.vercel.app/admin) |
+
+| V44 | Eski hesaplayıcı adresleri ve MCP mevzuat uyarısı; 1.052 arayüz, 184 birim | Preview doğrulaması sürüyor |
 
 Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -60,7 +62,7 @@ Her satırın GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayr
 
 ## Şu anki odak
 
-- V43 yönetim menüsü son testleri tamamlandı; ortak üst menü dar ekran metinleri ve kalan sayfa geçişleri doğrulanıyor.
+- V44 eski bağlantılar ve MCP uyarıları son testleri tamamlandı; ortak üst menü dar ekran metinleri doğrulanıyor.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.
