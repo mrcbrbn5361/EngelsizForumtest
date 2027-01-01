@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { Accessibility, ArrowRight, BookOpen, Calculator, Car, ChevronDown, CircleHelp, Code2, FolderOpen, HeartHandshake, Lock, MessageSquare, Pin, Plus, Search, ShieldCheck, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
+import { accountProfileForView } from '@/lib/account-profile-view';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
 import { categoryLabel } from '@/lib/category-labels';
@@ -36,7 +37,8 @@ interface Props { initialTopics: Topic[]; initialCategories: DirectoryCategory[]
 export function ForumIndexClient({ initialTopics, initialCategories, stats, topicLoading, categoryLoading, statsLoading, topicError, categoryError, statsError, onRetry }: Props) {
   const locale = useLocale();
   const l = copy[locale === 'en' ? 'en' : 'tr'];
-  const { user, profile } = useAuth();
+  const { user, profile: sessionProfile, loading } = useAuth();
+  const profile=accountProfileForView(user?.id,sessionProfile,loading);
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -85,7 +87,7 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
             <input name="q" type="search" aria-label={l.search} placeholder={l.search} required />
             <button className="ef-primary" type="submit">{l.searchBtn}</button>
           </form>
-          <p className="ef-subtle">{profile ? l.hello+', '+(profile.full_name || profile.username || '') : l.read}</p>
+          <p className="ef-subtle">{profile ? l.hello+', '+(profile.full_name || profile.username || '') : user ? l.hello : l.read}</p>
         </div>
         <nav className="ef-forum-shortcuts" aria-label={l.browse}>
           <Link href="/discussions">{l.allTopics}</Link>

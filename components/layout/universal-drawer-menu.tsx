@@ -7,6 +7,7 @@ import { openEngelsizAI } from '@/lib/assistant-ui';
 import { useUiText } from '@/hooks/use-ui-text';
 import { ModalSurface } from './modal-surface';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { 
@@ -38,6 +39,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
+import { accountProfileForView } from '@/lib/account-profile-view';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 
 interface UniversalDrawerMenuProps {
@@ -58,12 +60,15 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
   const router = useRouter();
   const t = useTranslations('nav.drawer');
   const ui=useUiText();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile: sessionProfile, signOut, loading } = useAuth();
+  const profile=accountProfileForView(user?.id,sessionProfile,loading);
   const role: string = profile?.role || 'guest';
+  const roleLabel=role==='admin'?ui('Yönetici','Administrator'):role==='moderator'?ui('Moderatör','Moderator'):role==='uzman'?ui('Uzman','Expert'):profile?ui('Üye','Member'):ui('Profil doğrulanmadı','Profile not verified');
+  const accountLabel=profile?.username||ui('Hesap','Account');
   const isAdmin = role === 'admin';
   const isMod = role === 'moderator' || isAdmin;
   const isExpert = role === 'uzman' || isMod;
-  const isLoggedIn = !!user;
+  const isLoggedIn = !!user&&!loading;
 
   return (
     <ModalSurface open={isOpen} onClose={onClose} label={t('dialogAria')} className="ef-drawer-modal">
@@ -71,15 +76,15 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
         {/* Drawer Header */}
         <div className="ef-drawer-header flex items-center justify-between gap-2 px-4 py-3.5 border-b border-line bg-surface-raised">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded bg-indigo-500 text-white flex items-center justify-center font-bold text-xs">
-              EF
+            <div className="w-7 h-7 shrink-0 rounded flex items-center justify-center">
+              <Image src="/favicon.png" alt="" width={28} height={28} unoptimized className="rounded-md" />
             </div>
             <div>
               <h2 className="text-sm font-bold text-fg tracking-tight font-heading">
                 {t('title')}
               </h2>
               <div className="text-[11px] font-mono text-fg-4">
-                {t('roleLabel')}{' '}<span className="text-indigo-400 light:text-indigo-700 font-semibold uppercase">{isLoggedIn ? role : t('visitor')}</span>
+                {t('roleLabel')}{' '}<span className="text-indigo-400 light:text-indigo-700 font-semibold uppercase">{loading?ui('Oturum kontrol ediliyor','Checking session'):isLoggedIn?roleLabel:t('visitor')}</span>
               </div>
             </div>
           </div>
@@ -255,7 +260,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
           {isLoggedIn && (
             <div className="space-y-1.5 pt-2 border-t border-line">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-4 px-2 pb-1 font-heading">
-                {t('sections.userPanel', { username: profile?.username ?? '' })}
+                {t('sections.userPanel', { username: accountLabel })}
               </div>
 
               <Link
@@ -317,7 +322,7 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
             <div className="space-y-1.5 pt-2 border-t border-line">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400 light:text-amber-800 px-2 pb-1 flex items-center gap-1.5 font-heading">
                 <ShieldCheck size={14} />
-                <span>{t('sections.admin', { role: role.toUpperCase() })}</span>
+                <span>{t('sections.admin', { role: roleLabel })}</span>
               </div>
 
               <Link
@@ -466,10 +471,10 @@ export function UniversalDrawerMenu({ isOpen, onClose }: UniversalDrawerMenuProp
 
         {/* Drawer Footer */}
         <div className="ef-drawer-footer p-3.5 border-t border-line bg-surface-raised flex items-center justify-between">
-          {isLoggedIn ? (
+          {loading?<p role="status" className="text-fg-3 text-sm">{ui('Oturum kontrol ediliyor','Checking session')}</p>:isLoggedIn ? (
             <div className="flex items-center justify-between w-full">
               <div className="text-xs text-fg-3 font-semibold truncate max-w-[180px]">
-                @{profile?.username}
+                {profile?.username?'@'+profile.username:accountLabel}
               </div>
               <button type="button"
                 onClick={async () => { await signOut(); onClose(); router.refresh(); }}

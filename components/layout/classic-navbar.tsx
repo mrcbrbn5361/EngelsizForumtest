@@ -24,6 +24,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
+import { accountProfileForView } from '@/lib/account-profile-view';
 import { AccessibilityMenu } from '@/components/accessibility/accessibility-menu';
 import { DisabilityQuickBar } from '@/components/accessibility/disability-quick-bar';
 import { UniversalDrawerMenu } from '@/components/layout/universal-drawer-menu';
@@ -35,7 +36,8 @@ import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { primaryNavigationCurrent } from '@/lib/navigation-current';
 
 export default function ClassicNavbar() {
-  const { user, profile } = useAuth();
+  const { user, profile: sessionProfile, loading } = useAuth();
+  const profile=accountProfileForView(user?.id,sessionProfile,loading);
   const router = useRouter();
   const pathname = usePathname();
   const current = (href: string) => primaryNavigationCurrent(pathname, href);
@@ -60,10 +62,13 @@ export default function ClassicNavbar() {
   // Navigation states
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAccessibilityOpen, setIsAccessibilityOpen] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [openProfileAccount, setOpenProfileAccount] = useState<string|null>(null);
+  const isProfileOpen=Boolean(!loading&&user&&openProfileAccount===user.id);
+  const setIsProfileOpen=(open:boolean)=>setOpenProfileAccount(open&&!loading&&user?user.id:null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => { setIsDrawerOpen(false); setIsAccessibilityOpen(false); setIsProfileOpen(false); }, [pathname]);
+  useEffect(() => { setIsDrawerOpen(false); setIsAccessibilityOpen(false); setOpenProfileAccount(null); }, [pathname]);
+  useEffect(()=>{setOpenProfileAccount(null)},[user?.id,loading]);
 
   const profileRef = useRef<HTMLDivElement>(null);
   useEffect(()=>{if(!isProfileOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){setIsProfileOpen(false);profileRef.current?.querySelector('button')?.focus();}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[isProfileOpen]);
@@ -294,7 +299,7 @@ export default function ClassicNavbar() {
           </div>
 
           {/* Auth State */}
-          {user ? (
+          {loading?<div role="status" aria-label={ui('Oturum kontrol ediliyor','Checking session')} className="ef-nav-account-loading min-h-11 min-w-11 flex items-center justify-center rounded-md border border-line bg-surface-raised text-fg-3"><User size={16} aria-hidden="true"/><span className="sr-only">{ui('Oturum kontrol ediliyor','Checking session')}</span></div>:user ? (
             <div className="relative" ref={profileRef}>
               <button
                 type="button"
@@ -318,10 +323,10 @@ export default function ClassicNavbar() {
                 <div className="absolute right-0 mt-2 w-48 bg-surface-raised border border-line rounded-md shadow-xl py-1 z-50 text-xs">
                   <div className="px-3 py-2 border-b border-line">
                     <div className="font-bold text-fg truncate">
-                      {profile?.username}
+                      {profile?.username || t('account.fallbackName')}
                     </div>
                     <div className="text-[10px] text-fg-4 capitalize">
-                      {profile?.role==='admin'?t('account.roleAdmin'):profile?.role==='moderator'?t('account.roleModerator'):t('account.roleMember')}
+                      {!profile?ui('Profil doğrulanmadı','Profile not verified'):profile.role==='admin'?t('account.roleAdmin'):profile.role==='moderator'?t('account.roleModerator'):t('account.roleMember')}
                     </div>
                   </div>
 
