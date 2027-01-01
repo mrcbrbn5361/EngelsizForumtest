@@ -25,6 +25,8 @@ import { useDateLocale, useIntlLocale } from '@/hooks/use-locale-format';
 import { VoiceInput } from '@/components/accessibility/voice-input';
 import {useUiText} from '@/hooks/use-ui-text';
 import {discussionAudioBlob,discussionPlainText,localDiscussionExcerpt} from '@/lib/discussion-preview';
+import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
+import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
 import './discussion-detail.css';
 import { createNotificationAction } from '@/app/actions';
 
@@ -179,7 +181,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   const handleTTS=async(id:string,text:string)=>{
     if(currentlyPlayingId===id){stopAudio();return}
     stopAudio();setPlaybackError(null);
-    const content=discussionPlainText(text).slice(0,20000);
+    const content=readForumQuoteSpeech(text,{voice:t('audio.voiceMessage'),by:author=>t('quoteBy',{author:author||tCommon('anonymous')}),end:tx('Alıntı sonu','End quote')}).slice(0,20000);
     if(!content){setPlaybackError(tx('Seslendirilecek metin yok.','No text to read aloud.'));return}
     const generation=playbackGeneration.current;setCurrentlyPlayingId(id);
     document.querySelectorAll<HTMLAudioElement>('.ef-discussion-inline-audio').forEach(a=>a.pause());
@@ -462,12 +464,11 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
   const handleQuote = (authorName: string, quoteText: string) => {
     if(!canReply)return;
     if(!user){toast.info(t('alerts.loginToReply'));document.getElementById('discussion-reply')?.scrollIntoView({block:'nearest'});return}
-    const safeQuote=discussionPlainText(quoteText).slice(0,5000);
-    const formattedQuote = `[QUOTE="${authorName.replace(/["\[\]]/g,'')}"]${safeQuote}[/QUOTE]\n`;
-    setReplyContent(prev => prev + formattedQuote);
+    const formattedQuote=makeNestedQuoteDraft(authorName,quoteText,{voice:t('audio.voiceMessage'),by:author=>t('quoteBy',{author:author||tCommon('anonymous')}),end:tx('Alıntı sonu','End quote')});
+    setReplyContent(prev => prev + (prev&&!prev.endsWith('\n')?'\n':'') + formattedQuote);
     if (replyInputRef.current) {
       replyInputRef.current.focus();
-      replyInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      replyInputRef.current.scrollIntoView({ behavior: scrollBehaviorForPreference(), block: 'center' });
     }
   };
 
@@ -529,9 +530,6 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
     // Preprocess legacy HTML audio tags with base64 data URIs to safe [AUDIO] tags
     const processedText = text.replace(/<audio[^>]+src=["'](data:audio\/[^"']+)["'][^>]*>(?:<\/audio>)?/g, '\n\n[AUDIO]$1[/AUDIO]\n\n');
-
-    // Regex for BBCode quotes [QUOTE="Username"]content[/QUOTE]
-    const quoteRegex = /\[QUOTE="([^"]*)"\]([\s\S]*?)\[\/QUOTE\]/g;
 
     const formatTextChunk = (chunk: string) => {
       return chunk.split('\n').map((line, lineIdx) => {
@@ -618,44 +616,19 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
       });
     };
 
-    const parts: React.ReactNode[] = [];
-    let lastIndex = 0;
-    let match;
+    const label=(author:string)=>t('quoteBy',{author:author||tCommon('anonymous')});
+    const renderNodes=(nodes:QuoteNode[],prefix='q'):React.ReactNode[]=>nodes.map((node,index)=>{
+      const key=prefix+'-'+index;
+      if(node.kind==='text')return <React.Fragment key={key}>{formatTextChunk(node.value)}</React.Fragment>;
+      if(node.kind==='begin')return <p key={key} className="ef-discussion-quote-marker"><Quote size={14} aria-hidden="true"/>{label(node.author)}</p>;
+      if(node.kind==='end')return <p key={key} className="ef-discussion-quote-end">{tx('Alıntı sonu','End quote')}</p>;
+      return <blockquote key={key} className="ef-discussion-quote">
+        <p className="ef-discussion-quote-marker"><Quote size={14} aria-hidden="true"/>{label(node.author)}</p>
+        <div className="ef-discussion-quote-body">{renderNodes(node.children,key)}</div>
+      </blockquote>;
+    });
 
-    while ((match = quoteRegex.exec(processedText)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(
-          <React.Fragment key={`text-${lastIndex}`}>
-            {formatTextChunk(processedText.substring(lastIndex, match.index))}
-          </React.Fragment>
-        );
-      }
-
-      const author = match[1];
-      const quoteBody = match[2];
-
-      parts.push(
-        <div key={`quote-${match.index}`} className="bg-surface-hover border border-line p-3.5 my-3 rounded-md text-xs text-fg-3 select-text">
-          <div className="font-semibold text-indigo-400 light:text-indigo-700 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide text-[10px]">
-            <Quote size={11} className="text-indigo-400 light:text-indigo-700" /> {t('quoteBy', { author })}
-          </div>
-          <div className="text-fg-3 leading-relaxed pl-1">
-            {renderPostContent(quoteBody)}
-          </div>
-        </div>
-      );
-
-      lastIndex = quoteRegex.lastIndex;
-    }
-
-    if (lastIndex < processedText.length) {
-      parts.push(
-        <React.Fragment key={`text-${lastIndex}`}>
-          {formatTextChunk(processedText.substring(lastIndex))}
-        </React.Fragment>
-      );
-    }
-
+    const parts=renderNodes(parseForumQuoteTree(processedText));
     return <div className="space-y-1.5 select-text">{parts}</div>;
   };
 

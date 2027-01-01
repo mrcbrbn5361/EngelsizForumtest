@@ -73,7 +73,9 @@ Bu çalışma yalnızca **Preview** dalında yürütülüyor. Üretim, ana dal v
 | V54 | Açık tercihe dayalı kredi harcamayan kişisel gündem, profil ve MCP uyarısı; 670 arayüz, 203 birim | [Kişisel gündem tercihleri](https://engelsizforumtest-oupdmey9l-mrcbrbn5361s-projects.vercel.app/tercihler#personal-feed) |
 | V55 | OAuth izin ve hata ekranı dar reflow, 984 gözlem + 246 tekrar, 203 birim | [OAuth önizlemesi](https://engelsizforumtest-qs6774rev-mrcbrbn5361s-projects.vercel.app/oauth/authorize) |
 
-| V56 | WebMCP/footer ve geliştirici belge dili; 1.128 hedefli arayüz, 8.736 rol ekran ölçümü, 203 birim | Preview adayı; doğrulanmış bağlantı sonraki kayıt |
+| V56 | WebMCP/footer ve geliştirici belge dili; 1.128 hedefli arayüz, 8.736 rol ekran ölçümü, 203 birim | [WebMCP önizlemesi](https://engelsizforumtest-1tjaqwiu7-mrcbrbn5361s-projects.vercel.app/webmcp) |
+
+| V57 | İç içe alıntı, taslak, sesli okuma sırası ve azaltılmış hareket; 384 hedefli arayüz + 12 axe, 210 birim | Preview adayı; doğrulanmış bağlantı sonraki kayıt |
 
 Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Vercel READY durumu eşleştirildi. Ayrı test takımları bazı ölçümleri tekrar edebilir; bunlar benzersiz özellik sayısı değildir.
 
@@ -83,7 +85,7 @@ Bağlantısı verilen tamamlanmış satırların GitHub Preview commit'i ve Verc
 
 ## Şu anki odak
 
-- V51 25 özel gün takvimi READY. V52 DM/tablet/footer ve erişilebilirlik düzeltmeleri READY. V53 widget gerçek önizleme ve palet düzeni READY. V54 kullanıcı seçimine dayalı kişisel gündem READY. V55 OAuth READY. V56 üç rolün tam matrisinde 1.092 durum/8.736 ekran ölçümü temiz; gerçek sayfa bağlantıları ve sonraki PR #19 iyileştirmeleri sırada.
+- V51 25 özel gün takvimi READY. V52 DM/tablet/footer ve erişilebilirlik düzeltmeleri READY. V53 widget gerçek önizleme ve palet düzeni READY. V54 kullanıcı seçimine dayalı kişisel gündem READY. V55 OAuth READY. V56 READY; üç rolün tam matrisinde 1.092 durum/8.736 ekran ölçümü temiz; gerçek sayfa bağlantıları ve sonraki PR #19 iyileştirmeleri sırada.
 - Hesaplayıcılardaki örnek değerler ile kullanıcının kendi verisine dayalı tahmini sonuç arasındaki ayrım.
 - Eksik istatistikleri sıfır veya güncel veri gibi göstermeyen durum ekranları.
 - Mevcut marka dosyaları, PWA simgeleri ve doğrulanabilir arama motoru açıklamaları.

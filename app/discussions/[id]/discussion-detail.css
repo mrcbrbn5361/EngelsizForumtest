@@ -28,3 +28,12 @@
 .ef-discussion-detail :is([class*="bg-indigo"],[class*="bg-violet"]):not(.text-white){background:var(--ef-surface-hover)}
 .ef-discussion-detail :is([class*="bg-indigo"],[class*="bg-violet"]).text-white{background:var(--ef-accent);color:var(--ef-accent-text)}
 @media(max-width:480px){.ef-discussion-detail article>div{padding:.75rem}.ef-discussion-detail article .flex.items-center.justify-between{justify-content:flex-start}.ef-discussion-detail .ef-discussion-breadcrumb{font-size:.84rem}}
+
+/* Keep nested quote boundaries recognizable without a deep, shrinking stack. */
+.ef-discussion-quote{max-width:100%;min-width:0;margin:.7rem 0;padding:.7rem .65rem;border:1px solid var(--ef-line);border-inline-start:3px solid var(--ef-link);border-radius:.4rem;background:var(--ef-surface-hover);overflow-wrap:anywhere}
+.ef-discussion-quote .ef-discussion-quote{margin:.5rem 0;padding:.45rem .45rem;background:var(--ef-surface)}
+.ef-discussion-quote-marker{display:flex;gap:.35rem;align-items:flex-start;color:var(--ef-link);font-weight:650;font-size:.9rem;line-height:1.4;margin-bottom:.4rem;overflow-wrap:anywhere}
+.ef-discussion-quote-marker svg{flex:none;margin-top:.15rem}
+.ef-discussion-quote-body{display:grid;gap:.25rem;min-width:0;line-height:1.55}
+.ef-discussion-quote-end{font-size:.85rem;color:var(--ef-fg-3);margin:.35rem 0}
+@media(max-width:420px){.ef-discussion-quote{padding:.5rem .4rem}.ef-discussion-quote .ef-discussion-quote{padding:.35rem .3rem}}
