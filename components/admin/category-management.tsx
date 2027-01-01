@@ -1,6 +1,8 @@
 'use client';
 import React,{useEffect,useState,useCallback,useMemo,useRef} from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {useAuth} from '@/components/providers/auth-provider';
 import {useLocale} from 'next-intl';
 import {useStaffWriteGuard} from '@/hooks/use-staff-write-guard';
 import {useUiText} from '@/hooks/use-ui-text';
@@ -11,13 +13,20 @@ import {FolderTree,Plus,Search,RefreshCw,Edit,ArrowRight,Lock,AlertCircle} from 
 import {slugFromCategoryName,orderedCategoryTree,descendantIds,type CategoryNode} from '@/lib/admin-category-tree';
 type Row=CategoryNode&{slug:string;description?:string|null;icon?:string|null;is_private?:boolean|null};
 const empty={name:'',slug:'',description:'',icon:'MessageSquare',sort_order:0,parent_id:null as string|null};
-export function CategoryManagementView({readOnly=false}:{readOnly?:boolean}){
+type CategoryManagementProps={expectedStaffId:string;readOnly?:boolean};
+export function CategoryManagementView({expectedStaffId,readOnly=false}:CategoryManagementProps){
+ const {user,loading,readOnly:accountReadOnly}=useAuth(),t=useUiText(),router=useRouter();
+ if(loading)return <section className="ef-panel"><p role="status" className="ef-state">{t('Hesap doğrulanıyor…','Checking account…')}</p></section>;
+ if(user?.id!==expectedStaffId)return <section className="ef-panel"><p role="status" className="ef-staff-error">{t('Hesap değişti; kategori yönetimini yeniden doğrulayın.','Account changed; verify category management again.')}</p><button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></section>;
+ return <VerifiedCategoryManagementView key={expectedStaffId} expectedStaffId={expectedStaffId} readOnly={readOnly||accountReadOnly}/>;
+}
+function VerifiedCategoryManagementView({expectedStaffId,readOnly=false}:CategoryManagementProps){
  const t=useUiText(),locale=useLocale(),{confirmAction,confirmationDialog}=useConfirmAction();
  const [rows,setRows]=useState<Row[]>([]),[loading,setLoading]=useState(true),[loaded,setLoaded]=useState(false),[loadError,setLoadError]=useState(false),[saveError,setSaveError]=useState(''),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[editing,setEditing]=useState<Row|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[form,setForm]=useState(empty),[manualSlug,setManualSlug]=useState(false);
  const sequence=useRef(0),saving=useRef(false);
  const ready=loaded&&!loading&&!loadError,{canWrite,invalidate,writableNow}=useStaffWriteGuard(ready,readOnly);
  const hideUnverified=useCallback(()=>{invalidate();setRows([]);setLoaded(false);setOpen(false);setEditing(null);setForm(empty);setManualSlug(false);setNotice('');setLoadError(true);},[invalidate]);
- const refresh=useCallback(async()=>{const s=++sequence.current;invalidate();setLoading(true);setLoadError(false);try{const r=await listCategoriesAdminAction();if(s!==sequence.current)return;if(!r.ok)throw Error();setRows(r.categories);setLoaded(true)}catch{if(s===sequence.current)hideUnverified()}finally{if(s===sequence.current)setLoading(false)}},[hideUnverified,invalidate]);
+ const refresh=useCallback(async()=>{const s=++sequence.current;invalidate();setLoading(true);setLoadError(false);try{const r=await listCategoriesAdminAction(expectedStaffId);if(s!==sequence.current)return;if(!r.ok)throw Error();setRows(r.categories);setLoaded(true)}catch{if(s===sequence.current)hideUnverified()}finally{if(s===sequence.current)setLoading(false)}},[hideUnverified,invalidate,expectedStaffId]);
  useEffect(()=>{void refresh();return()=>{sequence.current++}},[refresh]);
  const tree=useMemo(()=>orderedCategoryTree(rows),[rows]),byId=useMemo(()=>new Map(rows.map(r=>[r.id,r])),[rows]);
  const disallowed=editing?descendantIds(rows,editing.id):new Set<string>(),parentOptions=tree.filter(({row,invalidParent})=>!invalidParent&&!row.is_private&&!disallowed.has(row.id));
@@ -30,10 +39,10 @@ export function CategoryManagementView({readOnly=false}:{readOnly?:boolean}){
   if(!Number.isInteger(form.sort_order)||form.sort_order<0||form.sort_order>10000){setSaveError('order');return}
   saving.current=true;try{
    if(editing&&editing.slug!==form.slug&&!await confirmAction({title:t('Kategori adresi değiştirilsin mi?','Change category URL?'),description:t('Eski bağlantılar artık çalışmayabilir.','Existing links may stop working.'),actionLabel:t('Adresi değiştir','Change URL')}))return;
-   if(!writableNow())return;setBusy(true);const result=await saveCategoryAction({...form,id:editing?.id});if(!result.ok){if(result.error==='FORBIDDEN'){hideUnverified();return;}setSaveError(result.error==='INVALID_PARENT'?'parent':'save');return}setOpen(false);setNotice(t('Kategori kaydedildi.','Category saved.'));await refresh();
-  }catch{setSaveError('save')}finally{setBusy(false);saving.current=false}
+   if(!writableNow())return;setBusy(true);const result=await saveCategoryAction({...form,id:editing?.id},expectedStaffId);if(!result.ok){if(result.error==='FORBIDDEN'){hideUnverified();return;}setSaveError(result.error==='INVALID_PARENT'?'parent':'save');await refresh();return}setOpen(false);setNotice(t('Kategori kaydedildi.','Category saved.'));await refresh();
+  }catch{setSaveError('save');await refresh()}finally{setBusy(false);saving.current=false}
  };
- const errorText=saveError==='slug'?t('Benzersiz, küçük harfli ve tireli bir adres girin.','Enter a unique lowercase URL with hyphens.'):saveError==='parent'?t('Geçerli ve döngü oluşturmayan bir üst kategori seçin.','Choose a valid parent that does not create a cycle.'):saveError==='order'?t('Sıra 0 ile 10000 arasında tam sayı olmalıdır.','Order must be an integer between 0 and 10000.'):t('Kategori kaydedilemedi. Tekrar deneyin.','Could not save the category. Try again.');
+ const errorText=saveError==='slug'?t('Benzersiz, küçük harfli ve tireli bir adres girin.','Enter a unique lowercase URL with hyphens.'):saveError==='parent'?t('Geçerli ve döngü oluşturmayan bir üst kategori seçin.','Choose a valid parent that does not create a cycle.'):saveError==='order'?t('Sıra 0 ile 10000 arasında tam sayı olmalıdır.','Order must be an integer between 0 and 10000.'):t('Kategori kaydı doğrulanamadı. Güncel listeyi kontrol edin.','Category save could not be verified. Check the current list.');
  return <div className="space-y-5"><section className="ef-panel">
  <div className="ef-panel-heading"><div><h2 className="flex gap-2 items-center"><FolderTree size={21} aria-hidden="true"/>{t('Kategori yönetimi','Category management')}</h2><p>{t('Forum hiyerarşisini, sırasını ve adreslerini yönetin.','Manage forum hierarchy, ordering and URLs.')}</p></div><div className="flex flex-wrap gap-2"><button type="button" className="ef-secondary" disabled={loading||busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>{t('Yenile','Refresh')}</button><button type="button" className="ef-primary" disabled={!ready||busy} onClick={()=>start()}><Plus size={17} aria-hidden="true"/>{t('Yeni kategori','New category')}</button></div></div>
  <div className="ef-filter-bar"><label className="ef-community-search"><Search size={17} aria-hidden="true"/><input className="ef-field" type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label={t('Kategori ara','Search categories')} placeholder={t('İsim veya adres ara','Search name or path')}/></label>{query&&<button type="button" className="ef-secondary" onClick={()=>setQuery('')}>{t('Temizle','Clear')}</button>}<span role="status">{loaded?filtered.length+' / '+rows.length:'—'}</span></div>

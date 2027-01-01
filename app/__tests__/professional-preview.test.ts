@@ -20,7 +20,7 @@ describe('Professional preview safety',()=>{
    const category={name:'Synthetic category',slug:'synthetic-category',description:'Fixture',icon:'FolderTree',sort_order:1,parent_id:null};
    expect((await createBadgeAction(badge,admin)).error).toBe('PREVIEW_READ_ONLY');
    expect((await setBadgeAwardAction(target,target,true,admin)).error).toBe('PREVIEW_READ_ONLY');
-   expect((await saveCategoryAction(category)).error).toBe('PREVIEW_READ_ONLY');
+   expect((await saveCategoryAction(category,admin)).error).toBe('PREVIEW_READ_ONLY');
    expect((await updateTopicModerationAction(target,{is_locked:true})).error).toBe('PREVIEW_READ_ONLY');
    expect(mocks.from).not.toHaveBeenCalled();
  });

@@ -73,31 +73,35 @@ export async function setBadgeAwardAction(memberId:string,badgeId:string,award:b
  return verified?{ok:true}:{ok:false,error:'UPDATE_FAILED'};
 }
 
-export async function listCategoriesAdminAction(){
- const staff=await getStaffAccess();if(staff?.role!=='admin'||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false as const,categories:[]};
+export async function listCategoriesAdminAction(expectedStaffId:string){
+ const staff=await getStaffAccess();if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false as const,categories:[]};
  const {data,error}=await getSupabaseServer().from('categories').select('id,name,slug,description,icon,sort_order,parent_id,is_private').order('sort_order').order('name');
  return {ok:!error,categories:data||[]};
 }
-export async function saveCategoryAction(input:{id?:string;name:string;slug:string;description:string;icon:string;sort_order:number;parent_id:string|null}){
- const staff=await getStaffAccess();if(staff?.role!=='admin'||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
+export async function saveCategoryAction(input:{id?:string;name:string;slug:string;description:string;icon:string;sort_order:number;parent_id:string|null},expectedStaffId:string){
+ const staff=await getStaffAccess();if(staff?.role!=='admin'||staff.id!==expectedStaffId||!process.env.SUPABASE_SERVICE_ROLE_KEY)return {ok:false,error:'FORBIDDEN'};
  if(process.env.VERCEL_ENV==='preview')return {ok:false,error:'PREVIEW_READ_ONLY'};
+ const isId=(value:unknown):value is string=>typeof value==='string'&&uuidPattern.test(value);
+ if(!input||typeof input!=='object'||Array.isArray(input)||(input.id!==undefined&&!isId(input.id))||(input.parent_id!==null&&!isId(input.parent_id)))return {ok:false,error:'INVALID_REQUEST'};
  const name=typeof input.name==='string'?input.name.trim():'',slug=typeof input.slug==='string'?input.slug.trim().toLowerCase():'',description=typeof input.description==='string'?input.description.trim():'';
- if(name.length<2||name.length>120||slug.length>120||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||description.length>1200||!Number.isInteger(input.sort_order)||input.sort_order<0||input.sort_order>10000||input.id&&!uuidPattern.test(input.id)||input.parent_id&&!uuidPattern.test(input.parent_id))return {ok:false,error:'INVALID_REQUEST'};
+ if(name.length<2||name.length>120||slug.length>120||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||description.length>1200||!Number.isInteger(input.sort_order)||input.sort_order<0||input.sort_order>10000)return {ok:false,error:'INVALID_REQUEST'};
  const db=getSupabaseServer();
- // Verify the parent exists, and walk its ancestors to prevent a cyclic category tree.
  if(input.parent_id){
   const visited=new Set<string>();let parent:string|null=input.parent_id;
   while(parent){
-   if(parent===input.id||visited.has(parent)||visited.size>=100)return {ok:false,error:'INVALID_PARENT'};
-   visited.add(parent);
+   const key=parent.toLowerCase();
+   if(key===input.id?.toLowerCase()||visited.has(key)||visited.size>=100)return {ok:false,error:'INVALID_PARENT'};
+   visited.add(key);
    const {data,error}:{data:{id:string;parent_id:string|null;is_private:boolean|null}|null;error:unknown}=await db.from('categories').select('id,parent_id,is_private').eq('id',parent).maybeSingle();
-   if(error||!data||data.is_private)return {ok:false,error:'INVALID_PARENT'};
+   if(error||!data||data.id!==parent||(data.is_private!==false&&data.is_private!==null)||(data.parent_id!==null&&!isId(data.parent_id)))return {ok:false,error:'INVALID_PARENT'};
    parent=data.parent_id;
   }
  }
  const patch={name,slug,description,icon:typeof input.icon==='string'?input.icon.slice(0,50):'MessageSquare',sort_order:input.sort_order,parent_id:input.parent_id};
- const result=input.id?await db.from('categories').update(patch).eq('id',input.id).select('id').maybeSingle():await db.from('categories').insert({...patch,is_private:false}).select('id').maybeSingle();
- if(result.error||!result.data)return {ok:false,error:'SAVE_FAILED'};
+ const fields='id,name,slug,description,icon,sort_order,parent_id,is_private';
+ const result=input.id?await db.from('categories').update(patch).eq('id',input.id).select(fields).maybeSingle():await db.from('categories').insert({...patch,is_private:false}).select(fields).maybeSingle();
+ const row=result.data;
+ if(result.error||!row||!isId(row.id)||(input.id?row.id!==input.id:row.is_private!==false)||Object.entries(patch).some(([key,value])=>(row as Record<string,unknown>)[key]!==value))return {ok:false,error:'SAVE_FAILED'};
  return {ok:true};
 }
 

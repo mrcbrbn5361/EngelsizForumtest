@@ -5,5 +5,5 @@ export const dynamic = 'force-dynamic';
 export default async function AdminCategoriesPage() {
   const staff = await getStaffAccess();
   if (staff?.role !== 'admin') return <AdministratorRequiredNotice />;
-  return <CategoryManagementView readOnly={process.env.VERCEL_ENV === 'preview'} />;
+  return <CategoryManagementView expectedStaffId={staff.id} readOnly={process.env.VERCEL_ENV === 'preview'} />;
 }
