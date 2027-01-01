@@ -26,6 +26,11 @@ async function localNetwork(route){
   return route.fulfill({status:200,contentType:'application/json',headers:{'content-range':count?`0-${count-1}/${count}`:'*/0'},body:method==='HEAD'?'':JSON.stringify(object?(rows[0]||null):rows)});
  }
  if(u.origin!==base)return route.abort();
+ if(u.pathname==='/api/forum-home'){
+  const mode=u.searchParams.get('mode');
+  const body=mode==='topics'?{topics:[topic,longTopic].map(({content,updated_at,...row})=>row)}:mode==='categories'?{categories:[category,child].map(({topic_count,...row})=>row)}:{stats:{totalTopics:2,totalComments:2,totalMembers:1,onlineCount:0},categoryTopicCounts:{[category.id]:2,[child.id]:0}};
+  return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+ }
  if(u.pathname==='/api/search'){
   if(method!=='GET')return route.fulfill({status:403,contentType:'application/json',body:'{"error":"fixture_read_only"}'});
   if(u.searchParams.get('mode')==='categories')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({categories:[category,child].map(({id,name,slug})=>({id,name,slug}))})});

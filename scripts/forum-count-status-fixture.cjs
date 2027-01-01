@@ -20,6 +20,12 @@ try{for(const locale of (process.env.AUDIT_LOCALE?[process.env.AUDIT_LOCALE]:['t
   return r.fulfill({status:200,headers,contentType:'application/json',body:'[]'});
  }
  if(u.origin!==base)return r.abort();
+ if(u.pathname==='/api/forum-home'){
+  const section=u.searchParams.get('mode');
+  if(section==='stats')headCalls++;
+  const body=section==='topics'?{topics:[]}:section==='categories'?{categories:[]}:{stats:{totalTopics:mode==='missing'?null:0,totalComments:mode==='zero'?0:null,totalMembers:mode==='missing'?null:0,onlineCount:mode==='missing'?null:0},categoryTopicCounts:mode==='missing'?null:{}};
+  return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+ }
  if(u.pathname==='/api/visitor-stats')return r.fulfill({status:200,contentType:'application/json',body:'{"total_visitors":37,"active_visitors":3,"available":true}'});
  if(u.pathname.startsWith('/api/')&&!['GET','HEAD'].includes(method)){mutations++;return r.fulfill({status:403,body:'{}'});}
  return r.continue();

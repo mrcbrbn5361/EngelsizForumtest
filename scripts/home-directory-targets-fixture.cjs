@@ -20,6 +20,11 @@ try{for(const locale of ['tr','en'])for(const theme of ['dark','light','sepia'])
    return r.fulfill({status:200,contentType:'application/json',headers:{'content-range':data.length?`0-${data.length-1}/${data.length}`:'*/0'},body:method==='HEAD'?'':JSON.stringify(data)});
   }
   if(u.origin!==base){externalRequests++;return r.abort();}
+  if(u.pathname==='/api/forum-home'){
+   const mode=u.searchParams.get('mode'),categories=dataMode==='rich'?[root,child]:dataMode==='root'?[root]:[];
+   const body=mode==='topics'?{topics:[]}:mode==='categories'?{categories:categories.map(({topic_count,...row})=>row)}:{stats:{totalTopics:0,totalComments:0,totalMembers:0,onlineCount:0},categoryTopicCounts:Object.fromEntries(categories.map(c=>[c.id,0]))};
+   return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  }
   if(u.pathname.startsWith('/api/')&&!['GET','HEAD'].includes(method))return r.fulfill({status:403,contentType:'application/json',body:'{}'});
   return r.continue();
  });

@@ -5,11 +5,10 @@ import {Compass,ExternalLink,Bell,Check} from 'lucide-react';
 import {useLocale} from 'next-intl';
 import {usePersonalFeed} from './use-personal-feed';
 import {PERSONAL_INTERESTS,selectPersonalFeed,personalFeedNewCount,personalFeedSources} from '@/lib/personal-feed';
-import type {Topic} from '@/types/database';
-import type {DirectoryCategory} from '@/components/forum/forum-index-client';
+import type {DirectoryCategory,HomeTopic} from '@/components/forum/forum-index-client';
 import './personal-feed.css';
 
-export default function PersonalFeed({accountId,topics,categories,loading,error}:{accountId:string;topics:Topic[];categories:DirectoryCategory[];loading:boolean;error:boolean}){
+export default function PersonalFeed({accountId,topics,categories,loading,error}:{accountId:string;topics:HomeTopic[];categories:DirectoryCategory[];loading:boolean;error:boolean}){
  const lang=useLocale()==='en'?'en':'tr',t=(tr:string,en:string)=>lang==='tr'?tr:en;
  const {ready,prefs,save}=usePersonalFeed(accountId);
  const [notice,setNotice]=useState('');

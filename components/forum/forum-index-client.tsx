@@ -8,11 +8,12 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { accountProfileForView } from '@/lib/account-profile-view';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import PersonalFeed from '@/components/personal-feed/feed';
-import { expandSearchQuery, matchQueryWithText } from '@/lib/search-dictionary';
 import { categoryLabel } from '@/lib/category-labels';
-import type { Category, Topic } from '@/types/database';
 
-export type DirectoryCategory = Category & { parent_id?: string | null; topic_count?: number | null; is_private?: boolean };
+export type DirectoryCategory = {id:string;name:string;slug:string;description:string|null;parent_id:string|null;topic_count?:number|null;is_private?:boolean|null};
+export type HomeTopic = {id:string;title:string;category_id:string;created_at:string;comments_count:number;views_count:number;is_pinned?:boolean;is_locked?:boolean;is_solved?:boolean;
+  author?:{id?:string;username?:string;avatar_url?:string|null;full_name?:string|null}|null;
+  category?:{id:string;name:string;slug:string;is_private?:boolean|null}|null};
 export interface ForumStats { totalTopics: number | null; totalComments: number | null; totalMembers: number | null; onlineCount: number | null; }
 type FeedFilter = 'all' | 'unanswered' | 'solved' | 'pinned';
 
@@ -33,15 +34,14 @@ const copy = {
   }
 } as const;
 
-interface Props { initialTopics: Topic[]; initialCategories: DirectoryCategory[]; stats: ForumStats | null; topicLoading: boolean; categoryLoading: boolean; statsLoading:boolean; topicError: boolean; categoryError: boolean; statsError:boolean; onRetry: () => void; }
+interface Props { initialTopics: HomeTopic[]; initialCategories: DirectoryCategory[]; stats: ForumStats | null; topicLoading: boolean; categoryLoading: boolean; statsLoading:boolean; topicError: boolean; categoryError: boolean; statsError:boolean; onRetry: () => void; recentQuery:string;onRecentQueryChange:(q:string)=>void;filteredTopics:HomeTopic[];recentFilterLoading:boolean;recentFilterError:boolean; }
 
-export function ForumIndexClient({ initialTopics, initialCategories, stats, topicLoading, categoryLoading, statsLoading, topicError, categoryError, statsError, onRetry }: Props) {
+export function ForumIndexClient({ initialTopics, initialCategories, stats, topicLoading, categoryLoading, statsLoading, topicError, categoryError, statsError, onRetry, recentQuery:query,onRecentQueryChange,filteredTopics,recentFilterLoading,recentFilterError }: Props) {
   const locale = useLocale();
   const l = copy[locale === 'en' ? 'en' : 'tr'];
   const { user, profile: sessionProfile, loading } = useAuth();
   const profile=accountProfileForView(user?.id,sessionProfile,loading);
   const [filter, setFilter] = useState<FeedFilter>('all');
-  const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const df = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale]);
@@ -50,15 +50,13 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
   const children = (id: string) => initialCategories.filter(c => c.parent_id === id);
   const expandableRoots = roots.filter(root => children(root.id).length > 0);
   const feeds = useMemo(() => {
-    const terms = expandSearchQuery(query);
-    return initialTopics.filter(topic => {
-      if (query.trim() && !matchQueryWithText(topic.title, terms) && !matchQueryWithText(topic.content ?? '', terms)) return false;
+    return (query.trim()?filteredTopics:initialTopics).filter(topic => {
       if (filter === 'unanswered') return !(topic.comments_count > 0);
       if (filter === 'solved') return !!topic.is_solved;
       if (filter === 'pinned') return !!topic.is_pinned;
       return true;
     });
-  }, [initialTopics, query, filter]);
+  }, [initialTopics, filteredTopics, query, filter]);
   const formatDate = (value: string) => Number.isNaN(Date.parse(value)) ? '' : df.format(new Date(value));
 
   const paths = [
@@ -107,9 +105,9 @@ export function ForumIndexClient({ initialTopics, initialCategories, stats, topi
             <div className="ef-panel-heading"><div><h2 id="latest-discussions">{l.latest}</h2><p>{l.latestDesc}</p><p className="ef-subtle">{l.original}</p></div><Link className="ef-text-link" href={allDiscussionsUrl}>{l.allTopics}<ArrowRight size={15} aria-hidden="true" /></Link></div>
             <div className="ef-filter-bar">
               <div className="ef-filters" aria-label={l.latest}>{filters.map(item => <button type="button" key={item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}</div>
-              <input className="ef-field" type="search" aria-label={l.filtering} placeholder={l.filtering} value={query} onChange={e=>setQuery(e.target.value)} />
+              <input className="ef-field" type="search" aria-label={l.filtering} placeholder={l.filtering} maxLength={160} value={query} onChange={e=>onRecentQueryChange(e.target.value)} />
             </div>
-            {topicLoading && !initialTopics.length ? <div role="status" aria-label={l.loading} className="ef-thread-skeleton">{[1,2,3].map(i=><div key={i} aria-hidden="true"><span/><span/><span/></div>)}</div> : topicError && !initialTopics.length ? <div className="ef-state" role="status"><p>{l.error}</p><button type="button" className="ef-secondary" onClick={onRetry}><RefreshCw size={16} aria-hidden="true" />{l.retry}</button></div> : !feeds.length ? <div className="ef-state" role="status"><MessageSquare size={26} aria-hidden="true" /><p><strong>{l.empty}</strong></p><p>{l.tryAnother}</p><Link href={allDiscussionsUrl} className="ef-secondary">{l.allTopics}<ArrowRight size={17}/></Link></div> : <>
+            {(recentFilterLoading||topicLoading && !initialTopics.length) ? <div role="status" aria-label={l.loading} className="ef-thread-skeleton">{[1,2,3].map(i=><div key={i} aria-hidden="true"><span/><span/><span/></div>)}</div> : (recentFilterError||topicError && !initialTopics.length) ? <div className="ef-state" role="status"><p>{l.error}</p><button type="button" className="ef-secondary" onClick={onRetry}><RefreshCw size={16} aria-hidden="true" />{l.retry}</button></div> : !feeds.length ? <div className="ef-state" role="status"><MessageSquare size={26} aria-hidden="true" /><p><strong>{l.empty}</strong></p><p>{l.tryAnother}</p><Link href={allDiscussionsUrl} className="ef-secondary">{l.allTopics}<ArrowRight size={17}/></Link></div> : <>
               <div className="ef-feed-labels" aria-hidden="true"><span>{l.topic}</span><span>{l.replies}</span><span>{l.views}</span></div>
               <ul className="ef-feed">
                 {feeds.map(topic => <li key={topic.id} className="ef-topic-row">
