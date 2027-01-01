@@ -1,5 +1,6 @@
 'use client';
 
+import {accountProfileForView} from '@/lib/account-profile-view';
 import { BionicText } from '@/components/ui/bionic-text';
 import { TopicReaders } from '@/components/forum/topic-readers';
 import { useTopicReaders } from '@/hooks/use-topic-readers';
@@ -88,21 +89,23 @@ interface DiscussionDetailClientProps {
 }
 
 export default function DiscussionDetailClient(props:DiscussionDetailClientProps){
- return <DiscussionWorkspace key={props.initialTopic.id} {...props}/>;
+ const {user}=useAuth();
+ return <DiscussionWorkspace key={props.initialTopic.id+':'+(user?.id||'anonymous')} {...props}/>;
 }
 function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetailClientProps) {
   const t = useTranslations('discussions.detail');
   const tCommon = useTranslations('discussions.common');
   const dateLocale = useDateLocale();
   const intlLocale = useIntlLocale();
-  const { user, profile, readOnly } = useAuth();
+  const { user, profile: sessionProfile, loading: authLoading, readOnly } = useAuth();
+  const profile=accountProfileForView(user?.id,sessionProfile,authLoading);
   const en=intlLocale.startsWith("en"),tx=(tr:string,english:string)=>en?english:tr;
   const staff=profile?.role==='admin'||profile?.role==='moderator';
-  const canReply=!initialTopic.is_locked||staff;
+  const canReply=!authLoading&&(!initialTopic.is_locked||staff);
   const { showReadingPresence } = useAccessibility();
   const readers = useTopicReaders(
     readOnly?undefined:initialTopic?.id,
-    user ? { userId: user.id, username: profile?.username || t('memberFallback') } : null,
+    user&&!authLoading ? { userId: user.id, username: profile?.username || t('memberFallback') } : null,
     !showReadingPresence
   );
   const [interactive,setInteractive]=useState(false);
@@ -294,7 +297,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
   // Handle Like Topic
   const handleLikeTopic = async () => {
-    if(readOnly||likeBusy)return;
+    if(readOnly||authLoading||likeBusy)return;
     if (!user) {
       toast.info(t('alerts.loginToLike'));
       return;
@@ -470,9 +473,9 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
   // Mark Comment as Solution
   const handleToggleSolution = async (commentId: string, currentStatus: boolean) => {
-    if(readOnly||solutionBusy)return;
+    if(readOnly||authLoading||solutionBusy)return;
     // Only author or admin/moderator can mark solution
-    const canManage = user?.id === topic.author_id || profile?.role === 'admin' || profile?.role === 'moderator';
+    const canManage = !authLoading&&(user?.id===topic.author_id||staff);
     if (!canManage) return;
     setSolutionBusy(commentId);
     try {
@@ -813,7 +816,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
 
               <div className="mt-6 pt-4 flex items-center justify-between border-t border-line">
                 <button 
-                  onClick={handleLikeTopic} disabled={!interactive||readOnly||likeBusy} aria-pressed={likedTopic}
+                  onClick={handleLikeTopic} disabled={!interactive||readOnly||authLoading||likeBusy} aria-pressed={likedTopic}
                   className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded transition-all border ${
                     likedTopic 
                       ? 'bg-rose-950/40 light:bg-rose-50/40 text-rose-300 light:text-rose-700 border-rose-800/60' 
@@ -853,7 +856,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
           <div className="space-y-4">
             {comments.map((comment, index) => {
               const isCommentAuthorOp = comment.author_id === topic.author_id;
-              const isOpOrAdmin = user?.id === topic.author_id || profile?.role === 'admin' || profile?.role === 'moderator';
+              const isOpOrAdmin = !authLoading&&(user?.id===topic.author_id||staff);
 
               return (
                 <article 
@@ -997,7 +1000,7 @@ function DiscussionWorkspace({ initialTopic, initialComments }: DiscussionDetail
             <div className="p-4 bg-surface-raised">
               {user ? (
                 <form onSubmit={handleReplySubmit}>
-                  {!canReply&&<p className="ef-discussion-error">{tx('Kilitli konulara yanıt gönderilemez.','Replies are closed for this topic.')}</p>}
+                  {authLoading?<p role="status" className="ef-subtle">{tx('Oturum kontrol ediliyor…','Checking your session…')}</p>:!canReply&&<p className="ef-discussion-error">{tx('Kilitli konulara yanıt gönderilemez.','Replies are closed for this topic.')}</p>}
                   {/* Voice tools action bar */}
                   <div className="flex flex-wrap items-center gap-3 mb-3 pb-3 border-b border-line">
                     <div className="flex items-center gap-1">

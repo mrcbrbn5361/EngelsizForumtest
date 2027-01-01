@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAuth } from '@/components/providers/auth-provider';
+import {accountProfileForView} from '@/lib/account-profile-view';
 import { useUiText } from '@/hooks/use-ui-text';
 import { toggleFollowAction } from '@/app/actions';
 import { toast } from 'sonner';
@@ -21,7 +22,8 @@ interface ProfileViewClientProps {
 }
 
 export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollowing=false,badges=[],viewerId=null,membersOnly=false}:ProfileViewClientProps){
- const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile,readOnly,loading}=useAuth();
+ const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile:sessionProfile,readOnly,loading}=useAuth();
+ const profile=accountProfileForView(user?.id,sessionProfile,loading);
  const currentViewer=user?.id||null,viewerMatches=currentViewer===viewerId;
  const identity=currentViewer+':'+targetProfile.id,identityRef=useRef(identity),pending=useRef(false),generation=useRef(0);identityRef.current=identity;
  const [state,setState]=useState({identity,following:initialFollowing}),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');

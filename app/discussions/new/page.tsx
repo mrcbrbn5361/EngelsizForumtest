@@ -1,4 +1,5 @@
 'use client';
+import {accountProfileForView} from '@/lib/account-profile-view';
 import React,{useState,useEffect,useCallback,useRef,Suspense} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {useLocale,useTranslations} from 'next-intl';
@@ -16,11 +17,13 @@ const tags=['otv2026','precedent','healthReport','ekpss2026','homeCare','sgkAppe
 type Category={id:string;name:string;slug:string};
 function NewTopicForm(){
  const t=useTranslations('discussions.new'),ui=useUiText(),locale=useLocale(),router=useRouter(),params=useSearchParams();
- const {user,profile,loading:authLoading,readOnly}=useAuth();
+ const {user,profile:sessionProfile,loading:authLoading,readOnly}=useAuth();
+ const profile=accountProfileForView(user?.id,sessionProfile,authLoading);
  const communityId=params.get('community')||undefined,initialCategory=params.get('category_id')||params.get('kategori')||'';
  const [title,setTitle]=useState(''),[categoryId,setCategoryId]=useState(''),[content,setContent]=useState(''),[tag,setTag]=useState<string>(''),[isPinned,setIsPinned]=useState(false),[isLocked,setIsLocked]=useState(false);
  const [categories,setCategories]=useState<Category[]>([]),[categoryLoading,setCategoryLoading]=useState(true),[categoryError,setCategoryError]=useState(false),[missingCategory,setMissingCategory]=useState(false),[loading,setLoading]=useState(false),[mediaBusy,setMediaBusy]=useState(false),[error,setError]=useState('');
  const busy=useRef(false),latest=useRef(0),isStaff=profile?.role==='admin'||profile?.role==='moderator';
+ useEffect(()=>{if(!authLoading&&!isStaff){setIsPinned(false);setIsLocked(false)}},[authLoading,isStaff]);
  const {confirmAction,confirmationDialog}=useConfirmAction();
  const loadCategories=useCallback(async()=>{
   const id=++latest.current;setCategoryLoading(true);setCategoryError(false);setMissingCategory(false);
@@ -35,7 +38,7 @@ function NewTopicForm(){
  },[initialCategory]);
  useEffect(()=>{if(user?.id)void loadCategories();return()=>{latest.current++;};},[user?.id,loadCategories]);
  const submit=async(e:React.FormEvent)=>{
-  e.preventDefault();if(readOnly||!user||busy.current||mediaBusy)return;setError('');
+  e.preventDefault();if(readOnly||authLoading||!user||busy.current||mediaBusy)return;setError('');
   if(title.trim().length<5){setError(ui('Başlık en az 5 karakter olmalı.','Use at least 5 characters in the title.'));return;}
   if(!categories.some(c=>c.id===categoryId)){setError(t('toasts.categoryRequired'));return;}
   if(content.trim().length<10){setError(ui('İçerik en az 10 karakter olmalı.','Use at least 10 characters in the discussion.'));return;}
@@ -72,11 +75,12 @@ function NewTopicForm(){
    </div>
    <fieldset className="space-y-2"><legend className="ef-form-label flex items-center gap-2"><Tag size={16} aria-hidden="true"/>{t('prefix.label')}</legend><div className="ef-filters">{tags.map(id=><button key={id} type="button" aria-pressed={tag===id} onClick={()=>setTag(tag===id?'':id)} disabled={loading}>{t(`tags.${id}`)}</button>)}</div></fieldset>
    <div className="space-y-2"><label htmlFor="title" className="ef-form-label">{t('titleField.label')} <span aria-hidden="true">*</span></label><input id="title" required minLength={5} disabled={loading} placeholder={t('titleField.placeholder')} value={title} onChange={e=>setTitle(e.target.value)} className="ef-field w-full ef-topic-title-input" aria-describedby="topic-title-hint"/><p id="topic-title-hint" className="ef-subtle">{ui('En az 5 karakter.','At least 5 characters.')}</p></div>
-   <div className="space-y-2"><label htmlFor="topic-content" className="ef-form-label">{t('content.label')} <span aria-hidden="true">*</span></label><TopicEditor id="topic-content" value={content} onChange={setContent} placeholder={t('content.placeholder')} disabled={loading} onBusyChange={setMediaBusy} /><p className="ef-subtle">{ui('En az 10 karakter. Kişisel veya hassas bilgileri paylaşmadan önce kontrol edin.','At least 10 characters. Check the draft for personal or sensitive details before posting.')}</p></div>
+   <div className="space-y-2"><label htmlFor="topic-content" className="ef-form-label">{t('content.label')} <span aria-hidden="true">*</span></label><TopicEditor id="topic-content" value={content} onChange={setContent} placeholder={t('content.placeholder')} disabled={loading} onBusyChange={setMediaBusy} /><p className="ef-subtle">{ui('En az 10 karakter. Hassas bilgileri paylaşmadan önce kontrol edin. Taslak hesap değiştiğinde başka hesaba taşınmaz.','At least 10 characters. Check sensitive details before posting. Drafts do not transfer between accounts.')}</p></div>
    {isStaff&&<fieldset className="ef-topic-staff"><legend className="ef-form-label">{t('staff.label')}</legend><label className="ef-auth-check"><input type="checkbox" checked={isPinned} onChange={e=>setIsPinned(e.target.checked)} disabled={loading}/><Pin size={16} aria-hidden="true"/>{t('staff.pin')}</label><label className="ef-auth-check"><input type="checkbox" checked={isLocked} onChange={e=>setIsLocked(e.target.checked)} disabled={loading}/><Lock size={16} aria-hidden="true"/>{t('staff.lock')}</label></fieldset>}
    <div className="ef-confirm-actions"><button type="button" className="ef-secondary" onClick={cancel} disabled={loading||mediaBusy}>{t('cancel')}</button><button type="submit" className="ef-primary" disabled={readOnly||loading||mediaBusy||categoryLoading||categoryError}>{loading?<Loader2 size={18} className="animate-spin" aria-hidden="true"/>:<Save size={18} aria-hidden="true"/>}{loading?t('publishing'):t('publish')}</button></div>
   </form>
  </section><div className="min-w-0"><ClassicSidebar/></div></div>{confirmationDialog}</div>;
 }
 function NewTopicFallback(){const t=useTranslations('discussions.common');return <div className="ef-state" role="status">{t('loading')}</div>;}
-export default function NewTopicPage(){return <Suspense fallback={<NewTopicFallback/>}><NewTopicForm/></Suspense>;}
+function AccountTopicForm(){const {user}=useAuth();return <NewTopicForm key={user?.id||'anonymous'}/>;}
+export default function NewTopicPage(){return <Suspense fallback={<NewTopicFallback/>}><AccountTopicForm/></Suspense>;}
