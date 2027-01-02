@@ -17,14 +17,24 @@ export default async function AdminPage() {
     try { const { count, error } = await client.from(table).select('id',{head:true,count:'exact'}); return error ? null : count; }
     catch { return null; }
   }));
-  const moderationMetrics=process.env.SUPABASE_SERVICE_ROLE_KEY?await Promise.all([supabaseServer.from('reports').select('id',{count:'exact',head:true}).eq('status','pending'),supabaseServer.from('profiles').select('id',{count:'exact',head:true}).eq('is_verified',true),supabaseServer.from('badges').select('id',{count:'exact',head:true})]):[];
+  const staffCount = async (query:()=>PromiseLike<{count:number|null;error:unknown}>) => {
+    try { const {count,error}=await query();return error?null:count; }
+    catch { return null; }
+  };
+  const hasService=Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const isAdmin=staff.role==='admin';
+  const [pendingReports,verifiedMembers,badgeDefinitions]=await Promise.all([
+    hasService?staffCount(()=>supabaseServer.from('reports').select('id',{count:'exact',head:true}).eq('status','pending')):null,
+    hasService&&isAdmin?staffCount(()=>supabaseServer.from('profiles').select('id',{count:'exact',head:true}).eq('is_verified',true)):null,
+    hasService&&isAdmin?staffCount(()=>supabaseServer.from('badges').select('id',{count:'exact',head:true})):null,
+  ]);
   const metrics = [
     {label:t('Üyeler','Members'),value:counts[0],href:staff.role==='admin'?'/admin/users':null},
     {label:t('Konular','Topics'),value:counts[1],href:'/admin/content'},
     {label:t('Yorumlar','Comments'),value:counts[2],href:'/admin/content'},
     {label:t('Kategoriler','Categories'),value:counts[3],href:staff.role==='admin'?'/admin/categories':null},
-    {label:t('Bekleyen ihbarlar','Pending reports'),value:moderationMetrics[0]?.error?null:moderationMetrics[0]?.count??null,href:'/admin/content#reports-title'},
-    ...(staff.role==='admin'?[{label:t('Doğrulanan üyeler','Verified members'),value:moderationMetrics[1]?.error?null:moderationMetrics[1]?.count??null,href:'/admin/users'},{label:t('Rozet tanımları','Badge definitions'),value:moderationMetrics[2]?.error?null:moderationMetrics[2]?.count??null,href:'/admin/users'}]:[])
+    {label:t('Bekleyen ihbarlar','Pending reports'),value:pendingReports,href:'/admin/content#reports-title'},
+    ...(staff.role==='admin'?[{label:t('Doğrulanan üyeler','Verified members'),value:verifiedMembers,href:'/admin/users'},{label:t('Rozet tanımları','Badge definitions'),value:badgeDefinitions,href:'/admin/users'}]:[])
   ];
   const entries = [
     {href:'/admin/content', Icon:MessageSquare, label:t('İçerik moderasyonu','Content moderation'), desc:t('Konular, durum filtreleri ve bildirim kuyruğu.','Review topics, status filters and the report queue.')},
