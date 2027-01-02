@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { 
   Percent, 
   Plus, 
@@ -9,6 +9,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { CalculatorDetail } from '@/components/hesaplama/calculator-detail';
 import {CalculatorInput} from '@/components/hesaplama/calculator-input';
+import {appendBalthazardRateRow,balthazardRateFieldId,defaultBalthazardRateRows,removeBalthazardRateRow,updateBalthazardRateRow} from '@/lib/balthazard-rate-rows';
 
 interface CalculationStep {
   step: number;
@@ -24,30 +25,45 @@ export default function BalthazardPage() {
   const tResult = useTranslations('calcBalthazard.result');
   const tSteps = useTranslations('calcBalthazard.steps');
   const tNotes = useTranslations('calcBalthazard.notes');
-  const [rates, setRates] = useState<number[]>([40, 20]);
+  // Stable row IDs preserve CalculatorInput's uncommitted invalid drafts
+  // when another specialty is added or removed.
+  const [rateRows,setRateRows]=useState(defaultBalthazardRateRows);
+  const rates=useMemo(()=>rateRows.map(row=>row.rate),[rateRows]);
   const [isOver65, setIsOver65] = useState<boolean>(false);
+  const nextRateId=useRef(2),pendingRateFocus=useRef<number|null>(null);
+
+  useLayoutEffect(()=>{
+    const id=pendingRateFocus.current;
+    pendingRateFocus.current=null;
+    if(id!==null)document.getElementById(balthazardRateFieldId(id))?.focus();
+  },[rateRows]);
 
   const addRate = (defaultVal = 10) => {
-    if (rates.length < 12) {
-      setRates([...rates, defaultVal]);
+    const id=nextRateId.current;
+    const next=appendBalthazardRateRow(rateRows,id,defaultVal);
+    if(next!==rateRows){
+      nextRateId.current++;
+      pendingRateFocus.current=id;
+      setRateRows(next);
     }
   };
 
-  const updateRate = (index: number, val: number) => {
-    const newRates = [...rates];
+  const updateRate = (id: number, val: number) => {
     const clamped = Math.min(99, Math.max(0, isNaN(val) ? 0 : val));
-    newRates[index] = clamped;
-    setRates(newRates);
+    setRateRows(previous=>updateBalthazardRateRow(previous,id,clamped));
   };
 
-  const removeRate = (index: number) => {
-    if (rates.length > 1) {
-      setRates(rates.filter((_, i) => i !== index));
+  const removeRate = (id: number) => {
+    const removed=removeBalthazardRateRow(rateRows,id);
+    if(removed.rows!==rateRows){
+      pendingRateFocus.current=removed.focusId;
+      setRateRows(removed.rows);
     }
   };
 
   const resetForm = () => {
-    setRates([40, 20]);
+    pendingRateFocus.current=null;
+    setRateRows(defaultBalthazardRateRows());
     setIsOver65(false);
   };
 
@@ -130,19 +146,19 @@ export default function BalthazardPage() {
             </div>
 
             <div className="space-y-2.5">
-              {rates.map((rate, idx) => (
-                <div key={rates.length+'-'+idx} className="flex items-center gap-3">
-                  <label htmlFor={`calc-balthazard-rate-${idx}`} className="text-xs font-bold text-fg-4 w-20 shrink-0">
+              {rateRows.map((row, idx) => (
+                <div key={row.id} className="flex items-center gap-3">
+                  <label htmlFor={balthazardRateFieldId(row.id)} className="text-xs font-bold text-fg-4 w-20 shrink-0">
                     {tForm('branch', { number: idx + 1 })}
                   </label>
                   <div className="relative flex-1 max-w-xs min-w-0">
                     <CalculatorInput
-                      id={`calc-balthazard-rate-${idx}`}
+                      id={balthazardRateFieldId(row.id)}
                       type="number" aria-label={tForm('branch', {number: idx + 1})}
                       min={0}
                       max={99}
-                      value={rate}
-                      onChange={(e) => updateRate(idx, Number(e.target.value) || 0)}
+                      value={row.rate}
+                      onChange={(e) => updateRate(row.id, Number(e.target.value) || 0)}
                       placeholder="0"
                       className="w-full h-10 pl-3.5 pr-8 bg-surface-hover border border-line rounded-md text-base font-mono font-bold text-fg focus:outline-none focus:border-indigo-400 light:focus:border-indigo-700"
                     />
@@ -151,7 +167,7 @@ export default function BalthazardPage() {
                   {rates.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => removeRate(idx)}
+                      onClick={() => removeRate(row.id)}
                       className="ef-calc-remove-rate p-2 text-fg-4 hover:text-rose-400 light:hover:text-rose-700 transition-colors cursor-pointer"
                       title={tForm('deleteTitle')}
                       aria-label={tForm('deleteAria') + ' ' + tForm('branch', {number: idx + 1})}

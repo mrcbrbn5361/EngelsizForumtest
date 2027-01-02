@@ -12,6 +12,9 @@ export function CalculatorInput({value,onChange,id,required=true,type='number',m
  const label=String(props['aria-label']||t('Girdi','Input'));
  useEffect(()=>{setDraft(String(value??''));setIssue(null);report(key,null)},[value,revision,key,report]);
  useEffect(()=>()=>report(key,null),[key,report]);
+ // A surviving field may acquire a different visible ordinal/label without
+ // changing its draft. Keep its existing issue linked to that current label.
+ useEffect(()=>{if(issue)report(key,{id:fieldId+'-issue',label,message:issue});},[key,fieldId,label,issue,report]);
  const change=(event:ChangeEvent<HTMLInputElement>)=>{
   const input=event.currentTarget,raw=input.value,valid=input.validity;
   setDraft(raw);
