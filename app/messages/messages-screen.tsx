@@ -63,6 +63,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
   const clickedChatRef = useRef<HTMLElement | null>(null);
   const currentUserRef = useRef(userId);
   const startingRef = useRef(false);
+  const selectionIntent = useRef(0);
   const drafts = useRef(new Map<string,string>());
   currentUserRef.current = userId;
 
@@ -102,6 +103,8 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     const target=parseDirectChatTarget(targetId);
     if(!target||(target.kind==='id'&&target.value===userId.toLowerCase())){setStartError(true);return;}
     startingRef.current = true;
+    const intent=selectionIntent.current;
+    const stillWanted=()=>selectionIntent.current===intent;
     setStarting(true);setStartError(false);
     const active=()=>currentUserRef.current===userId&&(!fromDeepLink||targetRef.current===targetId);
     try {
@@ -109,12 +112,12 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       if (!active()) return;
       if (!res.success || !isDirectChatId(res.conversationId)||!matchesDirectChatTarget(target,res.otherUser)||
           !res.otherUser||res.otherUser.id===userId||typeof res.isNew!=='boolean') {
-        setStartError(true);
+        if(stillWanted())setStartError(true);
         return;
       }
       const conversationId = res.conversationId,verifiedOther=res.otherUser;
       const existing=conversationsRef.current.find(c=>c.id===conversationId);
-      if(existing?.other_user&&existing.other_user.id!==verifiedOther.id){setStartError(true);return;}
+      if(existing?.other_user&&existing.other_user.id!==verifiedOther.id){if(stillWanted())setStartError(true);return;}
       // The verified response is authoritative; retain existing last-message
       // summary when updating a matching conversation.
       setConversations(prev => prev.some(c => c.id === conversationId) ? prev.map(c=>c.id===conversationId?{...c,other_user:verifiedOther}:c) : [{
@@ -124,15 +127,19 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
         last_message: null,
         unread_count: 0,
       }, ...prev]);
-      chooseConversation(conversationId);
-      setNewChatOpen(false);
+      // A verified receipt establishes this conversation in the list, but
+      // does not override a later deliberate recipient or dialog choice.
+      if(stillWanted()){
+        chooseConversation(conversationId);
+        setNewChatOpen(false);
+      }
       // A list request begun before this verified receipt may contain an
       // older membership snapshot. Supersede it with a fresh authoritative
       // read (only when necessary), rather than merging stale list data.
       if(pendingListRequest.current!==null)void refreshList(false);
-      if (res.isNew) toast.success(t('toast.chatOpened', { name: verifiedOther.full_name || verifiedOther.username || '' }));
+      if (res.isNew&&stillWanted()) toast.success(t('toast.chatOpened', { name: verifiedOther.full_name || verifiedOther.username || '' }));
     } catch {
-      if(active())setStartError(true);
+      if(active()&&stillWanted())setStartError(true);
     } finally {
       startingRef.current = false;
       if(currentUserRef.current===userId)setStarting(false);
@@ -227,11 +234,17 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
 
   const openNewChat = () => {
     if (readOnly) return;
+    selectionIntent.current++;
     setSearchMemberQuery('');
     setSearchedProfiles([]);
     setSearchError(false);
     setStartError(false);
     setNewChatOpen(true);
+  };
+
+  const dismissNewChat=()=>{
+    selectionIntent.current++;
+    setNewChatOpen(false);
   };
 
   const selectedConversation = conversations.find(c => c.id === selectedConvId);
@@ -289,7 +302,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
         <div className="msp-pane-title"><h2 tabIndex={-1}>{t('conversations')}</h2><span>{conversations.length}</span></div>
         {listError && <div className="msp-inline-error" role="alert"><AlertCircle size={18} aria-hidden="true"/><div>{ui('Konuşmalar yüklenemedi.', 'Could not load conversations.')} <button type="button" className="msp-text-button" onClick={() => void refreshList()}>{ui('Tekrar dene', 'Retry')}</button></div></div>}
         <ConversationList conversations={conversations} selectedId={selectedConvId || undefined}
-          onSelect={id => { clickedChatRef.current = document.activeElement as HTMLElement; chooseConversation(id); }}
+          onSelect={id => { selectionIntent.current++; clickedChatRef.current = document.activeElement as HTMLElement; chooseConversation(id); }}
           onStartNewChat={readOnly ? undefined : openNewChat} loading={loading}
           unavailable={listError && conversations.length === 0} readOnly={readOnly}/>
       </aside>
@@ -299,7 +312,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
           initialDraft={drafts.current.get(selectedConversation.id)||''}
           onDraftChange={text=>{if(currentUserRef.current!==userId)return;if(text)drafts.current.set(selectedConversation.id,text);else drafts.current.delete(selectedConversation.id)}}
           onMessagesChanged={() => void refreshList(false)}
-          onBack={() => { setShowListOnMobile(true); requestAnimationFrame(() => clickedChatRef.current?.isConnected?clickedChatRef.current.focus():document.querySelector<HTMLElement>('.msp-listpane h2')?.focus()); }}/>
+          onBack={() => { selectionIntent.current++; setShowListOnMobile(true); requestAnimationFrame(() => clickedChatRef.current?.isConnected?clickedChatRef.current.focus():document.querySelector<HTMLElement>('.msp-listpane h2')?.focus()); }}/>
           : <div className="msp-state"><div className="msp-icon"><MessageSquare size={28} aria-hidden="true"/></div><h2>{t('selectChat')}</h2>
           <p>{readOnly ? ui('Görüntülemek için mevcut bir konuşmayı seçin.', 'Select an existing conversation to view it.') : t('selectChatDescription')}</p>
           {!readOnly && <button className="msp-primary" type="button" onClick={openNewChat}>{t('startChat')}</button>}</div>}
@@ -307,9 +320,9 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     </div>
 
     <dialog ref={dialogRef} className="msp-dialog" aria-labelledby="new-chat-heading"
-      onCancel={() => setNewChatOpen(false)} onClose={() => setNewChatOpen(false)}>
+      onCancel={event => {event.preventDefault();dismissNewChat();}} onClose={() => {if(!dialogRef.current?.open)setNewChatOpen(false);}}>
       <div className="msp-dialog-head"><h2 id="new-chat-heading">{t('newChatTitle')}</h2>
-        <button type="button" className="msp-icon-button" aria-label={t('close')} onClick={() => setNewChatOpen(false)}><X size={20}/></button>
+        <button type="button" className="msp-icon-button" aria-label={t('close')} onClick={dismissNewChat}><X size={20}/></button>
       </div>
       <label className="msp-search"><Search size={18} aria-hidden="true"/><input ref={searchRef} type="search" value={searchMemberQuery}
         onChange={e => setSearchMemberQuery(e.target.value)} aria-label={t('memberSearchPlaceholder')} placeholder={t('memberSearchPlaceholder')} maxLength={80}/></label>
