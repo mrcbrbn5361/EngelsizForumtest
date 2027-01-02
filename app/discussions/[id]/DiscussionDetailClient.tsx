@@ -27,6 +27,7 @@ import { VoiceInput } from '@/components/accessibility/voice-input';
 import {useUiText} from '@/hooks/use-ui-text';
 import {generateUUID} from '@/lib/utils';
 import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
+import {parseForumUploadImage} from '@/lib/forum-upload-image';
 import {discussionAudioBlob,localDiscussionExcerpt} from '@/lib/discussion-preview';
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
@@ -428,6 +429,11 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
 
     const formatTextChunk = (chunk: string) => {
       return chunk.split('\n').map((line, lineIdx) => {
+        // Render only exact forum uploads, using the same configured SDK URL
+        // that the editor wrote into the saved Markdown. No third-party URLs.
+        const image=parseForumUploadImage(line,path=>supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl);
+        if(image)return <img key={lineIdx} src={image.src} alt={image.alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="block max-w-full h-auto rounded-md border border-line"/>;
+
         // Audio Message Player
         if (line.includes('[AUDIO]') && line.includes('[/AUDIO]')) {
           const audioMatch = /\[AUDIO\](data:[^\]]+)\[\/AUDIO\]/.exec(line);
