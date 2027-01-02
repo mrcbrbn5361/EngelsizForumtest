@@ -1,6 +1,6 @@
 'use client';
 
-import React,{useState,useEffect,useRef,Suspense} from 'react';
+import React,{useState,useEffect,useLayoutEffect,useRef,Suspense} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {supabase} from '@/lib/supabase';
@@ -19,25 +19,53 @@ function RegisterForm(){
  const {user,loading:authLoading,readOnly}=useAuth(),router=useRouter(),params=useSearchParams();
  const destination=sanitizeRedirectPath(params.get('returnTo')||params.get('redirect')||params.get('redirectTo'),'/discussions');
  const [username,setUsername]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[terms,setTerms]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[pendingEmail,setPendingEmail]=useState<string|null>(null);
- const busy=useRef(false),cleanUsername=username.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+ const busy=useRef(false),mounted=useRef(true);
+ const errorFeedback=useRef<HTMLDivElement>(null),verificationFeedback=useRef<HTMLElement>(null);
+ const pendingFeedback=useRef<{kind:'error'|'verification';origin:HTMLElement|null}|null>(null);
+ const cleanUsername=username.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
  const strength=validatePasswordStrength(password);
  const invalidUsername=Boolean(username&&username.trim()!==cleanUsername);
+ useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pendingFeedback.current=null;};},[]);
+ useLayoutEffect(()=>{
+  const request=pendingFeedback.current;
+  if(!request||loading||authLoading)return;
+  pendingFeedback.current=null;
+  if(user)return;
+  if(document.activeElement!==document.body&&document.activeElement!==request.origin)return;
+  (request.kind==='verification'?verificationFeedback.current:errorFeedback.current)?.focus();
+ },[loading,error,pendingEmail,user,authLoading]);
  useEffect(()=>{if(!authLoading&&user)router.replace(destination);},[user,authLoading,router,destination]);
  const register=async(e:React.FormEvent)=>{
-  e.preventDefault();if(readOnly||busy.current)return;setError('');
-  if(!terms){setError(t('termsRequired'));return;}
-  if(cleanUsername.length<3){setError(t('usernameTooShort'));return;}
-  if(invalidUsername){setError(t('usernameFormat'));return;}
-  if(!strength.isValid){setError([!strength.hasLength?errors('passwordTooShort',{min:PASSWORD_MIN_LENGTH}):'',!strength.hasNumberOrSpecial?errors('passwordNeedsNumberOrSpecial'):''].filter(Boolean).join(' '));return;}
+  e.preventDefault();if(readOnly||busy.current)return;
+  const origin=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  pendingFeedback.current=null;setError('');
+  const fail=(message:string)=>{
+   pendingFeedback.current={kind:'error',origin};
+   setError(message);
+   // Repeated synchronous validation may produce the same rendered error.
+   if(error===message&&errorFeedback.current&&document.activeElement===origin){
+    pendingFeedback.current=null;errorFeedback.current.focus();
+   }
+  };
+  if(!terms){fail(t('termsRequired'));return;}
+  if(cleanUsername.length<3){fail(t('usernameTooShort'));return;}
+  if(invalidUsername){fail(t('usernameFormat'));return;}
+  if(!strength.isValid){fail([!strength.hasLength?errors('passwordTooShort',{min:PASSWORD_MIN_LENGTH}):'',!strength.hasNumberOrSpecial?errors('passwordNeedsNumberOrSpecial'):''].filter(Boolean).join(' '));return;}
   busy.current=true;setLoading(true);
-  try{const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,data:{username:cleanUsername,full_name:username.trim()}}});if(error)throw error;if(data.session)router.replace(destination);else setPendingEmail(email.trim());}
-  catch(err){setError(t('failure',{reason:formatAuthError(err,t('failureDefault'))}));}
-  finally{busy.current=false;setLoading(false);}
+  try{
+   const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,data:{username:cleanUsername,full_name:username.trim()}}});
+   if(!mounted.current)return;
+   if(error)throw error;
+   setPassword('');
+   if(data.session)router.replace(destination);
+   else{pendingFeedback.current={kind:'verification',origin};setPendingEmail(email.trim());}
+  }catch(err){if(mounted.current)fail(t('failure',{reason:formatAuthError(err,t('failureDefault'))}));}
+  finally{busy.current=false;if(mounted.current)setLoading(false);}
  };
  return <AuthCard crumb={t('breadcrumb')} icon={UserPlus} title={t('heading')} subtitle={t('subtitle')}>
-  {pendingEmail?<VerifyEmailNotice email={pendingEmail} destination={destination}/>:<form className="space-y-4" onSubmit={register} aria-busy={loading}>
+  {pendingEmail?<VerifyEmailNotice email={pendingEmail} destination={destination} focusRef={verificationFeedback}/>:<form className="space-y-4" onSubmit={register} aria-busy={loading}>
    {readOnly&&<p className="ef-preview-note">{shared('previewReadOnly')}</p>}
-   {error&&<AuthAlert type="error" id="register-error">{error}</AuthAlert>}
+   {error&&<AuthAlert type="error" id="register-error" focusRef={errorFeedback}>{error}</AuthAlert>}
    <div className="space-y-2"><label htmlFor="reg-username" className={authLabelClass}>{t('usernameLabel')} <span aria-hidden="true">*</span></label><div className="relative"><User className="ef-auth-field-icon" size={18} aria-hidden="true"/><input id="reg-username" type="text" value={username} onChange={e=>{setUsername(e.target.value);setError('');}} autoComplete="username" required minLength={3} maxLength={30} className={authInputClass} placeholder={t('usernamePlaceholder')} aria-describedby="username-hint" aria-invalid={invalidUsername||undefined} disabled={loading}/></div><p id="username-hint" className="text-sm text-fg-4">{t('usernameFormat')}</p></div>
    <div className="space-y-2"><label htmlFor="reg-email" className={authLabelClass}>{shared('emailLabel')} <span aria-hidden="true">*</span></label><div className="relative"><Mail className="ef-auth-field-icon" size={18} aria-hidden="true"/><input id="reg-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={t('emailPlaceholder')} autoComplete="email" required className={authInputClass} disabled={loading}/></div></div>
    <div className="space-y-2"><label htmlFor="reg-password" className={authLabelClass}>{shared('passwordLabel')} <span aria-hidden="true">*</span></label><PasswordField id="reg-password" value={password} onChange={setPassword} minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" describedBy="registration-rules" disabled={loading}/>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MailCheck, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +23,19 @@ export function VerifyEmailNotice({ email, startWithCooldown = true, destination
   const [cooldown, setCooldown] = useState(startWithCooldown ? RESEND_COOLDOWN_SECONDS : 0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const mounted=useRef(true),requestBusy=useRef(false);
+  const noticeIdentity=useRef({email,destination});noticeIdentity.current={email,destination};
+  const statusRef=useRef<HTMLParagraphElement>(null);
+  const pendingFeedback=useRef<{origin:HTMLElement|null}|null>(null);
+
+  useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pendingFeedback.current=null;};},[]);
+  useLayoutEffect(()=>{
+    const request=pendingFeedback.current;
+    if(busy||!status||!request)return;
+    pendingFeedback.current=null;
+    if(document.activeElement!==document.body&&document.activeElement!==request.origin)return;
+    statusRef.current?.focus();
+  },[busy,status]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -31,7 +44,10 @@ export function VerifyEmailNotice({ email, startWithCooldown = true, destination
   }, [cooldown]);
 
   const resend = async () => {
-    if(readOnly||busy||cooldown>0)return;
+    if(readOnly||requestBusy.current||cooldown>0)return;
+    const origin=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const active=()=>mounted.current&&noticeIdentity.current.email===email&&noticeIdentity.current.destination===destination;
+    requestBusy.current=true;pendingFeedback.current=null;
     setBusy(true);
     setStatus(null);
     try {
@@ -40,13 +56,19 @@ export function VerifyEmailNotice({ email, startWithCooldown = true, destination
         email,
         options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(sanitizeRedirectPath(destination,'/discussions'))}` },
       });
+      if(!active())return;
       if (error) throw error;
+      pendingFeedback.current={origin};
       setStatus({ type: 'success', text: t('resent') });
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setStatus({ type: 'error', text: formatAuthError(err, t('resendFailureDefault')) });
+      if(active()){
+        pendingFeedback.current={origin};
+        setStatus({ type: 'error', text: formatAuthError(err, t('resendFailureDefault')) });
+      }
     } finally {
-      setBusy(false);
+      requestBusy.current=false;
+      if(mounted.current)setBusy(false);
     }
   };
 
@@ -72,7 +94,7 @@ export function VerifyEmailNotice({ email, startWithCooldown = true, destination
                   <li>{t('tipDevice')}</li>
       </ul>
       {status && (
-        <p role={status.type === 'error' ? 'alert' : 'status'} className={`text-xs font-bold ${status.type === 'error' ? 'text-rose-400 light:text-rose-700' : 'text-emerald-400 light:text-emerald-700'}`}>
+        <p ref={statusRef} tabIndex={-1} role={status.type === 'error' ? 'alert' : 'status'} className={`text-xs font-bold ${status.type === 'error' ? 'text-rose-400 light:text-rose-700' : 'text-emerald-400 light:text-emerald-700'}`}>
           {status.text}
         </p>
       )}
