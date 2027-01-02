@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { acquireModalScrollLock } from '@/lib/modal-scroll-lock';
 
 /** Native modal: focus containment, Escape, top-layer backdrop and focus restoration. */
 export function ModalSurface({ open, onClose, label, className, children, id, describedBy, dismissible = true, initialFocusRef }: {
@@ -13,7 +14,6 @@ export function ModalSurface({ open, onClose, label, className, children, id, de
     const dialog = ref.current;
     if (!dialog || !open) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
     // Let the native dialog choose an explicitly safe entry point instead of
     // its first tabbable control (which may modify or reset saved settings).
     const requestedFocus = initialFocusRef?.current;
@@ -25,12 +25,15 @@ export function ModalSurface({ open, onClose, label, className, children, id, de
     dialog.showModal();
     if (safeFocus && safeFocus.getClientRects().length && document.activeElement !== safeFocus)
       safeFocus.focus({ preventScroll: true });
-    document.body.style.overflow = 'hidden';
+    const releaseScrollLock = acquireModalScrollLock(document.body);
     return () => {
-      if (dialog.open) dialog.close();
-      if (!hadAutofocus) safeFocus?.removeAttribute('autofocus');
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus({ preventScroll: true });
+      try {
+        if (dialog.open) dialog.close();
+        if (!hadAutofocus) safeFocus?.removeAttribute('autofocus');
+      } finally {
+        releaseScrollLock();
+        previousFocus?.focus({ preventScroll: true });
+      }
     };
   }, [open, initialFocusRef]);
   return (
