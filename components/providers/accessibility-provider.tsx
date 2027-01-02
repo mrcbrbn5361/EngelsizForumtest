@@ -8,6 +8,7 @@ import { RouteAnnouncer } from './route-announcer';
 import { resolveTheme, resolveReadingFont, type ThemePreference, type ReadingFont } from '@/lib/theme';
 import { defaultAccessibilitySettings,normalizeAccessibilitySettings,mergeAccessibilityEdits,accessibilityWriteVerified,type AccessibilitySettings,type FontSize } from '@/lib/accessibility-settings';
 import { useIntlLocale } from '@/hooks/use-locale-format';
+import {clampReadingRulerCenter,focusReadingRulerCenter,READING_RULER_HALF_HEIGHT} from '@/lib/reading-ruler-position';
 
 export { resolveTheme, type ThemePreference, type ReadingFont };
 
@@ -167,18 +168,48 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     return()=>clearTimeout(timer);
   },[settings,account,readyAccount,isInitialLoad,retryNonce,saveVersion]);
 
-  // Track cursor for Reading Ruler (Dyslexia / ADHD aid)
+  // The reading band follows the pointer, or the current keyboard target
+  // after native/explicit scrolling has actually repositioned that target.
   useEffect(() => {
     if (!settings.readingRuler || typeof window === 'undefined') return;
 
-    const handleMouseMove = (e: MouseEvent) => {
-      setRulerY(e.clientY);
+    let frame:number|null=null;
+    let focusTarget:HTMLElement|null=null;
+    const update=()=>{
+      frame=null;
+      if(focusTarget&&focusTarget.isConnected&&document.activeElement===focusTarget){
+        const center=focusReadingRulerCenter(focusTarget.getBoundingClientRect(),window.innerHeight);
+        if(center!==null){setRulerY(center);return;}
+      }
+      setRulerY(y=>clampReadingRulerCenter(y,window.innerHeight));
     };
-
-    const handleFocus=(e:FocusEvent)=>{const element=e.target;if(element instanceof HTMLElement){const box=element.getBoundingClientRect();if(box.height>0)setRulerY(box.top+Math.min(box.height/2,24));}};
-    window.addEventListener('pointermove', handleMouseMove, { passive: true });
+    const schedule=()=>{
+      if(frame===null)frame=window.requestAnimationFrame(update);
+    };
+    const handlePointer=(event:PointerEvent)=>{
+      focusTarget=null;
+      setRulerY(clampReadingRulerCenter(event.clientY,window.innerHeight));
+    };
+    const followFocus=(element:EventTarget|null)=>{
+      focusTarget=element instanceof HTMLElement&&element!==document.body&&element!==document.documentElement?element:null;
+      schedule();
+    };
+    const handleFocus=(event:FocusEvent)=>followFocus(event.target);
+    // Enabling the ruler from a keyboard-operated setting is also a focus
+    // transition, even though focusin occurred before the feature was enabled.
+    followFocus(document.activeElement);
+    window.addEventListener('pointermove',handlePointer,{passive:true});
     document.addEventListener('focusin',handleFocus);
-    return () => {window.removeEventListener('pointermove', handleMouseMove);document.removeEventListener('focusin',handleFocus);};
+    // Scroll events from inner scroll containers do not bubble; capture them.
+    window.addEventListener('scroll',schedule,{capture:true,passive:true});
+    window.addEventListener('resize',schedule,{passive:true});
+    return ()=>{
+      if(frame!==null)window.cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove',handlePointer);
+      document.removeEventListener('focusin',handleFocus);
+      window.removeEventListener('scroll',schedule,true);
+      window.removeEventListener('resize',schedule);
+    };
   }, [settings.readingRuler]);
 
   // Visual Alert for Hearing Impaired
@@ -303,8 +334,8 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
             aria-hidden="true"
             className="reading-ruler fixed left-0 right-0 pointer-events-none z-[999998] transition-none"
             style={{
-              top: `${rulerY - 24}px`,
-              height: '48px',
+              top: `${rulerY - READING_RULER_HALF_HEIGHT}px`,
+              height: `${READING_RULER_HALF_HEIGHT*2}px`,
               backgroundColor: 'rgba(254, 240, 138, 0.22)',
               borderTop: '2px solid rgba(234, 179, 8, 0.75)',
               borderBottom: '2px solid rgba(234, 179, 8, 0.75)',
