@@ -10,14 +10,22 @@ import { RefreshCw,Maximize2,Volume2,VolumeX,Copy,Check,Activity,Radio } from 'l
 type Counts={total_visitors:number;active_visitors:number};
 export default function VisitorStatsPage(){
  const locale=useLocale(),t=useUiText(),{readOnly:preview}=useAuth();
- const [counts,setCounts]=useState<Counts|null>(null),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[updated,setUpdated]=useState<Date|null>(null),[voice,setVoice]=useState(false),[heartbeat,setHeartbeat]=useState(false),[deviceLabel,setDeviceLabel]=useState('Kiosk'),[copied,setCopied]=useState(false),[copyFailed,setCopyFailed]=useState(false),[fullscreen,setFullscreen]=useState(false),[fullscreenFailed,setFullscreenFailed]=useState(false),[voiceSupported,setVoiceSupported]=useState(false),[heartbeatFailed,setHeartbeatFailed]=useState(false),[refreshQueued,setRefreshQueued]=useState(false);
- const prior=useRef<Counts|null>(null),lastHeartbeatAttempt=useRef(-Infinity),readPoll=useRef<ReturnType<typeof createVisitorPolling>|null>(null),copyTimer=useRef<ReturnType<typeof setTimeout>|null>(null),spoken=useRef<SpeechSynthesisUtterance|null>(null);
+ const [counts,setCounts]=useState<Counts|null>(null),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[updated,setUpdated]=useState<Date|null>(null),[voice,setVoice]=useState(false),[heartbeat,setHeartbeat]=useState(false),[deviceLabel,setDeviceLabel]=useState('Kiosk'),[copied,setCopied]=useState(false),[copyFailed,setCopyFailed]=useState(false),[fullscreen,setFullscreen]=useState(false),[fullscreenFailed,setFullscreenFailed]=useState(false),[voiceSupported,setVoiceSupported]=useState(false),[heartbeatFailed,setHeartbeatFailed]=useState(false),[refreshQueued,setRefreshQueued]=useState(false),[voiceFailed,setVoiceFailed]=useState(false);
+ const prior=useRef<Counts|null>(null),lastHeartbeatAttempt=useRef(-Infinity),readPoll=useRef<ReturnType<typeof createVisitorPolling>|null>(null),copyTimer=useRef<ReturnType<typeof setTimeout>|null>(null),spoken=useRef<SpeechSynthesisUtterance|null>(null),speechStarted=useRef(false);
+ /** Speech synthesis exposes a shared queue, not per-utterance cancellation. */
+ const stopAnnouncement=()=>{
+  const own=spoken.current,started=speechStarted.current;
+  spoken.current=null;speechStarted.current=false;
+  if(!own)return;
+  own.onstart=own.onend=own.onerror=null;
+  try{const engine=window.speechSynthesis;if(started&&engine?.speaking&&!engine.pending)engine.cancel()}catch{}
+ };
  useEffect(()=>{
   try{setDeviceLabel(localStorage.getItem('ef_monitor_device_label')||'Kiosk')}catch{}
   setVoiceSupported('speechSynthesis' in window);
   const changed=()=>setFullscreen(Boolean(document.fullscreenElement));
   document.addEventListener('fullscreenchange',changed);changed();
-  return()=>{document.removeEventListener('fullscreenchange',changed);if(copyTimer.current)clearTimeout(copyTimer.current);if(spoken.current&&'speechSynthesis' in window)window.speechSynthesis.cancel()}
+  return()=>{document.removeEventListener('fullscreenchange',changed);if(copyTimer.current)clearTimeout(copyTimer.current);stopAnnouncement()}
  },[]);
  const preference=useRef({voice,locale});
  useEffect(()=>{preference.current={voice,locale}},[voice,locale]);
@@ -36,14 +44,21 @@ export default function VisitorStatsPage(){
      if(!alive)return;
      if(signal.aborted)throw Error('Request timed out');
      const current={total_visitors:data.total_visitors,active_visitors:data.active_visitors};
-     const {voice,locale}=preference.current;
-     if(voice&&document.visibilityState==='visible'&&prior.current&&current.active_visitors!==prior.current.active_visitors&&'speechSynthesis' in window){
-      const utterance=new SpeechSynthesisUtterance(locale==='en'?`Active devices: ${current.active_visitors}`:`Aktif cihaz: ${current.active_visitors}`);
-      utterance.lang=locale==='en'?'en-US':'tr-TR';spoken.current=utterance;
-      utterance.onend=utterance.onerror=()=>{if(spoken.current===utterance)spoken.current=null};
-      window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
-     }
+     const changed=prior.current!==null&&current.active_visitors!==prior.current.active_visitors;
      prior.current=current;setCounts(current);setUpdated(new Date());setFailed(false);
+     const {voice,locale}=preference.current;
+     if(voice&&document.visibilityState==='visible'&&changed&&'speechSynthesis' in window){
+      try{
+       const engine=window.speechSynthesis;
+       if(engine.speaking||engine.pending||spoken.current)return;
+       const utterance=new SpeechSynthesisUtterance(locale==='en'?`Active devices: ${current.active_visitors}`:`Aktif cihaz: ${current.active_visitors}`);
+       utterance.lang=locale==='en'?'en-US':'tr-TR';spoken.current=utterance;speechStarted.current=false;
+       utterance.onstart=()=>{if(spoken.current===utterance){speechStarted.current=true;setVoiceFailed(false)}};
+       const finish=(error:boolean)=>{if(spoken.current===utterance){spoken.current=null;speechStarted.current=false;if(error&&alive)setVoiceFailed(true)}};
+       utterance.onend=()=>finish(false);utterance.onerror=()=>finish(true);
+       engine.speak(utterance);
+      }catch{spoken.current=null;speechStarted.current=false;setVoiceFailed(true)}
+     }
     }catch(error){if(alive)setFailed(true);throw error}
     finally{if(alive)setLoading(false)}
    }
@@ -82,7 +97,8 @@ export default function VisitorStatsPage(){
  const code=`import requests\nimport time\n\nAPI_URL = "${endpoint}"\n\nwhile True:\n    response = requests.get(API_URL, timeout=15)\n    response.raise_for_status()\n    print(response.json())\n    time.sleep(30)`;
  const format=(n:number)=>new Intl.NumberFormat(locale==='en'?'en-GB':'tr-TR').format(n);
  return <ResourcePage locale={locale} eyebrow={t('Platform izleme','Platform monitoring')} title={t('Ziyaretçi istatistikleri','Visitor statistics')} description={t('Gerçek cihaz sayıları, bağlantı durumu ve Raspberry Pi gibi kiosk cihazları için okuma entegrasyonu.','Actual device counts, connection status and a read-only integration for Raspberry Pi and other kiosks.')}>
-  <div className="ef-resource-actions ef-panel ef-filter-bar"><span role="status" className="inline-flex items-center gap-2"><Activity size={18}/>{failed?t('Bağlantı sorunu','Connection issue'):loading?t('Güncelleniyor…','Refreshing…'):refreshQueued?t('Yenileme sırada','Refresh queued'):t('Bağlı','Connected')}</span><button type="button" className="ef-profile-secondary" onClick={refresh} disabled={loading||refreshQueued||failed}><RefreshCw size={16}/>{t('Yenile','Refresh')}</button><button type="button" className="ef-profile-secondary" aria-pressed={voice} disabled={!voiceSupported} onClick={()=>{if(voice&&spoken.current&&'speechSynthesis' in window)window.speechSynthesis.cancel();setVoice(!voice)}}>{voice?<Volume2 size={16}/>:<VolumeX size={16}/>} {t('Sesli anons','Voice announcements')}</button><button type="button" className="ef-profile-secondary" aria-pressed={fullscreen} onClick={toggleFullscreen}><Maximize2 size={16}/>{fullscreen?t('Tam ekrandan çık','Exit fullscreen'):t('Tam ekran','Fullscreen')}</button></div>
+  <div className="ef-resource-actions ef-panel ef-filter-bar"><span role="status" className="inline-flex items-center gap-2"><Activity size={18}/>{failed?t('Bağlantı sorunu','Connection issue'):loading?t('Güncelleniyor…','Refreshing…'):refreshQueued?t('Yenileme sırada','Refresh queued'):t('Bağlı','Connected')}</span><button type="button" className="ef-profile-secondary" onClick={refresh} disabled={loading||refreshQueued||failed}><RefreshCw size={16}/>{t('Yenile','Refresh')}</button><button type="button" className="ef-profile-secondary" aria-pressed={voice} disabled={!voiceSupported} onClick={()=>{if(voice)stopAnnouncement();setVoiceFailed(false);setVoice(!voice)}}>{voice?<Volume2 size={16}/>:<VolumeX size={16}/>} {t('Sesli anons','Voice announcements')}</button><button type="button" className="ef-profile-secondary" aria-pressed={fullscreen} onClick={toggleFullscreen}><Maximize2 size={16}/>{fullscreen?t('Tam ekrandan çık','Exit fullscreen'):t('Tam ekran','Fullscreen')}</button></div>
+  {voice&&voiceFailed&&<p role="status" className="ef-resource-notice">{t('Sesli anons oynatılamadı; cihaz sayıları ayrı olarak güncellenmeye devam ediyor.','Voice announcement could not play; device counts continue to update separately.')}</p>}
   {fullscreenFailed&&<p role="alert" className="ef-resource-notice">{t('Tarayıcı tam ekranı açamadı.','The browser could not open fullscreen.')}</p>}
   <div className="ef-resource-two"><article className="ef-resource-article"><h2>{t('Toplam cihaz','Total devices')}</h2><p className="ef-monitor-value">{counts?format(counts.total_visitors):'—'}</p><p>{t('Kaydı bulunan anonim cihaz kimlikleri.','Recorded anonymous device identifiers.')}</p></article><article className="ef-resource-article"><h2>{t('Son 5 dakikada aktif','Active in the last 5 minutes')}</h2><p className="ef-monitor-value">{counts?format(counts.active_visitors):'—'}</p><p>{t('Yakın zamanda etkinlik bildirimi yapan cihazlar.','Devices that recently reported activity.')}</p></article></div>
   <p role={failed?'alert':'status'} className="ef-resource-notice">{failed?t('Son güncel veri alınamadı. Varsa son başarılı değerler gösteriliyor; otomatik yeniden deneme planlandı.','Could not fetch current data. Last successful values are shown if available; an automatic retry is scheduled.'):updated?t('Son güncelleme: ','Last updated: ')+updated.toLocaleTimeString(locale==='en'?'en-GB':'tr-TR'):t('Veriler bekleniyor.','Waiting for data.')}</p>
