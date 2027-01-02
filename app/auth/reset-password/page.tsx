@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/providers/auth-provider';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from '@/lib/auth-utils';
 import { useTranslations } from 'next-intl';
 import { useFormatAuthError } from '@/components/auth/use-auth-error';
+import { observeResetIdentity,resetActorMatches,type ResetIdentity } from '@/lib/reset-password-identity';
 
 export default function ResetPasswordPage() {
   const t = useTranslations('auth.resetPassword');
@@ -20,8 +21,15 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [verifying, setVerifying] = useState(true);
-  const [isRecovery, setIsRecovery] = useState(false);
+  const [identity,setIdentity]=useState<ResetIdentity>({phase:'checking'});
+  const identityRef=useRef<ResetIdentity>({phase:'checking'});
+  const lifecycle=useRef(0),busy=useRef(false);
+  const readOnlyRef=useRef(readOnly);readOnlyRef.current=readOnly;
+  const clearDraft=()=>{setPassword('');setConfirmPassword('');setShowPassword(false);};
+  const commitIdentity=(next:ResetIdentity)=>{
+    identityRef.current=next;setIdentity(next);
+    if(next.phase==='invalidated'||next.phase==='signing-out'||next.phase==='signed-out'||next.phase==='saved-signout-error')clearDraft();
+  };
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -30,26 +38,23 @@ export default function ResetPasswordPage() {
   const rulesId = useId();
 
   useEffect(() => {
-    let mounted = true;
-
+    const ticket=++lifecycle.current;
+    let sawEvent=false;
+    const active=()=>lifecycle.current===ticket;
+    const observe=(actorId:string|null,event:string)=>{
+      if(active())commitIdentity(observeResetIdentity(identityRef.current,actorId,event));
+    };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!mounted) return;
-      if (event === 'PASSWORD_RECOVERY' || (session && event === 'SIGNED_IN')) {
-        setIsRecovery(true);
-        setVerifying(false);
-      }
+      if(!active())return;
+      sawEvent=true;
+      observe(session?.user?.id||null,event);
     });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!mounted) return;
-      if (session) {
-        setIsRecovery(true);
-      }
-      setVerifying(false);
-    });
-
-    return () => {
-      mounted = false;
+    // The initial session snapshot may resolve after a newer auth event.
+    void supabase.auth.getSession().then(({data:{session},error})=>{
+      if(active()&&!sawEvent)observe(error?null:session?.user?.id||null,'INITIAL_SESSION');
+    }).catch(()=>{if(active()&&!sawEvent)observe(null,'INITIAL_SESSION');});
+    return ()=>{
+      lifecycle.current++;busy.current=false;
       subscription.unsubscribe();
     };
   }, []);
@@ -59,7 +64,11 @@ export default function ResetPasswordPage() {
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(readOnly||loading)return;
+    const context=identityRef.current;
+    if(readOnly||busy.current||context.phase!=='ready')return;
+    const actor=context.actorId,ticket=lifecycle.current;
+    const mounted=()=>lifecycle.current===ticket;
+    const active=()=>mounted()&&!readOnlyRef.current&&resetActorMatches(identityRef.current,actor);
     setMessage(null);
 
     if (!hasLength) {
@@ -77,52 +86,78 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    setLoading(true);
+    busy.current=true;setLoading(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
+      // Recheck the current authenticated actor immediately before writing.
+      // The SDK uses its current session, so a prior render is not enough.
+      const before=await supabase.auth.getUser();
+      if(!active())return;
+      if(before.error||before.data.user?.id!==actor){commitIdentity({phase:'invalidated'});return;}
+      const changed=await supabase.auth.updateUser({ password });
+      if(!active())return;
+      if(changed.error)throw changed.error;
+      if(changed.data.user?.id!==actor){commitIdentity({phase:'invalidated'});return;}
 
+      // A successful password update is not permission to sign out a later
+      // account. Check the actor again before starting existing sign-out flow.
+      const after=await supabase.auth.getUser().catch(()=>null);
+      if(!active())return;
+      if(!after||after.error){commitIdentity({phase:'saved-signout-error',actorId:actor});return;}
+      if(after.data.user?.id!==actor){commitIdentity({phase:'invalidated'});return;}
+      commitIdentity({phase:'signing-out',actorId:actor});
       try {
-        sessionStorage.removeItem('password_recovery_active');
-      } catch (e) {}
+        const result=await supabase.auth.signOut();
+        if(!mounted()||readOnlyRef.current)return;
+        const phase=identityRef.current.phase;
+        if(phase==='invalidated')return;
+        if(result.error||phase!=='signed-out'){
+          commitIdentity({phase:'saved-signout-error',actorId:actor});
+          return;
+        }
+      }catch{
+        if(mounted()&&identityRef.current.phase!=='invalidated')commitIdentity({phase:'saved-signout-error',actorId:actor});
+        return;
+      }
 
-      await supabase.auth.signOut();
-
-      setMessage({ 
-        type: 'success', 
-        text: t('success')
-      });
-      
+      try { sessionStorage.removeItem('password_recovery_active'); } catch {}
       router.replace('/login?success=password-reset');
     } catch (err: any) {
-      console.error('Reset password error:', err);
+      if(!active())return;
       setMessage({ 
         type: 'error', 
         text: formatAuthError(err, t('failureDefault'))
       });
     } finally {
-      setLoading(false);
+      if(mounted()){busy.current=false;setLoading(false);}
     }
   };
 
-  if (verifying) {
+  if (identity.phase==='checking') {
     return (
       <AuthCard crumb={t('crumb')} icon={Loader2} iconClassName="animate-spin" title={t('verifying')} subtitle={t('pleaseWait')} />
     );
   }
 
-  if (!isRecovery) {
+  if(identity.phase==='signing-out'||identity.phase==='signed-out'){
+    return <div role="status"><AuthCard crumb={t('crumb')} icon={Loader2} iconClassName="animate-spin" title={t('saving')} subtitle={t('pleaseWait')}/></div>;
+  }
+  if(identity.phase==='saved-signout-error'){
+    return <AuthCard crumb={t('crumb')} icon={AlertCircle} tone="error" title={t('savedSignoutTitle')} subtitle={t('savedSignoutError')}>
+      <Link href="/login" className={authPrimaryButtonClass}>{tShared('backToLogin')}</Link>
+    </AuthCard>;
+  }
+  if (identity.phase!=='ready') {
     return (
       <AuthCard
         crumb={t('crumb')}
         icon={AlertCircle}
         tone="error"
-        title={t('invalidTitle')}
-        subtitle={t('invalidSubtitle')}
+        title={t(identity.phase==='invalidated'?'sessionChangedTitle':'invalidTitle')}
+        subtitle={t(identity.phase==='invalidated'?'sessionChangedSubtitle':'invalidSubtitle')}
       >
         <p className="text-xs text-fg-3 leading-relaxed">
-          {t('invalidBody')}
+          {t(identity.phase==='invalidated'?'sessionChangedBody':'invalidBody')}
         </p>
         <Link href="/auth/forgot-password" className={authPrimaryButtonClass}>
           {t('requestNewLink')}
