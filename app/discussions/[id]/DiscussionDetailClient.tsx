@@ -30,6 +30,7 @@ import {containsRecordedAudioAttachment} from '@/lib/recorded-audio-disabled';
 import {discussionAudioBlob,localDiscussionExcerpt} from '@/lib/discussion-preview';
 import {parseForumQuoteTree,makeNestedQuoteDraft,readForumQuoteSpeech,type QuoteNode} from '@/lib/forum-quote-tree';
 import {scrollBehaviorForPreference} from '@/lib/reduced-motion';
+import {notifyExplicitNativeSpeech} from '@/lib/native-audio-guide';
 import './discussion-detail.css';
 import { createNotificationAction,createCommentAction,getTopicReactionStateAction,toggleReactionAction } from '@/app/actions';
 import { toggleTopicSolutionAction } from '@/app/discussions/solution-actions';
@@ -182,7 +183,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
 
   const canExternalTts=aiTtsEnabled&&!readOnly&&!authLoading&&activeProfile&&user?.id===topic.author_id&&topic.content.length<=4000;
   const handleTTS=async(id:string,text:string,external=false)=>{
-    if(currentlyPlayingId===id){stopAudio();return}
+    if(currentlyPlayingId===id){notifyExplicitNativeSpeech();stopAudio();return}
     if(external){
       if(!canExternalTts||id!==topic.id||!user)return;
       if(!window.confirm(tx('Kendi herkese açık konunuzun metni seslendirilmek üzere Yeterly hizmetine gönderilecektir. Alıntılar ve ses kayıtları gönderilmez. Hassas bilgiler içeren metinleri göndermeyin. Devam edilsin mi?','Your own public topic text will be sent to Yeterly for read-aloud. Quotes and audio recordings will not be sent. Do not send sensitive text. Continue?')))return;
@@ -197,6 +198,7 @@ function DiscussionWorkspace({ initialTopic, initialComments, aiMentionEnabled=f
     const fallback=()=>{
       if(!active())return;
       if(!('speechSynthesis' in window)){setPlaybackError(tx('Tarayıcı sesli okumayı desteklemiyor.','This browser does not support read aloud.'));complete();return}
+      notifyExplicitNativeSpeech();
       const utterance=new SpeechSynthesisUtterance(content);utterance.lang=intlLocale;speechRef.current=utterance;
       utterance.onend=complete;utterance.onerror=()=>{if(active()){setPlaybackError(t('toasts.ttsFailed'));complete()}};
       window.speechSynthesis.speak(utterance);

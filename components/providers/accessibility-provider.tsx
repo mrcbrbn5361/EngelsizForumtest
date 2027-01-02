@@ -9,6 +9,7 @@ import { resolveTheme, resolveReadingFont, type ThemePreference, type ReadingFon
 import { defaultAccessibilitySettings,normalizeAccessibilitySettings,mergeAccessibilityEdits,accessibilityWriteVerified,type AccessibilitySettings,type FontSize } from '@/lib/accessibility-settings';
 import { useIntlLocale } from '@/hooks/use-locale-format';
 import {clampReadingRulerCenter,focusReadingRulerCenter,READING_RULER_HALF_HEIGHT} from '@/lib/reading-ruler-position';
+import {installNativeAudioGuide} from '@/lib/native-audio-guide';
 
 export { resolveTheme, type ThemePreference, type ReadingFont };
 
@@ -221,65 +222,12 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   }, [settings.visualAlerts]);
   useEffect(()=>()=>{if(flashTimer.current)clearTimeout(flashTimer.current);},[]);
 
-  // Audio Guide (Hover & Focus TTS Screen-Reader Mode)
-  useEffect(() => {
-    if (isInitialLoad || !settings.audioGuide) return;
-
-    let lastText = '';
-    let speechTimeout: NodeJS.Timeout;
-
-    const handleHoverFocus = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (!target) return;
-
-      const interactive = target.closest('button, a, h1, h2, h3, h4, h5, h6, [role="button"], label, p, input, textarea');
-      if (!interactive) return;
-
-      let text = '';
-      if (interactive.tagName === 'INPUT' || interactive.tagName === 'TEXTAREA') {
-        const input=interactive as HTMLInputElement;
-        text=interactive.getAttribute('aria-label')||Array.from(input.labels||[]).map(label=>label.textContent).join(' ')||input.placeholder||'';
-      } else {
-        text = interactive.getAttribute('aria-label') || interactive.textContent || '';
-      }
-      
-      const trimmed = text.trim().substring(0, 150);
-      if (trimmed && trimmed !== lastText) {
-        lastText = trimmed;
-        clearTimeout(speechTimeout);
-        speechTimeout = setTimeout(() => {
-          if (typeof window !== 'undefined' && window.speechSynthesis) {
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(trimmed);
-            utterance.lang = locale;
-            utterance.rate = 1.05;
-            window.speechSynthesis.speak(utterance);
-          }
-        }, 150);
-      }
-    };
-
-    const handleMouseLeave = () => {
-      lastText = '';
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
-    };
-
-    document.addEventListener('mouseover', handleHoverFocus);
-    document.addEventListener('focusin', handleHoverFocus);
-    document.addEventListener('mouseleave', handleMouseLeave);
-
-    return () => {
-      document.removeEventListener('mouseover', handleHoverFocus);
-      document.removeEventListener('focusin', handleHoverFocus);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-      clearTimeout(speechTimeout);
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, [settings.audioGuide,isInitialLoad,locale]);
+  // Automatic hover/focus speech must not interrupt deliberately requested
+  // browser read-aloud. The controller owns only its own native utterances.
+  useEffect(()=>{
+    if(isInitialLoad||!settings.audioGuide)return;
+    return installNativeAudioGuide(locale);
+  },[settings.audioGuide,isInitialLoad,locale]);
 
   const updateSettings = React.useCallback((newSettings: Partial<AccessibilitySettings>) => {
     const previous=latestSettings.current,next=normalizeAccessibilitySettings(newSettings,previous);
