@@ -687,21 +687,80 @@
 
   // Reading Ruler Handler
   let rulerElement = null;
+  let rulerEnabled = false, rulerFrame = null, rulerFocus = null, rulerPointerY = null;
+
+  /** Position the band within the viewport using its actual rendered height. */
+  function showRulerAt(y) {
+    rulerElement.style.display = 'block';
+    const height = rulerElement.getBoundingClientRect().height;
+    rulerElement.style.top = Math.max(0, Math.min(window.innerHeight - height, y - height / 2)) + 'px';
+  }
+
+  /** Restrict a focused element to the viewport and its clipping ancestors. */
+  function visibleRulerCenter(target) {
+    if (!(target instanceof Element) || !target.isConnected || document.activeElement !== target ||
+        target === document.body || target === document.documentElement || container?.contains(target)) return null;
+    const rect = target.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    let top = Math.max(0, rect.top), bottom = Math.min(window.innerHeight, rect.bottom);
+    let left = Math.max(0, rect.left), right = Math.min(window.innerWidth, rect.right);
+    for (let parent = target.parentElement; parent && parent !== document.body && parent !== document.documentElement; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      const box = parent.getBoundingClientRect();
+      if (/^(auto|scroll|hidden|clip|overlay)$/.test(style.overflowY)) {
+        top = Math.max(top, box.top + parent.clientTop);
+        bottom = Math.min(bottom, box.top + parent.clientTop + parent.clientHeight);
+      }
+      if (/^(auto|scroll|hidden|clip|overlay)$/.test(style.overflowX)) {
+        left = Math.max(left, box.left + parent.clientLeft);
+        right = Math.min(right, box.left + parent.clientLeft + parent.clientWidth);
+      }
+    }
+    return bottom > top && right > left ? (top + bottom) / 2 : null;
+  }
+
+  function refreshRuler() {
+    rulerFrame = null;
+    if (!rulerEnabled) return;
+    const center = rulerPointerY === null ? visibleRulerCenter(rulerFocus) : rulerPointerY;
+    if (center === null) rulerElement.style.display = 'none';
+    else showRulerAt(center);
+  }
+
+  function scheduleRuler() {
+    if (rulerEnabled && rulerFrame === null) rulerFrame = window.requestAnimationFrame(refreshRuler);
+  }
+
   function updateRuler(enabled) {
     if (!rulerElement) {
       rulerElement = document.createElement('div');
       rulerElement.id = 'engelsiz-reading-ruler';
       (document.documentElement || document.body).appendChild(rulerElement);
-
       rulerElement.setAttribute('aria-hidden','true');
-      window.addEventListener('focusin',e=>{if(state.readingRuler && !container?.contains(e.target)){const rect=e.target.getBoundingClientRect(); rulerElement.style.top=Math.max(0,rect.top+rect.height/2-14)+'px';}});
-      window.addEventListener('mousemove', (e) => {
-        if (state.readingRuler && rulerElement) {
-          rulerElement.style.top = (e.clientY - 14) + 'px';
-        }
+      window.addEventListener('focusin', e => {
+        if (!rulerEnabled) return;
+        rulerFocus = e.target; rulerPointerY = null;
+        scheduleRuler();
       });
+      window.addEventListener('focusout', scheduleRuler);
+      window.addEventListener('mousemove', e => {
+        if (!rulerEnabled) return;
+        rulerPointerY = e.clientY; rulerFocus = null;
+        scheduleRuler();
+      }, {passive:true});
+      window.addEventListener('scroll', scheduleRuler, {capture:true,passive:true});
+      window.addEventListener('resize', scheduleRuler, {passive:true});
     }
-    rulerElement.style.display = enabled ? 'block' : 'none';
+    if (enabled === rulerEnabled) return;
+    rulerEnabled = enabled;
+    if (enabled) {
+      rulerFocus = document.activeElement; rulerPointerY = null;
+      scheduleRuler();
+    } else {
+      if (rulerFrame !== null) window.cancelAnimationFrame(rulerFrame);
+      rulerFrame = null; rulerFocus = null; rulerPointerY = null;
+      rulerElement.style.display = 'none';
+    }
   }
 
   // Apply all active state to host page
