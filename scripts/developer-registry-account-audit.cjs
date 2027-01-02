@@ -15,9 +15,9 @@ try{for(const locale of ['tr','en'])for(const prefs of matrix?['dark','light','s
  await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='synthetic.supabase.invalid')return r.fulfill({status:200,contentType:'application/json',body:'[]'});if(u.origin!==base)return r.abort();if(u.pathname.startsWith('/api/')&&!['GET','HEAD'].includes(r.request().method())){mutations++;return r.fulfill({status:403,body:'{}'});}return r.continue()});
  await ctx.route('**/api/developer/apps',async r=>{
   if(r.request().method()!=='GET'){mutations++;return r.fulfill({status:403,body:'{}'});}
-  reads++;const currentOwner=owner,requestMode=mode;
+  reads++;const currentOwner=owner,requestMode=mode,expectedActor=r.request().headers()['x-ef-expected-actor'];
   if(requestMode==='delayed'){oldRequest=true;await new Promise(resolve=>{releaseOld=resolve;});}
-  const payload=requestMode==='error'?{error:'Fixture unavailable',details:'SYNTHETIC_INTERNAL_DETAIL',hint:'SYNTHETIC_SQL_HINT'}:requestMode==='access'?{error:'Fixture access'}:requestMode==='invalid'?{apps:[{client_id:'malformed',redirect_uris:null}]}:{apps:requestMode==='empty'?[]:[currentOwner==='a'?a:bApp]};
+  const payload=requestMode==='error'?{error:'Fixture unavailable',details:'SYNTHETIC_INTERNAL_DETAIL',hint:'SYNTHETIC_SQL_HINT'}:requestMode==='access'?{error:'Fixture access'}:requestMode==='invalid'?{actorId:expectedActor,apps:[{client_id:'malformed',redirect_uris:null}]}:{actorId:expectedActor,apps:requestMode==='empty'?[]:[currentOwner==='a'?a:bApp]};
   try{await r.fulfill({status:requestMode==='error'?503:requestMode==='access'?403:200,contentType:'application/json',body:JSON.stringify(payload)});}catch(e){if(requestMode!=='delayed')throw e;}
  });
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(20000);

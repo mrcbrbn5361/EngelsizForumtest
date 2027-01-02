@@ -33,47 +33,63 @@ function isValidRedirectUri(uri: string): boolean {
  * Lists all OAuth applications owned by the currently authenticated developer.
  * Strict Isolation: Never returns applications of other users or any admin data.
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const reply = (body: unknown, status = 200) => NextResponse.json(body, {
+    status, headers: { 'Cache-Control': 'private, no-store', 'Vary': 'Cookie, X-EF-Expected-Actor' },
+  });
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return NextResponse.json(
+      return reply(
         { error: 'unauthorized', message: 'Geliştirici portalına erişmek için giriş yapmalısınız.' },
-        { status: 401 }
+        401
       );
+    }
+
+    // Optional browser account binding; legacy callers still use the verified cookie actor.
+    const expectedActor = req.headers.get('x-ef-expected-actor');
+    if (expectedActor !== null && expectedActor !== user.id) {
+      return reply({ error: 'forbidden', message: 'Uygulama listesine erişim doğrulanamadı.' }, 403);
     }
 
     // Yalnızca oturum açmış kullanıcının sahip olduğu uygulamaları getir
     const { data: apps, error: dbError } = await supabaseServer
       .from('oauth_clients')
-      .select('client_id, client_name, redirect_uris, description, logo_url, created_at, updated_at')
+      .select('owner_id, client_id, client_name, redirect_uris, description, logo_url, created_at, updated_at')
       .eq('owner_id', user.id)
       .order('created_at', { ascending: false });
 
     if (dbError) {
       console.error('[Developer API] Fetch apps error:', dbError);
-      return NextResponse.json(
+      return reply(
         { 
           error: 'database_error', 
           message: 'Uygulamalar listelenirken bir hata oluştu.',
           details: dbError.message,
           hint: 'Supabase SQL Editöründe supabase_oauth_schema.sql kodunu çalıştırarak oauth_clients tablosunu ve izinlerini güncelleyebilirsiniz.'
         },
-        { status: 500 }
+        500
       );
     }
 
-    return NextResponse.json({
-      apps: apps || [],
-      total: (apps || []).length,
+    // A filtered service-role query is not a substitute for verifying every returned owner.
+    if (!Array.isArray(apps) || apps.some(app => !app || app.owner_id !== user.id)) {
+      return reply({ error: 'forbidden', message: 'Uygulama listesine erişim doğrulanamadı.' }, 403);
+    }
+    const publicApps = apps.map(({ client_id, client_name, redirect_uris, description, logo_url, created_at, updated_at }) =>
+      ({ client_id, client_name, redirect_uris, description, logo_url, created_at, updated_at }));
+    return reply({
+      apps: publicApps,
+      total: publicApps.length,
+      ...(expectedActor !== null ? { actorId: user.id } : {}),
     });
   } catch (error) {
     console.error('[Developer API] Unexpected error in GET:', error);
-    return NextResponse.json(
+    return reply(
       { error: 'server_error', message: 'Sunucu hatası oluştu.' },
-      { status: 500 }
+      500
     );
   }
 }

@@ -327,11 +327,12 @@ widget.close();`;
     const current=()=>mountedRef.current&&!request.signal.aborted&&generation===loadSequence.current&&userRef.current===userId;
     setLoading(true);setLoadError(null);
     try {
-      const res=await fetch('/api/developer/apps',{signal:request.signal,cache:'no-store'});
+      const res=await fetch('/api/developer/apps',{signal:request.signal,cache:'no-store',headers:{'X-EF-Expected-Actor':userId}});
       const data=await res.json().catch(()=>null);
       if(!current())return;
       if(res.status===401||res.status===403){setApps([]);setBtnAppClientId('');setBtnRedirectUri('');setLoadError('access');return;}
       if(!res.ok){setLoadError('unavailable');return;}
+      if(data?.actorId!==userId){setApps([]);setBtnAppClientId('');setBtnRedirectUri('');setLoadError('access');return;}
       const loadedApps=parseOAuthApps(data?.apps);
       if(!loadedApps){setLoadError('invalid');return;}
       setApps(loadedApps);

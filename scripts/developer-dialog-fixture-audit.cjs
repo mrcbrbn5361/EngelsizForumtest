@@ -14,7 +14,7 @@ if(!/^http:\/\/(127\.0\.0\.1|localhost):/.test(base))throw Error('Local fixture 
   let writes=0;
   await c.route('**/api/developer/apps',r=>{
     if(r.request().method()!=='GET')writes++;
-    return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({apps:[{client_id:'fixture-client-id',client_name:'Synthetic development app',description:'Fixture',redirect_uris:['https://example.invalid/callback'],logo_url:'https://example.invalid/logo.png',created_at:'2026-01-01'}]})});
+    return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({actorId:r.request().headers()['x-ef-expected-actor'],apps:[{client_id:'fixture-client-id',client_name:'Synthetic development app',description:'Fixture',redirect_uris:['https://example.invalid/callback'],logo_url:'https://example.invalid/logo.png',created_at:'2026-01-01'}]})});
   });
   await c.route('**/api/developer/apps/**',r=>{writes++;return r.fulfill({status:403,body:'Read-only fixture'})});
   await c.route('**/synthetic.supabase.invalid/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
