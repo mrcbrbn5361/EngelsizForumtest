@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic';
 import {BionicMarkdown} from '@/components/ui/bionic-markdown';
 import {useTranslations} from 'next-intl';
 import {useUiText} from '@/hooks/use-ui-text';
+import {escapeForumUploadAlt} from '@/lib/forum-upload-image';
 const VoiceInput=dynamic(()=>import('@/components/ui/voice-input').then(m=>m.VoiceInput),{ssr:false});
 const imageTypes:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'};
 interface Props{id?:string;value:string;onChange:(v:string)=>void;placeholder?:string;disabled?:boolean;onBusyChange?:(busy:boolean)=>void;}
@@ -45,7 +46,7 @@ export function TopicEditor({id,value,onChange,placeholder,disabled=false,onBusy
      else toast.error(ui('AI betimlemesi kullanılamadı. Elle yazılan açıklamayı kullanabilirsiniz.','AI description was unavailable. You can use a manually written description.'));
     }catch{toast.error(ui('AI betimlemesi kullanılamadı. Elle açıklama yazabilirsiniz.','AI description was unavailable. You can enter a manual description.'));}
    }
-   alt=alt.replace(/[\[\]\r\n]/g,' ').trim();
+   alt=alt.replace(/[\r\n]/g,' ').trim();
    if(!alt){toast.error(ui('Yüklemeden önce erişilebilir bir resim açıklaması yazın.','Enter an accessible image description before uploading.'));return;}
    if(!mounted.current)return;
    const {data:verified,error:authError}=await supabase.auth.getUser();if(!mounted.current||authError||verified.user?.id!==user.id)throw Error('Account changed');
@@ -54,7 +55,7 @@ export function TopicEditor({id,value,onChange,placeholder,disabled=false,onBusy
    const {data:{publicUrl}}=supabase.storage.from('uploads').getPublicUrl(path);
    if(!mounted.current)return;
    append(`
-![${alt}](${publicUrl})
+![${escapeForumUploadAlt(alt)}](${publicUrl})
 `);setManualAlt('');toast.success(t('toasts.imageUploaded'));
   }catch{if(mounted.current)toast.error(ui('Resim yüklenemedi. Taslağınız korunuyor.','Image upload failed. Your draft is still here.'));}
   finally{uploadBusy.current=false;aiRequest.current=null;if(mounted.current){setUploading(false);onBusyChange?.(false);if(input.current)input.current.value='';}}
