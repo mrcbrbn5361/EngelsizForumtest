@@ -48,6 +48,14 @@ export default function OtvHesaplamaPage() {
   const locale = useIntlLocale();
   const [listPrice, setListPrice] = useState<number>(1850000);
   const [selectedEngine, setSelectedEngine] = useState<string>('ice_1600');
+  const [priceDraftValid,setPriceDraftValid]=useState(true);
+  const [pricePresetRevision,setPricePresetRevision]=useState(0);
+  const selectPricePreset=(price:number)=>{
+    // A preset is deliberate replacement of the price draft, including when
+    // its value equals the last valid committed price.
+    setListPrice(price);
+    setPricePresetRevision(previous=>previous+1);
+  };
 
   const formatCurrency = (val: number) => {
     return Math.round(val).toLocaleString(locale) + ' ₺';
@@ -159,6 +167,7 @@ export default function OtvHesaplamaPage() {
                 max="10000000"
                 step="1"
                 value={listPrice}
+                draftRevision={pricePresetRevision} onDraftValidityChange={setPriceDraftValid}
                 onChange={(e) => setListPrice(Math.max(0, Number(e.target.value) || 0))}
                 placeholder={t('form.pricePlaceholder')}
                 className={`w-full pl-11 pr-12 py-3 rounded-lg border text-lg font-bold transition-all outline-hidden focus:ring-2 focus:ring-indigo-500/30 ${
@@ -179,10 +188,10 @@ export default function OtvHesaplamaPage() {
                 <button
                   key={p}
                   type="button"
-                  onClick={() => setListPrice(p)}
-                  aria-pressed={listPrice === p}
+                  onClick={() => selectPricePreset(p)}
+                  aria-pressed={priceDraftValid && listPrice === p}
                   className={`text-[11px] px-2.5 py-1 rounded-md border font-bold transition-all cursor-pointer ${
-                    listPrice === p 
+                    priceDraftValid && listPrice === p 
                       ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm' 
                       : 'bg-surface-hover text-fg-4 border-line hover:text-fg hover:bg-line'
                   }`}
