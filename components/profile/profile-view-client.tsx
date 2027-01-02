@@ -1,5 +1,5 @@
 'use client';
-import { useEffect,useRef,useState } from 'react';
+import { useLayoutEffect,useRef,useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
@@ -26,11 +26,27 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const t=useUiText(),locale=useLocale(),router=useRouter(),{user,profile:sessionProfile,readOnly,loading}=useAuth();
  const profile=accountProfileForView(user?.id,sessionProfile,loading);
  const currentViewer=user?.id||null,viewerMatches=currentViewer===viewerId;
- const identity=currentViewer+':'+targetProfile.id,identityRef=useRef(identity),pending=useRef(false),generation=useRef(0);identityRef.current=identity;
+ const identity=currentViewer+':'+targetProfile.id;
+ const boundary=JSON.stringify([currentViewer,targetProfile.id,viewerId,readOnly]);
+ const boundaryRef=useRef(boundary),pending=useRef(false),generation=useRef(0);boundaryRef.current=boundary;
+ const latestSnapshot=useRef({boundary,following:initialFollowing,revision:0});
  const [state,setState]=useState({identity,following:initialFollowing}),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');
- const following=viewerMatches&&Boolean(state.identity===identity?state.following:initialFollowing);
  const followStateKnown=initialFollowing!==null;
- useEffect(()=>{generation.current++;setState({identity,following:viewerMatches?initialFollowing:false});setBusy(false);pending.current=false;setFeedback('');},[identity,viewerMatches,initialFollowing]);
+ const following=viewerMatches&&followStateKnown&&Boolean(state.identity===identity?state.following:initialFollowing);
+ useLayoutEffect(()=>{
+  const previous=latestSnapshot.current,boundaryChanged=previous.boundary!==boundary;
+  if(boundaryChanged||previous.following!==initialFollowing){
+   latestSnapshot.current={boundary,following:initialFollowing,revision:previous.revision+1};
+  }
+  if(boundaryChanged){
+   generation.current++;pending.current=false;setBusy(false);
+  }
+  // A same-viewer profile refresh must not cancel a newer explicit mutation.
+  // An acknowledged result is authoritative for that pending intent only.
+  if(pending.current)return;
+  setState({identity,following:viewerMatches?initialFollowing:false});setFeedback('');
+ },[boundary,identity,viewerMatches,initialFollowing]);
+ useLayoutEffect(()=>()=>{generation.current++;pending.current=false;},[]);
  const own=user?.id===targetProfile.id;
  const moderator=profile?.role==='admin'||profile?.role==='moderator';
  const label=targetProfile.role==='admin'?t('Yönetici','Administrator'):targetProfile.role==='moderator'?t('Moderatör','Moderator'):t('Üye','Member');
@@ -40,12 +56,23 @@ export function ProfileViewClient({targetProfile,stats,recentTopics,initialFollo
  const toggle=async()=>{
   if(!user){signIn();return;}
   if(own||busy||pending.current||readOnly||!viewerMatches||!followStateKnown)return;
-  pending.current=true;setBusy(true);setFeedback('');const key=identity,ticket=++generation.current;const active=()=>identityRef.current===key&&generation.current===ticket;
+  pending.current=true;setBusy(true);setFeedback('');
+  const key=identity,expectedBoundary=boundary,ticket=++generation.current,snapshotRevision=latestSnapshot.current.revision;
+  const active=()=>boundaryRef.current===expectedBoundary&&generation.current===ticket;
+  const retainLatestSnapshotOnFailure=()=>{
+   const snapshot=latestSnapshot.current;
+   if(snapshot.boundary===expectedBoundary&&snapshot.revision!==snapshotRevision){
+    setState({identity:key,following:snapshot.following});
+   }
+  };
   try{
    const result=await toggleFollowAction(targetProfile.id,user.id,!following);if(!active())return;
-   if(!result.success){setFeedback(t('Takip isteği tamamlanamadı.','Could not update follow status.'));return;}
-   setState({identity:key,following:Boolean(result.following)});toast.success(result.following?t('Takip ediliyor','Following'):t('Takip bırakıldı','Unfollowed'));router.refresh();
-  }catch{if(active())setFeedback(t('İşlem tamamlanamadı.','The action could not be completed.'))}finally{if(active()){pending.current=false;setBusy(false);}}
+   if(!result.success||typeof result.following!=='boolean'){
+    retainLatestSnapshotOnFailure();
+    setFeedback(t('Takip isteği tamamlanamadı.','Could not update follow status.'));return;
+   }
+   setState({identity:key,following:result.following});toast.success(result.following?t('Takip ediliyor','Following'):t('Takip bırakıldı','Unfollowed'));router.refresh();
+  }catch{if(active()){retainLatestSnapshotOnFailure();setFeedback(t('İşlem tamamlanamadı.','The action could not be completed.'));}}finally{if(active()){pending.current=false;setBusy(false);}}
  };
  if(membersOnly&&(loading||!user||!viewerMatches))return <section className="ef-resource-article"><h1>@{targetProfile.username}</h1>{loading?<p role="status">{t('Üye erişimi doğrulanıyor…','Checking member access…')}</p>:user?<><p role="status">{t('Üye erişimini yeniden doğrulayın.','Verify member access again.')}</p><button type="button" className="ef-secondary" onClick={()=>router.refresh()}>{t('Yenile','Refresh')}</button></>:<><p>{t('Bu üye profilini yalnızca forum üyelerine açtı.','This profile is available to forum members only.')}</p><button type="button" className="ef-primary" onClick={signIn}>{t('Giriş yap','Sign in')}</button></>}</section>;
  return <div className="ef-resource">
