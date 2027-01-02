@@ -56,6 +56,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
   const [startError,setStartError]=useState(false);
   const targetRef=useRef(targetUserId);targetRef.current=targetUserId;
   const requestId = useRef(0);
+  const pendingListRequest = useRef<number|null>(null);
   const initializedTarget = useRef<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -69,6 +70,32 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     setSelectedConvId(id);
     setShowListOnMobile(false);
   }, []);
+
+  const refreshList = useCallback(async (showLoading = true) => {
+    if (!userId||currentUserRef.current!==userId) return;
+    const request = ++requestId.current;
+    pendingListRequest.current = request;
+    if (showLoading) setLoading(true);
+    setListError(false);
+    try {
+      const res = await getUserConversationsAction(userId);
+      if (request !== requestId.current || currentUserRef.current !== userId) return;
+      // Do not fall back to reading entire message/profile tables in the browser.
+      // The server verifies conversation membership and owns list retrieval.
+      if (!res.success || !Array.isArray(res.conversations)) throw new Error('Conversation retrieval failed');
+      setConversations(res.conversations);
+    } catch {
+      if (request === requestId.current && currentUserRef.current === userId) {
+        // A failed current membership verification cannot authorize stale
+        // private summaries or an already selected conversation.
+        setConversations([]);setSelectedConvId(null);setShowListOnMobile(true);
+        setListError(true);
+      }
+    } finally {
+      if(pendingListRequest.current===request)pendingListRequest.current=null;
+      if (request === requestId.current && currentUserRef.current === userId) setLoading(false);
+    }
+  }, [userId]);
 
   const initiateDirectConversation = useCallback(async (targetId: string, fromDeepLink=false) => {
     if (!userId || readOnly || startingRef.current) return;
@@ -99,6 +126,10 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       }, ...prev]);
       chooseConversation(conversationId);
       setNewChatOpen(false);
+      // A list request begun before this verified receipt may contain an
+      // older membership snapshot. Supersede it with a fresh authoritative
+      // read (only when necessary), rather than merging stale list data.
+      if(pendingListRequest.current!==null)void refreshList(false);
       if (res.isNew) toast.success(t('toast.chatOpened', { name: verifiedOther.full_name || verifiedOther.username || '' }));
     } catch {
       if(active())setStartError(true);
@@ -106,31 +137,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
       startingRef.current = false;
       if(currentUserRef.current===userId)setStarting(false);
     }
-  }, [userId, readOnly, chooseConversation, t]);
-
-  const refreshList = useCallback(async (showLoading = true) => {
-    if (!userId||currentUserRef.current!==userId) return;
-    const request = ++requestId.current;
-    if (showLoading) setLoading(true);
-    setListError(false);
-    try {
-      const res = await getUserConversationsAction(userId);
-      if (request !== requestId.current || currentUserRef.current !== userId) return;
-      // Do not fall back to reading entire message/profile tables in the browser.
-      // The server verifies conversation membership and owns list retrieval.
-      if (!res.success || !Array.isArray(res.conversations)) throw new Error('Conversation retrieval failed');
-      setConversations(res.conversations);
-    } catch {
-      if (request === requestId.current && currentUserRef.current === userId) {
-        // A failed current membership verification cannot authorize stale
-        // private summaries or an already selected conversation.
-        setConversations([]);setSelectedConvId(null);setShowListOnMobile(true);
-        setListError(true);
-      }
-    } finally {
-      if (request === requestId.current && currentUserRef.current === userId) setLoading(false);
-    }
-  }, [userId]);
+  }, [userId, readOnly, chooseConversation, refreshList, t]);
 
   useEffect(() => {
     currentUserRef.current=userId;
@@ -150,6 +157,7 @@ function MessagesContent({ readOnly }: { readOnly: boolean }) {
     return () => {
       currentUserRef.current=undefined;
       requestId.current += 1;
+      pendingListRequest.current=null;
       window.removeEventListener('focus', onFocus);
     };
   }, [userId, refreshList]);
