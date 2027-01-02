@@ -103,10 +103,21 @@ export default function AuthCallbackPage() {
     // Fallback if neither path above has finished.
     const fallbackTimeout = setTimeout(async () => {
       if (!mounted || finished) return;
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        succeed();
-      } else if (isRecovery) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!mounted || finished) return;
+        if (session) {
+          succeed();
+          return;
+        }
+      } catch {
+        // A rejected verification is not a verified session. Do not leave the
+        // callback waiting indefinitely or surface the provider's raw error.
+        if (!mounted || finished) return;
+        console.error('Auth callback fallback verification failed.');
+      }
+      if (!mounted || finished) return;
+      if (isRecovery) {
         finish(`/auth/forgot-password?error=${encodeURIComponent(CROSS_DEVICE_RECOVERY_ERROR)}`, CROSS_DEVICE_RECOVERY_ERROR, 'error');
       } else {
         if (mounted) {
