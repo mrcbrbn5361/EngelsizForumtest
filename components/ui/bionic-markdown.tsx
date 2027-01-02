@@ -4,22 +4,17 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import { useUiText } from '@/hooks/use-ui-text';
 import { useAccessibility } from '@/components/providers/accessibility-provider';
+import {bionicReadingFragments} from '@/lib/bionic-reading-text';
 
 function MarkdownLoading(){const t=useUiText();return <p role="status" className="text-sm text-fg-4">{t('İçerik hazırlanıyor…','Preparing content…')}</p>;}
 const ReactMarkdown = dynamic(() => import('react-markdown'), { ssr: false, loading: MarkdownLoading });
 
 function processString(text: string) {
-  return text.split(/(\s+)/).map((word, idx) => {
-    if (word.trim().length <= 1) return <React.Fragment key={idx}>{word}</React.Fragment>;
-    const mid = Math.ceil(word.length * 0.4);
-    const start = word.slice(0, mid);
-    const end = word.slice(mid);
-    return (
-      <React.Fragment key={idx}>
-        <strong className="font-extrabold">{start}</strong>{end}
-      </React.Fragment>
-    );
-  });
+  return bionicReadingFragments(text).map(({emphasized,rest},idx)=>(
+    <React.Fragment key={idx}>
+      {emphasized&&<strong className="font-extrabold">{emphasized}</strong>}{rest}
+    </React.Fragment>
+  ));
 }
 
 function renderChildren(children: React.ReactNode): React.ReactNode {
