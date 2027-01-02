@@ -30,7 +30,7 @@ function extractRawMessage(err: any): string {
 }
 
 /**
- * Same mapping as `formatAuthError` in lib/auth-utils, but the user-facing text comes from the
+ * Recognized error mapping; the user-facing text comes from the
  * active language's `auth.errors` messages instead of fixed Turkish strings.
  */
 export function useFormatAuthError() {
@@ -65,7 +65,8 @@ export function useFormatAuthError() {
       }
       if (lower.includes('network') || lower.includes('fetch failed') || lower.includes('connection refused')) return t('network');
 
-      return msg;
+      // Unrecognized provider/network details are not a user-facing message.
+      return fallback;
     },
     [t],
   );

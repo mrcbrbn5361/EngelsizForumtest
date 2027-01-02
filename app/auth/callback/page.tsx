@@ -79,13 +79,13 @@ export default function AuthCallbackPage() {
             succeed();
             return;
           }
-          console.error('Code exchange error:', exchangeError);
+          console.error('Auth code exchange failed.');
           if (isRecovery) {
             finish(`/auth/forgot-password?error=${encodeURIComponent(CROSS_DEVICE_RECOVERY_ERROR)}`, CROSS_DEVICE_RECOVERY_ERROR, 'error');
           }
         }
-      } catch (err) {
-        console.error('Auth callback processing exception:', err);
+      } catch {
+        console.error('Auth callback processing failed.');
       }
     };
 

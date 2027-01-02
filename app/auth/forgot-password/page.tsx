@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
         text: t('sent')
       });
     } catch (err: any) {
-      console.error('Password reset error:', err);
+      console.error('Password reset request failed.');
       setMessage({ 
         type: 'error', 
         text: formatAuthError(err, t('failureDefault'))
