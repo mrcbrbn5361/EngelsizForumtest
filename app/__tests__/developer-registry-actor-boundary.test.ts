@@ -48,3 +48,28 @@ describe('Developer registry GET exact actor and owner boundary',()=>{
   mocked.order.mockResolvedValue({data:null,error:{message:'SYNTHETIC_DATABASE_FAILURE'}});const r=await call(A);expect(r.status).toBe(500);noCache(r);expect(await r.json()).not.toHaveProperty('apps');
  });
 });
+describe('Developer registry GET diagnostic boundary',()=>{
+ const canary='SYNTHETIC_DIAGNOSTIC_CANARY';
+ test('database failure exposes only stable generic response and a non-diagnostic log',async()=>{
+  const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+  try {
+   mocked.order.mockResolvedValue({data:null,error:{message:canary,details:canary,hint:canary,code:'SYNTHETIC'}});
+   const r=await call(A);expect(r.status).toBe(500);noCache(r);
+   const body=await r.json();expect(body).toEqual({error:'database_error',message:'Uygulamalar listelenirken bir hata oluştu.'});
+   expect(JSON.stringify(body)).not.toContain(canary);
+   expect(log).toHaveBeenCalledOnce();expect(log.mock.calls[0]).toHaveLength(1);
+   expect(typeof log.mock.calls[0][0]).toBe('string');expect(log.mock.calls[0][0]).not.toContain(canary);
+  } finally {log.mockRestore()}
+ });
+ test.each(['error-object','plain-object'])('unexpected %s never leaks to response or logs',async(kind)=>{
+  const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+  try {
+   mocked.createClient.mockRejectedValue(kind==='error-object'?new Error(canary):{message:canary,detail:canary});
+   const r=await call(A);expect(r.status).toBe(500);noCache(r);
+   expect(await r.json()).toEqual({error:'server_error',message:'Sunucu hatası oluştu.'});
+   expect(log).toHaveBeenCalledOnce();expect(log.mock.calls[0]).toHaveLength(1);
+   expect(typeof log.mock.calls[0][0]).toBe('string');expect(log.mock.calls[0][0]).not.toContain(canary);
+   expect(mocked.from).not.toHaveBeenCalled();
+  } finally {log.mockRestore()}
+ });
+});

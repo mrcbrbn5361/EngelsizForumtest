@@ -40,10 +40,10 @@ def main():
      try:
       for lang in ("tr","en"):
        for width in (320,1366):
-        for scenario in ("valid","empty","wrong","missing","refresh-wrong","refresh-missing","access","invalid","retry","switch"):
+        for scenario in ("valid","empty","wrong","missing","refresh-wrong","refresh-missing","access","invalid","retry","switch","db-error","server-error","refresh-db-error"):
          print(f"Case {lang}/{width}/{scenario}",flush=True)
          ctx=browser.new_context(viewport={"width":width,"height":850},service_workers="block");page=ctx.new_page();page.set_default_timeout(7000)
-         errors=[];blocked=[];requests=[];deferred=[];state={"mode":scenario if scenario in ("empty","wrong","missing") else "valid","owner":A}
+         errors=[];blocked=[];requests=[];deferred=[];state={"mode":scenario if scenario in ("empty","wrong","missing","db-error","server-error") else "valid","owner":A}
          page.on("pageerror",lambda e:errors.append(str(e)))
          def response(route,mode,owner):
           data={"apps":[app(owner)],"total":1,"actorId":owner};status=200
@@ -52,6 +52,7 @@ def main():
           elif mode=="empty":data={"apps":[],"total":0,"actorId":owner}
           elif mode=="access":data={"error":"forbidden"};status=403
           elif mode=="invalid":data={"apps":[{"client_id":"invalid","redirect_uris":None}],"actorId":owner}
+          elif mode in ("db-error","server-error"):data={"error":"database_error" if mode=="db-error" else "server_error","message":"SYNTHETIC_DIAGNOSTIC_CANARY","details":"SYNTHETIC_DIAGNOSTIC_CANARY","hint":"SYNTHETIC_DIAGNOSTIC_CANARY"};status=500
           try:route.fulfill(status=status,content_type="application/json",body=json.dumps(data))
           except Exception:
            if mode!="delayed":raise
@@ -81,13 +82,15 @@ def main():
           checks["initial_actor_header"]=requests[:1]==[A]
           if scenario=="valid":checks["valid_visible"]=shown(A) and not alert()
           elif scenario=="empty":checks["verified_empty"]=not alert() and root.get_by_role("button",name=re.compile("Create your first application|lk Uygulaman")).count()==1
+          elif scenario in ("db-error","server-error"):
+           checks["generic_failure"]=alert() and absent(A) and absent(B)
           elif scenario in ("wrong","missing"):
            checks["unverified_hidden"]=absent(B) and absent(A) and alert()
-          elif scenario in ("refresh-wrong","refresh-missing","access","invalid","retry"):
+          elif scenario in ("refresh-wrong","refresh-missing","access","invalid","retry","refresh-db-error"):
            checks["initial_valid"]=shown(A)
-           state["mode"]={"refresh-wrong":"wrong","refresh-missing":"missing","access":"access","invalid":"invalid","retry":"wrong"}[scenario];refresh()
+           state["mode"]={"refresh-wrong":"wrong","refresh-missing":"missing","access":"access","invalid":"invalid","retry":"wrong","refresh-db-error":"db-error"}[scenario];refresh()
            checks["refresh_completed"]=ready(2)
-           if scenario=="invalid":checks["verified_stale_retained"]=shown(A) and alert()
+           if scenario in ("invalid","refresh-db-error"):checks["verified_stale_retained"]=shown(A) and alert()
            else:checks["unverified_clears_previous"]=absent(A) and absent(B) and alert()
            if scenario=="retry":
             if alert():state["mode"]="valid";retry();checks["retry_current"]=ready(3) and shown(A) and not alert()
@@ -99,6 +102,7 @@ def main():
            checks["new_actor"]=ready(3) and shown(B) and absent(A) and requests[-1]==B
            for route,owner in deferred:response(route,"delayed",owner)
            page.wait_for_timeout(150);checks["old_receipt_ignored"]=shown(B) and absent(A)
+          checks["diagnostic_canary_never_rendered"]=root.get_by_text("SYNTHETIC_DIAGNOSTIC_CANARY",exact=False).count()==0
           checks["no_external_or_mutation"]=not blocked;checks["no_page_errors"]=not errors
           checks["reflow"]=page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
           row={"lang":lang,"width":width,"scenario":scenario,"checks":checks,"requests":requests,"blocked":blocked,"errors":errors,"pass":all(checks.values())}

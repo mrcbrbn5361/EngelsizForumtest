@@ -62,13 +62,11 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false });
 
     if (dbError) {
-      console.error('[Developer API] Fetch apps error:', dbError);
+      console.error('[Developer API] Registry read failed.');
       return reply(
         { 
           error: 'database_error', 
-          message: 'Uygulamalar listelenirken bir hata oluştu.',
-          details: dbError.message,
-          hint: 'Supabase SQL Editöründe supabase_oauth_schema.sql kodunu çalıştırarak oauth_clients tablosunu ve izinlerini güncelleyebilirsiniz.'
+          message: 'Uygulamalar listelenirken bir hata oluştu.'
         },
         500
       );
@@ -85,8 +83,8 @@ export async function GET(req: NextRequest) {
       total: publicApps.length,
       ...(expectedActor !== null ? { actorId: user.id } : {}),
     });
-  } catch (error) {
-    console.error('[Developer API] Unexpected error in GET:', error);
+  } catch {
+    console.error('[Developer API] Unexpected registry read failure.');
     return reply(
       { error: 'server_error', message: 'Sunucu hatası oluştu.' },
       500
